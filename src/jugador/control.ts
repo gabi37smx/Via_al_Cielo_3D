@@ -13,6 +13,8 @@
  *   desliza cuesta abajo, hacia la pared; con crampones, menos.
  * - En el aire, el viento (las ráfagas de la montaña, decisión 042) lo lleva
  *   de lado; de pie no se nota.
+ * - Andando sube solo los peldaños de una escalera (decisión 047): lo que
+ *   esté hasta `escalon` m por encima de los pies. Más alto, se salta.
  */
 import { CONFIG } from '../config.ts';
 import { limitePozo, type Limite } from '../reglas/ladera.ts';
@@ -245,10 +247,11 @@ export function pasoEscalador(
   // 7 · Moverse en vertical. Al bajar, el suelo que cuenta es el que estaba
   //     por debajo de los pies ANTES de moverse: así no se cuela ni cayendo rápido.
   //     Bajando una cuesta se queda pegado al suelo (si no, iría a saltitos).
+  //     Andando, se sube solo a un peldaño (hasta `escalon` m: decisión 047).
   const yAntes = e.y;
   const yNueva = e.y + e.vy * paso;
   if (e.vy <= 0) {
-    const s = suelo(e.x, e.z, e.y + 0.05);
+    const s = suelo(e.x, e.z, e.y + (e.enSuelo ? C.escalon : 0.05));
     const pegado = e.enSuelo && e.y - s <= C.pegarseAlSuelo;
     if (yNueva <= s || pegado) {
       if (!e.enSuelo) sucesos.aterrizaje = Math.max(e.alturaMaxima - s, 0);

@@ -211,7 +211,7 @@ describe('generarTramo', () => {
     expect(alturaSueloTorre(tramos, 0, 0, 100)).toBe(alturaSuelo(cueva!, 0, 0, 100));
   });
 
-  it('tramoEnAltura: 0 en la cueva, 1 en la grieta, 2 en la ladera (también en la cima) y 3 en Valencia', () => {
+  it('tramoEnAltura: 0 en la cueva, 1 en la grieta, 2 en la ladera (también en la cima), 3 en Valencia y 4 en Madrid', () => {
     expect(tramoEnAltura(0)).toBe(0);
     expect(tramoEnAltura(219.9)).toBe(0);
     expect(tramoEnAltura(220)).toBe(1);
@@ -221,9 +221,14 @@ describe('generarTramo', () => {
     expect(tramoEnAltura(660)).toBe(TRAMOS_MONTANA - 1);
     expect(tramoEnAltura(1000)).toBe(TRAMOS_MONTANA - 1);
     expect(tramoEnAltura(-5)).toBe(0);
-    expect(tramoEnAltura(660, true)).toBe(3);
+    expect(tramoEnAltura(660, 'valencia')).toBe(3);
     expect(ESCENARIOS[3]).toBe('Valencia');
-    expect(tramoEnAltura(5000, true)).toBe(ESCENARIOS.length - 1);
+    // En el mirador del Palau (880 m) aún se está en Valencia: a Madrid se va en tren.
+    expect(tramoEnAltura(880, 'valencia')).toBe(3);
+    // En Madrid, aunque se esté abajo en el andén (872 m), ya es Madrid.
+    expect(tramoEnAltura(872, 'madrid')).toBe(4);
+    expect(ESCENARIOS[4]).toBe('Madrid');
+    expect(tramoEnAltura(5000, 'madrid')).toBe(ESCENARIOS.length - 1);
   });
 
   it('un tramo tiene entre 73 y 110 salientes: ni un paseo ni eterno', () => {

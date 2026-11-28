@@ -13,7 +13,7 @@
  *
  * De lo alto del Palau se baja EN PARACAÍDAS (decisión 046) hasta la
  * ESTACIÓN de tren, en el costado de la subida, pasado el Umbracle: de ahí
- * sale el tren a Madrid (idea I10).
+ * sale el tren a Madrid (idea I10, decisión 047; ver tren.ts).
  *
  * Valencia está lejos de la montaña (CENTRO_VALENCIA): no se ven la una
  * desde la otra. Todo se mide en un marco propio con el origen en el pie del
@@ -60,6 +60,16 @@ export const MUSEU: Rectangulo = { x0: -340, x1: -40, z0: 76, z1: 116 };
 export const AVIONETA_VALENCIA: Rectangulo = { x0: PISTA_VALENCIA.parada - 4.6, x1: PISTA_VALENCIA.parada + 3.9, z0: -0.8, z1: 0.8 };
 
 /**
+ * El tren a Madrid (decisión 047): cuatro coches, de punta a punta `largo`
+ * m. El mismo tren espera en Valencia y llega a Madrid (reglas/tren.ts).
+ */
+export const TREN = { largo: 104, ancho: 3.2, alto: 4.2 } as const;
+/** Dónde espera el tren en Valencia: el centro, a lo largo de la vía (X). */
+const X_TREN_VALENCIA = 210;
+/** La vía de la estación de Valencia: pegada al andén, el tren queda a un palmo de su borde. */
+const Z_VIA_VALENCIA = -206 - 0.25 - TREN.ancho / 2;
+
+/**
  * La estación de tren (decisión 046), a unos 190 m del mirador del Palau por
  * el costado de la subida (−z): se llega planeando con el paracaídas. Las
  * vías van a lo largo de X; el andén, entre la explanada y el tren.
@@ -68,10 +78,10 @@ export const ESTACION = {
   /** El andén: se sube de un paso (como un bordillo alto). */
   anden: { x0: 120, x1: 320, z0: -206, z1: -198 } as Rectangulo,
   altoAnden: 1,
-  /** La vía (el centro) y el tren parado en ella (no se atraviesa). */
-  zVia: -211.5,
-  tren: { x0: 158, x1: 262, z0: -213.1, z1: -209.9 } as Rectangulo,
-  altoTren: 4.2,
+  /** La vía (el centro) y el tren parado en ella, junto al andén (no se atraviesa; se sube tocándolo). */
+  zVia: Z_VIA_VALENCIA,
+  tren: { x0: X_TREN_VALENCIA - TREN.largo / 2, x1: X_TREN_VALENCIA + TREN.largo / 2, z0: Z_VIA_VALENCIA - TREN.ancho / 2, z1: Z_VIA_VALENCIA + TREN.ancho / 2 } as Rectangulo,
+  altoTren: TREN.alto,
   /** El edificio de la estación, al final del andén. */
   edificio: { x0: 322, x1: 366, z0: -232, z1: -192 } as Rectangulo,
   altoEdificio: 15,

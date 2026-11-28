@@ -507,10 +507,29 @@ export function crearSenyera(x: number = SENYERA.x, y = 0, z: number = SENYERA.z
  * mismo, sea el edificio alto o bajo) y algo en el tejado (la caseta de la
  * escalera, depósitos). Todos juntos en una sola malla: una llamada de dibujo.
  */
-function crearCiudad(): THREE.Mesh {
-  const azar = crearAzar(4403);
-  const N = 320;
-  const colores = [0xe6d2ad, 0xf2eee6, 0xd39a6f, 0xeedc9a, 0xe7c8b8, 0xc9b79c].map((c) => new THREE.Color(c));
+export interface OpcionesBloques {
+  semilla: number;
+  cuantos: number;
+  colores: readonly number[];
+  /** Plantas: entre cuántas y cuántas. */
+  plantas: readonly [number, number];
+  /** ¿Se puede poner un bloque con el centro en (x, z)? (fuera de lo que se juega). */
+  libre(x: number, z: number): boolean;
+}
+
+/** Los bloques de Valencia: fuera del jardín y del mar (que está detrás de la pista). */
+const BLOQUES_VALENCIA: OpcionesBloques = {
+  semilla: 4403,
+  cuantos: 320,
+  colores: [0xe6d2ad, 0xf2eee6, 0xd39a6f, 0xeedc9a, 0xe7c8b8, 0xc9b79c],
+  plantas: [4, 20],
+  libre: (x, z) => !(x > BORDES_VALENCIA.x0 - 60 && x < BORDES_VALENCIA.x1 + 80 && z > BORDES_VALENCIA.z0 - 70 && z < BORDES_VALENCIA.z1 + 70) && x >= -700,
+};
+
+export function crearCiudad(o: OpcionesBloques = BLOQUES_VALENCIA): THREE.Mesh {
+  const azar = crearAzar(o.semilla);
+  const N = o.cuantos;
+  const colores = o.colores.map((c) => new THREE.Color(c));
   const piezas: THREE.BufferGeometry[] = [];
   const anchoTextura = VENTANA.ancho * VENTANA.casillas;
   const altoTextura = VENTANA.alto * VENTANA.casillas;
@@ -540,13 +559,11 @@ function crearCiudad(): THREE.Mesh {
   for (let intento = 0; puestos < N && intento < N * 10; intento++) {
     const x = entre(azar, -760, 760);
     const z = entre(azar, -760, 760);
-    // Fuera del jardín (y del mar, que está detrás de la pista).
-    if (x > BORDES_VALENCIA.x0 - 60 && x < BORDES_VALENCIA.x1 + 80 && z > BORDES_VALENCIA.z0 - 70 && z < BORDES_VALENCIA.z1 + 70) continue;
-    if (x < -700) continue;
+    if (!o.libre(x, z)) continue;
     // Medidas en ventanas y plantas enteras: las ventanas quedan alineadas con las esquinas.
     const w = VENTANA.ancho * Math.round(entre(azar, 4, 10));
     const d = VENTANA.ancho * Math.round(entre(azar, 4, 10));
-    const h = VENTANA.alto * Math.round(entre(azar, 4, 20));
+    const h = VENTANA.alto * Math.round(entre(azar, o.plantas[0], o.plantas[1]));
     const color = colores[Math.floor(azar() * colores.length)]!;
     const edificio = caja(w, h, d, color, true).translate(0, h / 2, 0);
     // En el tejado: la caseta de la escalera y a veces un depósito gris.
@@ -571,12 +588,12 @@ function crearMar(): THREE.Mesh {
   return mar;
 }
 
-/** Cielo mediterráneo: azul intenso arriba y una bruma cálida en el horizonte. Va con la cámara. */
-function crearCielo(): THREE.Mesh {
+/** Cielo mediterráneo (o el que se pida): azul intenso arriba y una bruma cálida en el horizonte. Va con la cámara. */
+export function crearCielo(colorArriba = 0x2f86d6, colorHorizonte = 0xf4e7d2): THREE.Mesh {
   const cielo = new THREE.Mesh(
     new THREE.SphereGeometry(800, 32, 16),
     new THREE.ShaderMaterial({
-      uniforms: { arriba: { value: new THREE.Color(0x2f86d6) }, horizonte: { value: new THREE.Color(0xf4e7d2) } },
+      uniforms: { arriba: { value: new THREE.Color(colorArriba) }, horizonte: { value: new THREE.Color(colorHorizonte) } },
       vertexShader: /* glsl */ `
         varying float vAltura;
         void main() {

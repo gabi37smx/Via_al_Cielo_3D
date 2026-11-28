@@ -25,21 +25,33 @@ export const METROS_POR_TRAMO = 220;
  * tenía 2 pantallas de cada cueva; aquí cada una es UN tramo de 220 m, porque
  * en 3D cada tramo ya son ~90 salientes y más de un minuto de subida. Los dos
  * primeros son el pozo (este archivo); el tercero, la ladera (ladera.ts). De
- * la cima se va en avioneta a Valencia (vuelo.ts y valencia.ts), el cuarto.
+ * la cima se va en avioneta a Valencia (vuelo.ts y valencia.ts), el cuarto,
+ * y de allí en tren a Madrid (tren.ts y madrid.ts), el quinto.
  */
-export const ESCENARIOS = ['La cueva', 'La grieta', 'Aire libre', 'Valencia'] as const;
+export const ESCENARIOS = ['La cueva', 'La grieta', 'Aire libre', 'Valencia', 'Madrid'] as const;
 
 /** Los tramos de la montaña (cueva, grieta y ladera): de su cima se sigue en avioneta. */
 export const TRAMOS_MONTANA = 3;
 
+/** Dónde se está: en la montaña o en una de las ciudades (están lejos unas de otras). */
+export type Lugar = 'montana' | 'valencia' | 'madrid';
+
+/** Los tramos de cada sitio (primero y último). */
+const TRAMOS_DE: Record<Lugar, readonly [number, number]> = {
+  montana: [0, TRAMOS_MONTANA - 1],
+  valencia: [TRAMOS_MONTANA, TRAMOS_MONTANA],
+  madrid: [TRAMOS_MONTANA + 1, ESCENARIOS.length - 1],
+};
+
 /**
- * En qué tramo se está a la altura `y` (0 = la cueva). En la montaña, como
- * mucho la ladera (de pie en la cima aún no se está en Valencia); en la
- * ciudad (`enCiudad`), desde Valencia hasta el último.
+ * En qué tramo se está a la altura `y` (0 = la cueva). Cada sitio tiene los
+ * suyos: en la montaña, como mucho la ladera (de pie en la cima aún no se
+ * está en Valencia); en Valencia, solo Valencia (en el mirador del Palau, a
+ * 880 m, aún no se está en Madrid); en Madrid, desde Madrid hasta el último.
  */
-export function tramoEnAltura(y: number, enCiudad = false): number {
+export function tramoEnAltura(y: number, lugar: Lugar = 'montana'): number {
   const t = Math.floor(y / METROS_POR_TRAMO);
-  const [min, max] = enCiudad ? [TRAMOS_MONTANA, ESCENARIOS.length - 1] : [0, TRAMOS_MONTANA - 1];
+  const [min, max] = TRAMOS_DE[lugar];
   return Math.min(Math.max(t, min), max);
 }
 

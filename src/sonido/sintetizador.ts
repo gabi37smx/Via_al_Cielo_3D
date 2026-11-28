@@ -135,6 +135,7 @@ export const DURACION: Record<Sonido, number> = {
   puerta: 0.35,
   ruedas: 0.6,
   paracaidas: 1.1,
+  tren: 2.7,
 };
 
 /**
@@ -286,6 +287,16 @@ export function tocar(ctx: Contexto, destino: AudioNode, sonido: Sonido, t0: num
       soplo(ctx, destino, { filtro: 'lowpass', desde: 700, hasta: 120, t0: t0 + 0.28, dur: 0.35, vol: 0.55, ataque: 0.008 });
       tono(ctx, destino, { forma: 'triangle', desde: 95 * v, hasta: 60 * v, t0: t0 + 0.28, dur: 0.25, vol: 0.2, ataque: 0.005 });
       for (let i = 0; i < 4; i++) soplo(ctx, destino, { filtro: 'bandpass', desde: 600, hasta: 400, q: 1.5, t0: t0 + 0.6 + i * 0.11, dur: 0.08, vol: 0.09 * (1 - i * 0.2), ataque: 0.005 });
+      break;
+    case 'tren':
+      // El tren al salir o al llegar: la bocina (dos notas a la vez), el rumor de las ruedas y el traqueteo de las juntas.
+      for (const f of [311 * v, 370 * v]) tono(ctx, destino, { forma: 'sawtooth', desde: f, t0, dur: 0.85, vol: 0.06, ataque: 0.04 });
+      tono(ctx, destino, { forma: 'triangle', desde: 155 * v, t0, dur: 0.85, vol: 0.12, ataque: 0.04 });
+      soplo(ctx, destino, { filtro: 'lowpass', desde: 260, hasta: 160, t0: t0 + 0.3, dur: 2.3, vol: 0.32, ataque: 0.6 });
+      for (let i = 0; i < 4; i++) {
+        const t = t0 + 0.9 + i * 0.42;
+        for (const d of [0, 0.11]) soplo(ctx, destino, { filtro: 'bandpass', desde: 900, hasta: 500, q: 2, t0: t + d, dur: 0.05, vol: 0.16 * (1 - i * 0.15), ataque: 0.002 });
+      }
       break;
     case 'gota': {
       // Gota de agua en la cueva y su eco.
