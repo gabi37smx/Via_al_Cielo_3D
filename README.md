@@ -27,6 +27,7 @@ Y abrir la dirección que sale (normalmente http://localhost:5173).
 | Correr solo (más rápido, sin mantener nada) | 3 toques seguidos de W, A o D (o las flechas): corre hacia ese lado hasta pulsar cualquier tecla | — |
 | Saltar / doble salto | Espacio (otra vez en el aire) | A |
 | Paracaídas (desde lo alto del Palau) | se abre solo al caer desde muy alto; se guía con W, A, D y el ratón | stick izquierdo |
+| Tren a Madrid (en la estación de Valencia) | toca el tren desde el borde del andén; Espacio o Enter saltan el viaje | A salta el viaje |
 | Girar la cámara | ratón (clic para capturarlo, Esc lo suelta) o Q/E | stick derecho |
 | Pantalla completa | F o el botón de abajo a la derecha (Esc sale) | — |
 | Panel de datos | F3 | — |

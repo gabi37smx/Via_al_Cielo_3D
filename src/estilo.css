@@ -160,15 +160,17 @@ body {
   to { opacity: 0; }
 }
 
-/* ---------- El vuelo a Valencia (I9) ---------- */
+/* ---------- Las escenas de viaje: el vuelo a Valencia (I9) y el tren a Madrid (I10) ---------- */
 
-#vuelo {
+#vuelo,
+#tren {
   position: fixed;
   inset: 0;
   pointer-events: none;
 }
 
-#vuelo[hidden] {
+#vuelo[hidden],
+#tren[hidden] {
   display: none;
 }
 
@@ -200,7 +202,8 @@ body {
   transform: translateY(100%);
 }
 
-#vuelo.abierto .vuelo-banda {
+#vuelo.abierto .vuelo-banda,
+#tren.abierto .vuelo-banda {
   transform: translateY(0);
 }
 

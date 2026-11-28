@@ -1,7 +1,7 @@
 /*
  * La ESTACIÓN de tren de Valencia (decisión 046), adonde se baja en
  * paracaídas desde el Palau: la explanada con la diana para aterrizar, el
- * andén con su marquesina, la vía con el tren a Madrid esperando y el
+ * andén con su marquesina, la vía (el tren a Madrid, mundo/tren.ts) y el
  * edificio de ladrillo con su rótulo. Diseño propio (no es ninguna estación
  * real). Lo que se pisa y lo que choca sale de reglas/valencia.ts; esto solo
  * dibuja. Va dentro del grupo de Valencia (marco de Valencia, y = 0 el suelo).
@@ -23,7 +23,7 @@ function caja(x0: number, x1: number, y0: number, y1: number, z0: number, z1: nu
 }
 
 /** Un rótulo pintado en canvas: letras blancas sobre `fondo`. */
-function rotulo(texto: string, fondo: string, ancho = 1024, alto = 160): THREE.CanvasTexture {
+export function rotulo(texto: string, fondo: string, ancho = 1024, alto = 160): THREE.CanvasTexture {
   const lienzo = document.createElement('canvas');
   lienzo.width = ancho;
   lienzo.height = alto;
@@ -69,74 +69,6 @@ function crearDiana(): THREE.Mesh {
   d.position.set(E.diana.x, 0.1, E.diana.z);
   d.receiveShadow = true;
   return d;
-}
-
-/**
- * El tren a Madrid, parado en la vía: cuatro coches blancos con una franja
- * naranja y las ventanas oscuras, con morro en las dos puntas.
- */
-function crearTren(): THREE.Group {
-  const grupo = new THREE.Group();
-  grupo.name = 'tren';
-  const t = E.tren;
-  const ancho = t.z1 - t.z0;
-  const alto = E.altoTren;
-  const zc = (t.z0 + t.z1) / 2;
-  const N = 4;
-  const hueco = 1.2;
-  const largo = (t.x1 - t.x0 - hueco * (N - 1)) / N;
-  const blanco: THREE.BufferGeometry[] = [];
-  const naranja: THREE.BufferGeometry[] = [];
-  const oscuro: THREE.BufferGeometry[] = [];
-  const BAJO = 0.55; // la falda: tapa las ruedas
-  for (let i = 0; i < N; i++) {
-    const x0 = t.x0 + i * (largo + hueco);
-    const x1 = x0 + largo;
-    // Los coches de las puntas se estrechan hacia el morro (lo que falta, lo pone el morro).
-    const morroIzq = i === 0 ? 6 : 0;
-    const morroDer = i === N - 1 ? 6 : 0;
-    blanco.push(caja(x0 + morroIzq, x1 - morroDer, BAJO, alto, t.z0, t.z1));
-    naranja.push(caja(x0 + morroIzq - 0.01, x1 - morroDer + 0.01, 0.9, 1.35, t.z0 - 0.02, t.z1 + 0.02));
-    // Las ventanas: una banda oscura a cada lado, con pilares blancos (se ven como ventanas).
-    for (let x = x0 + morroIzq + 1.2; x < x1 - morroDer - 1.6; x += 2.2) oscuro.push(caja(x, x + 1.7, 2.1, 3.15, t.z0 - 0.03, t.z1 + 0.03));
-    // Puertas (una por lado y coche) y el fuelle entre coches.
-    oscuro.push(caja(x0 + morroIzq + largo / 2 - 0.6 - morroIzq / 2, x0 + morroIzq + largo / 2 + 0.6 - morroIzq / 2, 0.7, 3.3, t.z0 - 0.025, t.z1 + 0.025));
-    if (i < N - 1) oscuro.push(caja(x1, x1 + hueco, 0.8, alto - 0.4, zc - ancho * 0.4, zc + ancho * 0.4));
-    // El morro: una caja que se estrecha y baja hacia la punta.
-    for (const [lado, desde, hasta] of [
-      [-1, x0, x0 + morroIzq],
-      [1, x1 - morroDer, x1],
-    ] as const) {
-      if (hasta - desde <= 0) continue;
-      const g = new THREE.BoxGeometry(hasta - desde, alto - BAJO, ancho, 8, 1, 1);
-      const p = g.attributes.position!;
-      for (let k = 0; k < p.count; k++) {
-        // u: 0 donde empieza el morro, 1 en la punta.
-        const u = lado > 0 ? (p.getX(k) + (hasta - desde) / 2) / (hasta - desde) : 1 - (p.getX(k) + (hasta - desde) / 2) / (hasta - desde);
-        const arriba = p.getY(k) > 0;
-        const curva = u * u;
-        if (arriba) p.setY(k, p.getY(k) - curva * (alto - BAJO) * 0.62);
-        p.setZ(k, p.getZ(k) * (1 - curva * 0.35));
-      }
-      g.computeVertexNormals();
-      g.translate((desde + hasta) / 2, BAJO + (alto - BAJO) / 2, zc);
-      blanco.push(g);
-      // El parabrisas: una franja oscura inclinada, sobre el morro.
-      const cristal = new THREE.BoxGeometry(2.2, 0.08, ancho * 0.8);
-      cristal.rotateZ(lado * -0.5);
-      cristal.translate(lado > 0 ? desde + 1.7 : hasta - 1.7, alto - 0.75, zc);
-      oscuro.push(cristal);
-    }
-  }
-  const pintar = (piezas: THREE.BufferGeometry[], m: THREE.Material) => {
-    const malla = new THREE.Mesh(juntar(piezas), m);
-    malla.castShadow = malla.receiveShadow = true;
-    grupo.add(malla);
-  };
-  pintar(blanco, new THREE.MeshStandardMaterial({ color: 0xf4f6f8, roughness: 0.35, metalness: 0.2 }));
-  pintar(naranja, new THREE.MeshStandardMaterial({ color: 0xf07a00, roughness: 0.45 }));
-  pintar(oscuro, new THREE.MeshStandardMaterial({ color: 0x1d2633, roughness: 0.15, metalness: 0.4 }));
-  return grupo;
 }
 
 /** La vía: balasto, traviesas y dos raíles, de punta a punta de la estación. */
@@ -188,14 +120,17 @@ export function crearEstacion(): THREE.Group {
   grupo.add(tejado, pilares);
 
   // El panel del andén: «MADRID» sobre dos patas, mirando a la explanada.
-  const panel = new THREE.Mesh(new THREE.PlaneGeometry(6, 0.95), new THREE.MeshBasicMaterial({ map: rotulo('→ MADRID', '#1d3557') }));
+  const panel = new THREE.Mesh(new THREE.PlaneGeometry(6, 0.95), new THREE.MeshBasicMaterial({ map: rotulo('← MADRID', '#1d3557') }));
   panel.position.set((a.x0 + a.x1) / 2, H - 1.1, a.z1 - 0.4);
-  const panelAtras = panel.clone();
+  // Por detrás (desde la vía), la flecha al revés: sigue señalando hacia donde sale el tren.
+  const panelAtras = new THREE.Mesh(panel.geometry, new THREE.MeshBasicMaterial({ map: rotulo('MADRID →', '#1d3557') }));
+  panelAtras.position.copy(panel.position);
   panelAtras.rotation.y = Math.PI;
   panelAtras.position.z -= 0.02;
   grupo.add(panel, panelAtras);
 
-  grupo.add(crearVia(), crearTren());
+  // El tren (mundo/tren.ts) va suelto en la escena: sale de aquí hacia Madrid.
+  grupo.add(crearVia());
 
   // El edificio: ladrillo con un friso blanco y el rótulo, mirando al andén y a la explanada.
   const ed = E.edificio;

@@ -41,6 +41,11 @@ import { tocaAvioneta } from './reglas/vuelo.ts';
 import { aLocalValencia, aMundoValencia, alturaSueloValencia, enEstacion, enValencia, limiteValencia, llegadaValencia } from './reglas/valencia.ts';
 import { CIMA_PALAU, PALAU, Z_MIRADOR, enCostadoPalau, generarFragmentosPalau, generarPalau, zInterior } from './reglas/palau.ts';
 import { crearParacaidas } from './mundo/paracaidas.ts';
+import { crearMadrid } from './mundo/madrid.ts';
+import { crearTren } from './mundo/tren.ts';
+import { crearViajeEnTren } from './modos/tren.ts';
+import { tocaTren } from './reglas/tren.ts';
+import { SUELO_MADRID, acortarMadrid, alturaSueloMadrid, enMadrid, enTrinchera, limiteMadrid, llegadaMadrid, lugarEn } from './reglas/madrid.ts';
 import { crearContadorFps } from './ui/fps.ts';
 import { crearHud } from './ui/hud.ts';
 import { crearPanel } from './ui/panel.ts';
@@ -55,6 +60,7 @@ import { crearPanel } from './ui/panel.ts';
  *   ?aspecto=escaladora     sube la escaladora (sin él, el último elegido en el menú)
  *   ?altura=660             empieza en la cima, junto a la avioneta
  *   ?valencia=1             empieza ya en Valencia, al bajar de la avioneta
+ *   ?madrid=1               empieza ya en Madrid, en el andén, al bajar del tren
  */
 const parametros = new URLSearchParams(location.search);
 const alturaInicial = Number(parametros.get('altura')) || 0;
@@ -71,7 +77,7 @@ crearBotonSonido(document.querySelector<HTMLButtonElement>('#sonido')!, audio);
 let eleccion: Eleccion;
 const codigoUrl = normalizarCodigo(parametros.get('sala') ?? '');
 if (codigoUrl) eleccion = { modo: 'unirse', codigo: codigoUrl, nombre: limpiarNombre(parametros.get('nombre') ?? '') };
-else if (['semilla', 'altura', 'solo', 'valencia'].some((p) => parametros.has(p))) eleccion = { modo: 'solo' };
+else if (['semilla', 'altura', 'solo', 'valencia', 'madrid'].some((p) => parametros.has(p))) eleccion = { modo: 'solo' };
 else eleccion = await mostrarMenu(menu, configRed !== null);
 
 /** Escalador o escaladora: el de la dirección (?aspecto=) o el último elegido en el menú. */
@@ -121,10 +127,14 @@ const ladera = generarLadera(semilla);
 /** El tramo 4: la subida del Palau de les Arts, en Valencia. */
 const palau = generarPalau(semilla);
 const suelo = (x: number, z: number, techo: number) =>
-  enValencia(x, z) ? alturaSueloValencia(x, z, techo, palau) : Math.max(alturaSueloTorre(tramos, x, z, techo), alturaSueloLadera(ladera, x, z, techo));
-/** Por dónde no se puede pasar: la pared del pozo, el pasillo, la colina y la montaña; en Valencia, lo suyo. */
+  enMadrid(x, z)
+    ? alturaSueloMadrid(x, z, techo)
+    : enValencia(x, z)
+      ? alturaSueloValencia(x, z, techo, palau)
+      : Math.max(alturaSueloTorre(tramos, x, z, techo), alturaSueloLadera(ladera, x, z, techo));
+/** Por dónde no se puede pasar: la pared del pozo, el pasillo, la colina y la montaña; en cada ciudad, lo suyo. */
 const limiteMontana = limiteMundo(ladera);
-const limite: typeof limiteMontana = (p, y) => (enValencia(p.x, p.z) ? limiteValencia(p, y) : limiteMontana(p, y));
+const limite: typeof limiteMontana = (p, y) => (enMadrid(p.x, p.z) ? limiteMadrid(p, y) : enValencia(p.x, p.z) ? limiteValencia(p, y) : limiteMontana(p, y));
 const peligros = {
   fragmentos: [
     ...tramos.flatMap((t) => generarFragmentos(semilla, t)),
@@ -146,9 +156,15 @@ function giroEnValencia(x: number, z: number): number {
   const l = aLocalValencia(x, z);
   return enCostadoPalau(l.x, l.z) ? GIRO_PALAU : GIRO_VALENCIA;
 }
+/** En Madrid, detrás del escalador mirando al norte (hacia +z): la escalera y las torres. */
+const GIRO_MADRID = Math.PI;
+/** La cámara en una ciudad: en Madrid, mirando a las torres; en Valencia, al Palau. */
+function giroEnCiudad(x: number, z: number): number {
+  return enMadrid(x, z) ? GIRO_MADRID : giroEnValencia(x, z);
+}
 /** ¿Está en el pasillo o fuera? (ahí la cámara mira a la montaña, no a la pared del pozo) */
 function fuera(x: number, z: number, y: number): boolean {
-  if (enValencia(x, z)) return false;
+  if (enValencia(x, z) || enMadrid(x, z)) return false;
   if (y < BASE_LADERA - 1) return false;
   const { d, u } = aLocal(ladera, x, z);
   return Math.hypot(x, z) > RADIO_COLINA - 1 || (d > 11 && Math.abs(u) < TUNEL.ancho);
@@ -185,23 +201,28 @@ const deLaMontana = [
   nieve.grupo,
 ];
 const valencia = crearValencia(palau);
+const madrid = crearMadrid();
 const avioneta = crearAvioneta();
+// El tren (decisión 047): uno solo, que espera en Valencia y se queda en Madrid.
+const tren = crearTren();
 // Los fragmentos, siempre (hay en la montaña y en el Palau).
-mundo.escena.add(...deLaMontana, valencia.grupo, avioneta.grupo, fragmentos.grupo);
+mundo.escena.add(...deLaMontana, valencia.grupo, madrid.grupo, avioneta.grupo, tren.grupo, fragmentos.grupo);
 /**
- * Enseña la montaña o Valencia (las dos a la vez, nunca: están lejos y
+ * Enseña la montaña, Valencia o Madrid (nunca dos a la vez: están lejos y
  * gastaría). `palau`: en Valencia, junto al costado de la subida.
  */
-let lugarVisible: 'montana' | 'valencia' | 'palau' | null = null;
-function verLugar(lugar: 'montana' | 'valencia' | 'palau') {
+let lugarVisible: 'montana' | 'valencia' | 'palau' | 'madrid' | null = null;
+function verLugar(lugar: 'montana' | 'valencia' | 'palau' | 'madrid') {
   if (lugar === lugarVisible) return;
   lugarVisible = lugar;
   for (const o of deLaMontana) o.visible = lugar === 'montana';
-  valencia.grupo.visible = lugar !== 'montana';
+  valencia.grupo.visible = lugar === 'valencia' || lugar === 'palau';
+  madrid.grupo.visible = lugar === 'madrid';
   // Fuera, el sol viene desde detrás de quien mira: a la montaña, al Palau
   // (+x) o, subiéndolo, a su cáscara (+z); si no, la cáscara queda de canto y gris.
+  // En Madrid se mira al norte, a las torres (+z).
   if (lugar === 'valencia') mundo.orientarSol(1, 0);
-  else if (lugar === 'palau') mundo.orientarSol(0, 1);
+  else if (lugar === 'palau' || lugar === 'madrid') mundo.orientarSol(0, 1);
   else mundo.orientarSol(ejesLadera.nx, ejesLadera.nz);
 }
 
@@ -250,7 +271,16 @@ const viaje = crearViaje({
   sonar: audio.sonar,
   motor: audio.motor,
 });
-entrada.alPulsar('Enter', () => viaje.saltar());
+// El viaje en tren de Valencia a Madrid (decisión 047), con el negro del túnel.
+const viajeTren = crearViajeEnTren({
+  tren,
+  pantalla: crearPantallaVuelo(document.querySelector<HTMLElement>('#tren')!, { titulo: '🚆 Rumbo a Madrid', saltar: 'Espacio o Enter: saltar el viaje', fundido: '#05070a' }),
+  sonar: audio.sonar,
+});
+entrada.alPulsar('Enter', () => {
+  viaje.saltar();
+  viajeTren.saltar();
+});
 
 /** Al bajar de la avioneta: junto a la puerta, mirando al Palau, sin crampones. */
 function bajarEnValencia() {
@@ -261,6 +291,17 @@ function bajarEnValencia() {
   Object.assign(anterior, { x: s.x, y: s.y, z: s.z });
   camara.colocar(GIRO_VALENCIA, CONFIG.camara.inclinacionFuera);
   verLugar('valencia');
+}
+
+/** Al bajar del tren: en el andén de Madrid, delante de la escalera, mirando hacia ella. */
+function bajarEnMadrid() {
+  const s = llegadaMadrid();
+  const e = jugador.escalador;
+  Object.assign(e, { x: s.x, y: s.y, z: s.z, vx: 0, vy: 0, vz: 0, enSuelo: true, orientacion: s.orientacion, alturaMaxima: s.y });
+  Object.assign(e, { agarre: null, trepar: 0, crampones: false, paracaidas: 'sin' as const, postura: 'quieto' as const });
+  Object.assign(anterior, { x: s.x, y: s.y, z: s.z });
+  camara.colocar(GIRO_MADRID, CONFIG.camara.inclinacionTrinchera);
+  verLugar('madrid');
 }
 
 /**
@@ -306,6 +347,8 @@ let cimaAlcanzada = false;
 let cimaPalauAlcanzada = false;
 /** Ya ha llegado a la estación (para avisar una vez). */
 let estacionAlcanzada = false;
+/** Tocaba el tren en el paso anterior (para avisar una vez si aún no ha subido el Palau). */
+let avisoTren = false;
 const anterior = { x: 0, y: 0, z: 0 };
 
 /** Al principio, al «volver a jugar» (solo) y en cada salida de carrera (con su puesto). */
@@ -324,15 +367,25 @@ function reiniciar(puestoCarrera?: number) {
   cimaAlcanzada = e.y >= CIMA - 0.01;
   cimaPalauAlcanzada = false;
   estacionAlcanzada = false;
+  avisoTren = false;
   oido = crearOido();
   fragmentos.mostrarTodos();
   // La avioneta vuelve a esperar en la cima (o, con ?valencia=1, se empieza ya allí).
   viaje.reiniciar();
+  viajeTren.reiniciar();
   verLugar('montana');
-  if (puestoCarrera === undefined && !sala && parametros.has('valencia')) {
+  if (puestoCarrera === undefined && !sala && parametros.has('madrid')) {
+    // Ya en Madrid, en el andén (como si se hubiera subido todo: el Palau, 880 m).
+    viaje.yaEnValencia();
+    viajeTren.yaEnMadrid();
+    bajarEnMadrid();
+    jugador.partida.alturaMaxima = SUELO_MADRID;
+    tramoAlcanzado = tramoEnAltura(SUELO_MADRID, 'madrid');
+    cimaAlcanzada = cimaPalauAlcanzada = estacionAlcanzada = true;
+  } else if (puestoCarrera === undefined && !sala && parametros.has('valencia')) {
     viaje.yaEnValencia();
     bajarEnValencia();
-    tramoAlcanzado = tramoEnAltura(CIMA, true);
+    tramoAlcanzado = tramoEnAltura(CIMA, 'valencia');
     cimaAlcanzada = true;
     // Con ?altura (más de 660 m): ya subiendo el Palau, en el primer saliente desde esa altura.
     const s = palau.salientes.find((x) => x.y >= alturaInicial);
@@ -424,6 +477,7 @@ function atender(j: Jugada) {
   }
 }
 
+type Punto3 = { x: number; y: number; z: number };
 const QUIETO: Ordenes = { moverX: 0, moverY: 0, saltar: false, giroCamara: 0 };
 const CC = CONFIG.camara;
 let fotogramasPintados = 0;
@@ -446,17 +500,26 @@ const bucle = crearBucle({
       if (viaje.paso(paso)) bajarEnValencia();
       return;
     }
+    // Lo mismo en el tren.
+    if (viajeTren.viajando()) {
+      entrada.pararCorrer();
+      Object.assign(anterior, { x: jugador.escalador.x, y: jugador.escalador.y, z: jugador.escalador.z });
+      if (m.saltar) viajeTren.saltar();
+      if (viajeTren.paso(paso)) bajarEnMadrid();
+      return;
+    }
     camara.girar(
       -m.ratonX * CC.sensibilidadRaton - m.girarX * CC.velocidadGiro * paso,
       m.ratonY * CC.sensibilidadRaton + m.girarY * CC.velocidadGiro * paso,
     );
     const e0 = jugador.escalador;
-    const enCiudad = enValencia(e0.x, e0.z);
+    const enCiudad = lugarEn(e0.x, e0.z) !== 'montana';
     const afuera = fuera(e0.x, e0.z, e0.y);
     // Con el paracaídas abierto, la cámara vuelve sola detrás de él (algo desde arriba: se ve adónde va).
     const planeando = e0.paracaidas === 'abierto';
-    const giroIdeal = planeando ? e0.orientacion + Math.PI : enCiudad ? giroEnValencia(e0.x, e0.z) : afuera ? giroFuera : undefined;
-    camara.recolocar(e0.x, e0.z, paso, giroIdeal, planeando ? CC.inclinacionParacaidas : enCiudad || afuera ? CC.inclinacionFuera : undefined);
+    const giroIdeal = planeando ? e0.orientacion + Math.PI : enCiudad ? giroEnCiudad(e0.x, e0.z) : afuera ? giroFuera : undefined;
+    const inclinacionIdeal = planeando ? CC.inclinacionParacaidas : enTrinchera(e0.x, e0.z, e0.y) ? CC.inclinacionTrinchera : enCiudad || afuera ? CC.inclinacionFuera : undefined;
+    camara.recolocar(e0.x, e0.z, paso, giroIdeal, inclinacionIdeal);
     anterior.x = e0.x;
     anterior.y = e0.y;
     anterior.z = e0.z;
@@ -492,11 +555,12 @@ const bucle = crearBucle({
     }
 
     // Jugando solo, al subir al rellano de los 220 m empieza la grieta (y al bajar de la avioneta, Valencia).
-    const enTramo = tramoEnAltura(jugador.partida.alturaMaxima, enValencia(jugador.escalador.x, jugador.escalador.z));
+    const enTramo = tramoEnAltura(jugador.partida.alturaMaxima, lugarEn(jugador.escalador.x, jugador.escalador.z));
     if (!carrera && enTramo > tramoAlcanzado) {
       tramoAlcanzado = enTramo;
       hud.avisar(`Tramo ${enTramo + 1} · ${ESCENARIOS[enTramo]}`, 'bueno');
       if (ESCENARIOS[enTramo] === 'Valencia') hud.avisar('Ciutat de les Arts i les Ciències', 'info');
+      if (ESCENARIOS[enTramo] === 'Madrid') hud.avisar('Puerta de Europa · sube la escalera hasta la plaza', 'info');
       audio.sonar('tramo');
     }
     // Y en lo alto de la montaña, la cima: la avioneta espera.
@@ -507,7 +571,8 @@ const bucle = crearBucle({
       audio.sonar('victoria');
     }
     // Y arriba del Palau, el mirador (880 m).
-    if (!carrera && !cimaPalauAlcanzada && enCiudad && jugador.escalador.enSuelo && jugador.escalador.y >= CIMA_PALAU - 0.01) {
+    const enLaCiudadDeValencia = enValencia(jugador.escalador.x, jugador.escalador.z);
+    if (!carrera && !cimaPalauAlcanzada && enLaCiudadDeValencia && jugador.escalador.enSuelo && jugador.escalador.y >= CIMA_PALAU - 0.01) {
       cimaPalauAlcanzada = true;
       hud.avisar(`¡Cima del Palau! ${CIMA_PALAU} m`, 'bueno');
       // Y el paracaídas, para bajar a la estación (decisión 046).
@@ -518,11 +583,17 @@ const bucle = crearBucle({
     if (r.sucesos.paracaidas) hud.avisar('🪂 ¡Se abre! Guía con W, A, D y el ratón', 'info');
     // Y abajo, la estación: de ahí sale el tren a Madrid (idea I10).
     const local = aLocalValencia(jugador.escalador.x, jugador.escalador.z);
-    if (!carrera && !estacionAlcanzada && cimaPalauAlcanzada && enCiudad && jugador.escalador.enSuelo && enEstacion(local.x, local.z)) {
+    if (!carrera && !estacionAlcanzada && cimaPalauAlcanzada && enLaCiudadDeValencia && jugador.escalador.enSuelo && enEstacion(local.x, local.z)) {
       estacionAlcanzada = true;
-      hud.avisar('🚆 Estación de València · el tren a Madrid, muy pronto', 'bueno');
+      hud.avisar('🚆 Estació de València · sube al andén y toca el tren', 'bueno');
       audio.sonar('tramo');
     }
+    // Tocar el tren desde el andén = subirse (después de subir el Palau: si no, el contador saltaría).
+    const yoTren = jugador.escalador;
+    const tocandoTren = !carrera && viajeTren.estado === 'valencia' && !jugador.partida.terminada && tocaTren(yoTren.x, yoTren.y, yoTren.z);
+    if (tocandoTren && jugador.partida.alturaMaxima >= CIMA_PALAU - 0.01) viajeTren.empezar();
+    else if (tocandoTren && !avisoTren) hud.avisar('🚆 Antes de ir a Madrid, sube al Palau', 'info');
+    avisoTren = tocandoTren;
     // Tocar la avioneta de la cima = subirse (solo jugando solo y con vida).
     const yoAhora = jugador.escalador;
     if (!carrera && viaje.estado === 'montana' && !jugador.partida.terminada && tocaAvioneta(ladera, yoAhora.x, yoAhora.y, yoAhora.z)) {
@@ -553,10 +624,13 @@ const bucle = crearBucle({
     pintado.y = anterior.y + (e.y - anterior.y) * alfa;
     pintado.z = anterior.z + (e.z - anterior.z) * alfa;
 
-    // Volando, la cámara es la de la escena y el escalador va dentro de la avioneta.
-    const pose = viaje.pintar(alfa, dtReal, mundo.camara);
-    const enCiudad = pose ? pose.lugar === 'valencia' : enValencia(pintado.x, pintado.z);
-    verLugar(!enCiudad ? 'montana' : !pose && giroEnValencia(pintado.x, pintado.z) === GIRO_PALAU ? 'palau' : 'valencia');
+    // Volando (o en el tren), la cámara es la de la escena y el escalador va dentro.
+    const poseVuelo = viaje.pintar(alfa, dtReal, mundo.camara);
+    const poseTren = viajeTren.pintar(alfa, mundo.camara);
+    const pose = poseVuelo ?? poseTren;
+    const lugar = poseVuelo ? (poseVuelo.lugar === 'valencia' ? 'valencia' : 'montana') : poseTren ? poseTren.lugar : lugarEn(pintado.x, pintado.z);
+    const enCiudad = lugar !== 'montana';
+    verLugar(lugar === 'valencia' && !pose && giroEnValencia(pintado.x, pintado.z) === GIRO_PALAU ? 'palau' : lugar);
     personaje.colocar(pintado.x, pintado.y, pintado.z, e.orientacion);
     // Colgando del paracaídas, con los brazos arriba (en las cuerdas): como colgado de un borde.
     personaje.animar(e.paracaidas === 'abierto' ? 'colgado' : e.postura, Math.hypot(e.vx, e.vz), progresoPostura(e), dtReal);
@@ -567,7 +641,8 @@ const bucle = crearBucle({
       !pose && jugador.reaparecerEn === 0 && (partida.invulnerable === 0 || Math.floor(partida.invulnerable * 12) % 2 === 0);
     sombra.mancha.visible = !pose;
     sombra.colocar(pintado.x, suelo(pintado.x, pintado.z, pintado.y + 0.05), pintado.z, pintado.y);
-    if (!pose) camara.seguir(pintado.x, pintado.y, pintado.z, dtReal, enCiudad ? undefined : (m, c) => acortarFuera(ladera, m, c), e.paracaidas === 'abierto');
+    const acortar = lugar === 'madrid' ? acortarMadrid : lugar === 'valencia' ? undefined : (m: Punto3, c: Punto3) => acortarFuera(ladera, m, c);
+    if (!pose) camara.seguir(pintado.x, pintado.y, pintado.z, dtReal, acortar, e.paracaidas === 'abierto');
 
     const t = partida.tiempo + alfa * (1 / 60);
     fragmentos.animar(t);
@@ -585,6 +660,7 @@ const bucle = crearBucle({
     const soplo = rafaga.intensidad * rafaga.fuerza * rafaga.sentido;
     nieve.actualizar(dtReal, mundo.camara.position, { x: ejesLadera.tx * soplo, z: ejesLadera.tz * soplo }, rafaga.intensidad, enCiudad ? 0 : exterior);
     valencia.actualizar(performance.now() / 1000, mundo.camara.position);
+    madrid.actualizar(mundo.camara.position);
     audio.actualizar(dtReal, mezcla, exterior);
     if (sala && lista && carrera) {
       carrera.pintar(alfa, dtReal, jugador, e.y);
@@ -597,7 +673,7 @@ const bucle = crearBucle({
     fps.contar(dtReal);
     panel.actualizar(dtReal, { semilla, altura: e.y, postura: e.postura });
     // Los fragmentos son por tramo (3 en cada uno): se cuentan los del tramo en el que estás.
-    const enTramo = tramoEnAltura(e.y, enCiudad);
+    const enTramo = tramoEnAltura(e.y, lugar);
     hud.actualizar({
       vida: partida.vida,
       altura: e.y,
@@ -671,6 +747,23 @@ Object.assign(window, {
     /** El viaje: dónde está la avioneta (`montana`, `volando` o `valencia`). */
     get viaje() {
       return viaje.estado;
+    },
+    /** En el andén de Valencia, en el borde junto al tren, ya subido el Palau: al tocarlo empieza el viaje. */
+    irAlTren() {
+      const p = aMundoValencia(200, -205.4);
+      const y = CIMA + 1;
+      jugador.partida.alturaMaxima = Math.max(jugador.partida.alturaMaxima, CIMA_PALAU);
+      cimaPalauAlcanzada = true;
+      Object.assign(jugador.escalador, { x: p.x, y, z: p.z, vx: 0, vy: 0, vz: 0, enSuelo: true, paracaidas: 'sin' });
+      Object.assign(anterior, { x: p.x, y, z: p.z });
+    },
+    /** Sube al tren sin ir hasta él (para probar la escena; `desde`: en ese segundo). */
+    viajarEnTren(desde = 0) {
+      if (viajeTren.estado === 'valencia') viajeTren.empezar(desde);
+    },
+    /** El tren: `valencia` (esperando), `viajando` o `madrid`. */
+    get tren() {
+      return viajeTren.estado;
     },
     /** Sonido: si el navegador ya lo deja sonar («running») y si está silenciado. */
     get sonido() {

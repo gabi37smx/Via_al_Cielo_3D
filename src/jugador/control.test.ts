@@ -154,6 +154,43 @@ describe('suelo y salientes', () => {
     pasos(e, 5, QUIETO, conSaliente);
     expect(e.y).toBe(2.5);
   });
+  describe('peldaños (decisión 047)', () => {
+    /** Una escalera hacia +x: desde x = 1, peldaños de 0,4 m de alto y 0,6 m de huella hasta 8 m; después, un rellano. */
+    const escalera: Suelo = (x, _z, techo) => {
+      const n = Math.min(Math.max(Math.floor((x - 1) / 0.6) + 1, 0), 20);
+      const h = n * 0.4;
+      return techo >= h ? h : techo >= 0 ? 0 : -Infinity;
+    };
+    /** Un bordillo de 1 m (como el andén) desde x = 3. */
+    const bordillo: Suelo = (x, _z, techo) => (x > 3 && techo >= 1 ? 1 : techo >= 0 ? 0 : -Infinity);
+    const sinPared = () => null;
+    /** Adelante es −(sen g, cos g): con g = −π/2, hacia +x. */
+    const HACIA_X: Ordenes = { ...QUIETO, moverY: 1, giroCamara: -Math.PI / 2 };
+
+    it('andando (y corriendo) sube la escalera peldaño a peldaño, sin saltar', () => {
+      for (const correrSolo of [false, true]) {
+        const e = crearEscalador(0, 0, 0);
+        for (let i = 0; i < 300; i++) pasoEscalador(e, { ...HACIA_X, correrSolo }, escalera, PASO, sinPared);
+        expect(e.x).toBeGreaterThan(14);
+        expect(e.y).toBe(8);
+        expect(e.enSuelo).toBe(true);
+      }
+    });
+
+    it('lo que pasa de un peldaño (el andén, 1 m) no se sube andando', () => {
+      const e = crearEscalador(0, 0, 0);
+      for (let i = 0; i < 120; i++) pasoEscalador(e, HACIA_X, bordillo, PASO, sinPared);
+      expect(e.y).toBe(0);
+    });
+
+    it('en el aire no se sube al peldaño: aterriza como siempre', () => {
+      const e = crearEscalador(2, 0.3, 0);
+      e.enSuelo = false;
+      const r = pasoEscalador(e, QUIETO, escalera, PASO, sinPared);
+      expect(e.y).toBeLessThan(0.3);
+      expect(r.aterrizaje).toBe(0);
+    });
+  });
 });
 
 describe('carrera', () => {

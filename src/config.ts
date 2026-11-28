@@ -51,6 +51,8 @@ export const CONFIG = {
     deslizarConCrampones: 0.4,
     /** Bajando una cuesta se queda pegado al suelo si está a menos de esto por debajo (m). */
     pegarseAlSuelo: 0.12,
+    /** Andando, se sube solo a lo que esté hasta esto por encima de los pies (m): los peldaños de una escalera (decisión 047). */
+    escalon: 0.45,
     /*
      * Agarrarse al borde y trepar (idea I3). Si en el aire el borde de un
      * saliente queda delante y a la altura de las manos, se agarra.
@@ -116,6 +118,8 @@ export const CONFIG = {
     esperaRecolocar: 1.2,
     /** Fuera (la ladera), la cámara mira más de frente para ver la montaña y el cielo (rad). */
     inclinacionFuera: 0.08,
+    /** En la trinchera de Madrid, algo desde arriba: se ve el andén y la escalera por encima del tren (rad). */
+    inclinacionTrinchera: 0.32,
     /** Con el paracaídas abierto, algo desde arriba: se ve adónde se va (rad). */
     inclinacionParacaidas: 0.22,
     /** Y más lejos, mirando a media altura de las cuerdas: se ve la vela entera (m). */
