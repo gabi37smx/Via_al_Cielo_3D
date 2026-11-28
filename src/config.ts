@@ -16,8 +16,11 @@ export const CONFIG = {
      */
     velocidadCorrerSolo: 10,
     toquesCorrer: 3,
-    /** Como mucho, tiempo entre un toque y el siguiente (s). */
-    separacionToques: 0.4,
+    /**
+     * Como mucho, tiempo entre un toque y el siguiente (s). Con 0,4 a Gabi no
+     * le arrancaba: tres toques sin prisa se separan casi medio segundo.
+     */
+    separacionToques: 0.6,
     /** Cuánto gana velocidad al pulsar (m/s²) y cuánto la pierde al soltar. */
     aceleracion: 45,
     frenado: 60,
