@@ -47,7 +47,9 @@ export function crearEntrada(lienzo: HTMLCanvasElement): Entrada {
 
   window.addEventListener('keydown', (e) => {
     if (!e.repeat) {
-      pulsarTecla(correr, e.code, performance.now() / 1000);
+      // El instante en que se pulsó (e.timeStamp), no en el que llega el aviso:
+      // si un fotograma tarda, los avisos llegan juntos y parecerían más separados.
+      pulsarTecla(correr, e.code, e.timeStamp / 1000);
       acciones.get(e.code)?.();
       if (e.code === 'Space') saltoPendiente = true;
     }
