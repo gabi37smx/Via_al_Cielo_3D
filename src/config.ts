@@ -71,6 +71,23 @@ export const CONFIG = {
     trepar: 0.5,
     /** Tras soltarse, tiempo sin poder agarrarse otra vez (s). */
     esperaReagarre: 0.35,
+    /*
+     * EL PARACAÍDAS (idea I10, decisión 046): se lo pone al llegar al mirador
+     * del Palau. Cayendo, si el suelo queda a más de `paracaidasAbrir` m por
+     * debajo, se abre solo; entonces baja a `paracaidasCaida` m/s, planea
+     * hacia delante sin pulsar nada y se guía como en el aire (W, A, D y el
+     * ratón). Al tocar el suelo se recoge (se puede volver a usar).
+     */
+    paracaidasAbrir: 8,
+    /** Velocidad de bajada con el paracaídas abierto (m/s). */
+    paracaidasCaida: 5,
+    /** Lo que frena la caída al abrirse (m/s²): no se para en seco. */
+    paracaidasFreno: 30,
+    /** Velocidad pulsando (m/s) y la de planear sin pulsar. */
+    paracaidasVelocidad: 9,
+    paracaidasPlaneo: 6,
+    /** Cuánto responde (fracción de la aceleración, como `controlAire`). */
+    paracaidasControl: 0.35,
   },
   camara: {
     distancia: 7,
@@ -96,6 +113,11 @@ export const CONFIG = {
     esperaRecolocar: 1.2,
     /** Fuera (la ladera), la cámara mira más de frente para ver la montaña y el cielo (rad). */
     inclinacionFuera: 0.08,
+    /** Con el paracaídas abierto, algo desde arriba: se ve adónde se va (rad). */
+    inclinacionParacaidas: 0.22,
+    /** Y más lejos, mirando a media altura de las cuerdas: se ve la vela entera (m). */
+    distanciaLejos: 17,
+    alturaMiraLejos: 3.2,
   },
   sonido: {
     /** Volumen general (0-1) y del fondo de la cueva respecto a los efectos. */

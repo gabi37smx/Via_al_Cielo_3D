@@ -60,7 +60,7 @@ export interface CamaraTerceraPersona {
    * Llamar al pintar con la posición (interpolada) de los pies del escalador.
    * `acortar` (fuera del pozo): qué fracción del segmento mira → cámara se puede usar sin meterse en la roca.
    */
-  seguir(x: number, y: number, z: number, dt: number, acortar?: (mira: THREE.Vector3Like, camara: THREE.Vector3Like) => number): void;
+  seguir(x: number, y: number, z: number, dt: number, acortar?: (mira: THREE.Vector3Like, camara: THREE.Vector3Like) => number, lejos?: boolean): void;
 }
 
 export function crearCamaraTerceraPersona(camara: THREE.PerspectiveCamera, giroInicial = 0, inclinacionInicial: number = C.inclinacion): CamaraTerceraPersona {
@@ -70,6 +70,8 @@ export function crearCamaraTerceraPersona(camara: THREE.PerspectiveCamera, giroI
   let sinTocar = 0;
   const mira = new THREE.Vector3();
   let primera = true;
+  /** 0 = a la distancia de siempre; 1 = lejos (con el paracaídas: se ve la vela). Cambia poco a poco. */
+  let alejado = 0;
 
   return {
     get giro() {
@@ -97,8 +99,10 @@ export function crearCamaraTerceraPersona(camara: THREE.PerspectiveCamera, giroI
       // También la inclinación (fuera mira más de frente: se ve la montaña y el cielo).
       inclinacion += ((inclinacionIdeal ?? C.inclinacion) - inclinacion) * f;
     },
-    seguir(x, y, z, dt, acortar) {
-      const objetivoY = y + C.alturaMira;
+    seguir(x, y, z, dt, acortar, lejos = false) {
+      alejado += ((lejos ? 1 : 0) - alejado) * (1 - Math.exp(-2 * dt));
+      const distancia = C.distancia + (C.distanciaLejos - C.distancia) * alejado;
+      const objetivoY = y + C.alturaMira + (C.alturaMiraLejos - C.alturaMira) * alejado;
       if (primera) {
         mira.set(x, objetivoY, z);
         primera = false;
@@ -110,10 +114,10 @@ export function crearCamaraTerceraPersona(camara: THREE.PerspectiveCamera, giroI
         mira.z += (z - mira.z) * f;
       }
 
-      const horizontal = Math.cos(inclinacion) * C.distancia;
+      const horizontal = Math.cos(inclinacion) * distancia;
       let cx = mira.x + Math.sin(giro) * horizontal;
       let cz = mira.z + Math.cos(giro) * horizontal;
-      let cy = mira.y + Math.sin(inclinacion) * C.distancia;
+      let cy = mira.y + Math.sin(inclinacion) * distancia;
 
       // Que no se meta en la pared del pozo (solo dentro del pozo: fuera no hay pared detrás).
       const enPozo = Math.hypot(mira.x, mira.z) < RADIO_PARED - C.margenPared;

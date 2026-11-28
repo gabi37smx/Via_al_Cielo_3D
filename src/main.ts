@@ -38,8 +38,9 @@ import { crearValencia } from './mundo/valencia.ts';
 import { crearPantallaVuelo } from './ui/vuelo.ts';
 import { crearViaje } from './modos/viaje.ts';
 import { tocaAvioneta } from './reglas/vuelo.ts';
-import { aLocalValencia, aMundoValencia, alturaSueloValencia, enValencia, limiteValencia, llegadaValencia } from './reglas/valencia.ts';
-import { CIMA_PALAU, enCostadoPalau, generarFragmentosPalau, generarPalau, zInterior } from './reglas/palau.ts';
+import { aLocalValencia, aMundoValencia, alturaSueloValencia, enEstacion, enValencia, limiteValencia, llegadaValencia } from './reglas/valencia.ts';
+import { CIMA_PALAU, PALAU, Z_MIRADOR, enCostadoPalau, generarFragmentosPalau, generarPalau, zInterior } from './reglas/palau.ts';
+import { crearParacaidas } from './mundo/paracaidas.ts';
 import { crearContadorFps } from './ui/fps.ts';
 import { crearHud } from './ui/hud.ts';
 import { crearPanel } from './ui/panel.ts';
@@ -229,6 +230,10 @@ const aspecto = elegirAspecto();
 const personaje = crearPersonaje(modelos[aspecto]);
 const sombra = crearSombra();
 mundo.escena.add(personaje.raiz, sombra.mancha);
+// El paracaídas (decisión 046): la mochila va en la espalda del personaje; la vela, suelta en la escena.
+const paracaidas = crearParacaidas();
+personaje.raiz.add(paracaidas.mochila);
+mundo.escena.add(paracaidas.vela);
 // La cámara empieza entre el escalador y el centro del pozo, mirando a la pared (fuera: a la montaña).
 const empiezaFuera = fuera(salida.x, salida.z, salida.y);
 const camara = crearCamaraTerceraPersona(
@@ -252,10 +257,23 @@ function bajarEnValencia() {
   const s = llegadaValencia();
   const e = jugador.escalador;
   Object.assign(e, { x: s.x, y: s.y, z: s.z, vx: 0, vy: 0, vz: 0, enSuelo: true, orientacion: s.orientacion, alturaMaxima: s.y });
-  Object.assign(e, { agarre: null, trepar: 0, crampones: false, postura: 'quieto' as const });
+  Object.assign(e, { agarre: null, trepar: 0, crampones: false, paracaidas: 'sin' as const, postura: 'quieto' as const });
   Object.assign(anterior, { x: s.x, y: s.y, z: s.z });
   camara.colocar(GIRO_VALENCIA, CONFIG.camara.inclinacionFuera);
   verLugar('valencia');
+}
+
+/**
+ * En el mirador del Palau, junto al borde abierto (el de la subida), mirando
+ * hacia la estación (−z). Para probar el paracaídas (`?valencia=1&altura=880`).
+ */
+function ponerEnElMirador() {
+  const p = aMundoValencia(PALAU.x, -Z_MIRADOR + 1.5);
+  const e = jugador.escalador;
+  Object.assign(e, { x: p.x, y: CIMA_PALAU, z: p.z, vx: 0, vy: 0, vz: 0, enSuelo: true, orientacion: Math.PI, alturaMaxima: CIMA_PALAU });
+  Object.assign(anterior, { x: p.x, y: CIMA_PALAU, z: p.z });
+  jugador.partida.alturaMaxima = Math.max(jugador.partida.alturaMaxima, CIMA_PALAU);
+  camara.colocar(0, CONFIG.camara.inclinacionParacaidas);
 }
 
 // 2 · Los rivales de la sala: aparecen y desaparecen según la presencia de Supabase.
@@ -286,6 +304,8 @@ let tramoAlcanzado = 0;
 let cimaAlcanzada = false;
 /** Ya ha llegado al mirador del Palau (para avisar una vez). */
 let cimaPalauAlcanzada = false;
+/** Ya ha llegado a la estación (para avisar una vez). */
+let estacionAlcanzada = false;
 const anterior = { x: 0, y: 0, z: 0 };
 
 /** Al principio, al «volver a jugar» (solo) y en cada salida de carrera (con su puesto). */
@@ -303,6 +323,7 @@ function reiniciar(puestoCarrera?: number) {
   tramoAlcanzado = tramoEnAltura(e.y);
   cimaAlcanzada = e.y >= CIMA - 0.01;
   cimaPalauAlcanzada = false;
+  estacionAlcanzada = false;
   oido = crearOido();
   fragmentos.mostrarTodos();
   // La avioneta vuelve a esperar en la cima (o, con ?valencia=1, se empieza ya allí).
@@ -315,7 +336,9 @@ function reiniciar(puestoCarrera?: number) {
     cimaAlcanzada = true;
     // Con ?altura (más de 660 m): ya subiendo el Palau, en el primer saliente desde esa altura.
     const s = palau.salientes.find((x) => x.y >= alturaInicial);
-    if (alturaInicial > CIMA && s) {
+    // Con 880 (o más): en el mirador, ya con el paracaídas (lo da el aviso de la cima).
+    if (alturaInicial >= CIMA_PALAU) ponerEnElMirador();
+    else if (alturaInicial > CIMA && s) {
       const p = aMundoValencia(s.u, zInterior(s) - s.fondo / 2);
       Object.assign(e, { x: p.x, y: s.y, z: p.z, alturaMaxima: s.y });
       Object.assign(anterior, { x: p.x, y: s.y, z: p.z });
@@ -430,8 +453,10 @@ const bucle = crearBucle({
     const e0 = jugador.escalador;
     const enCiudad = enValencia(e0.x, e0.z);
     const afuera = fuera(e0.x, e0.z, e0.y);
-    const giroIdeal = enCiudad ? giroEnValencia(e0.x, e0.z) : afuera ? giroFuera : undefined;
-    camara.recolocar(e0.x, e0.z, paso, giroIdeal, enCiudad || afuera ? CC.inclinacionFuera : undefined);
+    // Con el paracaídas abierto, la cámara vuelve sola detrás de él (algo desde arriba: se ve adónde va).
+    const planeando = e0.paracaidas === 'abierto';
+    const giroIdeal = planeando ? e0.orientacion + Math.PI : enCiudad ? giroEnValencia(e0.x, e0.z) : afuera ? giroFuera : undefined;
+    camara.recolocar(e0.x, e0.z, paso, giroIdeal, planeando ? CC.inclinacionParacaidas : enCiudad || afuera ? CC.inclinacionFuera : undefined);
     anterior.x = e0.x;
     anterior.y = e0.y;
     anterior.z = e0.z;
@@ -485,7 +510,18 @@ const bucle = crearBucle({
     if (!carrera && !cimaPalauAlcanzada && enCiudad && jugador.escalador.enSuelo && jugador.escalador.y >= CIMA_PALAU - 0.01) {
       cimaPalauAlcanzada = true;
       hud.avisar(`¡Cima del Palau! ${CIMA_PALAU} m`, 'bueno');
+      // Y el paracaídas, para bajar a la estación (decisión 046).
+      jugador.escalador.paracaidas = 'puesto';
+      hud.avisar('🪂 Te pones el paracaídas: salta del mirador y baja a la estación', 'info');
       audio.sonar('victoria');
+    }
+    if (r.sucesos.paracaidas) hud.avisar('🪂 ¡Se abre! Guía con W, A, D y el ratón', 'info');
+    // Y abajo, la estación: de ahí sale el tren a Madrid (idea I10).
+    const local = aLocalValencia(jugador.escalador.x, jugador.escalador.z);
+    if (!carrera && !estacionAlcanzada && cimaPalauAlcanzada && enCiudad && jugador.escalador.enSuelo && enEstacion(local.x, local.z)) {
+      estacionAlcanzada = true;
+      hud.avisar('🚆 Estación de València · el tren a Madrid, muy pronto', 'bueno');
+      audio.sonar('tramo');
     }
     // Tocar la avioneta de la cima = subirse (solo jugando solo y con vida).
     const yoAhora = jugador.escalador;
@@ -522,14 +558,16 @@ const bucle = crearBucle({
     const enCiudad = pose ? pose.lugar === 'valencia' : enValencia(pintado.x, pintado.z);
     verLugar(!enCiudad ? 'montana' : !pose && giroEnValencia(pintado.x, pintado.z) === GIRO_PALAU ? 'palau' : 'valencia');
     personaje.colocar(pintado.x, pintado.y, pintado.z, e.orientacion);
-    personaje.animar(e.postura, Math.hypot(e.vx, e.vz), progresoPostura(e), dtReal);
+    // Colgando del paracaídas, con los brazos arriba (en las cuerdas): como colgado de un borde.
+    personaje.animar(e.paracaidas === 'abierto' ? 'colgado' : e.postura, Math.hypot(e.vx, e.vz), progresoPostura(e), dtReal);
     personaje.ponerCrampones(e.crampones);
+    paracaidas.actualizar(pose ? 'sin' : e.paracaidas, pintado.x, pintado.y, pintado.z, e.orientacion, dtReal);
     // Parpadea mientras es invulnerable; esperando a reaparecer, no se ve.
     personaje.raiz.visible =
       !pose && jugador.reaparecerEn === 0 && (partida.invulnerable === 0 || Math.floor(partida.invulnerable * 12) % 2 === 0);
     sombra.mancha.visible = !pose;
     sombra.colocar(pintado.x, suelo(pintado.x, pintado.z, pintado.y + 0.05), pintado.z, pintado.y);
-    if (!pose) camara.seguir(pintado.x, pintado.y, pintado.z, dtReal, enCiudad ? undefined : (m, c) => acortarFuera(ladera, m, c));
+    if (!pose) camara.seguir(pintado.x, pintado.y, pintado.z, dtReal, enCiudad ? undefined : (m, c) => acortarFuera(ladera, m, c), e.paracaidas === 'abierto');
 
     const t = partida.tiempo + alfa * (1 / 60);
     fragmentos.animar(t);
@@ -598,6 +636,10 @@ Object.assign(window, {
     girarCamara(giro: number, inclinacion: number) {
       camara.girar(giro, inclinacion);
     },
+    /** Pone la cámara en un giro e inclinación exactos (rad; giro 0 = la cámara en +z del escalador). Para capturas. */
+    colocarCamara(giro: number, inclinacion: number) {
+      camara.colocar(giro, inclinacion);
+    },
     /** Pone al escalador dentro de la grieta, a 440 m, delante de la entrada del pasillo (para probar la salida). */
     irAlPasillo() {
       const p = aMundo(ladera, 9.5, 0);
@@ -617,6 +659,10 @@ Object.assign(window, {
       const y = CIMA + 1.2;
       Object.assign(jugador.escalador, { x: p.x, y, z: p.z, vx: 0, vy: 0, vz: 0, enSuelo: true, crampones: false });
       Object.assign(anterior, { x: p.x, y, z: p.z });
+    },
+    /** Pone al escalador en el mirador del Palau (880 m), en el borde abierto; el aviso de la cima le da el paracaídas. */
+    irAlMirador() {
+      ponerEnElMirador();
     },
     /** Sube a la avioneta de la cima sin ir hasta ella (para probar la escena; `desde`: en ese segundo). */
     volar(desde = 0) {

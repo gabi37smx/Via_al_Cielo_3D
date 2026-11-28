@@ -27,6 +27,9 @@ export type Postura = 'quieto' | 'corriendo' | 'subiendo' | 'cayendo' | 'dobleSa
 /** Dónde está el suelo bajo (x, z) sin pasar de `techo` (ver reglas/torre.ts). */
 export type Suelo = (x: number, z: number, techo: number) => number;
 
+/** El paracaídas (decisión 046): sin él, puesto (plegado a la espalda) o abierto. */
+export type Paracaidas = 'sin' | 'puesto' | 'abierto';
+
 export interface Ordenes {
   /** −1 (izquierda) a 1 (derecha). */
   moverX: number;
@@ -81,6 +84,8 @@ export interface Escalador {
   sinAgarre: number;
   /** Lleva los crampones puestos (los pone reglas/ladera.ts al salir a la nieve). */
   crampones: boolean;
+  /** El paracaídas: se lo pone main.ts al llegar al mirador del Palau. */
+  paracaidas: Paracaidas;
   postura: Postura;
 }
 
@@ -92,6 +97,8 @@ export interface Sucesos {
   aterrizaje: number;
   /** Se acaba de agarrar a un borde. */
   agarre: boolean;
+  /** Se acaba de abrir el paracaídas. */
+  paracaidas?: boolean;
 }
 
 export function crearEscalador(x: number, y: number, z: number): Escalador {
@@ -108,6 +115,7 @@ export function crearEscalador(x: number, y: number, z: number): Escalador {
     trepar: 0,
     sinAgarre: 0,
     crampones: false,
+    paracaidas: 'sin',
     postura: 'quieto',
   };
 }
@@ -155,13 +163,19 @@ export function pasoEscalador(
   // 2 · Velocidad horizontal: acelera hacia la deseada, frena al soltar. En
   //     una cuesta de hielo, la deseada lleva además el deslizamiento; en el
   //     aire, el viento (como una corriente: sin pulsar, se va con ella).
+  //     Con el paracaídas abierto, sin pulsar planea hacia donde mira.
+  const conParacaidas = e.paracaidas === 'abierto';
   const quiere = largo > 0.01;
-  const control = e.enSuelo ? 1 : C.controlAire;
-  const cambio = (quiere ? C.aceleracion : C.frenado) * control * paso;
+  const control = e.enSuelo ? 1 : conParacaidas ? C.paracaidasControl : C.controlAire;
+  const cambio = (quiere || conParacaidas ? C.aceleracion : C.frenado) * control * paso;
   const deriva = e.enSuelo ? deslizamiento(e, suelo) : viento;
   const deslizando = e.enSuelo && !quiere && Math.hypot(deriva.x, deriva.z) > 0.01;
   // Corriendo solo, más rápido, pero solo por el suelo (en el aire, como siempre: no se pasa los saltos).
-  const maxima = o.correrSolo && e.enSuelo ? C.velocidadCorrerSolo : C.velocidad;
+  const maxima = conParacaidas ? C.paracaidasVelocidad : o.correrSolo && e.enSuelo ? C.velocidadCorrerSolo : C.velocidad;
+  if (conParacaidas && !quiere) {
+    dx = Math.sin(e.orientacion) * (C.paracaidasPlaneo / maxima);
+    dz = Math.cos(e.orientacion) * (C.paracaidasPlaneo / maxima);
+  }
   const objetivoX = dx * maxima + deriva.x;
   const objetivoZ = dz * maxima + deriva.z;
   // Se acerca como vector (no eje a eje) para que la diagonal frene igual.
@@ -190,7 +204,8 @@ export function pasoEscalador(
   e.coyote = Math.max(e.coyote - paso, 0);
   e.bufferSalto = Math.max(e.bufferSalto - paso, 0);
   e.voltereta = Math.max(e.voltereta - paso, 0);
-  if (o.saltar) e.bufferSalto = C.bufferSalto;
+  // Con el paracaídas abierto no se salta.
+  if (o.saltar && !conParacaidas) e.bufferSalto = C.bufferSalto;
 
   if (e.bufferSalto > 0) {
     if (e.enSuelo || e.coyote > 0) {
@@ -210,8 +225,9 @@ export function pasoEscalador(
     }
   }
 
-  // 5 · Gravedad.
+  // 5 · Gravedad. Con el paracaídas, la caída se frena hasta su velocidad.
   e.vy = Math.max(e.vy - C.gravedad * paso, -C.velocidadMaxCaida);
+  if (conParacaidas && e.vy < -C.paracaidasCaida) e.vy = Math.min(e.vy + (C.paracaidasFreno + C.gravedad) * paso, -C.paracaidasCaida);
 
   // 6 · Moverse en horizontal sin meterse en la roca.
   e.x += e.vx * paso;
@@ -241,6 +257,8 @@ export function pasoEscalador(
       e.enSuelo = true;
       e.saltosAereos = 1;
       e.alturaMaxima = s;
+      // Al tocar el suelo se recoge el paracaídas (queda puesto, para la próxima).
+      if (e.paracaidas === 'abierto') e.paracaidas = 'puesto';
     } else {
       if (e.enSuelo) e.coyote = C.coyote; // acaba de salir por un borde
       e.y = yNueva;
@@ -252,13 +270,22 @@ export function pasoEscalador(
   }
   if (!e.enSuelo) e.alturaMaxima = Math.max(e.alturaMaxima, e.y);
 
-  // 8 · ¿Se queda corto? Agarrarse al borde que tenga delante.
-  if (!e.enSuelo && intentarAgarre(e, yAntes, suelo, limite)) {
+  // 8 · El paracaídas: cayendo y con el suelo muy abajo, se abre solo. Abierto
+  //     no hay daño por caída (se cuenta desde donde va) ni se agarra a nada.
+  if (e.paracaidas === 'puesto' && !e.enSuelo && e.vy < 0 && e.y - suelo(e.x, e.z, e.y) > C.paracaidasAbrir) {
+    e.paracaidas = 'abierto';
+    e.voltereta = 0;
+    sucesos.paracaidas = true;
+  }
+  if (e.paracaidas === 'abierto') e.alturaMaxima = e.y;
+
+  // 9 · ¿Se queda corto? Agarrarse al borde que tenga delante.
+  if (!e.enSuelo && e.paracaidas !== 'abierto' && intentarAgarre(e, yAntes, suelo, limite)) {
     sucesos.agarre = true;
     return sucesos;
   }
 
-  // 9 · Postura (la usa la animación).
+  // 10 · Postura (la usa la animación).
   e.postura = e.enSuelo
     ? rapidez > 0.5 ? 'corriendo' : 'quieto'
     : e.voltereta > 0 ? 'dobleSalto' : e.vy > 0 ? 'subiendo' : 'cayendo';

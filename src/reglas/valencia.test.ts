@@ -4,6 +4,8 @@ import {
   AVIONETA_VALENCIA,
   BORDES_VALENCIA,
   CENTRO_VALENCIA,
+  COLUMNAS_ESTACION,
+  ESTACION,
   ESTANQUES,
   HEMISFERIC,
   MUSEU,
@@ -15,6 +17,7 @@ import {
   aLocalValencia,
   aMundoValencia,
   alturaSueloValencia,
+  enEstacion,
   enValencia,
   fueraDeElipse,
   fueraDeRectangulo,
@@ -22,6 +25,11 @@ import {
   limiteValencia,
   llegadaValencia,
 } from './valencia.ts';
+
+import { CIMA_PALAU, Z_MIRADOR, generarPalau } from './palau.ts';
+import { crearEscalador, pasoEscalador } from '../jugador/control.ts';
+import { PASO } from '../nucleo/bucle.ts';
+import { CONFIG } from '../config.ts';
 
 const mundo = (x: number, z: number) => aMundoValencia(x, z);
 
@@ -130,5 +138,65 @@ describe('Valencia', () => {
     const q = { ...antes };
     expect(limiteValencia(q, SUELO_VALENCIA)).toBeNull();
     expect(q).toEqual(antes);
+  });
+});
+
+describe('la estación y el paracaídas (decisión 046)', () => {
+  it('el andén se pisa a 1 m (desde arriba) y el tren, el edificio y las columnas no se atraviesan', () => {
+    const a = ESTACION.anden;
+    const m = mundo((a.x0 + a.x1) / 2 + 5, (a.z0 + a.z1) / 2);
+    expect(alturaSueloValencia(m.x, m.z, SUELO_VALENCIA + 2)).toBe(SUELO_VALENCIA + ESTACION.altoAnden);
+    expect(alturaSueloValencia(m.x, m.z, SUELO_VALENCIA + 0.5)).toBe(SUELO_VALENCIA);
+    for (const r of [ESTACION.tren, ESTACION.edificio]) {
+      const c = mundo((r.x0 + r.x1) / 2, (r.z0 + r.z1) / 2);
+      expect(libreEnValencia(c.x, c.z)).toBe(false);
+    }
+    const col = mundo(COLUMNAS_ESTACION[0]!.x, COLUMNAS_ESTACION[0]!.z);
+    expect(libreEnValencia(col.x, col.z)).toBe(false);
+    // La diana, libre y dentro de lo que se puede andar.
+    const d = mundo(ESTACION.diana.x, ESTACION.diana.z);
+    expect(libreEnValencia(d.x, d.z)).toBe(true);
+    expect(enEstacion(ESTACION.diana.x, ESTACION.diana.z)).toBe(true);
+  });
+
+  it('planeando se pasa por encima de lo que no se atraviesa (el tren choca abajo, no a 50 m)', () => {
+    const c = mundo((ESTACION.tren.x0 + ESTACION.tren.x1) / 2, (ESTACION.tren.z0 + ESTACION.tren.z1) / 2);
+    expect(limiteValencia({ ...c }, SUELO_VALENCIA + 1)).not.toBeNull();
+    expect(limiteValencia({ ...c }, SUELO_VALENCIA + 50)).toBeNull();
+    const e = mundo((ESTANQUES[0]!.x0 + ESTANQUES[0]!.x1) / 2, (ESTANQUES[0]!.z0 + ESTANQUES[0]!.z1) / 2);
+    expect(limiteValencia({ ...e }, SUELO_VALENCIA + 100)).toBeNull();
+  });
+
+  it('del mirador se llega planeando a la diana de la estación, sin daño', () => {
+    for (const semilla of [1, 2, 42, 777]) {
+      const palau = generarPalau(semilla);
+      const suelo = (x: number, z: number, techo: number) => alturaSueloValencia(x, z, techo, palau);
+      // En el borde abierto del mirador (el de la subida), con el paracaídas puesto.
+      const p = mundo(PALAU.x, -Z_MIRADOR + 0.5);
+      const e = crearEscalador(p.x, CIMA_PALAU, p.z);
+      e.paracaidas = 'puesto';
+      const diana = mundo(ESTACION.diana.x, ESTACION.diana.z);
+      let abierto = false;
+      let aterrizaje = 0;
+      for (let t = 0; t < 200; t += PASO) {
+        // Guía hacia la diana: adelante es (−sin giro, −cos giro).
+        const giroCamara = Math.atan2(-(diana.x - e.x), -(diana.z - e.z));
+        const cerca = Math.hypot(diana.x - e.x, diana.z - e.z) < 3;
+        const s = pasoEscalador(e, { moverX: 0, moverY: cerca ? 0 : 1, saltar: false, giroCamara }, suelo, PASO, limiteValencia);
+        abierto ||= !!s.paracaidas;
+        aterrizaje = Math.max(aterrizaje, s.aterrizaje);
+        // Si cae en una terraza de la subida, sigue andando hacia fuera y se vuelve a abrir.
+        if (e.enSuelo && e.y < SUELO_VALENCIA + 0.5) break;
+      }
+      expect(abierto, `semilla ${semilla}`).toBe(true);
+      expect(e.enSuelo).toBe(true);
+      expect(e.y).toBe(SUELO_VALENCIA);
+      expect(Math.hypot(diana.x - e.x, diana.z - e.z), `semilla ${semilla}`).toBeLessThan(ESTACION.diana.radio);
+      expect(aterrizaje).toBeLessThan(2);
+    }
+  });
+
+  it('planeando no se pasa de la velocidad que valida el ranking (< 14 m/s)', () => {
+    expect(Math.hypot(CONFIG.escalador.paracaidasVelocidad, CONFIG.escalador.paracaidasCaida)).toBeLessThan(14);
   });
 });

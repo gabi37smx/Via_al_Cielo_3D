@@ -37,6 +37,7 @@ import {
 } from '../reglas/valencia.ts';
 import { crearTexturaRoca, crearTexturaTrencadis, materialRoca } from './texturas.ts';
 import { crearSubidaPalau } from './palau.ts';
+import { crearEstacion } from './estacion.ts';
 import { ELIPSOIDE_CASCARAS, ELIPSOIDE_CASCO, PHI_DELANTE, PHI_DETRAS, type Palau } from '../reglas/palau.ts';
 
 function juntar(piezas: THREE.BufferGeometry[]): THREE.BufferGeometry {
@@ -616,7 +617,7 @@ export function crearValencia(palau: Palau): EscenarioValencia {
   const cielo = crearCielo();
   const senyera = crearSenyera();
   const subida = crearSubidaPalau(palau);
-  grupo.add(cielo, crearSuelo(), crearEstanques(), crearHemisferic(), crearMuseu(), crearUmbracle(), crearPalmeras(), crearPalau(), subida.grupo, senyera.grupo, crearCiudad(), crearMar());
+  grupo.add(cielo, crearSuelo(), crearEstanques(), crearHemisferic(), crearMuseu(), crearUmbracle(), crearPalmeras(), crearPalau(), subida.grupo, senyera.grupo, crearEstacion(), crearCiudad(), crearMar());
   return {
     grupo,
     actualizar(t, camara) {

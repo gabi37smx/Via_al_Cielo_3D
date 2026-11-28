@@ -39,6 +39,7 @@ export const SONIDOS = [
   'rafaga',
   'puerta',
   'ruedas',
+  'paracaidas',
 ] as const;
 
 export type Sonido = (typeof SONIDOS)[number];
@@ -77,6 +78,7 @@ export function sonidosDelPaso(o: Oido, r: PasoCorredor, e: Escalador, paso: num
   if (s.dobleSalto) tocar('dobleSalto');
   else if (s.salto) tocar('salto');
   if (s.agarre) tocar('agarre');
+  if (s.paracaidas) tocar('paracaidas');
   if (e.postura === 'trepando' && o.posturaAnterior !== 'trepando') tocar('trepar');
 
   // Una caída que hace daño ya suena como «caida» (más fuerte): no se repite.
