@@ -329,3 +329,78 @@ describe('cuestas de hielo (decisión 041)', () => {
     expect(e.x).toBeLessThan(-1);
   });
 });
+
+describe('el paracaídas (decisión 046)', () => {
+  const sinPared = () => null;
+  /** Cae desde `altura` (con o sin paracaídas) y devuelve lo que pasa. */
+  function caer(altura: number, paracaidas: Escalador['paracaidas'], o: Ordenes = QUIETO) {
+    const e = crearEscalador(0, altura, 0);
+    Object.assign(e, { enSuelo: false, paracaidas, alturaMaxima: altura });
+    let abiertos = 0;
+    let aterrizaje = 0;
+    let maxHorizontal = 0;
+    let t = 0;
+    for (; t < 120 && !e.enSuelo; t += PASO) {
+      const s = pasoEscalador(e, o, PLANO, PASO, sinPared);
+      if (s.paracaidas) abiertos++;
+      aterrizaje = Math.max(aterrizaje, s.aterrizaje);
+      maxHorizontal = Math.max(maxHorizontal, Math.hypot(e.vx, e.vz));
+    }
+    return { e, abiertos, aterrizaje, maxHorizontal, t };
+  }
+
+  it('sin él no se abre nada: una caída de 100 m es una caída', () => {
+    const r = caer(100, 'sin');
+    expect(r.abiertos).toBe(0);
+    expect(r.aterrizaje).toBeGreaterThan(90);
+  });
+
+  it('puesto, se abre solo una vez al caer con el suelo lejos; se baja despacio y sin daño', () => {
+    const r = caer(100, 'puesto');
+    expect(r.abiertos).toBe(1);
+    expect(r.aterrizaje).toBeLessThan(1);
+    // ~100 m a 4 m/s: tarda bastante más que cayendo (unos 2,7 s).
+    expect(r.t).toBeGreaterThan(20);
+    // Al tocar el suelo se recoge, pero sigue puesto para la próxima.
+    expect(r.e.paracaidas).toBe('puesto');
+  });
+
+  it('abierto, la caída se frena hasta su velocidad (sin pararse en seco)', () => {
+    const e = crearEscalador(0, 200, 0);
+    Object.assign(e, { enSuelo: false, paracaidas: 'puesto', vy: -20 });
+    pasoEscalador(e, QUIETO, PLANO, PASO, sinPared);
+    expect(e.paracaidas).toBe('abierto');
+    expect(e.vy).toBeLessThan(-C.paracaidasCaida);
+    for (let i = 0; i < 60; i++) pasoEscalador(e, QUIETO, PLANO, PASO, sinPared);
+    expect(e.vy).toBeCloseTo(-C.paracaidasCaida, 6);
+  });
+
+  it('saltando en el suelo (también con doble salto) no se abre', () => {
+    const e = nuevo();
+    e.paracaidas = 'puesto';
+    pasoEscalador(e, { ...QUIETO, saltar: true }, PLANO, PASO, sinPared);
+    let doble = false;
+    for (let i = 0; i < 300 && !e.enSuelo; i++) {
+      const saltar: boolean = !doble && e.vy <= 0;
+      doble ||= saltar;
+      pasoEscalador(e, { ...QUIETO, saltar }, PLANO, PASO, sinPared);
+      expect(e.paracaidas).toBe('puesto');
+    }
+  });
+
+  it('sin pulsar planea hacia donde mira; pulsando va más rápido, sin pasar de su velocidad', () => {
+    const solo = caer(100, 'puesto');
+    expect(Math.hypot(solo.e.x, solo.e.z)).toBeGreaterThan(C.paracaidasPlaneo * 15);
+    const r = caer(100, 'puesto', { ...QUIETO, moverY: 1 });
+    expect(r.maxHorizontal).toBeLessThanOrEqual(C.paracaidasVelocidad + 1e-9);
+    expect(Math.hypot(r.e.x, r.e.z)).toBeGreaterThan(Math.hypot(solo.e.x, solo.e.z));
+  });
+
+  it('abierto no se salta ni se agarra', () => {
+    const e = crearEscalador(0, 200, 0);
+    Object.assign(e, { enSuelo: false, paracaidas: 'abierto', vy: -C.paracaidasCaida });
+    const s = pasoEscalador(e, { ...QUIETO, saltar: true }, PLANO, PASO, sinPared);
+    expect(s.salto || s.dobleSalto).toBe(false);
+    expect(e.vy).toBeLessThan(0);
+  });
+});

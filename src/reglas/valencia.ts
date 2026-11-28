@@ -11,6 +11,10 @@
  * del mapa: el suelo de Valencia está a la misma altura que la cima (660 m),
  * así el contador se queda quieto en el vuelo y sigue subiendo en el Palau.
  *
+ * De lo alto del Palau se baja EN PARACAÍDAS (decisión 046) hasta la
+ * ESTACIÓN de tren, en el costado de la subida, pasado el Umbracle: de ahí
+ * sale el tren a Madrid (idea I10).
+ *
  * Valencia está lejos de la montaña (CENTRO_VALENCIA): no se ven la una
  * desde la otra. Todo se mide en un marco propio con el origen en el pie del
  * Palau: X hacia el Palau (la pista y el paseo van en esa dirección), Z de lado.
@@ -55,8 +59,45 @@ export const MUSEU: Rectangulo = { x0: -340, x1: -40, z0: 76, z1: 116 };
 /** La avioneta aparcada al final de la pista (su fuselaje, para no atravesarlo). */
 export const AVIONETA_VALENCIA: Rectangulo = { x0: PISTA_VALENCIA.parada - 4.6, x1: PISTA_VALENCIA.parada + 3.9, z0: -0.8, z1: 0.8 };
 
-/** Hasta dónde se puede andar (m): el jardín no es infinito. */
-export const BORDES_VALENCIA: Rectangulo = { x0: -380, x1: 440, z0: -120, z1: 130 };
+/**
+ * La estación de tren (decisión 046), a unos 190 m del mirador del Palau por
+ * el costado de la subida (−z): se llega planeando con el paracaídas. Las
+ * vías van a lo largo de X; el andén, entre la explanada y el tren.
+ */
+export const ESTACION = {
+  /** El andén: se sube de un paso (como un bordillo alto). */
+  anden: { x0: 120, x1: 320, z0: -206, z1: -198 } as Rectangulo,
+  altoAnden: 1,
+  /** La vía (el centro) y el tren parado en ella (no se atraviesa). */
+  zVia: -211.5,
+  tren: { x0: 158, x1: 262, z0: -213.1, z1: -209.9 } as Rectangulo,
+  altoTren: 4.2,
+  /** El edificio de la estación, al final del andén. */
+  edificio: { x0: 322, x1: 366, z0: -232, z1: -192 } as Rectangulo,
+  altoEdificio: 15,
+  /** La marquesina del andén: a esta altura, con columnas cada `separacion` m por el medio. */
+  altoMarquesina: 6.5,
+  separacionColumnas: 20,
+  /** La diana para aterrizar, en la explanada delante del andén (centro y radio). */
+  diana: { x: 220, z: -182, radio: 9 },
+} as const;
+
+/** Las columnas de la marquesina (centros), por el medio del andén. */
+export const COLUMNAS_ESTACION: readonly { x: number; z: number }[] = (() => {
+  const a = ESTACION.anden;
+  const columnas: { x: number; z: number }[] = [];
+  for (let x = a.x0 + 10; x <= a.x1 - 10 + 1e-9; x += ESTACION.separacionColumnas) columnas.push({ x, z: (a.z0 + a.z1) / 2 });
+  return columnas;
+})();
+
+/** Hasta dónde se puede andar (m): el jardín no es infinito (por −z llega hasta pasada la estación). */
+export const BORDES_VALENCIA: Rectangulo = { x0: -380, x1: 440, z0: -236, z1: 130 };
+
+/** ¿Está en la estación (el andén o la explanada de delante)? Marco de Valencia. */
+export function enEstacion(x: number, z: number): boolean {
+  const a = ESTACION.anden;
+  return x >= a.x0 - 10 && x <= ESTACION.edificio.x1 && z >= a.z0 - 12 && z <= ESTACION.diana.z + ESTACION.diana.radio + 6;
+}
 
 /** La senyera, en un mástil en la plaza delante del Palau. */
 export const SENYERA = { x: -8, z: -13 } as const;
@@ -86,15 +127,23 @@ export function llegadaValencia(): { x: number; y: number; z: number; orientacio
 
 /* ---------- Dónde se pisa ---------- */
 
+/** ¿Está en el rectángulo? */
+function dentro(r: Rectangulo, x: number, z: number): boolean {
+  return x >= r.x0 && x <= r.x1 && z >= r.z0 && z <= r.z1;
+}
+
 /**
- * El suelo de Valencia: plano (jardín, pista, paseo y plaza) y, con el
- * Palau (`palau`), su zócalo, los salientes de la subida y el mirador.
+ * El suelo de Valencia: plano (jardín, pista, paseo y plaza), el andén de la
+ * estación y, con el Palau (`palau`), su zócalo, los salientes de la subida y
+ * el mirador.
  */
 export function alturaSueloValencia(x: number, z: number, techo: number, palau?: Palau): number {
   if (techo < SUELO_VALENCIA || !enValencia(x, z)) return -Infinity;
-  if (!palau) return SUELO_VALENCIA;
   const l = aLocalValencia(x, z);
-  return Math.max(SUELO_VALENCIA, alturaSueloPalau(palau, l.x, l.z, techo));
+  const anden = SUELO_VALENCIA + ESTACION.altoAnden;
+  const base = techo >= anden && dentro(ESTACION.anden, l.x, l.z) ? anden : SUELO_VALENCIA;
+  if (!palau) return base;
+  return Math.max(base, alturaSueloPalau(palau, l.x, l.z, techo));
 }
 
 /* ---------- Por dónde no se puede pasar ---------- */
@@ -127,8 +176,27 @@ export function fueraDeRectangulo(p: { x: number; z: number }, r: Rectangulo, ma
   return { nx: 0, nz: -1 };
 }
 
-/** Lo que no se atraviesa en Valencia: los estanques, los edificios y la avioneta. */
-export const OBSTACULOS_VALENCIA: readonly Rectangulo[] = [...ESTANQUES, MUSEU, AVIONETA_VALENCIA];
+/** Medio lado de las columnas de la marquesina (m). */
+const COLUMNA = 0.25;
+
+/** Un obstáculo: su planta y hasta qué altura sobre el suelo choca (por encima se pasa: planeando, p. ej.). */
+export interface Obstaculo extends Rectangulo {
+  alto: number;
+}
+
+/**
+ * Lo que no se atraviesa en Valencia: los estanques (su bordillo, más alto
+ * que el doble salto: no se entra en el agua), los edificios, la avioneta y,
+ * en la estación, el tren y las columnas de la marquesina.
+ */
+export const OBSTACULOS_VALENCIA: readonly Obstaculo[] = [
+  ...ESTANQUES.map((r) => ({ ...r, alto: 6 })),
+  { ...MUSEU, alto: 44 },
+  { ...AVIONETA_VALENCIA, alto: 3 },
+  { ...ESTACION.tren, alto: ESTACION.altoTren },
+  { ...ESTACION.edificio, alto: ESTACION.altoEdificio },
+  ...COLUMNAS_ESTACION.map((c) => ({ x0: c.x - COLUMNA, x1: c.x + COLUMNA, z0: c.z - COLUMNA, z1: c.z + COLUMNA, alto: ESTACION.altoMarquesina })),
+];
 
 /**
  * El límite de Valencia, en el mundo: no meterse en los estanques (tienen un
@@ -138,7 +206,7 @@ export const OBSTACULOS_VALENCIA: readonly Rectangulo[] = [...ESTANQUES, MUSEU, 
 export const limiteValencia: Limite = (p, y) => {
   const local = aLocalValencia(p.x, p.z);
   let choque: { nx: number; nz: number } | null = null;
-  for (const r of OBSTACULOS_VALENCIA) choque = fueraDeRectangulo(local, r) ?? choque;
+  for (const r of OBSTACULOS_VALENCIA) if (y < SUELO_VALENCIA + r.alto) choque = fueraDeRectangulo(local, r) ?? choque;
   choque = fueraDelPalau(local, y) ?? choque;
   // Los bordes del jardín: el obstáculo queda por fuera.
   const b = BORDES_VALENCIA;

@@ -134,6 +134,7 @@ export const DURACION: Record<Sonido, number> = {
   rafaga: 2.7,
   puerta: 0.35,
   ruedas: 0.6,
+  paracaidas: 1.1,
 };
 
 /**
@@ -278,6 +279,13 @@ export function tocar(ctx: Contexto, destino: AudioNode, sonido: Sonido, t0: num
       soplo(ctx, destino, { filtro: 'bandpass', desde: 2400, hasta: 1500, q: 7, t0, dur: 0.45, vol: 0.2, ataque: 0.01 });
       tono(ctx, destino, { forma: 'sawtooth', desde: 1150 * v, hasta: 800 * v, t0, dur: 0.35, vol: 0.025, ataque: 0.01 });
       soplo(ctx, destino, { filtro: 'lowpass', desde: 400, hasta: 90, t0, dur: 0.22, vol: 0.4 });
+      break;
+    case 'paracaidas':
+      // El paracaídas al abrirse: la tela que sale con un siseo, el golpe de aire al llenarse y el aleteo.
+      soplo(ctx, destino, { filtro: 'highpass', desde: 2500, hasta: 1200, t0, dur: 0.3, vol: 0.12, ataque: 0.05 });
+      soplo(ctx, destino, { filtro: 'lowpass', desde: 700, hasta: 120, t0: t0 + 0.28, dur: 0.35, vol: 0.55, ataque: 0.008 });
+      tono(ctx, destino, { forma: 'triangle', desde: 95 * v, hasta: 60 * v, t0: t0 + 0.28, dur: 0.25, vol: 0.2, ataque: 0.005 });
+      for (let i = 0; i < 4; i++) soplo(ctx, destino, { filtro: 'bandpass', desde: 600, hasta: 400, q: 1.5, t0: t0 + 0.6 + i * 0.11, dur: 0.08, vol: 0.09 * (1 - i * 0.2), ataque: 0.005 });
       break;
     case 'gota': {
       // Gota de agua en la cueva y su eco.

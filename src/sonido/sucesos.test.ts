@@ -58,6 +58,10 @@ describe('qué suena en cada paso', () => {
     expect(sonidosDelPaso(oido, resultado(), escalador({ postura: 'trepando', enSuelo: false }), PASO)).toEqual([]);
   });
 
+  it('al abrirse el paracaídas suena (decisión 046)', () => {
+    expect(nombres(sonidosDelPaso(crearOido(), resultado({ paracaidas: true }), escalador(), PASO))).toEqual(['paracaidas']);
+  });
+
   it('reaparecer suena', () => {
     expect(nombres(sonidosDelPaso(crearOido(), resultado({}, [], { reaparecio: true }), escalador(), PASO))).toEqual(['reaparecer']);
   });
