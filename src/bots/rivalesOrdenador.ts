@@ -10,8 +10,8 @@
 import type { Aspecto } from '../red/protocolo.ts';
 import { crearAzar, derivarSemilla } from '../reglas/azar.ts';
 import { crearCorredor, pasoCorredor, type Corredor, type Participante, type PasoCorredor } from '../reglas/carrera.ts';
-import type { Peligros } from '../reglas/partida.ts';
-import { alturaSuelo, type Tramo } from '../reglas/torre.ts';
+import type { Mundo } from '../reglas/mundo.ts';
+import type { Pantalla } from '../reglas/pantallas.ts';
 import { crearCerebro, type Cerebro } from './cerebro.ts';
 
 /** Nombre, aspecto y ritmo de cada rival (pausa máxima tras cada aterrizaje, s). */
@@ -27,30 +27,40 @@ export interface RivalOrdenador extends Participante {
   cerebro: Cerebro;
 }
 
+/** El cerebro de un rival para una etapa: cada ronda y cada etapa, otras pausas (la revancha no es una repetición). */
+function cerebroPara(semilla: number, ronda: number, etapa: number, pantalla: Pantalla, i: number): Cerebro {
+  const azar = crearAzar(derivarSemilla(semilla, 3000 + ronda * 10 + i + etapa * 100003));
+  return crearCerebro((e, apoyo) => pantalla.objetivo(e, apoyo), { pausaMax: PERSONALIDADES[i]!.pausaMax, azar });
+}
+
 /**
  * `cantidad` rivales que salen desde los puestos `primerPuesto`,
- * `primerPuesto + 1`… (detrás de las personas de la sala).
+ * `primerPuesto + 1`… (detrás de las personas de la sala), en la salida de
+ * `pantalla` (la primera etapa).
  */
-export function crearRivalesOrdenador(semilla: number, ronda: number, tramo: Tramo, cantidad: number, primerPuesto: number): RivalOrdenador[] {
+export function crearRivalesOrdenador(semilla: number, ronda: number, pantalla: Pantalla, cantidad: number, primerPuesto: number): RivalOrdenador[] {
   return PERSONALIDADES.slice(0, cantidad).map((p, i) => ({
     id: `ordenador-${i}`,
     nombre: p.nombre,
     persona: false,
     aspecto: p.aspecto,
-    corredor: crearCorredor(tramo, primerPuesto + i),
-    // Cada ronda, otras pausas: la revancha no es una repetición.
-    cerebro: crearCerebro(tramo, { pausaMax: p.pausaMax, azar: crearAzar(derivarSemilla(semilla, 3000 + ronda * 10 + i)) }),
+    corredor: crearCorredor(pantalla, primerPuesto + i),
+    cerebro: cerebroPara(semilla, ronda, 0, pantalla, i),
   }));
 }
 
-/** Un paso de todos los rivales del ordenador. Devuelve lo que le ha pasado a cada uno. */
-export function pasoRivalesOrdenador(
-  rivales: RivalOrdenador[],
-  tramo: Tramo,
-  peligros: Peligros,
-  tiempo: number,
-  paso: number,
-): PasoCorredor[] {
-  const suelo = (x: number, z: number, techo: number) => alturaSuelo(tramo, x, z, techo);
-  return rivales.map((r) => pasoCorredor(r.corredor, r.cerebro.pensar(r.corredor.escalador, paso), tramo, suelo, peligros, tiempo, paso));
+/** Para la etapa `etapa`: un cerebro nuevo (otra pantalla) y a su salida, con lo que llevaba (vida, fragmentos). */
+export function cerebroDeEtapa(semilla: number, ronda: number, etapa: number, pantalla: Pantalla, rival: RivalOrdenador): Cerebro {
+  return cerebroPara(semilla, ronda, etapa, pantalla, Number(rival.id.split('-')[1]) || 0);
+}
+
+/** Un paso de todos los rivales del ordenador, con las mismas reglas que el jugador. Devuelve lo que le ha pasado a cada uno. */
+export function pasoRivalesOrdenador(rivales: RivalOrdenador[], pantalla: Pantalla, mundo: Mundo, tiempo: number, paso: number): PasoCorredor[] {
+  return rivales.map((r) =>
+    pasoCorredor(r.corredor, r.cerebro.pensar(r.corredor.escalador, paso), pantalla, mundo.suelo, mundo.peligros, tiempo, paso, {
+      limite: mundo.limite,
+      ladera: pantalla.ladera,
+      rescate: true,
+    }),
+  );
 }

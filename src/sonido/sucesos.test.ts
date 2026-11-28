@@ -8,7 +8,7 @@ import { crearOido, sonidosDelPaso } from './sucesos.ts';
 const PASO = 1 / 60;
 
 function resultado(cambios: Partial<PasoCorredor['sucesos']> = {}, jugadas: Jugada[] = [], extra: Partial<PasoCorredor> = {}): PasoCorredor {
-  return { sucesos: { salto: false, dobleSalto: false, aterrizaje: 0, agarre: false, ...cambios }, jugadas, llego: false, reaparecio: false, crampones: false, rafaga: false, ...extra };
+  return { sucesos: { salto: false, dobleSalto: false, aterrizaje: 0, agarre: false, ...cambios }, jugadas, llego: false, reaparecio: false, rescatado: false, crampones: false, rafaga: false, ...extra };
 }
 
 function escalador(cambios: Partial<Escalador> = {}): Escalador {

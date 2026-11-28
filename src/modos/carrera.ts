@@ -1,49 +1,71 @@
 /*
- * El modo CARRERA en una sala (sesión 6): une las reglas de la carrera, la
- * red, los rivales del ordenador y lo que se ve. main.ts le pasa el jugador
- * en cada paso y él se encarga del resto.
+ * El modo CARRERA en una sala (sesión 6; por etapas, decisión 048): une las
+ * reglas de la carrera, la red, los rivales del ordenador y lo que se ve.
+ * main.ts le pasa el jugador en cada paso y él se encarga del resto.
  *
- * Cómo va una carrera (docs/diseno.md, decisión 033):
- * 1. Sala de espera: todos quietos en su puesto. El anfitrión pulsa
- *    «Empezar carrera» y envía `salida` (ronda y rivales del ordenador).
- * 2. Cada navegador, al recibirlo, pone a todos en su puesto y cuenta 3-2-1.
+ * Cómo va una carrera:
+ * 1. Sala de espera: todos quietos. El anfitrión pulsa «Empezar carrera» y
+ *    envía `salida` de la etapa 0: qué pantallas tiene la carrera, quién
+ *    juega y cuántos rivales del ordenador.
+ * 2. Cada navegador, al recibirlo, pone a todos en la salida de la pantalla
+ *    y cuenta 3-2-1.
  * 3. En curso: cada uno simula su escalador (y los del ordenador, iguales en
  *    todos los navegadores). Al llegar a la meta se envía `meta` con el tiempo.
- * 4. Todos apuntan las mismas llegadas; el anfitrión decide cuándo se acaba
- *    (`fin`) y entonces sale la clasificación. Puede empezar otra.
+ * 4. Al llegar el primero empieza la cuenta atrás de cierre. El anfitrión
+ *    decide cuándo se acaba la etapa (`finEtapa`, con los puntos de cada uno).
+ * 5. Entre etapas: el marcador unos segundos y, si la pantalla acaba en un
+ *    viaje (avioneta, tren), el viaje para todos. Luego el anfitrión da la
+ *    salida de la siguiente etapa. Tras la última, la clasificación final;
+ *    puede empezar otra.
+ *
+ * Quien está en la sala pero no juega la etapa (ha entrado con la carrera en
+ * marcha) mira y entra en la siguiente.
  */
-import { crearRivalesOrdenador, pasoRivalesOrdenador, type RivalOrdenador } from '../bots/rivalesOrdenador.ts';
+import { cerebroDeEtapa, crearRivalesOrdenador, pasoRivalesOrdenador, type RivalOrdenador } from '../bots/rivalesOrdenador.ts';
 import { progresoPostura } from '../jugador/control.ts';
 import type { RivalesEnEscena } from '../mundo/rivales.ts';
 import type { Miembro, MensajeCarrera } from '../red/protocolo.ts';
 import { MAX_JUGADORES, cabeEnSala } from '../red/protocolo.ts';
 import type { Sala } from '../red/sala.ts';
 import {
-  carreraAcabada,
+  CARRERA,
   clasificar,
   crearCarrera,
   empezarCuentaAtras,
+  etapaAcabada,
   pasoCarrera,
+  ponerEnEtapa,
+  puntosDeEtapa,
+  quedaDeCierre,
   sePuedeMover,
   type Corredor,
   type Llegada,
   type Participante,
   type PasoCorredor,
 } from '../reglas/carrera.ts';
-import type { Peligros } from '../reglas/partida.ts';
-import type { Tramo } from '../reglas/torre.ts';
+import type { Mundo } from '../reglas/mundo.ts';
+import type { Pantalla, Transicion } from '../reglas/pantallas.ts';
 import type { Sonido } from '../sonido/sucesos.ts';
-import type { crearPantallaCarrera } from '../ui/carrera.ts';
+import type { FilaMarcador, crearPantallaCarrera } from '../ui/carrera.ts';
 
 export interface OpcionesCarrera {
   sala: Sala;
   semilla: number;
-  tramo: Tramo;
-  peligros: Peligros;
+  mundo: Mundo;
+  /** Las pantallas que hay hechas (la carrera recorre las que diga la salida). */
+  pantallas: Pantalla[];
   rivales: RivalesEnEscena;
   pantalla: ReturnType<typeof crearPantallaCarrera>;
-  /** Pone al jugador en la salida de su puesto (nueva carrera). */
-  alReiniciar(puesto: number): void;
+  /**
+   * Pone al jugador en la salida de su puesto en la etapa (`nueva`: la
+   * primera de una carrera, con la partida a cero). `puesto` < 0: no juega
+   * esta etapa (mira).
+   */
+  alColocar(pantalla: Pantalla, puesto: number, nueva: boolean): void;
+  /** Empieza el viaje a la siguiente pantalla (para todos a la vez). */
+  alViajar(t: Transicion): void;
+  /** Lo que dura cada viaje (s). */
+  duracionViaje(t: Transicion): number;
   /** Cuenta atrás, salida, tu llegada y el final (ganas o no). */
   sonar?(sonido: Sonido): void;
 }
@@ -55,48 +77,110 @@ function jugadoresDeLaSala(sala: Sala): Miembro[] {
 }
 
 export function crearCarreraEnSala(op: OpcionesCarrera) {
-  const { sala, semilla, tramo, peligros, rivales, pantalla } = op;
+  const { sala, semilla, mundo, rivales, pantalla: vista } = op;
   const estado = crearCarrera();
+  /** Las pantallas de esta carrera (índices en `op.pantallas`). */
+  let secuencia: number[] = op.pantallas.map((p) => p.indice);
   let participantes: Participante[] = [];
   let delOrdenador: RivalOrdenador[] = [];
   /** Posiciones de los del ordenador en el paso anterior (para pintarlos suaves). */
   let anteriores: { x: number; y: number; z: number }[] = [];
   let llegadas: Llegada[] = [];
   let contadorLlegadas = 0;
+  /** Lo más alto que ha llegado cada uno en esta etapa (para el punto de «pasar la mitad»). */
+  let maximas = new Map<string, number>();
+  /** Puntos de cada uno en la última etapa acabada y en toda la carrera. */
+  let puntosEtapa = new Map<string, number>();
+  let totales = new Map<string, number>();
+  /** Lo de la última etapa acabada, para el marcador. */
+  let filasEtapa: { id: string; tiempo: number | null; altura: number }[] = [];
+  /** ¿Juego yo esta etapa? (si he entrado con la carrera en marcha, miro). */
+  let juego = false;
+  /** El anfitrión quiere rivales del ordenador (lo elige al empezar y vale para toda la carrera). */
+  let conOrdenador = true;
+  /** Entre etapas: segundos hasta la salida de la siguiente, y si ya ha empezado el viaje. */
+  let espera = 0;
+  let viajando = false;
   const yo = () => sala.yo.id;
   const soyAnfitrion = () => sala.anfitrion()?.id === yo();
   const sonar = (s: Sonido) => op.sonar?.(s);
+  const pantallaDe = (etapa: number) => op.pantallas.find((p) => p.indice === secuencia[etapa]) ?? op.pantallas[0]!;
+  const actual = () => pantallaDe(estado.etapa);
+  const ultima = () => estado.etapa >= secuencia.length - 1;
 
   function apuntarLlegada(id: string, tiempo: number) {
     if (llegadas.some((l) => l.id === id) || !participantes.some((p) => p.id === id)) return;
     llegadas.push({ id, tiempo, orden: contadorLlegadas++ });
   }
 
-  function terminar() {
-    if (estado.fase === 'terminada') return;
-    estado.fase = 'terminada';
-    // Gana el mejor tiempo; si empatan, quien se supo antes (como clasificar).
-    const primera = [...llegadas].sort((a, b) => a.tiempo - b.tiempo || a.orden - b.orden)[0];
-    sonar(primera?.id === yo() ? 'victoria' : 'finCarrera');
+  /** Los del ordenador para esta etapa: los que había (a la salida, con otro cerebro) y, si hacen falta más, nuevos. */
+  function rivalesDeEtapa(cantidad: number, primerPuesto: number, nueva: boolean) {
+    const p = actual();
+    if (nueva) {
+      delOrdenador = crearRivalesOrdenador(semilla, estado.ronda, p, cantidad, primerPuesto);
+    } else {
+      const nuevos = crearRivalesOrdenador(semilla, estado.ronda, p, cantidad, primerPuesto);
+      delOrdenador = nuevos.map((n, i) => {
+        const viejo = delOrdenador[i];
+        if (!viejo) return n;
+        viejo.corredor.puesto = primerPuesto + i;
+        ponerEnEtapa(viejo.corredor, p);
+        viejo.cerebro = cerebroDeEtapa(semilla, estado.ronda, estado.etapa, p, viejo);
+        return viejo;
+      });
+    }
+    anteriores = delOrdenador.map((r) => ({ x: r.corredor.escalador.x, y: r.corredor.escalador.y, z: r.corredor.escalador.z }));
+    rivales.ponerDelOrdenador(delOrdenador, primerPuesto);
   }
 
-  /** Empieza la carrera número `ronda`, con `bots` rivales del ordenador. */
-  function salida(ronda: number, bots: number) {
-    const personas = jugadoresDeLaSala(sala);
-    participantes = personas.map((m) => ({ id: m.id, nombre: m.nombre, persona: true }));
-    delOrdenador = crearRivalesOrdenador(semilla, ronda, op.tramo, Math.min(bots, MAX_JUGADORES - personas.length), personas.length);
-    participantes.push(...delOrdenador);
-    anteriores = delOrdenador.map((r) => ({ x: r.corredor.escalador.x, y: r.corredor.escalador.y, z: r.corredor.escalador.z }));
-    rivales.ponerDelOrdenador(delOrdenador, personas.length);
-    llegadas = [];
-    contadorLlegadas = 0;
-    op.alReiniciar(Math.max(personas.findIndex((m) => m.id === yo()), 0));
-    pantalla.cerrarCaja();
-    for (const s of empezarCuentaAtras(estado, ronda)) {
+  /** La salida de una etapa (la 0: una carrera nueva). */
+  function salida(m: Extract<MensajeCarrera, { tipo: 'salida' }>) {
+    const nueva = m.ronda !== estado.ronda || m.etapa === 0;
+    secuencia = m.pantallas.filter((i) => op.pantallas.some((p) => p.indice === i));
+    if (secuencia.length === 0) secuencia = op.pantallas.map((p) => p.indice);
+    for (const s of empezarCuentaAtras(estado, m.ronda, Math.min(m.etapa, secuencia.length - 1))) {
       if (s.tipo !== 'numero') continue;
-      pantalla.numero(String(s.numero));
+      vista.numero(String(s.numero));
       sonar('cuenta');
     }
+    const miembros = sala.miembros();
+    const personas = m.jugadores.map((id) => miembros.find((x) => x.id === id)).filter((x): x is Miembro => x !== undefined);
+    participantes = personas.map((x) => ({ id: x.id, nombre: x.nombre, persona: true }));
+    rivalesDeEtapa(Math.min(m.bots, MAX_JUGADORES - personas.length), personas.length, nueva);
+    participantes.push(...delOrdenador);
+    if (nueva) totales = new Map();
+    for (const p of participantes) if (!totales.has(p.id)) totales.set(p.id, 0);
+    llegadas = [];
+    contadorLlegadas = 0;
+    maximas = new Map();
+    viajando = false;
+    const puesto = personas.findIndex((x) => x.id === yo());
+    juego = puesto >= 0;
+    op.alColocar(actual(), puesto, nueva);
+    vista.cerrarCaja();
+  }
+
+  /** Se acaba la etapa: se suman sus puntos y empieza la espera (marcador y viaje) o el final. */
+  function acabarEtapa(puntos: [string, number][]) {
+    if (estado.fase !== 'enCurso') return;
+    const alturas = new Map(participantes.map((p) => [p.id, maximas.get(p.id) ?? 0]));
+    filasEtapa = clasificar(participantes, llegadas, alturas).map((f) => ({ id: f.id, tiempo: f.tiempo, altura: f.altura }));
+    puntosEtapa = new Map(puntos);
+    for (const [id, n] of puntos) totales.set(id, (totales.get(id) ?? 0) + n);
+    if (ultima()) {
+      estado.fase = 'terminada';
+      const ganador = clasificacionTotal()[0];
+      sonar(ganador?.id === yo() ? 'victoria' : 'finCarrera');
+      return;
+    }
+    estado.fase = 'entreEtapas';
+    espera = CARRERA.marcador + op.duracionViaje(actual().transicion);
+    viajando = false;
+  }
+
+  /** Por puntos totales; si empatan, por los de la última etapa y, si no, por el orden de la sala. */
+  function clasificacionTotal(): Participante[] {
+    return [...participantes].sort((a, b) => (totales.get(b.id) ?? 0) - (totales.get(a.id) ?? 0) || (puntosEtapa.get(b.id) ?? 0) - (puntosEtapa.get(a.id) ?? 0));
   }
 
   /** Alturas de los del ordenador (para la lista de la sala). */
@@ -104,56 +188,118 @@ export function crearCarreraEnSala(op: OpcionesCarrera) {
     return new Map(delOrdenador.map((b) => [b.id, b.corredor.escalador.y]));
   }
 
-  function alEmpezar(conOrdenador: boolean) {
+  /** El anfitrión da la salida de la etapa `etapa` (la 0: carrera nueva). */
+  function darSalida(ronda: number, etapa: number) {
+    const personas = jugadoresDeLaSala(sala);
+    const m: MensajeCarrera = {
+      tipo: 'salida',
+      ronda,
+      etapa,
+      pantallas: secuencia,
+      jugadores: personas.map((x) => x.id),
+      bots: conOrdenador ? MAX_JUGADORES - personas.length : 0,
+    };
+    sala.enviarCarrera(m);
+    salida(m);
+  }
+
+  function alEmpezar(ordenador: boolean) {
     // Solo el anfitrión, y solo en la espera o con la carrera acabada (no a mitad).
     if (!soyAnfitrion() || (estado.fase !== 'esperando' && estado.fase !== 'terminada')) return;
-    const personas = jugadoresDeLaSala(sala).length;
-    const m: MensajeCarrera = { tipo: 'salida', ronda: estado.ronda + 1, bots: conOrdenador ? MAX_JUGADORES - personas : 0 };
-    sala.enviarCarrera(m);
-    salida(m.ronda, m.bots);
+    conOrdenador = ordenador;
+    secuencia = op.pantallas.map((p) => p.indice);
+    darSalida(estado.ronda + 1, 0);
   }
 
   sala.alRecibirCarrera((id, m) => {
     if (m.tipo === 'salida') {
-      // Solo vale la salida del anfitrión, y no se repite una ronda ya empezada.
-      if (id === sala.anfitrion()?.id && m.ronda > estado.ronda) salida(m.ronda, m.bots);
+      // Solo vale la salida del anfitrión, y no se repite una etapa ya empezada.
+      const despues = m.ronda > estado.ronda || (m.ronda === estado.ronda && m.etapa > estado.etapa);
+      if (id === sala.anfitrion()?.id && despues) salida(m);
       return;
     }
-    if (m.ronda !== estado.ronda) return; // de otra carrera
+    if (m.ronda !== estado.ronda || m.etapa !== estado.etapa) return; // de otra carrera o de otra etapa
     if (m.tipo === 'meta') apuntarLlegada(id, m.tiempo);
-    else if (m.tipo === 'fin') terminar();
+    else if (m.tipo === 'finEtapa' && id === sala.anfitrion()?.id) acabarEtapa(m.puntos);
   });
+
+  /** Lo que se ha subido en la etapa cada uno (personas por la red, yo y los del ordenador aquí). */
+  function apuntarAlturas(jugador: Corredor) {
+    const base = actual().base;
+    const apuntar = (id: string, y: number) => maximas.set(id, Math.max(maximas.get(id) ?? 0, y - base));
+    if (juego) apuntar(yo(), jugador.escalador.y);
+    for (const [id, y] of rivales.alturas()) if (participantes.some((p) => p.id === id)) apuntar(id, y);
+    for (const b of delOrdenador) apuntar(b.id, b.corredor.escalador.y);
+  }
+
+  function filasMarcador(): FilaMarcador[] {
+    const etapa = new Map(filasEtapa.map((f) => [f.id, f]));
+    return clasificacionTotal().map((p, i) => {
+      const f = etapa.get(p.id);
+      return {
+        id: p.id,
+        nombre: p.nombre,
+        persona: p.persona,
+        puesto: i + 1,
+        etapa: f ? (f.tiempo !== null ? { tiempo: f.tiempo } : { metros: Math.max(Math.floor(f.altura), 0) }) : null,
+        suma: puntosEtapa.get(p.id) ?? 0,
+        total: totales.get(p.id) ?? 0,
+      };
+    });
+  }
 
   return {
     estado,
     alEmpezar,
-    /** ¿Obedece el jugador? En la espera y la cuenta atrás, no. */
-    sePuedeMover: () => sePuedeMover(estado),
-    /** Antes del paso del jugador: cuenta atrás y reloj. */
+    /** ¿Obedece el jugador? En la espera, la cuenta atrás y entre etapas, no; mirando una etapa, tampoco. */
+    sePuedeMover: () => sePuedeMover(estado) && (juego || estado.fase === 'terminada'),
+    /** La pantalla de la etapa en curso (para las reglas del jugador). */
+    pantallaActual: actual,
+    /** Para el marcador de la esquina: «Carrera · etapa 2/4 · La grieta». */
+    etiqueta(): string {
+      if (estado.fase === 'esperando') return `Carrera · ${secuencia.length} etapas`;
+      return `Carrera · etapa ${estado.etapa + 1}/${secuencia.length} · ${actual().nombre}`;
+    },
+    /** Antes del paso del jugador: cuenta atrás, reloj y, entre etapas, el viaje y la salida de la siguiente. */
     antesDelPaso(paso: number) {
       for (const s of pasoCarrera(estado, paso)) {
-        pantalla.numero(s.tipo === 'salida' ? '¡YA!' : String(s.numero));
+        vista.numero(s.tipo === 'salida' ? '¡YA!' : String(s.numero));
         sonar(s.tipo === 'salida' ? 'salida' : 'cuenta');
       }
+      if (estado.fase !== 'entreEtapas') return;
+      espera -= paso;
+      const t = actual().transicion;
+      // Pasado el marcador, el viaje (si lo hay), para todos a la vez.
+      if (!viajando && t !== 'ninguna' && espera <= op.duracionViaje(t)) {
+        viajando = true;
+        vista.cerrarCaja();
+        op.alViajar(t);
+      }
+      // El anfitrión da la salida de la siguiente (si se va, lo hace el nuevo al acabársele la espera).
+      if (espera <= 0 && soyAnfitrion()) darSalida(estado.ronda, estado.etapa + 1);
     },
-    /** Después del paso del jugador: su llegada, los del ordenador y el final. */
+    /** Después del paso del jugador: su llegada, los del ordenador y el final de la etapa. */
     despuesDelPaso(paso: number, jugador: Corredor, r: PasoCorredor) {
       if (estado.fase !== 'enCurso' && estado.fase !== 'terminada') return;
-      if (r.llego && estado.fase === 'enCurso') {
+      if (estado.fase === 'enCurso' && juego && r.llego) {
         apuntarLlegada(yo(), jugador.llegada!);
         sonar('meta');
-        sala.enviarCarrera({ tipo: 'meta', ronda: estado.ronda, tiempo: jugador.llegada! });
+        sala.enviarCarrera({ tipo: 'meta', ronda: estado.ronda, etapa: estado.etapa, tiempo: jugador.llegada! });
       }
       anteriores = delOrdenador.map((b) => ({ x: b.corredor.escalador.x, y: b.corredor.escalador.y, z: b.corredor.escalador.z }));
-      pasoRivalesOrdenador(delOrdenador, tramo, peligros, estado.tiempo, paso).forEach((p, i) => {
+      pasoRivalesOrdenador(delOrdenador, actual(), mundo, estado.tiempo, paso).forEach((p, i) => {
         if (p.llego && estado.fase === 'enCurso') apuntarLlegada(delOrdenador[i]!.id, delOrdenador[i]!.corredor.llegada!);
       });
-      // El anfitrión decide cuándo se acaba y avisa a todos.
-      if (estado.fase === 'enCurso' && soyAnfitrion()) {
+      if (estado.fase !== 'enCurso') return;
+      apuntarAlturas(jugador);
+      // El anfitrión decide cuándo se acaba la etapa, reparte los puntos y avisa a todos.
+      if (soyAnfitrion()) {
         const presentes = new Set(sala.miembros().map((m) => m.id));
-        if (carreraAcabada(participantes, presentes, llegadas, estado.tiempo)) {
-          sala.enviarCarrera({ tipo: 'fin', ronda: estado.ronda });
-          terminar();
+        if (etapaAcabada(participantes, presentes, llegadas, estado.tiempo)) {
+          const subido = new Map(participantes.map((p) => [p.id, maximas.get(p.id) ?? 0]));
+          const puntos = [...puntosDeEtapa(participantes, llegadas, subido)];
+          sala.enviarCarrera({ tipo: 'finEtapa', ronda: estado.ronda, etapa: estado.etapa, puntos });
+          acabarEtapa(puntos);
         }
       }
     },
@@ -168,7 +314,8 @@ export function crearCarreraEnSala(op: OpcionesCarrera) {
         delOrdenador.map((b, i) => {
           const e = b.corredor.escalador;
           const a = anteriores[i] ?? e;
-          const inv = b.corredor.partida.invulnerable;
+          const c = b.corredor;
+          const inv = c.partida.invulnerable;
           return {
             id: b.id,
             x: a.x + (e.x - a.x) * alfa,
@@ -178,33 +325,52 @@ export function crearCarreraEnSala(op: OpcionesCarrera) {
             postura: e.postura,
             rapidez: Math.hypot(e.vx, e.vz),
             progreso: progresoPostura(e),
-            visible: b.corredor.reaparecerEn === 0 && (inv === 0 || Math.floor(inv * 12) % 2 === 0),
+            visible: c.reaparecerEn === 0 && c.rescateEn === 0 && (inv === 0 || Math.floor(inv * 12) % 2 === 0),
           };
         }),
         dt,
       );
 
-      // Reloj: corre hasta que llegas; luego se queda en tu tiempo.
-      const enMarcha = estado.fase === 'enCurso' || estado.fase === 'terminada';
-      pantalla.reloj(enMarcha ? (jugador.llegada ?? (estado.fase === 'enCurso' ? estado.tiempo : null)) : null);
-      pantalla.aviso(jugador.reaparecerEn > 0 ? `Reapareces en ${Math.ceil(jugador.reaparecerEn)}` : null);
+      // Reloj: corre hasta que llegas; luego se queda en tu tiempo. Y la cuenta atrás de cierre.
+      const enCurso = estado.fase === 'enCurso';
+      vista.reloj(enCurso ? (jugador.llegada ?? estado.tiempo) : null);
+      vista.cierre(enCurso ? quedaDeCierre(llegadas, estado.tiempo) : null);
+      vista.aviso(
+        jugador.rescateEn > 0
+          ? 'Vuelves al punto de control…'
+          : jugador.reaparecerEn > 0
+            ? `Reapareces en ${Math.ceil(jugador.reaparecerEn)}`
+            : enCurso && !juego
+              ? 'Mirando: entras en la siguiente etapa'
+              : null,
+      );
 
       if (estado.fase === 'esperando') {
         const anfitrion = sala.anfitrion();
-        pantalla.esperando(soyAnfitrion(), anfitrion?.nombre ?? '', jugadoresDeLaSala(sala).length);
-      } else if (estado.fase === 'terminada' || jugador.llegada !== null) {
+        vista.esperando(soyAnfitrion(), anfitrion?.nombre ?? '', jugadoresDeLaSala(sala).length, secuencia.map((i) => op.pantallas.find((p) => p.indice === i)?.nombre ?? ''));
+      } else if (estado.fase === 'entreEtapas' && !viajando) {
+        const siguiente = pantallaDe(estado.etapa + 1);
+        vista.marcador(filasMarcador(), `Etapa ${estado.etapa + 1}/${secuencia.length} · ${actual().nombre}`, `Siguiente: ${siguiente.nombre} en ${Math.max(Math.ceil(espera - op.duracionViaje(actual().transicion)), 0)} s`, false, false, yo());
+      } else if (estado.fase === 'terminada') {
+        vista.marcador(filasMarcador(), 'Clasificación final', '', true, soyAnfitrion(), yo());
+      } else if (enCurso && jugador.llegada !== null) {
         const alturas = new Map([...rivales.alturas(), ...alturasDelOrdenador(), [yo(), alturaJugador]]);
-        pantalla.resultados(clasificar(participantes, llegadas, alturas), estado.fase === 'terminada', soyAnfitrion(), yo());
+        vista.resultados(clasificar(participantes, llegadas, alturas), yo());
       }
     },
     /** Para la consola y la prueba de red. */
     resumen() {
+      const nombre = (id: string) => participantes.find((p) => p.id === id)?.nombre;
       return {
         fase: estado.fase,
         ronda: estado.ronda,
+        etapa: estado.etapa,
+        etapas: secuencia.length,
+        pantalla: actual().nombre,
         tiempo: estado.tiempo,
         participantes: participantes.map((p) => p.nombre),
-        llegadas: llegadas.map((l) => ({ nombre: participantes.find((p) => p.id === l.id)?.nombre, tiempo: l.tiempo })),
+        llegadas: llegadas.map((l) => ({ nombre: nombre(l.id), tiempo: l.tiempo })),
+        puntos: Object.fromEntries([...totales].map(([id, n]) => [nombre(id) ?? id, n])),
       };
     },
   };

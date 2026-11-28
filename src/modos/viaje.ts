@@ -117,6 +117,15 @@ export function crearViaje(o: OpcionesViaje) {
       o.motor(p.motor);
       return p;
     },
+    /** Acabar ya (en la carrera, si llega la salida de la siguiente etapa con la escena aún en marcha): sin bajar a nadie. */
+    acabarYa() {
+      if (estado !== 'volando') return;
+      estado = 'valencia';
+      o.pantalla.mostrar(false);
+      o.pantalla.blanco(0);
+      o.motor(0);
+      aparcar('valencia');
+    },
     /** Volver a jugar: la avioneta vuelve a la cima. */
     reiniciar() {
       estado = 'montana';

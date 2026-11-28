@@ -1,62 +1,76 @@
 /*
- * Las reglas de la CARRERA (modo multijugador, sesión 6). LÓGICA PURA: sin
- * Three.js, sin DOM y sin red. Las usan igual el jugador y los rivales del
- * ordenador, y cada navegador llega a lo mismo con los mismos datos.
+ * Las reglas de la CARRERA (modo multijugador; sesión 6 y decisión 048).
+ * LÓGICA PURA: sin Three.js, sin DOM y sin red. Las usan igual el jugador y
+ * los rivales del ordenador, y cada navegador llega a lo mismo con los
+ * mismos datos.
  *
- * - Fases: esperando → cuenta atrás (3-2-1) → en curso → terminada.
- * - Meta: el rellano del primer tramo (220 m).
+ * - Por ETAPAS: cada pantalla (pantallas.ts) es una etapa que todos empiezan
+ *   a la vez. Fases: esperando → cuenta atrás (3-2-1) → en curso → entre
+ *   etapas (el marcador y el viaje) → cuenta atrás de la siguiente… →
+ *   terminada.
+ * - Meta de cada etapa: lo alto de su pantalla. Al llegar el primero, una
+ *   cuenta atrás de CIERRE (la mitad de su tiempo, entre 30 y 60 s); al
+ *   acabarse, o si han llegado todos, pasan todos juntos a la siguiente.
  * - Vida a 0 → no se acaba: se reaparece a los 3 s en el último punto de
- *   control (cada 55 m) con la vida llena.
- * - Gana el que llega antes (tiempo de carrera, contado en pasos de lógica);
- *   si dos llegan en el mismo tiempo, decide el orden en que se supo.
+ *   control (cada 55 m) con la vida llena. Cayendo más de 20 m por debajo
+ *   de él, se le recoge: vuelve a él a los 2 s, sin daño (el RESCATE).
+ * - En cada etapa llega antes quien tiene menos tiempo (contado en pasos de
+ *   lógica desde su salida); si dos empatan, decide el orden en que se supo.
  */
 import { crearEscalador, pasoEscalador, type Escalador, type Ordenes, type Suelo, type Sucesos } from '../jugador/control.ts';
 import { REGLAS, crearPartida, pasoPartida, type Jugada, type Partida, type Peligros } from './partida.ts';
-import { puntoDeSalida, posicionSaliente, type Tramo } from './torre.ts';
 import { conCrampones, type Ladera, type Limite } from './ladera.ts';
 import { alAireLibre, empiezaRafaga, viento } from './aire.ts';
+import { ALTO_PANTALLA, debeRescatar, haLlegado, sitioDeReaparicion, type Pantalla } from './pantallas.ts';
 
 export const CARRERA = {
   /** Segundos de cuenta atrás (3, 2, 1, ¡ya!). */
   cuentaAtras: 3,
-  /** Cada cuántos metros hay un punto de control para reaparecer. */
-  puntoDeControl: 55,
   /** Segundos que se tarda en reaparecer con la vida a 0. */
   reaparicion: 3,
-  /** Segundos que se espera a los demás desde que llega el primero. */
-  esperaTrasPrimero: 90,
+  /** Segundos que se tarda en volver al punto de control al caer (el castigo del rescate). */
+  rescate: 2,
+  /** La cuenta atrás de cierre desde que llega el primero: esta parte de su tiempo, entre `cierreMin` y `cierreMax` s. */
+  cierreProporcion: 0.5,
+  cierreMin: 30,
+  cierreMax: 60,
+  /** Segundos con el marcador de la etapa antes de pasar a la siguiente (o de empezar el viaje). */
+  marcador: 5,
   /** Jugadores como mucho (personas + ordenador). */
   maxCorredores: 4,
 } as const;
 
-export type FaseCarrera = 'esperando' | 'cuentaAtras' | 'enCurso' | 'terminada';
+export type FaseCarrera = 'esperando' | 'cuentaAtras' | 'enCurso' | 'entreEtapas' | 'terminada';
 
 export interface EstadoCarrera {
   fase: FaseCarrera;
   /** Número de carrera en la sala (la 1, la 2…): los mensajes de otra ronda se ignoran. */
   ronda: number;
+  /** La etapa de la carrera (0 = la primera); los mensajes de otra etapa se ignoran. */
+  etapa: number;
   /** Segundos que le quedan a la cuenta atrás. */
   cuentaAtras: number;
-  /** Segundos desde la salida. */
+  /** Segundos desde la salida de la etapa. */
   tiempo: number;
 }
 
 export type SucesoCarrera = { tipo: 'numero'; numero: number } | { tipo: 'salida' };
 
 export function crearCarrera(): EstadoCarrera {
-  return { fase: 'esperando', ronda: 0, cuentaAtras: 0, tiempo: 0 };
+  return { fase: 'esperando', ronda: 0, etapa: 0, cuentaAtras: 0, tiempo: 0 };
 }
 
-/** El anfitrión da la salida (o llega su mensaje): empieza la cuenta atrás. */
-export function empezarCuentaAtras(c: EstadoCarrera, ronda: number): SucesoCarrera[] {
+/** El anfitrión da la salida de una etapa (o llega su mensaje): empieza la cuenta atrás. */
+export function empezarCuentaAtras(c: EstadoCarrera, ronda: number, etapa = 0): SucesoCarrera[] {
   c.fase = 'cuentaAtras';
   c.ronda = ronda;
+  c.etapa = etapa;
   c.cuentaAtras = CARRERA.cuentaAtras;
   c.tiempo = 0;
   return [{ tipo: 'numero', numero: CARRERA.cuentaAtras }];
 }
 
-/** Avanza un paso: cuenta atrás (avisa de cada número y de la salida) o reloj de carrera. */
+/** Avanza un paso: cuenta atrás (avisa de cada número y de la salida) o reloj de la etapa. */
 export function pasoCarrera(c: EstadoCarrera, paso: number): SucesoCarrera[] {
   if (c.fase === 'enCurso') {
     c.tiempo += paso;
@@ -74,35 +88,9 @@ export function pasoCarrera(c: EstadoCarrera, paso: number): SucesoCarrera[] {
   return ahora < antes ? [{ tipo: 'numero', numero: ahora }] : [];
 }
 
-/** ¿Puede moverse el escalador? En la espera y en la cuenta atrás, no. */
+/** ¿Puede moverse el escalador? En la espera, la cuenta atrás y entre etapas, no. */
 export function sePuedeMover(c: EstadoCarrera): boolean {
   return c.fase === 'enCurso' || c.fase === 'terminada';
-}
-
-/** Altura del último punto de control alcanzado (0 = la salida). */
-export function puntoDeControl(alturaMaxima: number, tramo: Tramo): number {
-  const n = Math.floor((alturaMaxima - tramo.base + 1e-9) / CARRERA.puntoDeControl);
-  return Math.min(tramo.base + n * CARRERA.puntoDeControl, tramo.rellano - CARRERA.puntoDeControl);
-}
-
-/**
- * Dónde se reaparece: en el saliente más alto que no pase del punto de
- * control, o en la salida (con su puesto) si aún no se ha llegado al primero.
- */
-export function sitioDeReaparicion(tramo: Tramo, alturaMaxima: number, puesto: number): { x: number; y: number; z: number } {
-  const control = puntoDeControl(alturaMaxima, tramo);
-  let mejor: Tramo['salientes'][number] | undefined;
-  for (const s of tramo.salientes) if (s.y <= control + 1e-9) mejor = s;
-  if (control <= tramo.base || !mejor) {
-    const { x, z } = puntoDeSalida(tramo, puesto);
-    return { x, y: tramo.base, z };
-  }
-  return { ...posicionSaliente(mejor), y: mejor.y };
-}
-
-/** ¿Ha llegado a la meta? De pie en el rellano del tramo. */
-export function haLlegado(e: Escalador, tramo: Tramo): boolean {
-  return e.enSuelo && e.y >= tramo.rellano - 1e-6;
 }
 
 /* ---------- Un corredor: el jugador o un rival del ordenador ---------- */
@@ -114,13 +102,29 @@ export interface Corredor {
   puesto: number;
   /** Segundos que le quedan para reaparecer; 0 = está jugando. */
   reaparecerEn: number;
-  /** Tiempo de carrera con el que llegó a la meta, o null. */
+  /** Segundos que le quedan para volver al punto de control tras caer; 0 = no le están rescatando. */
+  rescateEn: number;
+  /** Tiempo de la etapa con el que llegó a su meta, o null. */
   llegada: number | null;
 }
 
-export function crearCorredor(tramo: Tramo, puesto: number): Corredor {
-  const { x, z } = puntoDeSalida(tramo, puesto);
-  return { escalador: crearEscalador(x, tramo.base, z), partida: crearPartida(), puesto, reaparecerEn: 0, llegada: null };
+export function crearCorredor(pantalla: Pantalla, puesto: number): Corredor {
+  const s = pantalla.salida(puesto);
+  const escalador = crearEscalador(s.x, s.y, s.z);
+  escalador.orientacion = s.orientacion;
+  return { escalador, partida: crearPartida(), puesto, reaparecerEn: 0, rescateEn: 0, llegada: null };
+}
+
+/** Empieza otra etapa: a la salida de su puesto, con lo que llevaba de la partida (vida, fragmentos). */
+export function ponerEnEtapa(c: Corredor, pantalla: Pantalla): void {
+  const s = pantalla.salida(c.puesto);
+  c.escalador = crearEscalador(s.x, s.y, s.z);
+  c.escalador.orientacion = s.orientacion;
+  c.reaparecerEn = 0;
+  c.rescateEn = 0;
+  c.llegada = null;
+  c.partida.terminada = false;
+  c.partida.alturaMaxima = Math.max(c.partida.alturaMaxima, s.y);
 }
 
 export interface PasoCorredor {
@@ -128,8 +132,10 @@ export interface PasoCorredor {
   jugadas: Jugada[];
   /** Acaba de llegar a la meta en este paso. */
   llego: boolean;
-  /** Acaba de reaparecer en este paso. */
+  /** Acaba de reaparecer (o de volver al punto de control) en este paso. */
   reaparecio: boolean;
+  /** Le acaban de recoger al caer (empieza el rescate). */
+  rescatado: boolean;
   /** Se acaba de poner los crampones (al salir a la nieve). */
   crampones: boolean;
   /** Acaba de empezar una ráfaga de viento y está al aire libre (para que suene). */
@@ -138,32 +144,58 @@ export interface PasoCorredor {
 
 const QUIETO: Ordenes = { moverX: 0, moverY: 0, saltar: false, giroCamara: 0 };
 
+/** Lo que pide un paso de corredor además de sus órdenes. */
+export interface OpcionesPasoCorredor {
+  limite?: Limite;
+  /** En la montaña: viento y crampones. */
+  ladera?: Ladera;
+  /** Con rescate en los puntos de control (solo en la carrera). */
+  rescate?: boolean;
+}
+
+/** Pone al corredor en `sitio`, de pie, mirando a donde miraba. */
+function recolocar(c: Corredor, sitio: { x: number; y: number; z: number }) {
+  const orientacion = c.escalador.orientacion;
+  const crampones = c.escalador.crampones;
+  c.escalador = crearEscalador(sitio.x, sitio.y, sitio.z);
+  c.escalador.orientacion = orientacion;
+  c.escalador.crampones = crampones;
+}
+
 /**
- * Un paso de un corredor en carrera: movimiento, reglas (fragmentos, golpes,
- * caídas), reaparición y meta. `tiempo` es el tiempo de carrera de ESTE paso.
+ * Un paso de un corredor: movimiento, reglas (fragmentos, golpes, caídas),
+ * reaparición, rescate y meta de la pantalla. `tiempo` es el tiempo de la
+ * etapa en ESTE paso.
  */
 export function pasoCorredor(
   c: Corredor,
   ordenes: Ordenes,
-  tramo: Tramo,
+  pantalla: Pantalla,
   suelo: Suelo,
   peligros: Peligros,
   tiempo: number,
   paso: number,
-  limite?: Limite,
-  ladera?: Ladera,
+  op: OpcionesPasoCorredor = {},
 ): PasoCorredor {
-  const r: PasoCorredor = { sucesos: { salto: false, dobleSalto: false, aterrizaje: 0, agarre: false }, jugadas: [], llego: false, reaparecio: false, crampones: false, rafaga: false };
+  const { limite, ladera, rescate = false } = op;
+  const r: PasoCorredor = { sucesos: { salto: false, dobleSalto: false, aterrizaje: 0, agarre: false }, jugadas: [], llego: false, reaparecio: false, rescatado: false, crampones: false, rafaga: false };
+
+  if (c.rescateEn > 0) {
+    // Le han recogido: quieto (no se ve) hasta volver al punto de control, sin daño.
+    c.rescateEn = Math.max(c.rescateEn - paso, 0);
+    if (c.rescateEn === 0) {
+      recolocar(c, sitioDeReaparicion(pantalla, c.partida.alturaMaxima, c.puesto));
+      r.reaparecio = true;
+    }
+    return r;
+  }
 
   if (c.reaparecerEn > 0) {
     // Sin vida: no obedece, pero termina de caer si estaba en el aire.
     r.sucesos = pasoEscalador(c.escalador, { ...QUIETO, giroCamara: ordenes.giroCamara }, suelo, paso, limite);
     c.reaparecerEn = Math.max(c.reaparecerEn - paso, 0);
     if (c.reaparecerEn === 0) {
-      const sitio = sitioDeReaparicion(tramo, c.partida.alturaMaxima, c.puesto);
-      const orientacion = c.escalador.orientacion;
-      c.escalador = crearEscalador(sitio.x, sitio.y, sitio.z);
-      c.escalador.orientacion = orientacion;
+      recolocar(c, sitioDeReaparicion(pantalla, c.partida.alturaMaxima, c.puesto));
       c.partida.vida = REGLAS.vidaInicial;
       c.partida.terminada = false;
       c.partida.invulnerable = REGLAS.invulnerabilidad; // que no le pille un murciélago al aparecer
@@ -177,6 +209,14 @@ export function pasoCorredor(
   const aire = ladera ? viento(ladera, antes.x, antes.y, antes.z, c.partida.tiempo) : undefined;
   r.sucesos = pasoEscalador(c.escalador, ordenes, suelo, paso, limite, aire);
   const e = c.escalador;
+  // Cayendo muy por debajo del último punto de control: se le recoge antes de
+  // que toque el suelo (así esa caída no quita vida).
+  if (rescate && debeRescatar(pantalla, e, c.partida.alturaMaxima)) {
+    c.rescateEn = CARRERA.rescate;
+    e.vx = e.vy = e.vz = 0;
+    r.rescatado = true;
+    return r;
+  }
   r.rafaga = ladera !== undefined && alAireLibre(ladera, e.x, e.y, e.z) && empiezaRafaga(ladera, c.partida.tiempo, paso);
   if (ladera) {
     const tenia = e.crampones;
@@ -185,7 +225,7 @@ export function pasoCorredor(
   }
   r.jugadas = pasoPartida(c.partida, { x: e.x, y: e.y, z: e.z, aterrizaje: r.sucesos.aterrizaje }, peligros, paso);
   if (r.jugadas.some((j) => j.tipo === 'fin')) c.reaparecerEn = CARRERA.reaparicion;
-  if (c.llegada === null && haLlegado(e, tramo)) {
+  if (c.llegada === null && haLlegado(pantalla, e)) {
     c.llegada = tiempo;
     r.llego = true;
   }
@@ -237,23 +277,47 @@ export function clasificar(participantes: Participante[], llegadas: Llegada[], a
   return filas.map(({ orden: _orden, ...f }, i) => ({ ...f, puesto: i + 1 }));
 }
 
+/** Los puntos de cada etapa (decisión 048): por puesto de llegada y, sin llegar, por pasar la mitad. */
+export const PUNTOS = { llegada: [6, 4, 3, 2], mitad: 1 } as const;
+
 /**
- * ¿Se da la carrera por acabada? Cuando han llegado todas las PERSONAS que
- * siguen en la sala, o cuando han pasado `esperaTrasPrimero` s desde el
+ * Los puntos de una etapa para cada participante: los que llegan, por su
+ * puesto (como `clasificar`); los que no, `mitad` si han subido al menos la
+ * mitad de la pantalla (`subido`: metros desde la base) y 0 si no.
+ */
+export function puntosDeEtapa(participantes: Participante[], llegadas: Llegada[], subido: Map<string, number>): Map<string, number> {
+  const filas = clasificar(participantes, llegadas, subido);
+  return new Map(
+    filas.map((f) => {
+      if (f.tiempo !== null) return [f.id, PUNTOS.llegada[f.puesto - 1] ?? PUNTOS.llegada[PUNTOS.llegada.length - 1]!];
+      return [f.id, f.altura >= ALTO_PANTALLA / 2 ? PUNTOS.mitad : 0];
+    }),
+  );
+}
+
+/** La cuenta atrás de cierre (s) cuando el primero ha llegado en `tiempoPrimero` s. */
+export function cierre(tiempoPrimero: number): number {
+  return Math.min(Math.max(tiempoPrimero * CARRERA.cierreProporcion, CARRERA.cierreMin), CARRERA.cierreMax);
+}
+
+/** Lo que le queda a la cuenta atrás de cierre (s), o null si aún no ha llegado nadie. */
+export function quedaDeCierre(llegadas: Llegada[], tiempo: number): number | null {
+  if (llegadas.length === 0) return null;
+  const primero = Math.min(...llegadas.map((l) => l.tiempo));
+  return Math.max(primero + cierre(primero) - tiempo, 0);
+}
+
+/**
+ * ¿Se da la etapa por acabada? Cuando han llegado todas las PERSONAS que
+ * siguen en la sala, o cuando se acaba la cuenta atrás de cierre desde el
  * primero en llegar (persona u ordenador). Lo decide el anfitrión.
  */
-export function carreraAcabada(
-  participantes: Participante[],
-  presentes: Set<string>,
-  llegadas: Llegada[],
-  tiempo: number,
-): boolean {
+export function etapaAcabada(participantes: Participante[], presentes: Set<string>, llegadas: Llegada[], tiempo: number): boolean {
   const llegados = new Set(llegadas.map((l) => l.id));
   const personas = participantes.filter((p) => p.persona && presentes.has(p.id));
   if (personas.length > 0 && personas.every((p) => llegados.has(p.id))) return true;
-  if (llegadas.length === 0) return false;
-  const primero = Math.min(...llegadas.map((l) => l.tiempo));
-  return tiempo - primero >= CARRERA.esperaTrasPrimero;
+  const queda = quedaDeCierre(llegadas, tiempo);
+  return queda !== null && queda <= 0;
 }
 
 /** «1:23,4» a partir de segundos. */
