@@ -13,13 +13,16 @@ import { crearAudio } from './sonido/audio.ts';
 import { crearOido, sonidosDelPaso } from './sonido/sucesos.ts';
 import { crearBucle } from './nucleo/bucle.ts';
 import { crearEntrada } from './nucleo/entrada.ts';
-import { REGLAS, generarFragmentos, generarFragmentosLadera, generarMurcielagos, murcielagosDelTramo, type Jugada } from './reglas/partida.ts';
-import { BASE_LADERA, CIMA, RADIO_COLINA, TUNEL, aLocal, aMundo, acortarFuera, alturaEnSaliente, alturaSueloLadera, centroSaliente, conCrampones, dCara, ejes, generarLadera, limiteMundo, salidaLadera } from './reglas/ladera.ts';
-import { crearCorredor, pasoCorredor, type Corredor } from './reglas/carrera.ts';
+import { REGLAS, type Jugada } from './reglas/partida.ts';
+import { BASE_LADERA, CIMA, RADIO_COLINA, TUNEL, aLocal, aMundo, acortarFuera, alturaEnSaliente, centroSaliente, conCrampones, dCara, ejes, salidaLadera } from './reglas/ladera.ts';
+import { crearCorredor, pasoCorredor, ponerEnEtapa, type Corredor } from './reglas/carrera.ts';
+import { crearMundo } from './reglas/mundo.ts';
+import { crearPantallas, type Pantalla, type Transicion } from './reglas/pantallas.ts';
+import { DURACION_TREN } from './reglas/tren.ts';
 import { crearCarreraEnSala } from './modos/carrera.ts';
 import { crearPantallaCarrera } from './ui/carrera.ts';
 import { crearMenuPausa } from './ui/pausa.ts';
-import { ESCENARIOS, alturaSueloTorre, generarTramo, posicionSaliente, puntoDeSalida, tramoEnAltura } from './reglas/torre.ts';
+import { ESCENARIOS, posicionSaliente, puntoDeSalida, tramoEnAltura } from './reglas/torre.ts';
 import { crearCamaraTerceraPersona, giroHaciaPared } from './mundo/camara.ts';
 import { crearCueva } from './mundo/cueva.ts';
 import { crearEscena, mezclaEscenario, mezclaExterior } from './mundo/escena.ts';
@@ -28,7 +31,7 @@ import { crearEstalactitas, crearGrieta } from './mundo/grieta.ts';
 import { crearAdornos } from './mundo/adornos.ts';
 import { crearFragmentos, crearMurcielagos } from './mundo/objetos.ts';
 import { crearAguilas, crearNieve } from './mundo/aire.ts';
-import { aguilaCerca, generarAguilas, rafagaEn } from './reglas/aire.ts';
+import { aguilaCerca, rafagaEn } from './reglas/aire.ts';
 import { crearSombra } from './mundo/sombra.ts';
 import { crearTexturaRoca } from './mundo/texturas.ts';
 import { crearTorre } from './mundo/torre.ts';
@@ -37,15 +40,16 @@ import { crearAerodromo, crearAvioneta } from './mundo/avioneta.ts';
 import { crearValencia } from './mundo/valencia.ts';
 import { crearPantallaVuelo } from './ui/vuelo.ts';
 import { crearViaje } from './modos/viaje.ts';
-import { tocaAvioneta } from './reglas/vuelo.ts';
-import { aLocalValencia, aMundoValencia, alturaSueloValencia, enEstacion, enValencia, limiteValencia, llegadaValencia } from './reglas/valencia.ts';
-import { CIMA_PALAU, PALAU, Z_MIRADOR, enCostadoPalau, generarFragmentosPalau, generarPalau, zInterior } from './reglas/palau.ts';
+import { DURACION_VUELO, tocaAvioneta } from './reglas/vuelo.ts';
+import { aLocalValencia, aMundoValencia, enEstacion, enValencia, llegadaValencia } from './reglas/valencia.ts';
+import { CIMA_PALAU, PALAU, Z_MIRADOR, enCostadoPalau, zInterior } from './reglas/palau.ts';
 import { crearParacaidas } from './mundo/paracaidas.ts';
 import { crearMadrid } from './mundo/madrid.ts';
+import { crearBanderines } from './mundo/controles.ts';
 import { crearTren } from './mundo/tren.ts';
 import { crearViajeEnTren } from './modos/tren.ts';
 import { tocaTren } from './reglas/tren.ts';
-import { SUELO_MADRID, acortarMadrid, alturaSueloMadrid, enMadrid, enTrinchera, limiteMadrid, llegadaMadrid, lugarEn } from './reglas/madrid.ts';
+import { SUELO_MADRID, acortarMadrid, enMadrid, enTrinchera, llegadaMadrid, lugarEn } from './reglas/madrid.ts';
 import { crearContadorFps } from './ui/fps.ts';
 import { crearHud } from './ui/hud.ts';
 import { crearPanel } from './ui/panel.ts';
@@ -117,34 +121,18 @@ const fin = crearPantallaFin(document.querySelector<HTMLElement>('#fin')!, () =>
 entrada.alPulsar('F3', panel.alternar);
 window.addEventListener('resize', mundo.redimensionar);
 
-// El mundo: la cueva (0-220 m), la grieta (220-440 m) y, saliendo por el
-// pasillo, la ladera de la montaña (440-660 m). De la cima se va en avioneta
-// a Valencia (tramo 4), que está lejos. La carrera acaba en el rellano de la
-// cueva (`tramo`); jugando solo se sigue.
-const tramos = [0, 1].map((i) => generarTramo(semilla, i));
+// El mundo (reglas/mundo.ts): la cueva (0-220 m), la grieta (220-440 m) y,
+// saliendo por el pasillo, la ladera de la montaña (440-660 m). De la cima se
+// va en avioneta a Valencia (tramo 4) y de allí en tren a Madrid (tramo 5),
+// que están lejos. Lo que se pisa, lo que choca y los peligros son los mismos
+// para el jugador y para los rivales del ordenador.
+const reglasMundo = crearMundo(semilla);
+const { tramos, ladera, palau, suelo, limite, peligros } = reglasMundo;
 const tramo = tramos[0]!;
-const ladera = generarLadera(semilla);
-/** El tramo 4: la subida del Palau de les Arts, en Valencia. */
-const palau = generarPalau(semilla);
-const suelo = (x: number, z: number, techo: number) =>
-  enMadrid(x, z)
-    ? alturaSueloMadrid(x, z, techo)
-    : enValencia(x, z)
-      ? alturaSueloValencia(x, z, techo, palau)
-      : Math.max(alturaSueloTorre(tramos, x, z, techo), alturaSueloLadera(ladera, x, z, techo));
-/** Por dónde no se puede pasar: la pared del pozo, el pasillo, la colina y la montaña; en cada ciudad, lo suyo. */
-const limiteMontana = limiteMundo(ladera);
-const limite: typeof limiteMontana = (p, y) => (enMadrid(p.x, p.z) ? limiteMadrid(p, y) : enValencia(p.x, p.z) ? limiteValencia(p, y) : limiteMontana(p, y));
-const peligros = {
-  fragmentos: [
-    ...tramos.flatMap((t) => generarFragmentos(semilla, t)),
-    ...generarFragmentosLadera(semilla, ladera),
-    ...generarFragmentosPalau(semilla, palau, REGLAS.fragmentosPorTramo).map((f) => ({ ...f, ...aMundoValencia(f.x, f.z) })),
-  ],
-  murcielagos: tramos.flatMap((t) => generarMurcielagos(semilla, t, murcielagosDelTramo(t.indice))),
-  // Fuera, en la montaña, águilas (y viento: lo pone pasoCorredor con la ladera).
-  aguilas: generarAguilas(semilla, ladera),
-};
+/** Las pantallas de la carrera (decisión 048): cada una, una etapa. */
+const pantallas = crearPantallas(reglasMundo);
+/** Los banderines de los puntos de control (solo en la carrera, los de la etapa en curso). */
+const banderines = crearBanderines(pantallas);
 const ejesLadera = ejes(ladera);
 /** Fuera, la cámara va detrás del escalador, mirando a la montaña (hacia +N). */
 const giroFuera = Math.atan2(-ejesLadera.nx, -ejesLadera.nz);
@@ -206,7 +194,7 @@ const avioneta = crearAvioneta();
 // El tren (decisión 047): uno solo, que espera en Valencia y se queda en Madrid.
 const tren = crearTren();
 // Los fragmentos, siempre (hay en la montaña y en el Palau).
-mundo.escena.add(...deLaMontana, valencia.grupo, madrid.grupo, avioneta.grupo, tren.grupo, fragmentos.grupo);
+mundo.escena.add(...deLaMontana, valencia.grupo, madrid.grupo, avioneta.grupo, tren.grupo, fragmentos.grupo, banderines.grupo);
 /**
  * Enseña la montaña, Valencia o Madrid (nunca dos a la vez: están lejos y
  * gastaría). `palau`: en Valencia, junto al costado de la subida.
@@ -353,7 +341,7 @@ const anterior = { x: 0, y: 0, z: 0 };
 
 /** Al principio, al «volver a jugar» (solo) y en cada salida de carrera (con su puesto). */
 function reiniciar(puestoCarrera?: number) {
-  jugador = crearCorredor(tramo, puestoCarrera ?? puesto);
+  jugador = crearCorredor(pantallas[0]!, puestoCarrera ?? puesto);
   const e = jugador.escalador;
   if (puestoCarrera === undefined) Object.assign(e, salida);
   // Empezando ya fuera (?altura desde 440 m), con los crampones puestos (sin su clic).
@@ -406,18 +394,52 @@ function reiniciar(puestoCarrera?: number) {
 }
 reiniciar();
 
-// 3 · La carrera (solo en una sala): sala de espera, cuenta atrás, meta y resultados.
+/**
+ * En la carrera, al empezar una etapa: a la salida de su puesto en esa
+ * pantalla (la primera etapa, con la partida a cero). Si había un viaje en
+ * marcha, se acaba ya; la cámara, de golpe a su sitio.
+ */
+function colocarEnEtapa(p: Pantalla, puestoEtapa: number, nueva: boolean) {
+  const puestoReal = Math.max(puestoEtapa, 0);
+  if (nueva) reiniciar(puestoReal);
+  viaje.acabarYa();
+  viajeTren.acabarYa();
+  if (p.lugar !== 'montana') viaje.yaEnValencia();
+  if (p.lugar === 'madrid') viajeTren.yaEnMadrid();
+  jugador.puesto = puestoReal;
+  ponerEnEtapa(jugador, p);
+  const e = jugador.escalador;
+  e.crampones = conCrampones(ladera, e.x, e.y, e.z, false);
+  Object.assign(anterior, { x: e.x, y: e.y, z: e.z });
+  if (p.lugar === 'madrid') camara.colocar(GIRO_MADRID, CONFIG.camara.inclinacionTrinchera);
+  else if (p.lugar === 'valencia') camara.colocar(giroEnValencia(e.x, e.z), CONFIG.camara.inclinacionFuera);
+  else if (fuera(e.x, e.z, e.y)) camara.colocar(giroFuera, CONFIG.camara.inclinacionFuera);
+  else camara.colocar(giroHaciaPared(e.x, e.z), CONFIG.camara.inclinacion);
+  verLugar(p.lugar === 'montana' ? 'montana' : p.lugar);
+}
+
+/** Lo que dura cada viaje entre etapas (s). */
+function duracionViaje(t: Transicion): number {
+  return t === 'avioneta' ? DURACION_VUELO : t === 'tren' ? DURACION_TREN : 0;
+}
+
+// 3 · La carrera (solo en una sala), por etapas: sala de espera, cuenta atrás, metas, marcador y viajes.
 const carrera = sala
   ? crearCarreraEnSala({
       sala,
       semilla,
-      tramo,
-      peligros,
+      mundo: reglasMundo,
+      pantallas,
       rivales,
       pantalla: crearPantallaCarrera(document.querySelector<HTMLElement>('#carrera')!, {
         alEmpezar: (conOrdenador) => carrera?.alEmpezar(conOrdenador),
       }),
-      alReiniciar: (p) => reiniciar(p),
+      alColocar: colocarEnEtapa,
+      alViajar: (t) => {
+        if (t === 'avioneta') viaje.empezar();
+        else if (t === 'tren') viajeTren.empezar();
+      },
+      duracionViaje,
       sonar: audio.sonar,
     })
   : null;
@@ -498,6 +520,7 @@ const bucle = crearBucle({
       Object.assign(anterior, { x: jugador.escalador.x, y: jugador.escalador.y, z: jugador.escalador.z });
       if (m.saltar) viaje.saltar();
       if (viaje.paso(paso)) bajarEnValencia();
+      carrera?.antesDelPaso(paso);
       return;
     }
     // Lo mismo en el tren.
@@ -506,6 +529,7 @@ const bucle = crearBucle({
       Object.assign(anterior, { x: jugador.escalador.x, y: jugador.escalador.y, z: jugador.escalador.z });
       if (m.saltar) viajeTren.saltar();
       if (viajeTren.paso(paso)) bajarEnMadrid();
+      carrera?.antesDelPaso(paso);
       return;
     }
     camara.girar(
@@ -537,7 +561,13 @@ const bucle = crearBucle({
       : { moverX: m.moverX, moverY: m.moverY, saltar: m.saltar, giroCamara: camara.giro, correrSolo: m.correrSolo };
     const tiempo = carrera ? carrera.estado.tiempo : jugador.partida.tiempo;
     // En Valencia no hay viento de montaña ni crampones (sin la ladera).
-    const r = pasoCorredor(jugador, ordenes, tramo, suelo, peligros, tiempo, paso, limite, enCiudad ? undefined : ladera);
+    // En la carrera, con las reglas de la etapa (su meta y sus puntos de control, con rescate).
+    const pantallaJugador = carrera ? carrera.pantallaActual() : pantallas[0]!;
+    const r = pasoCorredor(jugador, ordenes, pantallaJugador, suelo, peligros, tiempo, paso, { limite, ladera: enCiudad ? undefined : ladera, rescate: carrera !== null });
+    if (r.rescatado) {
+      hud.avisar('⛑ Te recoge el punto de control', 'info');
+      audio.sonar('reaparecer');
+    }
     if (r.sucesos.aterrizaje > 0.5) personaje.aterrizar(r.sucesos.aterrizaje / 6);
     if (r.reaparecio) Object.assign(anterior, { x: jugador.escalador.x, y: jugador.escalador.y, z: jugador.escalador.z });
     recordEnEstePaso = false;
@@ -638,7 +668,7 @@ const bucle = crearBucle({
     paracaidas.actualizar(pose ? 'sin' : e.paracaidas, pintado.x, pintado.y, pintado.z, e.orientacion, dtReal);
     // Parpadea mientras es invulnerable; esperando a reaparecer, no se ve.
     personaje.raiz.visible =
-      !pose && jugador.reaparecerEn === 0 && (partida.invulnerable === 0 || Math.floor(partida.invulnerable * 12) % 2 === 0);
+      !pose && jugador.reaparecerEn === 0 && jugador.rescateEn === 0 && (partida.invulnerable === 0 || Math.floor(partida.invulnerable * 12) % 2 === 0);
     sombra.mancha.visible = !pose;
     sombra.colocar(pintado.x, suelo(pintado.x, pintado.z, pintado.y + 0.05), pintado.z, pintado.y);
     const acortar = lugar === 'madrid' ? acortarMadrid : lugar === 'valencia' ? undefined : (m: Punto3, c: Punto3) => acortarFuera(ladera, m, c);
@@ -661,6 +691,8 @@ const bucle = crearBucle({
     nieve.actualizar(dtReal, mundo.camara.position, { x: ejesLadera.tx * soplo, z: ejesLadera.tz * soplo }, rafaga.intensidad, enCiudad ? 0 : exterior);
     valencia.actualizar(performance.now() / 1000, mundo.camara.position);
     madrid.actualizar(mundo.camara.position);
+    const enEtapa = carrera && carrera.estado.fase !== 'esperando' && carrera.estado.fase !== 'terminada';
+    banderines.actualizar(enEtapa ? carrera.pantallaActual().indice : -1, partida.alturaMaxima);
     audio.actualizar(dtReal, mezcla, exterior);
     if (sala && lista && carrera) {
       carrera.pintar(alfa, dtReal, jugador, e.y);
@@ -679,7 +711,7 @@ const bucle = crearBucle({
       altura: e.y,
       record: Math.max(leerRecord(), partida.alturaMaxima),
       fragmentos: partida.recogidos.filter((id) => Math.floor(id / 10) === enTramo).length,
-      tramo: carrera ? 'Carrera · meta a 220 m' : `Tramo ${enTramo + 1} · ${ESCENARIOS[enTramo]}`,
+      tramo: carrera ? carrera.etiqueta() : `Tramo ${enTramo + 1} · ${ESCENARIOS[enTramo]}`,
     });
 
     // Aviso para herramientas/captura.mjs: la escena ya se ha pintado varias veces.
@@ -768,6 +800,13 @@ Object.assign(window, {
     /** Sonido: si el navegador ya lo deja sonar («running») y si está silenciado. */
     get sonido() {
       return { estado: audio.estado(), silenciado: audio.silenciado() };
+    },
+    /** En la carrera: encima de la meta de la etapa en curso (cae y se posa). Para las pruebas de red. */
+    irAMeta(lado = 0) {
+      const m = (carrera ? carrera.pantallaActual() : pantallas[0]!).puntoDeMeta;
+      const p = { x: m.x + lado, y: m.y + 1, z: m.z };
+      Object.assign(jugador.escalador, { ...p, vx: 0, vy: 0, vz: 0, enSuelo: false });
+      Object.assign(anterior, p);
     },
     /** El anfitrión empieza la carrera (lo mismo que el botón). */
     empezarCarrera(conOrdenador = true) {

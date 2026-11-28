@@ -112,33 +112,50 @@ export function decodificar(d: unknown): EstadoRed | null {
   return { t: t!, x: x!, y: y!, z: z!, orientacion: orientacion!, postura, rapidez: rapidez!, voltereta: voltereta! };
 }
 
-/* ---------- Mensajes de la carrera (sesión 6) ---------- */
+/* ---------- Mensajes de la carrera (sesión 6; por etapas, decisión 048) ---------- */
+
+/** Pantallas que puede tener una carrera como mucho (las 27 del 2D). */
+export const MAX_PANTALLAS = 27;
 
 /**
- * - `salida`: el anfitrión empieza la carrera número `ronda`, con `bots`
- *   rivales del ordenador. Cada uno arranca su cuenta atrás al recibirlo.
- * - `meta`: un jugador ha llegado con este tiempo de carrera (s).
- * - `fin`: el anfitrión da la carrera por acabada (han llegado todos o ha
- *   pasado el tiempo de espera).
+ * - `salida`: el anfitrión da la salida de la etapa `etapa` de la carrera
+ *   número `ronda`: qué pantallas tiene la carrera (`pantallas`, por su
+ *   índice), qué personas juegan (`jugadores`, sus id; quien no está mira y
+ *   entra en la siguiente) y cuántos rivales del ordenador (`bots`). Cada uno
+ *   arranca su cuenta atrás al recibirlo.
+ * - `meta`: un jugador ha llegado a la meta de la etapa con este tiempo (s).
+ * - `finEtapa`: el anfitrión da la etapa por acabada (han llegado todos o se
+ *   ha acabado la cuenta atrás de cierre) con los puntos de cada uno en ella
+ *   (los reparte él: las alturas de los demás llegan por la red con retraso
+ *   y así todos suman lo mismo). Luego, el marcador y, si hay, el viaje.
  */
 export type MensajeCarrera =
-  | { tipo: 'salida'; ronda: number; bots: number }
-  | { tipo: 'meta'; ronda: number; tiempo: number }
-  | { tipo: 'fin'; ronda: number };
+  | { tipo: 'salida'; ronda: number; etapa: number; pantallas: number[]; jugadores: string[]; bots: number }
+  | { tipo: 'meta'; ronda: number; etapa: number; tiempo: number }
+  | { tipo: 'finEtapa'; ronda: number; etapa: number; puntos: [string, number][] };
+
+const esEntero = (v: unknown, min: number, max: number): v is number => Number.isInteger(v) && (v as number) >= min && (v as number) <= max;
 
 /** Valida un mensaje de carrera que llega de la red; null si no tiene buena pinta. */
 export function leerMensajeCarrera(m: unknown): MensajeCarrera | null {
   if (typeof m !== 'object' || m === null) return null;
-  const { tipo, ronda, bots, tiempo } = m as Record<string, unknown>;
-  if (!Number.isInteger(ronda) || (ronda as number) < 1) return null;
-  const r = ronda as number;
-  if (tipo === 'salida' && Number.isInteger(bots) && (bots as number) >= 0 && (bots as number) <= MAX_JUGADORES - 1) {
-    return { tipo, ronda: r, bots: bots as number };
+  const { tipo, ronda, etapa, pantallas, jugadores, bots, tiempo, puntos } = m as Record<string, unknown>;
+  if (!esEntero(ronda, 1, Number.MAX_SAFE_INTEGER) || !esEntero(etapa, 0, MAX_PANTALLAS - 1)) return null;
+  if (tipo === 'salida') {
+    if (!esEntero(bots, 0, MAX_JUGADORES - 1)) return null;
+    if (!Array.isArray(pantallas) || pantallas.length < 1 || pantallas.length > MAX_PANTALLAS || !pantallas.every((p) => esEntero(p, 0, MAX_PANTALLAS - 1))) return null;
+    if (etapa >= pantallas.length) return null;
+    if (!Array.isArray(jugadores) || jugadores.length > MAX_JUGADORES || !jugadores.every((j) => typeof j === 'string' && j.length > 0 && j.length <= 64)) return null;
+    return { tipo, ronda, etapa, pantallas: [...pantallas] as number[], jugadores: [...jugadores] as string[], bots };
   }
   // Un tiempo de menos de 220 m / 14 m/s sería imposible (o una trampa): se tira.
   if (tipo === 'meta' && typeof tiempo === 'number' && Number.isFinite(tiempo) && tiempo >= 220 / 14 && tiempo < 3600) {
-    return { tipo, ronda: r, tiempo };
+    return { tipo, ronda, etapa, tiempo };
   }
-  if (tipo === 'fin') return { tipo, ronda: r };
+  if (tipo === 'finEtapa') {
+    const vale = (p: unknown) => Array.isArray(p) && p.length === 2 && typeof p[0] === 'string' && p[0].length <= 64 && esEntero(p[1], 0, 20);
+    if (!Array.isArray(puntos) || puntos.length > MAX_JUGADORES || !puntos.every(vale)) return null;
+    return { tipo, ronda, etapa, puntos: puntos.map((p) => [p[0], p[1]] as [string, number]) };
+  }
   return null;
 }

@@ -146,21 +146,35 @@ describe('aspecto (escalador o escaladora)', () => {
 });
 
 describe('mensajes de la carrera', () => {
-  it('acepta salida, meta y fin bien formados', () => {
-    expect(leerMensajeCarrera({ tipo: 'salida', ronda: 1, bots: 2 })).toEqual({ tipo: 'salida', ronda: 1, bots: 2 });
-    expect(leerMensajeCarrera({ tipo: 'meta', ronda: 3, tiempo: 95.5 })).toEqual({ tipo: 'meta', ronda: 3, tiempo: 95.5 });
-    expect(leerMensajeCarrera({ tipo: 'fin', ronda: 2 })).toEqual({ tipo: 'fin', ronda: 2 });
+  const SALIDA = { tipo: 'salida', ronda: 1, etapa: 0, pantallas: [0, 1, 2, 3], jugadores: ['ana', 'beto'], bots: 2 } as const;
+
+  it('acepta salida, meta y finEtapa bien formados', () => {
+    expect(leerMensajeCarrera(SALIDA)).toEqual(SALIDA);
+    expect(leerMensajeCarrera({ ...SALIDA, etapa: 3 })).toEqual({ ...SALIDA, etapa: 3 });
+    expect(leerMensajeCarrera({ tipo: 'meta', ronda: 3, etapa: 1, tiempo: 95.5 })).toEqual({ tipo: 'meta', ronda: 3, etapa: 1, tiempo: 95.5 });
+    const fin = { tipo: 'finEtapa', ronda: 2, etapa: 0, puntos: [['ana', 6], ['beto', 1]] };
+    expect(leerMensajeCarrera(fin)).toEqual(fin);
   });
 
-  it('tira lo raro: tipos desconocidos, rondas o bots imposibles y tiempos de llegada imposibles', () => {
+  it('tira lo raro: tipos desconocidos, rondas, etapas o bots imposibles y tiempos de llegada imposibles', () => {
     for (const raro of [
       null, 'salida', 42, {},
-      { tipo: 'salida', ronda: 0, bots: 1 },
-      { tipo: 'salida', ronda: 1.5, bots: 1 },
-      { tipo: 'salida', ronda: 1, bots: 4 },
-      { tipo: 'meta', ronda: 1, tiempo: 3 }, // 220 m en 3 s: más de 14 m/s
-      { tipo: 'meta', ronda: 1, tiempo: Number.NaN },
-      { tipo: 'trampa', ronda: 1 },
+      { ...SALIDA, ronda: 0 },
+      { ...SALIDA, ronda: 1.5 },
+      { ...SALIDA, bots: 4 },
+      { ...SALIDA, etapa: 4 }, // no hay etapa 4 en una carrera de 4 pantallas
+      { ...SALIDA, etapa: -1 },
+      { ...SALIDA, pantallas: [] },
+      { ...SALIDA, pantallas: [0, 'uno'] },
+      { ...SALIDA, jugadores: ['a', 'b', 'c', 'd', 'e'] },
+      { ...SALIDA, jugadores: [7] },
+      { tipo: 'meta', ronda: 1, etapa: 0, tiempo: 3 }, // 220 m en 3 s: más de 14 m/s
+      { tipo: 'meta', ronda: 1, etapa: 0, tiempo: Number.NaN },
+      { tipo: 'meta', ronda: 1, tiempo: 90 }, // sin etapa
+      { tipo: 'trampa', ronda: 1, etapa: 0 },
+      { tipo: 'finEtapa', ronda: 1, etapa: 0 }, // sin puntos
+      { tipo: 'finEtapa', ronda: 1, etapa: 0, puntos: [['ana', 99]] },
+      { tipo: 'finEtapa', ronda: 1, etapa: 0, puntos: [['ana']] },
     ]) {
       expect(leerMensajeCarrera(raro)).toBeNull();
     }

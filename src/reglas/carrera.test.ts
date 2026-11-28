@@ -2,25 +2,29 @@ import { describe, expect, it } from 'vitest';
 import { PASO } from '../nucleo/bucle.ts';
 import {
   CARRERA,
-  carreraAcabada,
+  cierre,
   clasificar,
   crearCarrera,
   crearCorredor,
   empezarCuentaAtras,
+  etapaAcabada,
   formatearTiempo,
-  haLlegado,
   pasoCarrera,
   pasoCorredor,
-  puntoDeControl,
+  ponerEnEtapa,
+  puntosDeEtapa,
+  quedaDeCierre,
   sePuedeMover,
-  sitioDeReaparicion,
   type Participante,
   type SucesoCarrera,
 } from './carrera.ts';
-import { generarTramo, alturaSuelo } from './torre.ts';
+import { crearMundo } from './mundo.ts';
+import { crearPantallas, haLlegado } from './pantallas.ts';
 
-const tramo = generarTramo(7, 0);
-const suelo = (x: number, z: number, techo: number) => alturaSuelo(tramo, x, z, techo);
+const mundo = crearMundo(7);
+const cueva = crearPantallas(mundo)[0]!;
+const tramo = mundo.tramos[0]!;
+const suelo = mundo.suelo;
 const SIN_PELIGROS = { fragmentos: [], murcielagos: [] };
 const QUIETO = { moverX: 0, moverY: 0, saltar: false, giroCamara: 0 };
 
@@ -57,27 +61,9 @@ describe('cuenta atrás y salida', () => {
   });
 });
 
-describe('puntos de control y reaparición', () => {
-  it('hay un punto de control cada 55 m (y el último antes de la meta)', () => {
-    expect(puntoDeControl(0, tramo)).toBe(0);
-    expect(puntoDeControl(54.9, tramo)).toBe(0);
-    expect(puntoDeControl(55, tramo)).toBe(55);
-    expect(puntoDeControl(130, tramo)).toBe(110);
-    expect(puntoDeControl(219, tramo)).toBe(165);
-  });
-
-  it('antes del primer control se reaparece en la salida; después, en un saliente justo por debajo del control', () => {
-    const salida = sitioDeReaparicion(tramo, 20, 2);
-    expect(salida.y).toBe(0);
-    const sitio = sitioDeReaparicion(tramo, 120, 0);
-    expect(sitio.y).toBeLessThanOrEqual(110);
-    expect(sitio.y).toBeGreaterThan(110 - 5);
-    // Se puede estar de pie ahí.
-    expect(suelo(sitio.x, sitio.z, sitio.y + 0.01)).toBe(sitio.y);
-  });
-
+describe('reaparición', () => {
   it('con la vida a 0 no se acaba: a los 3 s reaparece en el punto de control con la vida llena', () => {
-    const c = crearCorredor(tramo, 0);
+    const c = crearCorredor(cueva, 0);
     // Ya pasó el control de 55 m, le queda poca vida y cae 100 m al suelo (−30).
     c.partida.alturaMaxima = 70;
     c.partida.vida = 10;
@@ -86,7 +72,7 @@ describe('puntos de control y reaparición', () => {
     let reaparecio = false;
     let caido = false;
     for (; pasos < 1000 && !reaparecio; pasos++) {
-      const r = pasoCorredor(c, QUIETO, tramo, suelo, SIN_PELIGROS, 0, PASO);
+      const r = pasoCorredor(c, QUIETO, cueva, suelo, SIN_PELIGROS, 0, PASO);
       if (r.jugadas.some((j) => j.tipo === 'fin')) {
         caido = true;
         pasos = 0; // desde aquí se cuentan los 3 s
@@ -103,17 +89,76 @@ describe('puntos de control y reaparición', () => {
   });
 
   it('llega a la meta al ponerse de pie en el rellano, y apunta su tiempo una sola vez', () => {
-    const c = crearCorredor(tramo, 0);
+    const c = crearCorredor(cueva, 0);
     c.escalador.x = 11;
     c.escalador.z = 0;
     c.escalador.y = tramo.rellano + 0.5;
     c.escalador.enSuelo = false;
     let llegadas = 0;
-    for (let i = 0; i < 60; i++) if (pasoCorredor(c, QUIETO, tramo, suelo, SIN_PELIGROS, 80 + i * PASO, PASO).llego) llegadas++;
+    for (let i = 0; i < 60; i++) if (pasoCorredor(c, QUIETO, cueva, suelo, SIN_PELIGROS, 80 + i * PASO, PASO).llego) llegadas++;
     expect(llegadas).toBe(1);
-    expect(haLlegado(c.escalador, tramo)).toBe(true);
+    expect(haLlegado(cueva, c.escalador)).toBe(true);
     expect(c.llegada).toBeGreaterThan(80);
     expect(c.llegada).toBeLessThan(81);
+  });
+});
+
+describe('rescate en los puntos de control (decisión 048)', () => {
+  /** Ha pasado el control de 110 m y cae desde 112 m. */
+  function cayendo(rescate: boolean) {
+    const c = crearCorredor(cueva, 0);
+    c.partida.alturaMaxima = 120;
+    Object.assign(c.escalador, { x: 0, y: 112, z: 0, enSuelo: false, alturaMaxima: 112 });
+    let rescatado = 0;
+    let volvio = -1;
+    let caida = 0;
+    for (let i = 0; i < 900 && volvio < 0; i++) {
+      const r = pasoCorredor(c, QUIETO, cueva, suelo, SIN_PELIGROS, 0, PASO, { rescate });
+      if (r.rescatado) rescatado = i;
+      if (r.reaparecio) volvio = i;
+      caida = Math.max(caida, r.sucesos.aterrizaje);
+      if (!rescate && c.escalador.enSuelo) break;
+    }
+    return { c, rescatado, volvio, caida };
+  }
+
+  it('en la carrera, cayendo 20 m por debajo del último control le recoge y a los 2 s vuelve a él, sin daño', () => {
+    const { c, rescatado, volvio, caida } = cayendo(true);
+    expect(rescatado).toBeGreaterThan(0);
+    expect((volvio - rescatado) * PASO).toBeCloseTo(CARRERA.rescate, 1);
+    expect(caida).toBe(0);
+    expect(c.partida.vida).toBe(100);
+    expect(c.escalador.y).toBeLessThanOrEqual(110);
+    expect(c.escalador.y).toBeGreaterThan(100);
+    expect(suelo(c.escalador.x, c.escalador.z, c.escalador.y + 0.01)).toBe(c.escalador.y);
+  });
+
+  it('jugando solo (sin rescate) la caída es una caída', () => {
+    const { rescatado, caida } = cayendo(false);
+    expect(rescatado).toBe(0);
+    expect(caida).toBeGreaterThan(90);
+  });
+
+  it('sin haber pasado ningún control no hay rescate', () => {
+    const c = crearCorredor(cueva, 0);
+    c.partida.alturaMaxima = 40;
+    Object.assign(c.escalador, { x: 0, y: 40, z: 0, enSuelo: false, alturaMaxima: 40 });
+    let rescates = 0;
+    for (let i = 0; i < 300 && !c.escalador.enSuelo; i++) if (pasoCorredor(c, QUIETO, cueva, suelo, SIN_PELIGROS, 0, PASO, { rescate: true }).rescatado) rescates++;
+    expect(rescates).toBe(0);
+  });
+
+  it('al empezar otra etapa se va a su salida, con la vida que llevaba', () => {
+    const grieta = crearPantallas(mundo)[1]!;
+    const c = crearCorredor(cueva, 2);
+    c.partida.vida = 40;
+    c.llegada = 95;
+    ponerEnEtapa(c, grieta);
+    const s = grieta.salida(2);
+    expect(c.escalador.x).toBeCloseTo(s.x);
+    expect(c.escalador.y).toBe(grieta.base);
+    expect(c.llegada).toBeNull();
+    expect(c.partida.vida).toBe(40);
   });
 });
 
@@ -133,20 +178,39 @@ describe('clasificación', () => {
     expect(filas[0]!.id).toBe('ana');
   });
 
-  it('se acaba cuando llegan todas las personas que siguen en la sala', () => {
+  it('la etapa se acaba cuando llegan todas las personas que siguen en la sala', () => {
     const presentes = new Set(['ana', 'beto', 'carla']);
     const llegadas = [{ id: 'ana', tiempo: 90, orden: 0 }, { id: 'beto', tiempo: 95, orden: 1 }];
-    expect(carreraAcabada(todos, presentes, llegadas, 96)).toBe(false); // falta Carla
-    expect(carreraAcabada(todos, new Set(['ana', 'beto']), llegadas, 96)).toBe(true); // Carla se fue
-    expect(carreraAcabada(todos, presentes, [...llegadas, { id: 'carla', tiempo: 99, orden: 2 }], 99)).toBe(true);
+    expect(etapaAcabada(todos, presentes, llegadas, 96)).toBe(false); // falta Carla
+    expect(etapaAcabada(todos, new Set(['ana', 'beto']), llegadas, 96)).toBe(true); // Carla se fue
+    expect(etapaAcabada(todos, presentes, [...llegadas, { id: 'carla', tiempo: 99, orden: 2 }], 99)).toBe(true);
   });
 
-  it('los del ordenador no hace falta esperarlos, y a los lentos se les espera 90 s desde el primero', () => {
+  it('la cuenta atrás de cierre: la mitad de lo que tardó el primero, entre 30 y 60 s', () => {
+    expect(cierre(40)).toBe(30); // muy rápido: como poco 30 s
+    expect(cierre(90)).toBe(45);
+    expect(cierre(200)).toBe(60); // muy lento: como mucho 60 s
+    expect(quedaDeCierre([], 50)).toBeNull();
+    expect(quedaDeCierre([{ id: 'ana', tiempo: 90, orden: 0 }], 100)).toBeCloseTo(35);
+  });
+
+  it('los del ordenador no hace falta esperarlos, y al acabarse el cierre se pasa de etapa', () => {
     const presentes = new Set(['ana', 'beto', 'carla']);
     const llegadas = [{ id: 'roca', tiempo: 80, orden: 0 }];
-    expect(carreraAcabada(todos, presentes, llegadas, 80 + CARRERA.esperaTrasPrimero - 1)).toBe(false);
-    expect(carreraAcabada(todos, presentes, llegadas, 80 + CARRERA.esperaTrasPrimero)).toBe(true);
-    expect(carreraAcabada(todos, presentes, [], 500)).toBe(false); // nadie ha llegado aún
+    expect(etapaAcabada(todos, presentes, llegadas, 80 + cierre(80) - 0.5)).toBe(false);
+    expect(etapaAcabada(todos, presentes, llegadas, 80 + cierre(80))).toBe(true);
+    expect(etapaAcabada(todos, presentes, [], 500)).toBe(false); // nadie ha llegado aún
+  });
+
+  it('puntos de la etapa: 6/4/3/2 por llegar; sin llegar, 1 si pasó la mitad (110 m) y 0 si no', () => {
+    const llegadas = [{ id: 'beto', tiempo: 95, orden: 0 }, { id: 'roca', tiempo: 90, orden: 1 }];
+    const puntos = puntosDeEtapa(todos, llegadas, new Map([['ana', 120], ['carla', 60], ['beto', 220], ['roca', 220]]));
+    expect(Object.fromEntries(puntos)).toEqual({ roca: 6, beto: 4, ana: 1, carla: 0 });
+    // Llegar los cuatro.
+    const cuatro = puntosDeEtapa(todos, todos.map((p, i) => ({ id: p.id, tiempo: 90 + i, orden: i })), new Map());
+    expect([...cuatro.values()]).toEqual([6, 4, 3, 2]);
+    // El último que llega saca más que el que no llega aunque casi lo consiga.
+    expect(cuatro.get('carla')!).toBeGreaterThan(1);
   });
 
   it('el tiempo se enseña como minutos:segundos,décimas', () => {

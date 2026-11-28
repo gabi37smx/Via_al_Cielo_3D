@@ -1,15 +1,31 @@
 /*
- * Lo que se ve de la carrera (sesión 6). Solo DIBUJA: qué fase es, quién va
- * primero y cuándo se acaba lo deciden reglas/carrera.ts y modos/carrera.ts.
+ * Lo que se ve de la carrera (sesión 6; por etapas, decisión 048). Solo
+ * DIBUJA: qué fase es, quién va primero y cuándo se acaba lo deciden
+ * reglas/carrera.ts y modos/carrera.ts.
  *
- * - Sala de espera: el anfitrión elige si rellenar con rivales del ordenador
- *   y pulsa «Empezar carrera» (o Intro); los demás esperan.
+ * - Sala de espera: las etapas de la carrera; el anfitrión elige si rellenar
+ *   con rivales del ordenador y pulsa «Empezar carrera» (o Intro).
  * - Cuenta atrás grande en el centro: 3, 2, 1, ¡YA!
- * - Reloj de carrera arriba y aviso de «Reapareces en…».
- * - Resultados: puesto, nombre y tiempo (o altura, si no ha llegado);
- *   el anfitrión puede empezar otra carrera.
+ * - Reloj de la etapa arriba, la cuenta atrás de cierre debajo (cuando ya ha
+ *   llegado alguien) y avisos («Reapareces en…», «Vuelves al punto de control…»).
+ * - Llegadas de la etapa (al llegar tú) y el MARCADOR entre etapas: puesto
+ *   por puntos, lo de la etapa (tiempo o metros), los puntos que suma y el
+ *   total. Al final, la clasificación y el anfitrión puede empezar otra.
  */
 import { formatearTiempo, type FilaClasificacion } from '../reglas/carrera.ts';
+
+/** Una fila del marcador: puesto por puntos, lo de la última etapa y los puntos. */
+export interface FilaMarcador {
+  id: string;
+  nombre: string;
+  persona: boolean;
+  puesto: number;
+  /** Lo de la etapa: su tiempo si llegó, los metros que subió si no (null: no la jugó). */
+  etapa: { tiempo: number } | { metros: number } | null;
+  /** Puntos que suma en la etapa y total de la carrera. */
+  suma: number;
+  total: number;
+}
 
 export interface OpcionesPantallaCarrera {
   /** El anfitrión pulsa «Empezar carrera» u «Otra carrera». */
@@ -27,10 +43,12 @@ export function crearPantallaCarrera(raiz: HTMLElement, op: OpcionesPantallaCarr
   raiz.hidden = false;
   raiz.replaceChildren();
   const reloj = crear('div', 'carrera-reloj');
+  const cierre = crear('div', 'carrera-cierre');
   const grande = crear('div', 'carrera-grande');
   const caja = crear('div', 'carrera-caja');
-  raiz.append(reloj, grande, caja);
+  raiz.append(reloj, cierre, grande, caja);
   reloj.hidden = true;
+  cierre.hidden = true;
   caja.hidden = true;
 
   let conOrdenador = true;
@@ -64,14 +82,14 @@ export function crearPantallaCarrera(raiz: HTMLElement, op: OpcionesPantallaCarr
   }
 
   return {
-    /** Sala de espera antes de la primera carrera. */
-    esperando(esAnfitrion: boolean, nombreAnfitrion: string, personas: number) {
-      const k = `esperando|${esAnfitrion}|${nombreAnfitrion}|${personas}`;
+    /** Sala de espera antes de la primera carrera, con sus etapas. */
+    esperando(esAnfitrion: boolean, nombreAnfitrion: string, personas: number, etapas: string[]) {
+      const k = `esperando|${esAnfitrion}|${nombreAnfitrion}|${personas}|${etapas.join(',')}`;
       if (k === clave) return;
       clave = k;
       puedeEmpezar = esAnfitrion;
       caja.hidden = false;
-      caja.replaceChildren(crear('h2', '', 'Carrera hasta los 220 m'));
+      caja.replaceChildren(crear('h2', '', `Carrera de ${etapas.length} etapas`), crear('p', 'carrera-etapas', etapas.join(' → ')));
       if (esAnfitrion) {
         const texto = personas > 1 ? `Sois ${personas}. Cuando estéis todos, empieza.` : 'No hay nadie más en la sala: corre contra el ordenador o espera a los demás.';
         caja.append(crear('p', '', texto), botonEmpezar('Empezar carrera'));
@@ -103,22 +121,27 @@ export function crearPantallaCarrera(raiz: HTMLElement, op: OpcionesPantallaCarr
         grande.textContent = '';
       }
     },
-    /** Reloj de carrera (null lo esconde). */
+    /** Reloj de la etapa (null lo esconde). */
     reloj(segundos: number | null) {
       reloj.hidden = segundos === null;
       if (segundos !== null) reloj.textContent = formatearTiempo(segundos);
     },
-    /**
-     * Resultados (provisionales mientras quedan corredores; `final` cuando
-     * el anfitrión la da por acabada).
-     */
-    resultados(filas: FilaClasificacion[], final: boolean, esAnfitrion: boolean, yo: string) {
-      const k = `res|${final}|${esAnfitrion}|${filas.map((f) => `${f.id}:${f.tiempo ?? Math.floor(f.altura)}`).join(',')}`;
+    /** La cuenta atrás de cierre (null la esconde). */
+    cierre(segundos: number | null) {
+      cierre.hidden = segundos === null;
+      if (segundos === null) return;
+      const texto = `Cierre en ${Math.ceil(segundos)} s`;
+      if (cierre.textContent !== texto) cierre.textContent = texto;
+      cierre.classList.toggle('carrera-cierre-poco', segundos <= 10);
+    },
+    /** Las llegadas de la etapa en curso (al llegar tú, mientras los demás siguen subiendo). */
+    resultados(filas: FilaClasificacion[], yo: string) {
+      const k = `res|${filas.map((f) => `${f.id}:${f.tiempo ?? Math.floor(f.altura)}`).join(',')}`;
       if (k === clave) return;
       clave = k;
-      puedeEmpezar = final && esAnfitrion;
+      puedeEmpezar = false;
       caja.hidden = false;
-      caja.replaceChildren(crear('h2', '', final ? 'Resultados' : 'Llegadas (aún hay gente subiendo)'));
+      caja.replaceChildren(crear('h2', '', 'Llegadas (aún hay gente subiendo)'));
       const tabla = crear('ol', 'carrera-tabla');
       for (const f of filas) {
         const li = crear('li', f.id === yo ? 'carrera-yo' : '');
@@ -130,6 +153,33 @@ export function crearPantallaCarrera(raiz: HTMLElement, op: OpcionesPantallaCarr
         tabla.append(li);
       }
       caja.append(tabla);
+    },
+    /**
+     * El marcador: entre etapas (con lo que viene después en `pie`) o la
+     * clasificación final (`final`: el anfitrión puede empezar otra).
+     */
+    marcador(filas: FilaMarcador[], titulo: string, pie: string, final: boolean, esAnfitrion: boolean, yo: string) {
+      const k = `marcador|${titulo}|${pie}|${final}|${esAnfitrion}|${filas.map((f) => `${f.id}:${f.suma}:${f.total}`).join(',')}`;
+      if (k === clave) return;
+      clave = k;
+      puedeEmpezar = final && esAnfitrion;
+      caja.hidden = false;
+      caja.replaceChildren(crear('h2', '', titulo));
+      const tabla = crear('ol', 'carrera-tabla carrera-marcador');
+      for (const f of filas) {
+        const li = crear('li', f.id === yo ? 'carrera-yo' : '');
+        const etapa = f.etapa === null ? '—' : 'tiempo' in f.etapa ? formatearTiempo(f.etapa.tiempo) : `${f.etapa.metros} m`;
+        li.append(
+          crear('span', 'carrera-puesto', `${f.puesto}º`),
+          crear('span', 'carrera-nombre', `${f.nombre}${f.persona ? '' : ' (CPU)'}${f.id === yo ? ' (tú)' : ''}`),
+          crear('span', 'carrera-etapa', etapa),
+          crear('span', 'carrera-suma', `+${f.suma}`),
+          crear('b', '', `${f.total} pts`),
+        );
+        tabla.append(li);
+      }
+      caja.append(tabla);
+      if (pie) caja.append(crear('p', 'carrera-ayuda', pie));
       if (final) caja.append(esAnfitrion ? botonEmpezar('Otra carrera') : crear('p', '', 'Esperando a que el anfitrión empiece otra…'));
     },
   };

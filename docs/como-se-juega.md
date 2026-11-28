@@ -1,0 +1,97 @@
+# Cómo se juega · Vía al Cielo 3D
+
+Las reglas del juego explicadas para quien juega (no para quien programa: eso está en [diseno.md](diseno.md)). Sirve para presentar el juego y como guion de un vídeo. **Se actualiza con cada cambio.**
+
+> Lo marcado con 🚧 está decidido pero aún se está haciendo.
+
+## La idea
+
+Eres un escalador (o una escaladora) que sube **todo lo alto que puede**: empieza en el fondo de una cueva oscura, sale a una montaña nevada y, desde la cima, viaja por el mundo escalando los edificios más famosos de cada ciudad. Cada **220 m** cambias de pantalla y de escenario. Es la versión en 3D del [Vía al Cielo de 2D](https://gabi37smx.github.io/mi-web/juego.html).
+
+## Los controles
+
+| Qué | Teclado y ratón | Mando |
+|---|---|---|
+| Moverse | WASD o flechas (hacia donde mira la cámara) | stick izquierdo |
+| Correr solo | 3 toques seguidos de W, A o D: corre hacia ese lado hasta que pulses cualquier tecla | — |
+| Saltar / doble salto | Espacio (otra vez en el aire) | A |
+| Agarrarse y trepar | si te quedas corto y el borde queda a la altura de las manos, te agarras solo; Espacio o empujar hacia el borde = trepar; hacia atrás = soltarte | |
+| Paracaídas | se abre solo al caer desde muy alto (te lo dan en lo alto del Palau); se guía con W, A, D y el ratón | stick izquierdo |
+| Viajes (avioneta, tren) | tócalos para subir; Espacio o Enter saltan la escena | A |
+| Cámara | ratón (clic para capturarlo, Esc lo suelta) o Q/E; vuelve sola detrás de ti | stick derecho |
+| Pausa y controles | P | |
+| Pantalla completa / sonido | F / M | |
+
+## Las pantallas
+
+| | Pantalla | Altura | Cómo es | Peligros | Cómo se pasa a la siguiente |
+|---|---|---|---|---|---|
+| 1 | **La cueva** | 0-220 m | un pozo oscuro: salientes en espiral por la pared, fósiles, esqueletos y cofres | murciélagos | se sigue subiendo |
+| 2 | **La grieta** | 220-440 m | cueva clara, entra la luz desde arriba; al final, un pasillo hacia fuera | murciélagos (menos) | se sale por el pasillo |
+| 3 | **Aire libre** | 440-660 m | la cara de una montaña nevada: salientes de hielo que resbalan (los crampones ayudan) | águilas y ráfagas de viento | en la cima espera una **avioneta** |
+| 4 | **Valencia** | 660-880 m | la Ciudad de las Artes y las Ciencias; se escala el **Palau de les Arts** por sus salientes naranjas | — | desde arriba, **en paracaídas** hasta la estación, y en **tren** a Madrid |
+| 5 | **Madrid** | 880-1100 m | se llega por una estación en trinchera, se sube la escalera a la plaza: las torres inclinadas de la **Puerta de Europa**, el obelisco dorado y la estatua del **oso y el madroño** | — | 🚧 se sube la torre de la izquierda y arriba espera **el Portal** |
+| 6… | **Otros países** | 1100 m → | 🚧 por el Portal, de ciudad en ciudad | según la ciudad | el Portal |
+
+Las pantallas se agrupan en **bloques de 3**: el bloque 1 es la naturaleza (cueva, grieta y montaña); el bloque 2, España y el primer salto por el Portal.
+
+## Las reglas
+
+- **Salientes de un sentido:** se atraviesan desde abajo al saltar y frenan al caer encima.
+- **Vida:** empiezas con el 100 %. Un animal que te toca quita vida y te deja 1,5 s sin que te vuelvan a dar. **Una caída de más de 90 m quita el 30 %.** La vida no se recupera sola.
+- **Fragmentos de código:** hay 3 en cada pantalla, flotando sobre un saliente. Al coger los 3 recuperas el 25 % de vida.
+- **La sombra** redonda bajo tus pies te dice dónde vas a caer.
+
+### Jugando solo
+
+Subir lo más alto posible. Con la vida a 0 se acaba la partida y se guarda tu **récord**; los mejores entran en el **ranking mundial**.
+
+### En red: la carrera (2-4 jugadores)
+
+- Uno crea una **sala** y dicta el código de 4 letras; los demás lo escriben y entran. Los huecos que queden los pueden rellenar **escaladores del ordenador** (Roca, Grieta y Pico). Se puede entrar en una sala que ya está jugando: miras la etapa y juegas desde la siguiente, empezando con 0 puntos.
+- Todos escaláis **lo mismo** (los mismos salientes) y os veis en tiempo real. No os chocáis: os atravesáis.
+- **Cada pantalla es una etapa** y todos la empezáis a la vez (3, 2, 1, ¡ya!). Ahora la carrera tiene 4 etapas: la cueva, la grieta, la montaña y Valencia.
+- Cuando llega **el primero**, empieza una **cuenta atrás de cierre** (la mitad de lo que ha tardado, entre 30 y 60 s; se ve debajo del reloj y se pone roja en los últimos 10). Al acabarse, o si llegáis todos antes, sale el **marcador** unos segundos y **pasáis todos juntos** a la siguiente: la avioneta (de la montaña a Valencia), el tren o el Portal salen con todos dentro. Nadie se queda colgado abajo.
+- **Puntos en cada etapa:**
+
+  | Llegada | Puntos |
+  |---|---|
+  | 1.º | 6 |
+  | 2.º | 4 |
+  | 3.º | 3 |
+  | 4.º | 2 |
+  | No llega, pero pasó la mitad (110 m) | 1 |
+  | No llega ni a la mitad | 0 |
+  | 🚧 Cada **estrella de cima** que cojas | +1 |
+  | 🚧 Ir primero al cerrar un **bloque de 3 pantallas** | +2 |
+
+  **Gana quien tenga más puntos al final** (si empatan, quien hizo más en la última etapa).
+- 🚧 **Mientras esperas** a los demás: coge las **estrellas de cima** (junto a la meta, en sitios a los que hay que saltar), **mira a los demás** (la cámara pasa de uno a otro) y mándales **reacciones** (👏 😂 😱).
+- **Puntos de control cada 55 m**, con un **banderín** gris que se pone verde al pasarlo. Si caes más de 20 m por debajo del último que pasaste, te recoge («⛑ Te recoge el punto de control») y vuelves a él **a los 2 segundos**, sin perder vida.
+- Con la vida a 0 no se acaba: **reapareces** en el último punto de control a los 3 segundos.
+- 🚧 **Tipos de partida:** **Rápida** (un bloque, unos 5 minutos), **Copa** (3 bloques) y **Maratón** (todo).
+
+## Escenas para el vídeo
+
+Cada escena se puede abrir directamente añadiendo esto a la dirección del juego (o escribiéndolo en la consola del navegador, F12). Con `&panel=1` se ve el panel de datos; sin él, la imagen queda limpia.
+
+| Escena | Cómo sacarla |
+|---|---|
+| El menú y la elección de escalador o escaladora | la dirección sin nada |
+| La cueva oscura, empezando | `?semilla=1` |
+| La grieta con la luz de arriba | `?semilla=1&altura=300` |
+| Salir por el pasillo a la montaña | `?semilla=1&altura=440` |
+| La ladera con nieve, águilas y viento | `?semilla=1&altura=520` |
+| La cima y la avioneta | `?semilla=1&altura=660` |
+| El vuelo a Valencia | en la cima, consola: `juego.volar()` (o `juego.volar(9)`: la llegada) |
+| Valencia, al bajar de la avioneta | `?valencia=1` |
+| Subiendo el Palau | `?valencia=1&altura=760` |
+| El salto en paracaídas desde el Palau | `?valencia=1&altura=880` y saltar por el borde abierto |
+| Subir al tren | en Valencia, consola: `juego.irAlTren()` |
+| El viaje en tren | consola: `juego.viajarEnTren()` (o `juego.viajarEnTren(9)`: la llegada a Madrid) |
+| Madrid: el andén y la escalera | `?madrid=1` |
+| Madrid: la plaza y la Puerta de Europa | `?madrid=1`, subir la escalera |
+| Una carrera en red | dos navegadores: uno «Crear sala», el otro «Unirse» con el código; el anfitrión pulsa «Empezar carrera» |
+| Llegar a la meta de una etapa sin subirla (para grabar el marcador) | en la carrera, consola: `juego.irAMeta()` |
+
+Para mover la cámara a mano en una escena: `juego.colocarCamara(giro, inclinación)` (en radianes; por ejemplo `juego.colocarCamara(Math.PI, 0.1)`).

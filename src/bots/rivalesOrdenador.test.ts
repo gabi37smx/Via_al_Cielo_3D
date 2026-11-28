@@ -1,28 +1,33 @@
 import { describe, expect, it } from 'vitest';
 import { PASO } from '../nucleo/bucle.ts';
-import { REGLAS, generarFragmentos, generarMurcielagos } from '../reglas/partida.ts';
-import { generarTramo } from '../reglas/torre.ts';
-import { crearRivalesOrdenador, pasoRivalesOrdenador } from './rivalesOrdenador.ts';
+import { ponerEnEtapa } from '../reglas/carrera.ts';
+import { crearMundo } from '../reglas/mundo.ts';
+import { crearPantallas } from '../reglas/pantallas.ts';
+import { cerebroDeEtapa, crearRivalesOrdenador, pasoRivalesOrdenador } from './rivalesOrdenador.ts';
 
-/** Una carrera entera solo con los 3 rivales del ordenador. Devuelve sus tiempos de llegada. */
-function carrera(semilla: number, ronda = 1) {
-  const tramo = generarTramo(semilla, 0);
-  const peligros = {
-    fragmentos: generarFragmentos(semilla, tramo),
-    murcielagos: generarMurcielagos(semilla, tramo, REGLAS.murcielagosCueva),
-  };
-  const rivales = crearRivalesOrdenador(semilla, ronda, tramo, 3, 1);
+/** Una etapa entera solo con los 3 rivales del ordenador (la cueva, si no se dice otra). Devuelve sus tiempos de llegada. */
+function etapa(semilla: number, ronda = 1, indice = 0) {
+  const mundo = crearMundo(semilla);
+  const pantallas = crearPantallas(mundo);
+  const p = pantallas[indice]!;
+  const rivales = crearRivalesOrdenador(semilla, ronda, pantallas[0]!, 3, 1);
+  if (indice > 0) {
+    for (const r of rivales) {
+      ponerEnEtapa(r.corredor, p);
+      r.cerebro = cerebroDeEtapa(semilla, ronda, indice, p, r);
+    }
+  }
   for (let t = 0; t < 400 && rivales.some((r) => r.corredor.llegada === null); t += PASO) {
-    pasoRivalesOrdenador(rivales, tramo, peligros, t, PASO);
+    pasoRivalesOrdenador(rivales, p, mundo, t, PASO);
   }
   return rivales.map((r) => r.corredor.llegada);
 }
 
 describe('rivales del ordenador en la carrera', () => {
   const SEMILLAS = [1, 42, 777, 2026, 31337];
-  const resultados = SEMILLAS.map((s) => carrera(s));
+  const resultados = SEMILLAS.map((s) => etapa(s));
 
-  it('los tres llegan a la meta en todas las torres', () => {
+  it('los tres llegan a la meta de la cueva en todas las torres', () => {
     for (const r of resultados) for (const t of r) expect(t).not.toBeNull();
   });
 
@@ -43,10 +48,22 @@ describe('rivales del ordenador en la carrera', () => {
   });
 
   it('es determinista: misma semilla y ronda → mismos tiempos en todos los navegadores', () => {
-    expect(carrera(42)).toEqual(carrera(42));
+    expect(etapa(42)).toEqual(etapa(42));
   });
 
   it('en la revancha (otra ronda) las pausas cambian', () => {
-    expect(carrera(42, 2)).not.toEqual(carrera(42, 1));
+    expect(etapa(42, 2)).not.toEqual(etapa(42, 1));
+  });
+
+  it('también suben las demás pantallas (la grieta, la montaña y el Palau) desde la salida de cada etapa', () => {
+    for (const indice of [1, 2, 3]) {
+      for (const semilla of [1, 42]) {
+        const tiempos = etapa(semilla, 1, indice);
+        for (const t of tiempos) {
+          expect(t, `pantalla ${indice}, semilla ${semilla}`).not.toBeNull();
+          expect(220 / t!).toBeLessThan(14);
+        }
+      }
+    }
   });
 });

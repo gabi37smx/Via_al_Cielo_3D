@@ -8,10 +8,13 @@
  * 1. Ana crea la sala y Beto entra con el mismo código.
  * 2. Los dos se ven en la lista, con la misma semilla y Ana de anfitriona.
  * 3. Beto corre: Ana tiene que verle cerca de donde está de verdad.
- * 4. Carrera (sesión 6): Ana la empieza con rivales del ordenador; los dos
- *    cuentan 3-2-1 y salen; Beto y luego Ana llegan a la meta (se les
- *    teletransporta encima del rellano para no subir 220 m); los dos ven las
- *    mismas llegadas, la carrera acaba y Beto gana.
+ * 4. Carrera por etapas (decisión 048): Ana la empieza con rivales del
+ *    ordenador. En CADA etapa (la cueva, la grieta, la montaña y Valencia)
+ *    los dos cuentan 3-2-1 y salen; Beto y luego Ana llegan a la meta (se les
+ *    pone encima para no subir 220 m); los dos ven las mismas llegadas, la
+ *    anfitriona acaba la etapa y los dos suman los mismos puntos (Beto 6,
+ *    Ana 4). Después de la montaña, la avioneta sale para los dos. Al final,
+ *    Beto gana con 24 puntos.
  * 5. Ana se va: Beto se queda solo y pasa a ser el anfitrión.
  *
  * Deja capturas/red-ana.png, capturas/red-beto.png y
@@ -60,8 +63,6 @@ async function esperarCarrera(pagina, condicion, plazo = 60000) {
   return c;
 }
 
-/** Encima del rellano (la meta), lejos del centro del pozo: cae y se posa. */
-const encimaDeLaMeta = (angulo) => [Math.cos(angulo) * 11, 221.5, Math.sin(angulo) * 11];
 
 const servidor = await createServer({ root: raiz, logLevel: 'error', server: { port: 0 } });
 let navegador;
@@ -113,29 +114,57 @@ try {
   await ana.pagina.screenshot({ path: resolve(raiz, 'capturas/red-ana.png') });
   await beto.pagina.screenshot({ path: resolve(raiz, 'capturas/red-beto.png') });
 
-  // 4 · La carrera.
+  // 4 · La carrera, por etapas.
   await ana.pagina.evaluate(() => window.juego.empezarCarrera(true));
-  const enCursoAna = await esperarCarrera(ana.pagina, (c) => c.fase === 'enCurso');
-  const enCursoBeto = await esperarCarrera(beto.pagina, (c) => c.fase === 'enCurso');
-  comprobar(enCursoAna?.fase === 'enCurso' && enCursoBeto?.fase === 'enCurso', 'Los dos cuentan 3-2-1 y salen');
-  comprobar(
-    enCursoBeto?.participantes.join() === 'Ana,Beto,Roca,Grieta',
-    `Los mismos corredores en los dos (2 personas + 2 del ordenador): ${enCursoBeto?.participantes.join(', ')}`,
-  );
-  // La meta por debajo de 220 m / 14 m/s ≈ 16 s se rechaza (sería trampa): se espera a pasar de 17 s.
-  await esperarCarrera(beto.pagina, (c) => c.tiempo > 17, 120000);
-  await beto.pagina.evaluate((p) => window.juego.teletransportar(...p), encimaDeLaMeta(1));
-  const llegaBeto = await esperarCarrera(ana.pagina, (c) => c.llegadas.some((l) => l.nombre === 'Beto'));
-  comprobar(llegaBeto?.llegadas.some((l) => l.nombre === 'Beto'), 'Ana se entera de que Beto ha llegado a la meta');
-  await esperarCarrera(ana.pagina, (c) => c.tiempo > 19, 60000);
-  await ana.pagina.evaluate((p) => window.juego.teletransportar(...p), encimaDeLaMeta(3));
-  const finAna = await esperarCarrera(ana.pagina, (c) => c.fase === 'terminada');
-  const finBeto = await esperarCarrera(beto.pagina, (c) => c.fase === 'terminada');
-  comprobar(finAna?.fase === 'terminada' && finBeto?.fase === 'terminada', 'Al llegar las dos personas, la anfitriona da la carrera por acabada');
-  const orden = (c) => c?.llegadas.slice().sort((a, b) => a.tiempo - b.tiempo).filter((l) => l.nombre === 'Ana' || l.nombre === 'Beto').map((l) => l.nombre).join();
-  comprobar(orden(finAna) === 'Beto,Ana' && orden(finBeto) === 'Beto,Ana', `Gana Beto en los dos navegadores (${orden(finAna)} / ${orden(finBeto)})`);
-  await esperar(500);
-  await beto.pagina.screenshot({ path: resolve(raiz, 'capturas/red-carrera.png') });
+  const leer = (pagina) => pagina.evaluate(() => window.juego.carrera);
+  let etapas = 1;
+  for (let etapa = 0; etapa < etapas; etapa++) {
+    const enCurso = (c) => c.fase === 'enCurso' && c.etapa === etapa;
+    const salidaAna = await esperarCarrera(ana.pagina, enCurso, 180000);
+    const salidaBeto = await esperarCarrera(beto.pagina, enCurso, 180000);
+    etapas = salidaAna?.etapas ?? 0;
+    comprobar(enCurso(salidaAna ?? {}) && enCurso(salidaBeto ?? {}), `Etapa ${etapa + 1} (${salidaBeto?.pantalla}): los dos cuentan 3-2-1 y salen`);
+    if (etapa === 0) {
+      comprobar(etapas === 4, `La carrera tiene las 4 pantallas que se escalan: ${etapas}`);
+      comprobar(
+        salidaBeto?.participantes.join() === 'Ana,Beto,Roca,Grieta',
+        `Los mismos corredores en los dos (2 personas + 2 del ordenador): ${salidaBeto?.participantes.join(', ')}`,
+      );
+    }
+    // Una meta en menos de 220 m / 14 m/s ≈ 16 s se rechaza (sería trampa): se espera a pasar de 17 s.
+    await esperarCarrera(beto.pagina, (c) => c.tiempo > 17, 180000);
+    await beto.pagina.evaluate(() => window.juego.irAMeta(-1.5));
+    const llegaBeto = await esperarCarrera(ana.pagina, (c) => c.llegadas.some((l) => l.nombre === 'Beto'));
+    comprobar(llegaBeto?.llegadas.some((l) => l.nombre === 'Beto'), `Etapa ${etapa + 1}: Ana se entera de que Beto ha llegado`);
+    await esperarCarrera(ana.pagina, (c) => c.tiempo > 19, 60000);
+    await ana.pagina.evaluate(() => window.juego.irAMeta(1.5));
+    const ultima = etapa === etapas - 1;
+    const acabada = (c) => (ultima ? c.fase === 'terminada' : c.fase === 'entreEtapas' && c.etapa === etapa);
+    const finAna = await esperarCarrera(ana.pagina, acabada);
+    const finBeto = await esperarCarrera(beto.pagina, acabada);
+    comprobar(acabada(finAna ?? {}) && acabada(finBeto ?? {}), `Etapa ${etapa + 1}: al llegar las dos personas, la anfitriona la da por acabada`);
+    const puntos = (c) => `Beto ${c?.puntos?.Beto}, Ana ${c?.puntos?.Ana}`;
+    const esperado = `Beto ${6 * (etapa + 1)}, Ana ${4 * (etapa + 1)}`;
+    comprobar(puntos(finAna) === esperado && puntos(finBeto) === esperado, `Etapa ${etapa + 1}: los dos suman lo mismo (${puntos(finAna)} / ${puntos(finBeto)})`);
+    if (ultima) {
+      await esperar(500);
+      await beto.pagina.screenshot({ path: resolve(raiz, 'capturas/red-carrera.png') });
+    } else if (salidaBeto?.pantalla === 'Aire libre') {
+      // De la montaña a Valencia, en avioneta: la escena sale en los dos.
+      const vuela = async (pagina) => {
+        const fin = Date.now() + 60000;
+        while (Date.now() < fin) {
+          if ((await pagina.evaluate(() => window.juego.viaje)) === 'volando') return true;
+          await esperar(300);
+        }
+        return false;
+      };
+      const [vA, vB] = await Promise.all([vuela(ana.pagina), vuela(beto.pagina)]);
+      comprobar(vA && vB, 'Después de la montaña, la avioneta sale para los dos');
+    }
+  }
+  const clasificacion = await leer(beto.pagina);
+  comprobar(clasificacion?.fase === 'terminada' && clasificacion?.puntos?.Beto === 24, `Beto gana la carrera con ${clasificacion?.puntos?.Beto} puntos`);
 
   // 5 · Ana se va: Beto hereda la sala.
   await ana.contexto.close();

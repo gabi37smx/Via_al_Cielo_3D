@@ -95,6 +95,14 @@ export function crearViajeEnTren(o: OpcionesTren) {
       o.pantalla.blanco(p.negro);
       return p;
     },
+    /** Acabar ya (en la carrera, si llega la salida de la siguiente etapa con la escena aún en marcha): sin bajar a nadie. */
+    acabarYa() {
+      if (estado !== 'viajando') return;
+      estado = 'madrid';
+      o.pantalla.mostrar(false);
+      o.pantalla.blanco(0);
+      aparcar('madrid');
+    },
     /** Volver a jugar: el tren vuelve a esperar en Valencia. */
     reiniciar() {
       estado = 'valencia';

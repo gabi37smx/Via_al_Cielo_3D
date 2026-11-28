@@ -4,6 +4,7 @@ Juego de escalada vertical en 3D con **modo carrera multijugador**, hecho sesió
 
 Es la versión 3D de [Vía al Cielo](https://gabi37smx.github.io/mi-web/juego.html) (2D, canvas), para el Proyecto 3 «Juego 3D multijugador» del Curso de Programación con IA.
 
+- **Cómo se juega** (reglas para jugadores y escenas para el vídeo): [docs/como-se-juega.md](docs/como-se-juega.md)
 - **Diseño:** [docs/diseno.md](docs/diseno.md)
 - **Instrucciones para la IA:** [AGENTS.md](AGENTS.md)
 - **Diario de sesiones:** [docs/sesiones/](docs/sesiones/)
@@ -34,7 +35,7 @@ Y abrir la dirección que sale (normalmente http://localhost:5173).
 
 ### Carrera (2-4 jugadores)
 
-En el menú, uno pulsa **Crear sala** y dicta el código de 4 letras que sale abajo a la izquierda; los demás lo escriben y pulsan **Unirse**. Todos escalan la misma torre y se ven en tiempo real.
+En el menú, uno pulsa **Crear sala** y dicta el código de 4 letras que sale abajo a la izquierda; los demás lo escriben y pulsan **Unirse**. Todos escalan lo mismo y se ven en tiempo real. La carrera va **por etapas** (cada pantalla, una) y gana quien sume más puntos: las reglas, en [docs/como-se-juega.md](docs/como-se-juega.md).
 
 Necesita un proyecto de [Supabase](https://supabase.com) (gratis). Crea en la raíz un archivo `.env` con:
 
