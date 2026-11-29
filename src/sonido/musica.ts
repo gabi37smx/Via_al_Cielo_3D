@@ -23,7 +23,7 @@
  */
 import { crearAzar, type Azar } from '../reglas/azar.ts';
 
-export const ESTILOS = ['cueva', 'grieta', 'montana', 'valencia', 'madrid', 'paris'] as const;
+export const ESTILOS = ['cueva', 'grieta', 'montana', 'valencia', 'madrid', 'paris', 'londres'] as const;
 export type Estilo = (typeof ESTILOS)[number];
 
 export type Instrumento =
@@ -245,6 +245,31 @@ const RECETAS: Record<Estilo, Receta> = {
     relleno: 'contratiempo',
     instrumentoRelleno: 'pluck',
     swing: 1 / 6,
+    volumenMelodia: 0.42,
+  },
+  // Londres (decisión 065), de reserva: pop británico bajo la lluvia, la «guitarra» punteada sobre un ritmo de baile, en mi menor.
+  londres: {
+    bpm: [116, 122],
+    pulsosPorCompas: 4,
+    tonica: 52, // mi menor
+    escala: [0, 2, 3, 5, 7, 8, 10],
+    progresiones: [
+      [[0, 'm'], [8, 'M'], [3, 'M'], [10, 'M'], [0, 'm'], [8, 'M'], [5, 'm'], [10, 'M']],
+      [[0, 'm'], [5, 'm'], [8, 'M'], [10, 'M'], [0, 'm'], [3, 'M'], [10, 'M'], [10, 'M']],
+    ],
+    melodia: 'pluck',
+    registro: 64,
+    motivos: [
+      [1, 0.5, 0.5, 1, 1, 1, 1, 2],
+      [0.5, 0.5, 1, 1, 0.5, 0.5, 1, 1, 2],
+      [1.5, 0.5, 1, 1, 1, 1, 2],
+    ],
+    bateria: 'baile',
+    bajo: 'octavas',
+    instrumentoBajo: 'bajoSinte',
+    relleno: 'arpegio',
+    instrumentoRelleno: 'arpa',
+    swing: 0,
     volumenMelodia: 0.42,
   },
 };
@@ -540,6 +565,7 @@ export const ARCHIVO_MUSICA: Record<Estilo, string> = {
   valencia: 'musica/valencia-madrid.mp3',
   madrid: 'musica/valencia-madrid.mp3',
   paris: 'musica/paris-londres.mp3',
+  londres: 'musica/paris-londres.mp3',
 };
 
 /** La escena de cada tramo (0 = la cueva…). */

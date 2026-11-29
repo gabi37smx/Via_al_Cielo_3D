@@ -9,7 +9,8 @@ describe('la música de cada escena (decisión 057)', () => {
     expect(estiloDelTramo(3)).toBe('valencia');
     expect(estiloDelTramo(4)).toBe('madrid');
     expect(estiloDelTramo(5)).toBe('paris');
-    expect(estiloDelTramo(99)).toBe('paris');
+    expect(estiloDelTramo(6)).toBe('londres');
+    expect(estiloDelTramo(99)).toBe('londres');
   });
 
   it('cada estilo, con sus instrumentos y su compás: el de la ciudad', () => {

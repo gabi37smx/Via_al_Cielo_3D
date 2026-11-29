@@ -164,7 +164,8 @@ body {
 
 #vuelo,
 #tren,
-#portal-viaje {
+#portal-viaje,
+#portal-londres {
   position: fixed;
   inset: 0;
   pointer-events: none;
@@ -172,7 +173,8 @@ body {
 
 #vuelo[hidden],
 #tren[hidden],
-#portal-viaje[hidden] {
+#portal-viaje[hidden],
+#portal-londres[hidden] {
   display: none;
 }
 
@@ -207,7 +209,8 @@ body {
 
 #vuelo.abierto .vuelo-banda,
 #tren.abierto .vuelo-banda,
-#portal-viaje.abierto .vuelo-banda {
+#portal-viaje.abierto .vuelo-banda,
+#portal-londres.abierto .vuelo-banda {
   transform: translateY(0);
 }
 

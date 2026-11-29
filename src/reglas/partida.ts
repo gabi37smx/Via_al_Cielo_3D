@@ -13,6 +13,7 @@ import { RADIO_PARED, puntoEnAngulo, type Tramo } from './torre.ts';
 import { aMundo, dCara, type Ladera } from './ladera.ts';
 import { AIRE, posicionAguila, type Aguila } from './aire.ts';
 import { GALLOS, posicionGallo, type Gallo } from './gallos.ts';
+import { CUERVOS, posicionCuervo, type Cuervo } from './cuervos.ts';
 
 export const REGLAS = {
   vidaInicial: 100,
@@ -191,7 +192,7 @@ export interface Partida {
 export type Jugada =
   | { tipo: 'fragmento'; id: number; enTramo: number }
   | { tipo: 'vidaExtra'; cantidad: number }
-  | { tipo: 'golpe'; danio: number; animal: 'murcielago' | 'aguila' | 'oso' | 'gallo' }
+  | { tipo: 'golpe'; danio: number; animal: 'murcielago' | 'aguila' | 'oso' | 'gallo' | 'cuervo' }
   | { tipo: 'caida'; metros: number; danio: number }
   | { tipo: 'fin' };
 
@@ -208,6 +209,8 @@ export interface Peligros {
   aguilas?: Aguila[];
   /** Los gallos voladores de la Torre Eiffel (reglas/gallos.ts); sin ellos, ninguno. */
   gallos?: Gallo[];
+  /** Los cuervos de The Shard (reglas/cuervos.ts); sin ellos, ninguno. */
+  cuervos?: Cuervo[];
 }
 
 export function crearPartida(): Partida {
@@ -316,6 +319,20 @@ export function pasoPartida(p: Partida, s: Situacion, mundo: Peligros, paso: num
         p.invulnerable = REGLAS.invulnerabilidad;
         p.golpes++;
         jugadas.push({ tipo: 'golpe', danio: GALLOS.danio, animal: 'gallo' });
+        break;
+      }
+    }
+  }
+
+  // Cuervos (decisión 065): igual, 10. Se lanzan en picado desde arriba: se miran también los que vuelan algo más alto.
+  if (p.invulnerable === 0) {
+    for (const c of mundo.cuervos ?? []) {
+      if (c.y - cuerpo.y > 5 || cuerpo.y - c.y > 3) continue;
+      if (distancia(cuerpo, posicionCuervo(c, p.tiempo)) <= CUERVOS.radioGolpe) {
+        danar(p, CUERVOS.danio);
+        p.invulnerable = REGLAS.invulnerabilidad;
+        p.golpes++;
+        jugadas.push({ tipo: 'golpe', danio: CUERVOS.danio, animal: 'cuervo' });
         break;
       }
     }
