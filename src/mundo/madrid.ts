@@ -41,6 +41,7 @@ import { rotulo } from './estacion.ts';
 import { crearTexturaRoca, materialRoca } from './texturas.ts';
 import { crearCielo, crearCiudad } from './valencia.ts';
 import { crearOficinas } from './oficinas.ts';
+import { crearVistasMadrid, ocupadoPorVistasMadrid } from './madridLejos.ts';
 import { crearSubidaPuerta } from './puerta.ts';
 import { faseApertura, type FaseApertura, type Puerta } from '../reglas/puerta.ts';
 
@@ -566,7 +567,7 @@ function libreParaBloques(x: number, z: number): boolean {
   if (x > -300 && x < 300 && z > -300 && z < 200) return false;
   if (Math.abs(x) < 60 && z > 0) return false; // la Castellana, hacia el norte
   if (z > 560) return false; // los rascacielos
-  return true;
+  return !ocupadoPorVistasMadrid(x, z); // la Castellana hacia el sur, los monumentos y el Retiro (decisión 064)
 }
 
 /* ---------- Todo junto ---------- */
@@ -585,14 +586,15 @@ export function crearMadrid(puerta: Puerta): EscenarioMadrid {
   const cielo = crearCielo(0x2f7fd8, 0xe9eef2);
   const ciudad = crearCiudad({
     semilla: 5501,
-    cuantos: 300,
+    cuantos: 760,
     colores: [0xb5653f, 0xe8dcc6, 0xc98a5e, 0xf1ece2, 0xa7553a, 0xd8c7a6],
     plantas: [5, 14],
+    extension: 1250,
     libre: libreParaBloques,
   });
   const subida = crearSubidaPuerta(puerta);
   const oficinas = crearOficinas();
-  grupo.add(cielo, crearPlaza(), crearArboles(), crearTrinchera(), crearEscalera(), crearTorres(), oficinas.grupo, subida.grupo, crearObelisco(), crearOso(), crearRascacielos(), ciudad);
+  grupo.add(cielo, crearPlaza(), crearArboles(), crearTrinchera(), crearEscalera(), crearTorres(), oficinas.grupo, subida.grupo, crearObelisco(), crearOso(), crearRascacielos(), ciudad, crearVistasMadrid());
   return {
     grupo,
     actualizar(camara, t, portal = faseApertura(-1)) {
