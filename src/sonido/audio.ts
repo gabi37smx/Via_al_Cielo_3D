@@ -54,7 +54,7 @@ export function crearAudio() {
     fondo = ctx.createGain();
     fondo.gain.value = S.ambiente;
     fondo.connect(maestro);
-    if (ambienteQuerido) ambiente = crearAmbienteCueva(ctx, fondo);
+    if (ambienteQuerido && S.rumorDeFondo) ambiente = crearAmbienteCueva(ctx, fondo);
   }
   window.addEventListener('pointerdown', arrancar);
   window.addEventListener('keydown', arrancar);
@@ -78,7 +78,8 @@ export function crearAudio() {
     /** Empieza el fondo de la cueva (o en cuanto se pueda sonar). */
     empezarAmbiente() {
       ambienteQuerido = true;
-      if (ctx && fondo && !ambiente) ambiente = crearAmbienteCueva(ctx, fondo);
+      // El rumor continuo, solo si está encendido en config.ts (decisión 056: apagado).
+      if (ctx && fondo && !ambiente && S.rumorDeFondo) ambiente = crearAmbienteCueva(ctx, fondo);
     },
     /**
      * En cada fotograma: de vez en cuando cae una gota. `grieta` (0-1): en la

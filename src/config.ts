@@ -130,6 +130,12 @@ export const CONFIG = {
     /** Volumen general (0-1) y del fondo de la cueva respecto a los efectos. */
     volumen: 0.7,
     ambiente: 0.5,
+    /**
+     * El RUMOR de fondo (un ruido grave continuo, como de máquinas): apagado
+     * (Gabi: «molesta mucho»; decisión 056). Más adelante, música propia. Los
+     * efectos (y las gotas de la cueva) siguen sonando.
+     */
+    rumorDeFondo: false,
     /** Metros corriendo entre un paso y el siguiente (un paso suena cada zancada). */
     zancada: 1.6,
     /** Gotas que caen en la cueva, de media, por segundo (en la grieta, la mitad). */

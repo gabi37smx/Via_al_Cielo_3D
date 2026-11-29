@@ -26,21 +26,23 @@ export const METROS_POR_TRAMO = 220;
  * en 3D cada tramo ya son ~90 salientes y más de un minuto de subida. Los dos
  * primeros son el pozo (este archivo); el tercero, la ladera (ladera.ts). De
  * la cima se va en avioneta a Valencia (vuelo.ts y valencia.ts), el cuarto,
- * y de allí en tren a Madrid (tren.ts y madrid.ts), el quinto.
+ * y de allí en tren a Madrid (tren.ts y madrid.ts), el quinto; por el Portal
+ * de lo alto de Madrid se llega a París (paris.ts), el sexto.
  */
-export const ESCENARIOS = ['La cueva', 'La grieta', 'Aire libre', 'Valencia', 'Madrid'] as const;
+export const ESCENARIOS = ['La cueva', 'La grieta', 'Aire libre', 'Valencia', 'Madrid', 'París'] as const;
 
 /** Los tramos de la montaña (cueva, grieta y ladera): de su cima se sigue en avioneta. */
 export const TRAMOS_MONTANA = 3;
 
 /** Dónde se está: en la montaña o en una de las ciudades (están lejos unas de otras). */
-export type Lugar = 'montana' | 'valencia' | 'madrid';
+export type Lugar = 'montana' | 'valencia' | 'madrid' | 'paris';
 
 /** Los tramos de cada sitio (primero y último). */
 const TRAMOS_DE: Record<Lugar, readonly [number, number]> = {
   montana: [0, TRAMOS_MONTANA - 1],
   valencia: [TRAMOS_MONTANA, TRAMOS_MONTANA],
-  madrid: [TRAMOS_MONTANA + 1, ESCENARIOS.length - 1],
+  madrid: [TRAMOS_MONTANA + 1, TRAMOS_MONTANA + 1],
+  paris: [TRAMOS_MONTANA + 2, ESCENARIOS.length - 1],
 };
 
 /**

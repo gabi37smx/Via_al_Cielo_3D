@@ -65,5 +65,5 @@ describe('rivales del ordenador en la carrera', () => {
         }
       }
     }
-  });
+  }, 20000); // una simulación larga: con el equipo cargado se pasaba de los 5 s por defecto (sola tarda ~1,5 s)
 });

@@ -45,6 +45,11 @@ import { aLocalValencia, aMundoValencia, enEstacion, enValencia, llegadaValencia
 import { CIMA_PALAU, PALAU, Z_MIRADOR, enCostadoPalau, zInterior } from './reglas/palau.ts';
 import { crearParacaidas } from './mundo/paracaidas.ts';
 import { crearMadrid } from './mundo/madrid.ts';
+import { crearParis } from './mundo/paris.ts';
+import { crearViajePortal } from './modos/viajePortal.ts';
+import { SUELO_PARIS, aMundoParis, enParis } from './reglas/paris.ts';
+import { llegadaPortalParis } from './reglas/portalParis.ts';
+import { faseLlegadaParis } from './reglas/viajePortal.ts';
 import { crearBanderines } from './mundo/controles.ts';
 import { crearOsosVista } from './mundo/osos.ts';
 import { OSOS, crearOsos } from './reglas/osos.ts';
@@ -70,6 +75,7 @@ import { crearPanel } from './ui/panel.ts';
  *   ?altura=660             empieza en la cima, junto a la avioneta
  *   ?valencia=1             empieza ya en Valencia, al bajar de la avioneta
  *   ?madrid=1               empieza ya en Madrid, en el andén, al bajar del tren
+ *   ?paris=1                empieza ya en París, en lo alto de la rampa del Portal de llegada
  *                           (con &altura=990, ya subiendo la torre; con &altura=1100, en la azotea, junto al Portal)
  */
 const parametros = new URLSearchParams(location.search);
@@ -88,7 +94,7 @@ crearBotonSonido(document.querySelector<HTMLButtonElement>('#sonido')!, audio);
 let eleccion: Eleccion;
 const codigoUrl = normalizarCodigo(parametros.get('sala') ?? '');
 if (codigoUrl) eleccion = { modo: 'unirse', codigo: codigoUrl, nombre: limpiarNombre(parametros.get('nombre') ?? '') };
-else if (['semilla', 'altura', 'solo', 'valencia', 'madrid', 'portal'].some((p) => parametros.has(p))) eleccion = { modo: 'solo' };
+else if (['semilla', 'altura', 'solo', 'valencia', 'madrid', 'portal', 'paris'].some((p) => parametros.has(p))) eleccion = { modo: 'solo' };
 else eleccion = await mostrarMenu(menu, configRed !== null);
 
 /** Escalador o escaladora: el de la dirección (?aspecto=) o el último elegido en el menú. */
@@ -157,13 +163,15 @@ function giroEnValencia(x: number, z: number): number {
 }
 /** En Madrid, detrás del escalador mirando al norte (hacia +z): la escalera y las torres. */
 const GIRO_MADRID = Math.PI;
-/** La cámara en una ciudad: en Madrid, mirando a las torres; en Valencia, al Palau. */
+/** En París, detrás del escalador mirando al norte (hacia +z): la Torre Eiffel. */
+const GIRO_PARIS = Math.PI;
+/** La cámara en una ciudad: en Madrid, mirando a las torres; en París, a la Torre Eiffel; en Valencia, al Palau. */
 function giroEnCiudad(x: number, z: number): number {
-  return enMadrid(x, z) ? GIRO_MADRID : giroEnValencia(x, z);
+  return enMadrid(x, z) ? GIRO_MADRID : enParis(x, z) ? GIRO_PARIS : giroEnValencia(x, z);
 }
 /** ¿Está en el pasillo o fuera? (ahí la cámara mira a la montaña, no a la pared del pozo) */
 function fuera(x: number, z: number, y: number): boolean {
-  if (enValencia(x, z) || enMadrid(x, z)) return false;
+  if (enValencia(x, z) || enMadrid(x, z) || enParis(x, z)) return false;
   if (y < BASE_LADERA - 1) return false;
   const { d, u } = aLocal(ladera, x, z);
   return Math.hypot(x, z) > RADIO_COLINA - 1 || (d > 11 && Math.abs(u) < TUNEL.ancho);
@@ -200,6 +208,8 @@ const deLaMontana = [
 ];
 const valencia = crearValencia(palau);
 const madrid = crearMadrid(reglasMundo.puerta);
+// París (decisión 055): al otro lado del Portal de Madrid.
+const paris = crearParis();
 // Los osos de la plaza de Madrid (decisión 053): cada jugador los suyos, que solo le persiguen a él.
 let manada = crearOsos(semilla);
 const ososVista = crearOsosVista(OSOS.cantidad);
@@ -208,22 +218,26 @@ const avioneta = crearAvioneta();
 // El tren (decisión 047): uno solo, que espera en Valencia y se queda en Madrid.
 const tren = crearTren();
 // Los fragmentos y los murciélagos, siempre (hay en la montaña y en el Palau: los rat penats).
-mundo.escena.add(...deLaMontana, valencia.grupo, madrid.grupo, avioneta.grupo, tren.grupo, fragmentos.grupo, murcielagos.grupo, banderines.grupo, estrellasCima.grupo);
+mundo.escena.add(...deLaMontana, valencia.grupo, madrid.grupo, paris.grupo, avioneta.grupo, tren.grupo, fragmentos.grupo, murcielagos.grupo, banderines.grupo, estrellasCima.grupo);
 /**
- * Enseña la montaña, Valencia o Madrid (nunca dos a la vez: están lejos y
- * gastaría). `palau`: en Valencia, junto al costado de la subida.
+ * Enseña la montaña, Valencia, Madrid o París (nunca dos a la vez: están
+ * lejos y gastaría). `palau`: en Valencia, junto al costado de la subida.
  */
-let lugarVisible: 'montana' | 'valencia' | 'palau' | 'madrid' | null = null;
-function verLugar(lugar: 'montana' | 'valencia' | 'palau' | 'madrid') {
+type LugarVisible = 'montana' | 'valencia' | 'palau' | 'madrid' | 'paris';
+let lugarVisible: LugarVisible | null = null;
+function verLugar(lugar: LugarVisible) {
   if (lugar === lugarVisible) return;
   lugarVisible = lugar;
   for (const o of deLaMontana) o.visible = lugar === 'montana';
   valencia.grupo.visible = lugar === 'valencia' || lugar === 'palau';
   madrid.grupo.visible = lugar === 'madrid';
+  paris.grupo.visible = lugar === 'paris';
   // Fuera, el sol viene desde detrás de quien mira: a la montaña, al Palau
   // (+x) o, subiéndolo, a su cáscara (+z); si no, la cáscara queda de canto y gris.
   // En Madrid se mira al norte, a las torres (+z).
-  if (lugar === 'valencia') mundo.orientarSol(1, 0);
+  // En París, al atardecer: el sol bajo, por detrás y a la izquierda de quien mira a la torre (sombras largas).
+  if (lugar === 'paris') mundo.orientarSol(0, 1, 11);
+  else if (lugar === 'valencia') mundo.orientarSol(1, 0);
   else if (lugar === 'palau' || lugar === 'madrid') mundo.orientarSol(0, 1);
   else mundo.orientarSol(ejesLadera.nx, ejesLadera.nz);
 }
@@ -279,9 +293,22 @@ const viajeTren = crearViajeEnTren({
   pantalla: crearPantallaVuelo(document.querySelector<HTMLElement>('#tren')!, { titulo: '🚆 Rumbo a Madrid', saltar: 'Espacio o Enter: saltar el viaje', fundido: '#05070a' }),
   sonar: audio.sonar,
 });
+// El viaje por el Portal de Madrid a París (decisión 055), con el túnel de luz.
+const viajePortal = crearViajePortal({
+  pantalla: crearPantallaVuelo(document.querySelector<HTMLElement>('#portal-viaje')!, {
+    titulo: '🌀 Rumbo a París',
+    saltar: 'Espacio o Enter: saltar el viaje',
+    fundido: '#0b2a6b',
+    claseFundido: 'tunel',
+  }),
+  sonar: audio.sonar,
+});
+/** Segundos desde que se llegó a París por el Portal (−1: aún no): su Portal se cierra al poco. */
+let tLlegadaParis = -1;
 entrada.alPulsar('Enter', () => {
   viaje.saltar();
   viajeTren.saltar();
+  viajePortal.saltar();
 });
 
 /** Al bajar de la avioneta: junto a la puerta, mirando al Palau, sin crampones. */
@@ -293,6 +320,21 @@ function bajarEnValencia() {
   Object.assign(anterior, { x: s.x, y: s.y, z: s.z });
   camara.colocar(GIRO_VALENCIA, CONFIG.camara.inclinacionFuera);
   verLugar('valencia');
+}
+
+/** Al salir del Portal en París: en lo alto de la rampa del Portal de llegada, mirando a la Torre Eiffel. */
+function llegarAParis() {
+  const l = llegadaPortalParis();
+  const w = aMundoParis(l.x, l.z);
+  const e = jugador.escalador;
+  Object.assign(e, { x: w.x, y: l.y, z: w.z, vx: 0, vy: 0, vz: 0, enSuelo: true, orientacion: l.orientacion });
+  Object.assign(e, { agarre: null, trepar: 0, crampones: false, paracaidas: 'sin' as const, postura: 'quieto' as const });
+  e.alturaMaxima = l.y;
+  jugador.partida.alturaMaxima = Math.max(jugador.partida.alturaMaxima, SUELO_PARIS);
+  Object.assign(anterior, { x: w.x, y: l.y, z: w.z });
+  camara.colocar(GIRO_PARIS, CONFIG.camara.inclinacionFuera);
+  verLugar('paris');
+  tLlegadaParis = 0;
 }
 
 /** Al bajar del tren: en el andén de Madrid, delante de la escalera, mirando hacia ella. */
@@ -394,8 +436,19 @@ function reiniciar(puestoCarrera?: number) {
   // La avioneta vuelve a esperar en la cima (o, con ?valencia=1, se empieza ya allí).
   viaje.reiniciar();
   viajeTren.reiniciar();
+  viajePortal.reiniciar();
+  tLlegadaParis = -1;
   verLugar('montana');
-  if (puestoCarrera === undefined && !sala && (parametros.has('madrid') || parametros.has('portal'))) {
+  if (puestoCarrera === undefined && !sala && parametros.has('paris')) {
+    // Ya en París, recién salido del Portal (como si se hubiera subido todo: la Puerta de Europa, 1100 m).
+    viaje.yaEnValencia();
+    viajeTren.yaEnMadrid();
+    viajePortal.yaEnParis();
+    llegarAParis();
+    tLlegadaParis = 99; // su Portal, ya cerrado
+    tramoAlcanzado = tramoEnAltura(SUELO_PARIS, 'paris');
+    cimaAlcanzada = cimaPalauAlcanzada = estacionAlcanzada = cimaPuertaAlcanzada = true;
+  } else if (puestoCarrera === undefined && !sala && (parametros.has('madrid') || parametros.has('portal'))) {
     // Ya en Madrid, en el andén (como si se hubiera subido todo: el Palau, 880 m).
     viaje.yaEnValencia();
     viajeTren.yaEnMadrid();
@@ -616,6 +669,16 @@ const bucle = crearBucle({
       carrera?.antesDelPaso(paso);
       return;
     }
+    // Y por el Portal: a mitad de la escena (tapado por el túnel), se pasa a París.
+    if (viajePortal.viajando()) {
+      entrada.pararCorrer();
+      Object.assign(anterior, { x: jugador.escalador.x, y: jugador.escalador.y, z: jugador.escalador.z });
+      if (m.saltar) viajePortal.saltar();
+      if (viajePortal.paso(paso).cambio) llegarAParis();
+      carrera?.antesDelPaso(paso);
+      return;
+    }
+    if (tLlegadaParis >= 0) tLlegadaParis += paso;
     camara.girar(
       -m.ratonX * CC.sensibilidadRaton - m.girarX * CC.velocidadGiro * paso,
       m.ratonY * CC.sensibilidadRaton + m.girarY * CC.velocidadGiro * paso,
@@ -680,6 +743,7 @@ const bucle = crearBucle({
       hud.avisar(`Tramo ${enTramo + 1} · ${ESCENARIOS[enTramo]}`, 'bueno');
       if (ESCENARIOS[enTramo] === 'Valencia') hud.avisar('Ciutat de les Arts i les Ciències', 'info');
       if (ESCENARIOS[enTramo] === 'Madrid') hud.avisar('Puerta de Europa · sube la escalera hasta la plaza', 'info');
+      if (ESCENARIOS[enTramo] === 'París') hud.avisar('🗼 La Torre Eiffel al atardecer · su subida llegará muy pronto', 'info');
       audio.sonar('tramo');
     }
     // Y en lo alto de la montaña, la cima: la avioneta espera.
@@ -735,11 +799,16 @@ const bucle = crearBucle({
       hud.avisar(`🔒 Cerrado: te ${faltan === 1 ? 'falta 1 fragmento' : `faltan ${faltan} fragmentos`} de Madrid para abrirlo`, 'malo');
     }
     enRampa = rampa;
-    // Cruzar el Portal (abierto): de momento no hay más países (llegarán con las siguientes pantallas).
+    // Cruzar el Portal (abierto): jugando solo, a París (decisión 055). En la carrera, París llegará con su etapa.
     const dentroDelPortal = enMadrid(yoMadrid.x, yoMadrid.z) && faseApertura(tPortal).abierto && tocaPortal(localMadrid.x, yoMadrid.y, localMadrid.z);
     if (dentroDelPortal && !enPortal) {
-      hud.avisar('🌀 El Portal al siguiente país se abrirá muy pronto', 'info');
-      audio.sonar('estrella');
+      if (!carrera && !jugador.partida.terminada) {
+        viajePortal.empezar();
+        audio.sonar('portal');
+      } else {
+        hud.avisar('🌀 En la carrera, el Portal a París se abrirá muy pronto', 'info');
+        audio.sonar('estrella');
+      }
     }
     enPortal = dentroDelPortal;
     // Tocar el tren desde el andén = subirse (después de subir el Palau: si no, el contador saltaría).
@@ -796,7 +865,7 @@ const bucle = crearBucle({
       !pose && jugador.reaparecerEn === 0 && jugador.rescateEn === 0 && (partida.invulnerable === 0 || Math.floor(partida.invulnerable * 12) % 2 === 0);
     sombra.mancha.visible = !pose;
     sombra.colocar(pintado.x, suelo(pintado.x, pintado.z, pintado.y + 0.05), pintado.z, pintado.y);
-    const acortar = lugar === 'madrid' ? acortarMadrid : lugar === 'valencia' ? undefined : (m: Punto3, c: Punto3) => acortarFuera(ladera, m, c);
+    const acortar = lugar === 'madrid' ? acortarMadrid : lugar === 'valencia' || lugar === 'paris' ? undefined : (m: Punto3, c: Punto3) => acortarFuera(ladera, m, c);
     const foco = focoDeCamara();
     if (!pose && foco) camara.seguir(foco.x, foco.y, foco.z, dtReal, acortar);
     else if (!pose) camara.seguir(pintado.x, pintado.y, pintado.z, dtReal, acortar, e.paracaidas === 'abierto');
@@ -813,13 +882,14 @@ const bucle = crearBucle({
     const mezcla = mezclaEscenario(pintado.y);
     // Volando por la cima ya se está fuera (el escalador va dentro de la avioneta).
     const exterior = enCiudad || pose ? 1 : mezclaExterior(aLocal(ladera, pintado.x, pintado.z).d, pintado.y, BASE_LADERA);
-    mundo.ambientar(mezcla, exterior, enCiudad ? 1 : 0);
+    mundo.ambientar(mezcla, exterior, enCiudad ? 1 : 0, lugar === 'paris' ? 1 : 0);
     // Los copos y las rayas del viento: con la ráfaga de ahora, alrededor de la cámara (en Valencia, no).
     const rafaga = rafagaEn(ladera, t);
     const soplo = rafaga.intensidad * rafaga.fuerza * rafaga.sentido;
     nieve.actualizar(dtReal, mundo.camara.position, { x: ejesLadera.tx * soplo, z: ejesLadera.tz * soplo }, rafaga.intensidad, enCiudad ? 0 : exterior);
     valencia.actualizar(performance.now() / 1000, mundo.camara.position);
     madrid.actualizar(mundo.camara.position, performance.now() / 1000, faseApertura(tPortal));
+    paris.actualizar(mundo.camara.position, performance.now() / 1000, faseLlegadaParis(tLlegadaParis));
     const enEtapa = carrera && carrera.estado.fase !== 'esperando' && carrera.estado.fase !== 'terminada';
     banderines.actualizar(enEtapa ? carrera.pantallaActual().indice : -1, partida.alturaMaxima);
     estrellasCima.actualizar(carrera?.estado.fase === 'enCurso' ? carrera.pantallaActual().indice : -1, carrera?.misEstrellas() ?? new Set(), t);
@@ -934,6 +1004,14 @@ Object.assign(window, {
       tPortal = desde;
       portalQuieto = quieto;
       audio.sonar('portal');
+    },
+    /** Cruza el Portal a París sin subir (la escena desde el segundo `desde`, para capturas). */
+    cruzarPortal(desde = 0) {
+      viajePortal.empezar(desde);
+    },
+    /** El viaje por el Portal: `madrid`, `viajando` o `paris`. */
+    get viajePortal() {
+      return viajePortal.estado;
     },
     /** El Portal: −1 cerrado; si no, los segundos desde que empezó a abrirse. */
     get portal() {

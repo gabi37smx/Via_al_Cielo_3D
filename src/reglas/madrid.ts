@@ -28,6 +28,7 @@ import { CONFIG } from '../config.ts';
 import type { Limite } from './ladera.ts';
 import { CIMA_PALAU } from './palau.ts';
 import type { Lugar } from './torre.ts';
+import { enParis } from './paris.ts';
 import { TREN, enValencia, fueraDeRectangulo, type Rectangulo } from './valencia.ts';
 
 /** Dónde está el origen de Madrid en el mundo (m). Lejos de la montaña y de Valencia. */
@@ -146,7 +147,7 @@ export function enMadrid(x: number, z: number): boolean {
 
 /** En qué sitio está el punto (x, z) del mundo: Madrid, Valencia o la montaña. */
 export function lugarEn(x: number, z: number): Lugar {
-  return enMadrid(x, z) ? 'madrid' : enValencia(x, z) ? 'valencia' : 'montana';
+  return enMadrid(x, z) ? 'madrid' : enParis(x, z) ? 'paris' : enValencia(x, z) ? 'valencia' : 'montana';
 }
 
 export function aLocalMadrid(x: number, z: number): { x: number; z: number } {

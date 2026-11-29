@@ -160,17 +160,19 @@ body {
   to { opacity: 0; }
 }
 
-/* ---------- Las escenas de viaje: el vuelo a Valencia (I9) y el tren a Madrid (I10) ---------- */
+/* ---------- Las escenas de viaje: el vuelo a Valencia (I9), el tren a Madrid (I10) y el Portal a París (055) ---------- */
 
 #vuelo,
-#tren {
+#tren,
+#portal-viaje {
   position: fixed;
   inset: 0;
   pointer-events: none;
 }
 
 #vuelo[hidden],
-#tren[hidden] {
+#tren[hidden],
+#portal-viaje[hidden] {
   display: none;
 }
 
@@ -187,6 +189,7 @@ body {
   font: 600 clamp(14px, 2.2vh, 22px)/1.2 system-ui, sans-serif;
   letter-spacing: 0.04em;
   transition: transform 0.6s ease-out;
+  z-index: 1; /* por encima del fundido (el túnel del Portal) */
 }
 
 .vuelo-arriba {
@@ -203,7 +206,8 @@ body {
 }
 
 #vuelo.abierto .vuelo-banda,
-#tren.abierto .vuelo-banda {
+#tren.abierto .vuelo-banda,
+#portal-viaje.abierto .vuelo-banda {
   transform: translateY(0);
 }
 
@@ -212,6 +216,22 @@ body {
   inset: 0;
   background: #f4f8fb;
   opacity: 0;
+  overflow: hidden;
+}
+
+/* El túnel de luz del Portal: una espiral azul y blanca que gira, con el centro brillante. */
+.vuelo-blanco.tunel::before {
+  content: '';
+  position: absolute;
+  inset: -60%;
+  background:
+    radial-gradient(circle, #ffffff 0%, #cdf3ff 10%, rgba(120, 210, 255, 0.4) 34%, rgba(10, 30, 80, 0) 62%),
+    repeating-conic-gradient(from 0deg, #0b2a6b 0deg 10deg, #3aa8ee 16deg, #0b2a6b 26deg 30deg);
+  animation: tunel-gira 1.6s linear infinite;
+}
+
+@keyframes tunel-gira {
+  to { transform: rotate(360deg); }
 }
 
 /* ---------- Fin de partida ---------- */
