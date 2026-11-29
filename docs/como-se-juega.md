@@ -35,7 +35,7 @@ Eres un escalador (o una escaladora) que sube **todo lo alto que puede**: empiez
 | 5 | **Madrid** | 880-1100 m | se llega por una estación en trinchera y se sube la escalera a la plaza: las torres inclinadas de la **Puerta de Europa**, el obelisco dorado y la estatua del **oso y el madroño**. Se escala la torre de la izquierda por su cara de cristal, por plataformas de acero con el canto amarillo | — | arriba, en la azotea, **el Portal** (🚧 aún no lleva a ningún sitio) |
 | 6… | **Otros países** | 1100 m → | 🚧 por el Portal, de ciudad en ciudad | según la ciudad | el Portal |
 
-**El Portal** es un anillo de pie sobre una tarima, con una superficie azul que se arremolina. Alrededor tiene **nueve marcas**, una por ciudad del juego, con su inicial: **las que ya has visitado se encienden** (València y Madrid) y las que faltan siguen apagadas con «?». Así se ve dónde has estado y lo que queda.
+**El Portal** es un anillo alto de piedra y metal, sobre dos soportes de acero. Se sube a él andando por una **rampa** con barandillas hasta una pasarela que lo cruza (detrás hay un balconcito). **Al llegar está cerrado** por un diafragma de láminas de metal en espiral. **Su llave son los 3 fragmentos de Madrid**: si los llevas, al acercarte a la rampa (a unos 5 m) las láminas giran y se recogen hacia el aro, sale un **chorro de energía** por encima de toda la rampa hacia ti y vuelve, y se queda abierto, con su superficie azul que se arremolina («🔓 ¡Los 3 fragmentos abren el Portal!»). Si te falta alguno, sigue cerrado y te dice cuántos te faltan: hay que volver a por ellos a la torre. **En la carrera** no hace falta la llave: lo abren los primeros que llegan a la azotea, y los demás lo encuentran ya abierto. En el aro lleva **nueve marcas** incrustadas (un triángulo de metal cobrizo que apunta al centro, con la letra de su ciudad al lado), una por ciudad, en el orden del juego y como la aguja de un reloj: empiezan abajo a la izquierda y suben por arriba hasta abajo a la derecha (abajo, donde llega la rampa, no hay ninguna para que no se tapen): **V** València, **M** Madrid, **P** París, **L** Londres, **NY** Nueva York, **R** Roma, **C** El Cairo, **T** Tokio y **RÍO** Río. **Las que ya has visitado se encienden** en naranja brillante (València y Madrid) y las siguientes esperan apagadas. Así se ve dónde has estado y lo que queda. Como todas las ciudades no caben, van **por tandas de 9**: al completar Río, el anillo pasa a la segunda tanda (Sídney, Marrakech, Machu Picchu, Rusia, Grecia, China, India, México y Canadá) y luego a la tercera (Turquía, Antártida y Alemania).
 
 Las pantallas se agrupan en **bloques de 3**: el bloque 1 es la naturaleza (cueva, grieta y montaña); el bloque 2, España y el primer salto por el Portal.
 
@@ -43,7 +43,7 @@ Las pantallas se agrupan en **bloques de 3**: el bloque 1 es la naturaleza (cuev
 
 - **Salientes de un sentido:** se atraviesan desde abajo al saltar y frenan al caer encima.
 - **Vida:** empiezas con el 100 %. Un animal que te toca quita vida y te deja 1,5 s sin que te vuelvan a dar. **Una caída de más de 90 m quita el 30 %.** La vida no se recupera sola.
-- **Fragmentos de código:** hay 3 en cada pantalla, flotando sobre un saliente. Al coger los 3 recuperas el 25 % de vida.
+- **Fragmentos de código:** hay 3 en cada pantalla, flotando sobre un saliente. Al coger los 3 recuperas el 25 % de vida. Los 3 de Madrid, además, son **la llave del Portal**.
 - **La sombra** redonda bajo tus pies te dice dónde vas a caer.
 
 ### Jugando solo
@@ -106,6 +106,9 @@ Cada escena se puede abrir directamente añadiendo esto a la dirección del jueg
 | Madrid: la plaza y la Puerta de Europa | `?madrid=1`, subir la escalera |
 | Subiendo la torre de la Puerta de Europa | `?madrid=1&altura=990` |
 | El Portal, en la azotea | `?madrid=1&altura=1100` (o en Madrid, consola: `juego.irAlPortal()`) |
+| El Portal cerrado (sin la llave) | `?madrid=1&altura=1100` y andar recto (W) hasta la rampa: sale «🔒 Cerrado…» |
+| Abrir el Portal y cruzarlo | **`?portal=1`** (en la azotea, ya con los 3 fragmentos) y andar recto (W): a 5 m de la rampa se abre |
+| La apertura a cámara quieta (para el vídeo) | consola: `juego.abrirPortal(0.8, true)` (el diafragma a medio abrir), `juego.abrirPortal(2.3, true)` (el chorro sobre la rampa); sin `true` sigue sola |
 | Una carrera en red | dos navegadores: uno «Crear sala», el otro «Unirse» con el código; el anfitrión pulsa «Empezar carrera» |
 | Llegar a la meta de una etapa sin subirla (para grabar el marcador) | en la carrera, consola: `juego.irAMeta()` |
 | Coger una estrella de cima | en la carrera, consola: `juego.irAEstrella(0)` (0, 1 o 2) |

@@ -336,6 +336,8 @@ export function crearCarreraEnSala(op: OpcionesCarrera) {
     sePuedeMover: () => sePuedeMover(estado) && (juego || estado.fase === 'terminada'),
     /** La pantalla de la etapa en curso (para las reglas del jugador). */
     pantallaActual: actual,
+    /** ¿Ha llegado ya alguien a la meta de la etapa en curso? (en Madrid, los primeros abren el Portal para todos) */
+    hayLlegadas: () => llegadas.length > 0,
     /** Para el marcador de la esquina: «Carrera · etapa 2/4 · La grieta». */
     etiqueta(): string {
       if (estado.fase === 'esperando') return 'Carrera · sala de espera';

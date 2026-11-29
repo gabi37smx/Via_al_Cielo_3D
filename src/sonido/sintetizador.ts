@@ -137,6 +137,7 @@ export const DURACION: Record<Sonido, number> = {
   paracaidas: 1.1,
   tren: 2.7,
   estrella: 0.7,
+  portal: 3.1,
 };
 
 /**
@@ -298,6 +299,16 @@ export function tocar(ctx: Contexto, destino: AudioNode, sonido: Sonido, t0: num
         const t = t0 + 0.9 + i * 0.42;
         for (const d of [0, 0.11]) soplo(ctx, destino, { filtro: 'bandpass', desde: 900, hasta: 500, q: 2, t0: t + d, dur: 0.05, vol: 0.16 * (1 - i * 0.15), ataque: 0.002 });
       }
+      break;
+    case 'portal':
+      // El Portal al abrirse (decisión 050, diseño propio): el zumbido de motor del diafragma que
+      // sube mientras las láminas se recogen (con sus chasquidos) y, a los 1,6 s, el golpe de la
+      // energía: un soplido grave que crece y se va, con un retumbo debajo.
+      tono(ctx, destino, { forma: 'sawtooth', desde: 70 * v, hasta: 140 * v, t0, dur: 1.6, vol: 0.05, ataque: 0.3 });
+      soplo(ctx, destino, { filtro: 'bandpass', desde: 500, hasta: 1100, q: 3, t0, dur: 1.6, vol: 0.12, ataque: 0.4 });
+      for (let i = 0; i < 6; i++) soplo(ctx, destino, { filtro: 'bandpass', desde: 2600, q: 5, t0: t0 + 0.15 + i * 0.24, dur: 0.04, vol: 0.14, ataque: 0.002 });
+      soplo(ctx, destino, { filtro: 'lowpass', desde: 250, hasta: 2400, t0: t0 + 1.6, dur: 1.4, vol: 0.5, ataque: 0.12 });
+      tono(ctx, destino, { forma: 'triangle', desde: 80 * v, hasta: 38 * v, t0: t0 + 1.6, dur: 1.2, vol: 0.3, ataque: 0.03 });
       break;
     case 'estrella':
       // Una estrella de cima: un arpegio de campanitas que sube, con un brillo agudo.

@@ -51,7 +51,7 @@ import { REACCIONES, crearBocadillos } from './mundo/reacciones.ts';
 import { crearTren } from './mundo/tren.ts';
 import { crearViajeEnTren } from './modos/tren.ts';
 import { tocaTren } from './reglas/tren.ts';
-import { CIMA_PUERTA, PORTAL, Z_CARA, tocaPortal } from './reglas/puerta.ts';
+import { CIMA_PUERTA, INDICE_PUERTA, LLAVES_PORTAL, PORTAL, Z_CARA, faseApertura, llavesPortal, llegaALaRampa, tocaPortal } from './reglas/puerta.ts';
 import { SUELO_MADRID, aLocalMadrid, aMundoMadrid, acortarMadrid, enMadrid, enTrinchera, llegadaMadrid, lugarEn } from './reglas/madrid.ts';
 import { crearContadorFps } from './ui/fps.ts';
 import { crearHud } from './ui/hud.ts';
@@ -71,7 +71,8 @@ import { crearPanel } from './ui/panel.ts';
  *                           (con &altura=990, ya subiendo la torre; con &altura=1100, en la azotea, junto al Portal)
  */
 const parametros = new URLSearchParams(location.search);
-const alturaInicial = Number(parametros.get('altura')) || 0;
+// ?portal=1: en la azotea de Madrid con los 3 fragmentos (para ver abrirse el Portal).
+const alturaInicial = Number(parametros.get('altura')) || (parametros.has('portal') ? CIMA_PUERTA : 0);
 const semillaPropia = Number(parametros.get('semilla')) || Math.floor(Math.random() * 1e9);
 const configRed = configuracionRed();
 const menu = document.querySelector<HTMLElement>('#menu')!;
@@ -85,7 +86,7 @@ crearBotonSonido(document.querySelector<HTMLButtonElement>('#sonido')!, audio);
 let eleccion: Eleccion;
 const codigoUrl = normalizarCodigo(parametros.get('sala') ?? '');
 if (codigoUrl) eleccion = { modo: 'unirse', codigo: codigoUrl, nombre: limpiarNombre(parametros.get('nombre') ?? '') };
-else if (['semilla', 'altura', 'solo', 'valencia', 'madrid'].some((p) => parametros.has(p))) eleccion = { modo: 'solo' };
+else if (['semilla', 'altura', 'solo', 'valencia', 'madrid', 'portal'].some((p) => parametros.has(p))) eleccion = { modo: 'solo' };
 else eleccion = await mostrarMenu(menu, configRed !== null);
 
 /** Escalador o escaladora: el de la dirección (?aspecto=) o el último elegido en el menú. */
@@ -349,6 +350,12 @@ let avisoTren = false;
 let cimaPuertaAlcanzada = false;
 /** Estaba dentro del Portal en el paso anterior (para avisar al entrar, no en cada paso). */
 let enPortal = false;
+/** Segundos desde que empezó a abrirse el Portal (con los 3 fragmentos de Madrid, al llegar a la rampa); −1: cerrado. */
+let tPortal = -1;
+/** Estaba en la rampa en el paso anterior (para avisar una vez de que falta la llave). */
+let enRampa = false;
+/** Para capturas: la apertura del Portal se queda quieta en su segundo (juego.abrirPortal(t, true)). */
+let portalQuieto = false;
 const anterior = { x: 0, y: 0, z: 0 };
 
 /** Al principio, al «volver a jugar» (solo) y en cada salida de carrera (con su puesto). */
@@ -370,13 +377,16 @@ function reiniciar(puestoCarrera?: number) {
   avisoTren = false;
   cimaPuertaAlcanzada = false;
   enPortal = false;
+  tPortal = -1;
+  enRampa = false;
+  portalQuieto = false;
   oido = crearOido();
   fragmentos.mostrarTodos();
   // La avioneta vuelve a esperar en la cima (o, con ?valencia=1, se empieza ya allí).
   viaje.reiniciar();
   viajeTren.reiniciar();
   verLugar('montana');
-  if (puestoCarrera === undefined && !sala && parametros.has('madrid')) {
+  if (puestoCarrera === undefined && !sala && (parametros.has('madrid') || parametros.has('portal'))) {
     // Ya en Madrid, en el andén (como si se hubiera subido todo: el Palau, 880 m).
     viaje.yaEnValencia();
     viajeTren.yaEnMadrid();
@@ -392,6 +402,8 @@ function reiniciar(puestoCarrera?: number) {
       jugador.partida.alturaMaxima = s.y;
       camara.colocar(GIRO_MADRID, CONFIG.camara.inclinacionFuera);
     }
+    // ?portal=1: con los 3 fragmentos de Madrid, la llave (andando hacia la rampa, se abre).
+    if (parametros.has('portal')) cogerLlaves();
   } else if (puestoCarrera === undefined && !sala && parametros.has('valencia')) {
     viaje.yaEnValencia();
     bajarEnValencia();
@@ -438,6 +450,16 @@ function colocarEnEtapa(p: Pantalla, puestoEtapa: number, nueva: boolean) {
   else if (fuera(e.x, e.z, e.y)) camara.colocar(giroFuera, CONFIG.camara.inclinacionFuera);
   else camara.colocar(giroHaciaPared(e.x, e.z), CONFIG.camara.inclinacion);
   verLugar(p.lugar === 'montana' ? 'montana' : p.lugar);
+}
+
+/** Da los 3 fragmentos de Madrid (la llave del Portal) sin subir a por ellos (?portal=1 y juego.cogerLlaves()). */
+function cogerLlaves() {
+  for (let i = 0; i < LLAVES_PORTAL; i++) {
+    const id = INDICE_PUERTA * 10 + i;
+    if (jugador.partida.recogidos.includes(id)) continue;
+    jugador.partida.recogidos.push(id);
+    fragmentos.ocultar(id);
+  }
 }
 
 /** En la torre de la Puerta de Europa: de pie en el primer saliente desde `altura` o, desde 1100, en la azotea delante del Portal. */
@@ -672,12 +694,31 @@ const bucle = crearBucle({
     if (!carrera && !cimaPuertaAlcanzada && enMadrid(yoMadrid.x, yoMadrid.z) && yoMadrid.enSuelo && yoMadrid.y >= CIMA_PUERTA - 0.01) {
       cimaPuertaAlcanzada = true;
       hud.avisar(`¡Cima de la Puerta de Europa! ${CIMA_PUERTA} m`, 'bueno');
-      hud.avisar('🌀 El Portal te espera: crúzalo', 'info');
+      const llaves = llavesPortal(jugador.partida.recogidos);
+      hud.avisar(llaves >= LLAVES_PORTAL ? '🌀 Sube por la rampa: tus 3 fragmentos abren el Portal' : `🔒 El Portal está cerrado: sus llaves son los 3 fragmentos de Madrid (llevas ${llaves})`, 'info');
       audio.sonar('victoria');
     }
-    // Cruzar el Portal: de momento no hay más países (llegarán con las siguientes pantallas).
+    // El Portal. Jugando solo, se abre al acercarse a la rampa con los 3 fragmentos de Madrid
+    // (son la llave). En la carrera lo abren los primeros que llegan a la azotea, para todos:
+    // los que llegan tarde (o los trae el cierre) ya lo encuentran abierto.
     const localMadrid = aLocalMadrid(yoMadrid.x, yoMadrid.z);
-    const dentroDelPortal = enMadrid(yoMadrid.x, yoMadrid.z) && tocaPortal(localMadrid.x, yoMadrid.y, localMadrid.z);
+    const rampa = enMadrid(yoMadrid.x, yoMadrid.z) && llegaALaRampa(localMadrid.x, yoMadrid.y, localMadrid.z);
+    const abrenEnLaCarrera = carrera !== null && carrera.pantallaActual().lugar === 'madrid' && carrera.hayLlegadas();
+    if (tPortal >= 0) tPortal += portalQuieto ? 0 : paso;
+    else if (abrenEnLaCarrera) {
+      tPortal = 0;
+      audio.sonar('portal');
+    } else if (!carrera && rampa && llavesPortal(jugador.partida.recogidos) >= LLAVES_PORTAL) {
+      tPortal = 0;
+      hud.avisar('🔓 ¡Los 3 fragmentos abren el Portal!', 'bueno');
+      audio.sonar('portal');
+    } else if (!carrera && rampa && !enRampa) {
+      const faltan = LLAVES_PORTAL - llavesPortal(jugador.partida.recogidos);
+      hud.avisar(`🔒 Cerrado: te ${faltan === 1 ? 'falta 1 fragmento' : `faltan ${faltan} fragmentos`} de Madrid para abrirlo`, 'malo');
+    }
+    enRampa = rampa;
+    // Cruzar el Portal (abierto): de momento no hay más países (llegarán con las siguientes pantallas).
+    const dentroDelPortal = enMadrid(yoMadrid.x, yoMadrid.z) && faseApertura(tPortal).abierto && tocaPortal(localMadrid.x, yoMadrid.y, localMadrid.z);
     if (dentroDelPortal && !enPortal) {
       hud.avisar('🌀 El Portal al siguiente país se abrirá muy pronto', 'info');
       audio.sonar('estrella');
@@ -759,7 +800,7 @@ const bucle = crearBucle({
     const soplo = rafaga.intensidad * rafaga.fuerza * rafaga.sentido;
     nieve.actualizar(dtReal, mundo.camara.position, { x: ejesLadera.tx * soplo, z: ejesLadera.tz * soplo }, rafaga.intensidad, enCiudad ? 0 : exterior);
     valencia.actualizar(performance.now() / 1000, mundo.camara.position);
-    madrid.actualizar(mundo.camara.position, performance.now() / 1000);
+    madrid.actualizar(mundo.camara.position, performance.now() / 1000, faseApertura(tPortal));
     const enEtapa = carrera && carrera.estado.fase !== 'esperando' && carrera.estado.fase !== 'terminada';
     banderines.actualizar(enEtapa ? carrera.pantallaActual().indice : -1, partida.alturaMaxima);
     estrellasCima.actualizar(carrera?.estado.fase === 'enCurso' ? carrera.pantallaActual().indice : -1, carrera?.misEstrellas() ?? new Set(), t);
@@ -866,6 +907,18 @@ Object.assign(window, {
       Object.assign(anterior, s);
       jugador.partida.alturaMaxima = Math.max(jugador.partida.alturaMaxima, CIMA_PUERTA);
       camara.colocar(GIRO_MADRID, CONFIG.camara.inclinacionFuera);
+    },
+    /** Da los 3 fragmentos de Madrid (la llave del Portal) sin subir a por ellos. Para probar la apertura. */
+    cogerLlaves,
+    /** Abre el Portal desde el segundo `desde` (para probar y grabar); con `quieto`, se queda en ese segundo. */
+    abrirPortal(desde = 0, quieto = false) {
+      tPortal = desde;
+      portalQuieto = quieto;
+      audio.sonar('portal');
+    },
+    /** El Portal: −1 cerrado; si no, los segundos desde que empezó a abrirse. */
+    get portal() {
+      return tPortal;
     },
     /** Sube al tren sin ir hasta él (para probar la escena; `desde`: en ese segundo). */
     viajarEnTren(desde = 0) {

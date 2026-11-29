@@ -41,7 +41,7 @@ import { rotulo } from './estacion.ts';
 import { crearTexturaRoca, materialRoca } from './texturas.ts';
 import { crearCielo, crearCiudad } from './valencia.ts';
 import { crearSubidaPuerta } from './puerta.ts';
-import type { Puerta } from '../reglas/puerta.ts';
+import { faseApertura, type FaseApertura, type Puerta } from '../reglas/puerta.ts';
 
 const E = ESTACION_MADRID;
 /** Alturas del dibujo: la plaza es y = 0 (el grupo va a 880 m). */
@@ -545,7 +545,8 @@ function libreParaBloques(x: number, z: number): boolean {
 export interface EscenarioMadrid {
   grupo: THREE.Group;
   /** En cada fotograma: el cielo va con la cámara y el Portal se arremolina (`t`, s). */
-  actualizar(camara: THREE.Vector3, t: number): void;
+  /** `portal`: cómo va la apertura del Portal (sin él, cerrado). */
+  actualizar(camara: THREE.Vector3, t: number, portal?: FaseApertura): void;
 }
 
 export function crearMadrid(puerta: Puerta): EscenarioMadrid {
@@ -564,10 +565,10 @@ export function crearMadrid(puerta: Puerta): EscenarioMadrid {
   grupo.add(cielo, crearPlaza(), crearArboles(), crearTrinchera(), crearEscalera(), crearTorres(), subida.grupo, crearObelisco(), crearOso(), crearRascacielos(), ciudad);
   return {
     grupo,
-    actualizar(camara, t) {
+    actualizar(camara, t, portal = faseApertura(-1)) {
       if (!grupo.visible) return;
       cielo.position.set(camara.x - grupo.position.x, camara.y - grupo.position.y, camara.z - grupo.position.z);
-      subida.animar(t);
+      subida.animar(t, portal);
     },
   };
 }
