@@ -26,6 +26,8 @@ export interface Entrada {
   leer(): Mando;
   /** Deja de correr solo (al subir a la avioneta, al acabar la partida…). */
   pararCorrer(): void;
+  /** ¿Se puede empezar a correr solo? (solo con los pies en el suelo de la pantalla, decisión 068) */
+  permitirCorrer(si: boolean): void;
   /** Llama a `accion` una vez cada vez que se pulsa la tecla (p. ej. F3). */
   alPulsar(codigo: string, accion: () => void): void;
 }
@@ -44,12 +46,13 @@ export function crearEntrada(lienzo: HTMLCanvasElement): Entrada {
   let ratonY = 0;
   let botonSaltoAntes = false;
   const correr = crearCorrerSolo();
+  let correrPermitido = true;
 
   window.addEventListener('keydown', (e) => {
     if (!e.repeat) {
       // El instante en que se pulsó (e.timeStamp), no en el que llega el aviso:
       // si un fotograma tarda, los avisos llegan juntos y parecerían más separados.
-      pulsarTecla(correr, e.code, e.timeStamp / 1000);
+      pulsarTecla(correr, e.code, e.timeStamp / 1000, correrPermitido);
       acciones.get(e.code)?.();
       if (e.code === 'Space') saltoPendiente = true;
     }
@@ -110,5 +113,9 @@ export function crearEntrada(lienzo: HTMLCanvasElement): Entrada {
     },
     alPulsar: (codigo, accion) => acciones.set(codigo, accion),
     pararCorrer: () => pararCorrer(correr),
+    permitirCorrer: (si) => {
+      correrPermitido = si;
+      if (!si) pararCorrer(correr);
+    },
   };
 }
