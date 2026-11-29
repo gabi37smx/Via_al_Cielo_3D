@@ -9,6 +9,8 @@
  */
 import { CONFIG } from '../config.ts';
 import { crearAmbienteCueva, crearMotor, tocar } from './sintetizador.ts';
+import { programarCancion } from './instrumentos.ts';
+import { ARCHIVO_MUSICA, componer, type Cancion, type Estilo } from './musica.ts';
 import type { Sonido, Toque } from './sucesos.ts';
 
 const CLAVE = 'via-al-cielo-3d:sonido';
@@ -24,6 +26,20 @@ export function crearAudio() {
   let ambienteQuerido = false;
   let ambiente: ReturnType<typeof crearAmbienteCueva> | null = null;
   let ultimoFiltro: number = S.filtroCueva;
+  /** La música (decisión 057): su volumen y la canción que suena (con su propio volumen, para fundirla al cambiar). */
+  let musica: GainNode | null = null;
+  /**
+   * Lo que suena: un archivo de Gabi en bucle (decisión 058) o, de reserva,
+   * la canción compuesta (que se va programando poco a poco). `clave`: el
+   * archivo (así dos escenas con el mismo no la hacen volver a empezar).
+   */
+  type Sonando =
+    | { tipo: 'archivo'; clave: string; estilo: Estilo; fuente: AudioBufferSourceNode; volumen: GainNode }
+    | { tipo: 'compuesta'; clave: string; estilo: Estilo; cancion: Cancion; inicio: number; programadoHasta: number; volumen: GainNode };
+  let sonando: Sonando | null = null;
+  let querida: { estilo: Estilo; semilla: number } | null = null;
+  /** Los archivos de música: descargados y decodificados una vez (null si no se pudo). */
+  const archivos = new Map<string, AudioBuffer | null | 'cargando'>();
   /** El motor de la avioneta: solo existe mientras suena. */
   let motor: ReturnType<typeof crearMotor> | null = null;
   let potenciaMotor = -1;
@@ -54,6 +70,9 @@ export function crearAudio() {
     fondo = ctx.createGain();
     fondo.gain.value = S.ambiente;
     fondo.connect(maestro);
+    musica = ctx.createGain();
+    musica.gain.value = S.musica;
+    musica.connect(maestro);
     if (ambienteQuerido && S.rumorDeFondo) ambiente = crearAmbienteCueva(ctx, fondo);
   }
   window.addEventListener('pointerdown', arrancar);
@@ -65,9 +84,86 @@ export function crearAudio() {
     else void ctx.resume();
   });
 
+  /** El tono de la voz («¡au!»): 1 el escalador, más aguda la escaladora. */
+  let voz = 1;
+
+  /** Descarga y decodifica un archivo de música (una vez); mientras, 'cargando'; si falla, null. */
+  function cargar(archivo: string) {
+    if (!ctx || archivos.has(archivo)) return;
+    archivos.set(archivo, 'cargando');
+    const contexto = ctx;
+    fetch(`${import.meta.env.BASE_URL}${archivo}`)
+      .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(`${r.status}`))))
+      .then((datos) => contexto.decodeAudioData(datos))
+      .then((buffer) => archivos.set(archivo, buffer))
+      .catch(() => archivos.set(archivo, null));
+  }
+
+  /** Apaga poco a poco lo que suena y lo suelta (o lo para) al acabar el fundido. */
+  function fundirFuera(s: Sonando, ahora: number) {
+    s.volumen.gain.setTargetAtTime(0.0001, ahora, S.fundidoMusica / 4);
+    const quitar = () => {
+      if (s.tipo === 'archivo') s.fuente.stop();
+      s.volumen.disconnect();
+    };
+    setTimeout(quitar, (S.fundidoMusica + 3) * 1000);
+  }
+
+  /** Un volumen nuevo para lo que empieza: sube poco a poco hasta `nivel`. */
+  function volumenNuevo(ahora: number, nivel = 1): GainNode {
+    const v = ctx!.createGain();
+    v.gain.setValueAtTime(0.0001, ahora);
+    v.gain.setTargetAtTime(nivel, ahora + 0.1, S.fundidoMusica / 4);
+    v.connect(musica!);
+    return v;
+  }
+
+  /**
+   * Cada fotograma: la música de la escena. Con su archivo (decisión 058):
+   * si es otro que el que suena, se descarga y, en cuanto está, se funde con
+   * el anterior y suena en bucle. Si el archivo no se puede cargar, la
+   * compuesta (decisión 057), que se programa medio segundo por delante.
+   */
+  function ponerMusica() {
+    if (!ctx || !musica || ctx.state !== 'running' || !querida) return;
+    const ahora = ctx.currentTime;
+    const archivo = ARCHIVO_MUSICA[querida.estilo];
+    cargar(archivo);
+    const buffer = archivos.get(archivo);
+    if (buffer === 'cargando') {
+      // Mientras se descarga, sigue lo que sonaba (o el silencio, al empezar).
+    } else if (buffer) {
+      if (sonando?.clave !== archivo) {
+        if (sonando) fundirFuera(sonando, ahora);
+        const volumen = volumenNuevo(ahora, S.nivelArchivos);
+        const fuente = ctx.createBufferSource();
+        fuente.buffer = buffer;
+        fuente.loop = true;
+        fuente.connect(volumen);
+        fuente.start(ahora + 0.05);
+        sonando = { tipo: 'archivo', clave: archivo, estilo: querida.estilo, fuente, volumen };
+      } else sonando.estilo = querida.estilo;
+    } else {
+      // De reserva: la compuesta.
+      const clave = `${querida.estilo}|${querida.semilla}`;
+      if (sonando?.clave !== clave) {
+        if (sonando) fundirFuera(sonando, ahora);
+        const inicio = ahora + (sonando ? S.fundidoMusica * 0.5 : 0.2);
+        sonando = { tipo: 'compuesta', clave, estilo: querida.estilo, cancion: componer(querida.estilo, querida.semilla), inicio, programadoHasta: inicio, volumen: volumenNuevo(ahora) };
+      }
+    }
+    if (sonando?.tipo === 'compuesta') {
+      const hasta = ahora + 0.5;
+      if (hasta > sonando.programadoHasta) {
+        programarCancion(ctx, sonando.volumen, sonando.cancion, sonando.inicio, sonando.programadoHasta, hasta);
+        sonando.programadoHasta = hasta;
+      }
+    }
+  }
+
   function sonar(sonido: Sonido, fuerza = 1) {
     if (!ctx || !efectos || silencio || ctx.state !== 'running') return;
-    tocar(ctx, efectos, sonido, ctx.currentTime, fuerza, Math.random());
+    tocar(ctx, efectos, sonido, ctx.currentTime, fuerza, Math.random(), voz);
   }
 
   return {
@@ -87,6 +183,7 @@ export function crearAudio() {
      * (0-1): fuera no hay gotas y el rumor suena a viento.
      */
     actualizar(dt: number, grieta = 0, exterior = 0) {
+      ponerMusica();
       // Fuera, el rumor se abre del todo: suena a viento.
       const enCueva = S.filtroCueva + (S.filtroGrieta - S.filtroCueva) * grieta;
       const filtro = enCueva + (S.filtroExterior - enCueva) * exterior;
@@ -115,6 +212,19 @@ export function crearAudio() {
       if (Math.abs(potencia - potenciaMotor) < 0.01) return;
       potenciaMotor = potencia;
       motor.potencia(potencia, ctx.currentTime);
+    },
+    /**
+     * La música que toca ahora: la de la escena (`estilo`), compuesta con la
+     * semilla de la partida. Si cambia, la anterior se funde con la nueva.
+     */
+    musicaDe(estilo: Estilo, semilla: number) {
+      querida = { estilo, semilla };
+    },
+    /** La música que suena (para la consola y las pruebas). */
+    musicaSonando: () => (sonando ? `${sonando.estilo}${sonando.tipo === 'archivo' ? ` (${sonando.clave})` : ' (compuesta)'}` : null),
+    /** La voz del «¡au!»: más aguda con la escaladora (decisión 057). */
+    ponerVoz(aguda: boolean) {
+      voz = aguda ? 1.45 : 1;
     },
     /** Pausa (solo): baja el volumen y no caen gotas. */
     pausar(si: boolean) {

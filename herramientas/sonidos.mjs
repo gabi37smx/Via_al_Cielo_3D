@@ -58,6 +58,9 @@ try {
   const grabaciones = await pagina.evaluate(async () => {
     const { tocar, crearAmbienteCueva, crearMotor, DURACION } = await import('/src/sonido/sintetizador.ts');
     const { SONIDOS } = await import('/src/sonido/sucesos.ts');
+    const { ESTILOS, componer } = await import('/src/sonido/musica.ts');
+    const { programarCancion } = await import('/src/sonido/instrumentos.ts');
+    const { CONFIG } = await import('/src/config.ts');
     const frecuencia = 44100;
     const grabar = async (segundos, poner) => {
       const ctx = new OfflineAudioContext(1, Math.ceil(frecuencia * segundos), frecuencia);
@@ -82,7 +85,40 @@ try {
         m.parar(5.2);
       }),
     });
-    return { frecuencia, salida };
+    // La música de cada escena (decisión 057): sus primeros 14 s, con el volumen de la música del juego.
+    for (const e of ESTILOS) {
+      salida.push({
+        nombre: `musica-${e}`,
+        duracion: 14,
+        muestras: await grabar(14, (ctx) => {
+          const volumen = ctx.createGain();
+          volumen.gain.value = CONFIG.sonido.musica;
+          volumen.connect(ctx.destination);
+          programarCancion(ctx, volumen, componer(e, 1), 0, 0, 14);
+        }),
+      });
+    }
+    // La música de Gabi (decisión 058): cada archivo se descarga y se decodifica como en el juego.
+    const { ARCHIVO_MUSICA } = await import('/src/sonido/musica.ts');
+    const archivos = [];
+    for (const a of new Set(Object.values(ARCHIVO_MUSICA))) {
+      try {
+        const r = await fetch(`/${a}`);
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        const b = await new OfflineAudioContext(1, 1, frecuencia).decodeAudioData(await r.arrayBuffer());
+        const d = b.getChannelData(0);
+        let pico = 0;
+        let suma = 0;
+        for (let i = 0; i < d.length; i += 7) {
+          pico = Math.max(pico, Math.abs(d[i]));
+          suma += d[i] * d[i];
+        }
+        archivos.push({ archivo: a, segundos: Math.round(b.duration), pico: pico.toFixed(2), rms: Math.sqrt(suma / (d.length / 7)).toFixed(3), problema: b.duration < 30 ? 'MUY CORTO' : '' });
+      } catch (e) {
+        archivos.push({ archivo: a, segundos: 0, pico: '-', rms: '-', problema: `NO CARGA (${e instanceof Error ? e.message : e})` });
+      }
+    }
+    return { frecuencia, salida, archivos };
   });
 
   await mkdir(carpeta, { recursive: true });
@@ -93,13 +129,16 @@ try {
     // ¿Se apaga antes de acabar la grabación? (si no, el sonido se corta)
     const cola = g.muestras.slice(-Math.floor(grabaciones.frecuencia * 0.02));
     const picoCola = cola.reduce((m, x) => Math.max(m, Math.abs(x)), 0);
-    const problema = pico < 0.02 ? 'NO SUENA' : pico > 1 ? 'SATURA' : !['ambiente'].includes(g.nombre) && picoCola > 0.01 ? 'SE CORTA' : '';
+    const problema = pico < 0.02 ? 'NO SUENA' : pico > 1 ? 'SATURA' : !['ambiente'].includes(g.nombre) && !g.nombre.startsWith('musica-') && picoCola > 0.01 ? 'SE CORTA' : '';
     if (problema) fallos++;
     filas.push({ sonido: g.nombre, 's': g.duracion, pico: pico.toFixed(2), rms: rms.toFixed(3), problema });
     await writeFile(resolve(carpeta, `${g.nombre}.wav`), wav(g.muestras, grabaciones.frecuencia));
   }
   console.table(filas);
   console.log(`WAV en ${carpeta}`);
+  console.log('La música de Gabi (public/musica):');
+  console.table(grabaciones.archivos);
+  fallos += grabaciones.archivos.filter((a) => a.problema).length;
 } catch (e) {
   console.error(`No se pudieron grabar los sonidos: ${e instanceof Error ? e.message : e}`);
   process.exitCode = 1;

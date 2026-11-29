@@ -96,6 +96,88 @@ function melodia(ctx: Contexto, destino: AudioNode, t0: number, notas: number[],
   });
 }
 
+/**
+ * Una voz que dice «¡au!» (sin grabaciones: sintetizada). La cuerda vocal es
+ * un diente de sierra con el tono de la voz (`f0`), que sube un poco y cae
+ * (queja); la boca, tres filtros (formantes) que pasan de los de la «a»
+ * (800 y 1200 Hz) a los de la «u» (350 y 700 Hz), y un poco de aliento.
+ */
+function vozAu(ctx: Contexto, destino: AudioNode, t0: number, f0: number) {
+  const dur = 0.42;
+  const cuerda = ctx.createOscillator();
+  cuerda.type = 'sawtooth';
+  cuerda.frequency.setValueAtTime(f0 * 1.05, t0);
+  cuerda.frequency.linearRampToValueAtTime(f0 * 1.22, t0 + 0.07);
+  cuerda.frequency.exponentialRampToValueAtTime(f0 * 0.78, t0 + dur);
+  // Un temblor pequeño (la voz no es una máquina).
+  const temblor = ctx.createOscillator();
+  temblor.frequency.value = 7;
+  const cuanto = ctx.createGain();
+  cuanto.gain.value = f0 * 0.025;
+  temblor.connect(cuanto).connect(cuerda.frequency);
+  const salida = envolvente(ctx, destino, t0, dur, 0.9, 0.015);
+  const formantes: [number, number, number, number][] = [
+    // [desde (a), hasta (u), Q, volumen]
+    [800, 350, 9, 1],
+    [1200, 700, 11, 0.6],
+    [2600, 2300, 14, 0.2],
+  ];
+  for (const [a, u, q, vol] of formantes) {
+    const f = ctx.createBiquadFilter();
+    f.type = 'bandpass';
+    f.Q.value = q;
+    f.frequency.setValueAtTime(a, t0);
+    f.frequency.setValueAtTime(a, t0 + 0.08);
+    f.frequency.exponentialRampToValueAtTime(u, t0 + 0.26);
+    const g = ctx.createGain();
+    g.gain.value = vol;
+    cuerda.connect(f).connect(g).connect(salida);
+  }
+  soplo(ctx, destino, { filtro: 'bandpass', desde: 1400, hasta: 600, q: 1.5, t0, dur: 0.2, vol: 0.05, ataque: 0.01 });
+  cuerda.start(t0);
+  temblor.start(t0);
+  cuerda.stop(t0 + dur + 0.03);
+  temblor.stop(t0 + dur + 0.03);
+}
+
+/**
+ * Un rugido (el oso): la garganta es un diente de sierra grave que sube y
+ * baja, con un temblor rápido de amplitud (la carraspera); encima, ruido por
+ * dos formantes de boca abierta («aaargh») y el aliento.
+ */
+function rugido(ctx: Contexto, destino: AudioNode, t0: number, f0: number, fuerza: number) {
+  const dur = 1.15;
+  const salida = envolvente(ctx, destino, t0, dur, 0.36 * fuerza, 0.12);
+  // La carraspera: el volumen tiembla 28 veces por segundo.
+  const carraspera = ctx.createGain();
+  carraspera.gain.value = 0.6;
+  const lfo = ctx.createOscillator();
+  lfo.frequency.value = 28;
+  const cuanto = ctx.createGain();
+  cuanto.gain.value = 0.4;
+  lfo.connect(cuanto).connect(carraspera.gain);
+  carraspera.connect(salida);
+  const garganta = ctx.createOscillator();
+  garganta.type = 'sawtooth';
+  garganta.frequency.setValueAtTime(f0 * 0.8, t0);
+  garganta.frequency.linearRampToValueAtTime(f0 * 1.25, t0 + 0.35);
+  garganta.frequency.exponentialRampToValueAtTime(f0 * 0.7, t0 + dur);
+  const boca = ctx.createBiquadFilter();
+  boca.type = 'lowpass';
+  boca.frequency.value = 900;
+  garganta.connect(boca).connect(carraspera);
+  for (const [f, q, vol] of [
+    [650, 3, 0.24],
+    [1100, 4, 0.13],
+  ] as const) {
+    soplo(ctx, destino, { filtro: 'bandpass', desde: f * 0.85, hasta: f, q, t0, dur: dur * 0.9, vol: vol * fuerza, ataque: 0.15 });
+  }
+  garganta.start(t0);
+  lfo.start(t0);
+  garganta.stop(t0 + dur + 0.05);
+  lfo.stop(t0 + dur + 0.05);
+}
+
 /** Campanita: un tono con un armónico «inarmónico» (como un cristal). */
 function campana(ctx: Contexto, destino: AudioNode, f: number, t0: number, dur: number, vol: number) {
   tono(ctx, destino, { desde: f, t0, dur, vol, ataque: 0.002 });
@@ -138,7 +220,9 @@ export const DURACION: Record<Sonido, number> = {
   tren: 2.7,
   estrella: 0.7,
   portal: 3.1,
-  oso: 1.1,
+  oso: 1.3,
+  murcielago: 0.4,
+  au: 0.55,
 };
 
 /**
@@ -147,7 +231,7 @@ export const DURACION: Record<Sonido, number> = {
  * `variacion` (0-1) cambia un poco el tono, para que los pasos y las gotas no
  * suenen siempre igual.
  */
-export function tocar(ctx: Contexto, destino: AudioNode, sonido: Sonido, t0: number, fuerza = 1, variacion = 0.5) {
+export function tocar(ctx: Contexto, destino: AudioNode, sonido: Sonido, t0: number, fuerza = 1, variacion = 0.5, voz = 1) {
   const v = 0.9 + variacion * 0.2; // ±10 % de tono
   switch (sonido) {
     case 'salto':
@@ -311,11 +395,21 @@ export function tocar(ctx: Contexto, destino: AudioNode, sonido: Sonido, t0: num
       soplo(ctx, destino, { filtro: 'lowpass', desde: 250, hasta: 2400, t0: t0 + 1.6, dur: 1.4, vol: 0.5, ataque: 0.12 });
       tono(ctx, destino, { forma: 'triangle', desde: 80 * v, hasta: 38 * v, t0: t0 + 1.6, dur: 1.2, vol: 0.3, ataque: 0.03 });
       break;
+    case 'au':
+      // «¡Au!» (decisión 057): una voz sin palabras, de dibujos animados, que pasa de «a» a «u».
+      vozAu(ctx, destino, t0, 230 * v * voz);
+      break;
     case 'oso':
-      // El gruñido de un oso (decisión 053): grave y rasposo, que sube un poco y se apaga, con el aliento.
-      tono(ctx, destino, { forma: 'sawtooth', desde: 85 * v, hasta: 120 * v, t0, dur: 0.5, vol: 0.12, ataque: 0.06 });
-      tono(ctx, destino, { forma: 'sawtooth', desde: 120 * v, hasta: 70 * v, t0: t0 + 0.45, dur: 0.55, vol: 0.1, ataque: 0.03 });
-      soplo(ctx, destino, { filtro: 'bandpass', desde: 350, hasta: 600, q: 2, t0, dur: 1, vol: 0.2, ataque: 0.08 });
+      // El RUGIDO de un oso (decisiones 053 y 057): una garganta grave y rasposa que crece y se apaga.
+      rugido(ctx, destino, t0, 95 * v, fuerza);
+      break;
+    case 'murcielago':
+      // El chillido de un murciélago (o un rat penat, decisión 057): tres chirridos agudos y rápidos que bajan.
+      for (let i = 0; i < 3; i++) {
+        const f = (6200 - i * 600) * v;
+        tono(ctx, destino, { forma: 'triangle', desde: f, hasta: f * 0.72, t0: t0 + i * 0.075, dur: 0.05, vol: 0.18 * fuerza, ataque: 0.003 });
+      }
+      soplo(ctx, destino, { filtro: 'highpass', desde: 5000, t0, dur: 0.22, vol: 0.05 * fuerza, ataque: 0.01 });
       break;
     case 'estrella':
       // Una estrella de cima: un arpegio de campanitas que sube, con un brillo agudo.

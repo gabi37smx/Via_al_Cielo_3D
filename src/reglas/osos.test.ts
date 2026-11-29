@@ -114,7 +114,7 @@ describe('los osos de Madrid (decisión 053)', () => {
       }
     }
     expect(TORRES.fondo).toBe(48);
-  });
+  }, 20000); // muchos pasos de 6 osos: con todas las pruebas a la vez a veces pasaba de 5 s (sola, ~1 s)
 
   it('fuera de Madrid (jugador null) solo pasean; con la misma semilla, hacen lo mismo', () => {
     const a = crearOsos(3);

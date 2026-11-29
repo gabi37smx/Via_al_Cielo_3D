@@ -47,6 +47,7 @@ Las pantallas se agrupan en **bloques de 3**: el bloque 1 es la naturaleza (cuev
 - **Vida:** empiezas con el 100 %. Un animal que te toca quita vida y te deja 1,5 s sin que te vuelvan a dar. **Una caída de más de 90 m quita el 30 %.** La vida no se recupera sola.
 - **Fragmentos de código:** hay 3 en cada pantalla, flotando sobre un saliente. Al coger los 3 recuperas el 25 % de vida. Los 3 de Madrid, además, son **la llave del Portal**.
 - **La sombra** redonda bajo tus pies te dice dónde vas a caer.
+- **Se oye:** cada zona tiene su **música** (generada por Gabi con Gemini): una para las cuevas, otra para la montaña, otra para Valencia y Madrid y otra para París; al pasar de una zona a otra, se funden. Cuando te hieren o caes de muy alto, tu escalador dice **«¡au!»**. Los animales se hacen notar: el oso **ruge** al lanzarse a por ti, los murciélagos **chillan** al pasar rozándote y el águila **grita** al acercarse. Con **M** se quita todo el sonido.
 
 ### Jugando solo
 

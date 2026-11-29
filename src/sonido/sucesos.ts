@@ -44,6 +44,8 @@ export const SONIDOS = [
   'estrella',
   'portal',
   'oso',
+  'au',
+  'murcielago',
 ] as const;
 
 export type Sonido = (typeof SONIDOS)[number];
@@ -96,10 +98,19 @@ export function sonidosDelPaso(o: Oido, r: PasoCorredor, e: Escalador, paso: num
     else if (j.tipo === 'golpe' && j.animal === 'aguila') {
       tocar('golpe');
       tocar('graznido');
+      tocar('au');
     } else if (j.tipo === 'golpe' && j.animal === 'oso') {
       tocar('golpe');
       tocar('oso');
+      tocar('au');
+    } else if (j.tipo === 'golpe') {
+      // Los murciélagos (y los rat penats): golpe, su chillido y el «¡au!».
+      tocar('golpe');
+      tocar('murcielago');
+      tocar('au');
     } else tocar(j.tipo);
+    // Una caída que hace daño, también con su «¡au!» (decisión 057).
+    if (j.tipo === 'caida') tocar('au');
   }
 
   // Pasos: solo corriendo por el suelo.
