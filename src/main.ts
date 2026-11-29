@@ -195,7 +195,6 @@ const deLaMontana = [
   crearAdornos(tramos[1]!, { semilla: 5102, dinosaurios: 1, personas: 2, amonites: 10, craneos: 8, delSuelo: false, hueso: 0xeae2cf }),
   crearMontana(ladera, montana),
   crearAerodromo(ladera),
-  murcielagos.grupo,
   aguilas.grupo,
   nieve.grupo,
 ];
@@ -208,8 +207,8 @@ madrid.grupo.add(ososVista.grupo);
 const avioneta = crearAvioneta();
 // El tren (decisión 047): uno solo, que espera en Valencia y se queda en Madrid.
 const tren = crearTren();
-// Los fragmentos, siempre (hay en la montaña y en el Palau).
-mundo.escena.add(...deLaMontana, valencia.grupo, madrid.grupo, avioneta.grupo, tren.grupo, fragmentos.grupo, banderines.grupo, estrellasCima.grupo);
+// Los fragmentos y los murciélagos, siempre (hay en la montaña y en el Palau: los rat penats).
+mundo.escena.add(...deLaMontana, valencia.grupo, madrid.grupo, avioneta.grupo, tren.grupo, fragmentos.grupo, murcielagos.grupo, banderines.grupo, estrellasCima.grupo);
 /**
  * Enseña la montaña, Valencia o Madrid (nunca dos a la vez: están lejos y
  * gastaría). `palau`: en Valencia, junto al costado de la subida.
@@ -558,7 +557,12 @@ function atender(j: Jugada) {
       hud.avisar(j.cantidad > 0 ? `+${j.cantidad} % de vida` : 'Vida al máximo', 'bueno');
       break;
     case 'golpe':
-      hud.avisar(`${{ murcielago: 'Murciélago', aguila: 'Águila', oso: '🐻 Oso' }[j.animal]}: −${j.danio}`, 'malo');
+      {
+        // En Valencia, los murciélagos son rat penats (como en el 2D).
+        const enValenciaAhora = enValencia(jugador.escalador.x, jugador.escalador.z);
+        const nombre = { murcielago: enValenciaAhora ? '🦇 Rat penat' : 'Murciélago', aguila: 'Águila', oso: '🐻 Oso' }[j.animal];
+        hud.avisar(`${nombre}: −${j.danio}`, 'malo');
+      }
       hud.destello();
       break;
     case 'caida':

@@ -6,7 +6,7 @@
  *   npm run simular -- 20 - 2          20 torres de la grieta (tramo 2) con sus murciélagos
  *   npm run simular -- 20 - 3          20 laderas de la montaña (tramo 3) con sus águilas y el viento
  *   npm run simular -- 20 30 3         la ladera con 30 águilas
- *   npm run simular -- 20 - 4          20 subidas del Palau de les Arts (tramo 4, Valencia: sin animales)
+ *   npm run simular -- 20 - 4          20 subidas del Palau de les Arts (tramo 4, Valencia, con sus 16 rat penats)
  *   npm run simular -- 20 - 5          20 subidas de la Puerta de Europa (tramo 5, Madrid: sin animales)
  *
  * Node 24 ejecuta TypeScript directamente (quita los tipos al cargar).
@@ -16,6 +16,7 @@ import { AIRE } from '../src/reglas/aire.ts';
 import { INDICE_LADERA } from '../src/reglas/ladera.ts';
 import { ESCENARIOS } from '../src/reglas/torre.ts';
 import { INDICE_PALAU } from '../src/reglas/palau.ts';
+import { RAT_PENAT } from '../src/reglas/ratpenat.ts';
 import { INDICE_PUERTA } from '../src/reglas/puerta.ts';
 import { simularSubida } from '../src/bots/simulacion.ts';
 
@@ -24,7 +25,7 @@ const tramo = Math.min(Math.max((Number(process.argv[4]) || 1) - 1, 0), ESCENARI
 const argMurcielagos = process.argv[3];
 // En la ladera, el número es de águilas (allí no hay murciélagos).
 const enLadera = tramo === INDICE_LADERA;
-const porDefecto = enLadera ? AIRE.aguilas : murcielagosDelTramo(tramo);
+const porDefecto = enLadera ? AIRE.aguilas : tramo === INDICE_PALAU ? RAT_PENAT.cantidad : murcielagosDelTramo(tramo);
 const murcielagos = argMurcielagos === undefined || argMurcielagos === '-' ? porDefecto : Number(argMurcielagos);
 
 const inicio = performance.now();
@@ -48,7 +49,12 @@ console.table(
     vida: r.vida,
   })),
 );
-const peligro = tramo === INDICE_PALAU || tramo === INDICE_PUERTA ? 'sin animales' : `con ${murcielagos} ${enLadera ? 'águilas y viento' : 'murciélagos'}`;
+const peligro =
+  tramo === INDICE_PUERTA
+    ? 'sin animales (los osos solo persiguen a quien juega)'
+    : tramo === INDICE_PALAU
+      ? `con ${murcielagos} rat penats`
+      : `con ${murcielagos} ${enLadera ? 'águilas y viento' : 'murciélagos'}`;
 console.log(`Tramo ${tramo + 1} (${ESCENARIOS[tramo]}): ${torres} subidas ${peligro}, simuladas en ${Math.round(ms)} ms`);
 console.log(`Llegan arriba: ${resultados.filter((r) => r.llego).length}/${torres} · mueren: ${resultados.filter((r) => r.murio).length}`);
 console.log(`Media: ${media((r) => r.segundos).toFixed(0)} s, ${media((r) => r.golpes).toFixed(1)} golpes, vida final ${media((r) => r.vida).toFixed(0)}, ${media((r) => r.tropiezos).toFixed(1)} tropiezos, ${media((r) => r.agarres).toFixed(1)} agarres`);

@@ -31,7 +31,7 @@ Eres un escalador (o una escaladora) que sube **todo lo alto que puede**: empiez
 | 1 | **La cueva** | 0-220 m | un pozo oscuro: salientes en espiral por la pared, fósiles, esqueletos y cofres | murciélagos | se sigue subiendo |
 | 2 | **La grieta** | 220-440 m | cueva clara, entra la luz desde arriba; al final, un pasillo hacia fuera | murciélagos (menos) | se sale por el pasillo |
 | 3 | **Aire libre** | 440-660 m | la cara de una montaña nevada: salientes de hielo que resbalan (los crampones ayudan) | águilas y ráfagas de viento | en la cima espera una **avioneta** |
-| 4 | **Valencia** | 660-880 m | la Ciudad de las Artes y las Ciencias; se escala el **Palau de les Arts** por sus salientes naranjas | — | desde arriba, **en paracaídas** hasta la estación, y en **tren** a Madrid |
+| 4 | **Valencia** | 660-880 m | la Ciudad de las Artes y las Ciencias; se escala el **Palau de les Arts** por sus salientes naranjas | **rat penats** (murciélagos, −10) que vuelan de lado a lado entre los salientes, a la altura del cuerpo | desde arriba, **en paracaídas** hasta la estación, y en **tren** a Madrid |
 | 5 | **Madrid** | 880-1100 m | se llega por una estación en trinchera y se sube la escalera a la plaza: las torres inclinadas de la **Puerta de Europa**, el obelisco dorado y la estatua del **oso y el madroño**. Se escala la torre de la izquierda por su cara de cristal, por plataformas de acero con el canto amarillo; tras el cristal se ve, en algunas plantas, **gente trabajando en las oficinas** (en sus mesas con la pantalla encendida, y alguno andando por el pasillo) | **osos** por la plaza (−20): te persiguen por el suelo; si subes a la torre, se van a la fuente | arriba, en la azotea, **el Portal** (🚧 aún no lleva a ningún sitio) |
 | 6… | **Otros países** | 1100 m → | 🚧 por el Portal, de ciudad en ciudad | según la ciudad | el Portal |
 
@@ -108,6 +108,7 @@ Cada escena se puede abrir directamente añadiendo esto a la dirección del jueg
 | Subiendo la torre de la Puerta de Europa | `?madrid=1&altura=990` |
 | El Portal, en la azotea | `?madrid=1&altura=1100` (o en Madrid, consola: `juego.irAlPortal()`) |
 | El Portal cerrado (sin la llave) | `?madrid=1&altura=1100` y andar recto (W) hasta la rampa: sale «🔒 Cerrado…» |
+| Los rat penats del Palau | `?valencia=1&altura=720` (con `?semilla=1`, uno pasa por ese saliente al poco) |
 | Los osos de la plaza | `?madrid=1`, subir la escalera y cruzar la plaza hacia las torres (o, en la consola, `juego.teletransportar(11930, 880, -128)`: al lado de uno) |
 | Abrir el Portal y cruzarlo | **`?portal=1`** (en la azotea, ya con los 3 fragmentos) y andar recto (W): a 5 m de la rampa se abre |
 | La apertura a cámara quieta (para el vídeo) | consola: `juego.abrirPortal(0.8, true)` (el diafragma a medio abrir), `juego.abrirPortal(2.3, true)` (el chorro sobre la rampa); sin `true` sigue sola |
