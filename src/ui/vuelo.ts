@@ -12,6 +12,8 @@ export interface OpcionesPantallaViaje {
   saltar: string;
   /** El color del fundido (CSS). */
   fundido: string;
+  /** Una clase más para el fundido (p. ej. `tunel`: el túnel de luz del Portal, en estilo.css). */
+  claseFundido?: string;
 }
 
 const VUELO: OpcionesPantallaViaje = { titulo: '✈ Rumbo a Valencia', saltar: 'Espacio o Enter: saltar el vuelo', fundido: '#f4f8fb' };
@@ -25,6 +27,7 @@ export function crearPantallaVuelo(raiz: HTMLElement, o: OpcionesPantallaViaje =
   raiz.querySelector('.vuelo-abajo span')!.textContent = o.saltar;
   const blanco = raiz.querySelector<HTMLElement>('.vuelo-blanco')!;
   blanco.style.background = o.fundido;
+  if (o.claseFundido) blanco.classList.add(o.claseFundido);
   let ultimo = -1;
   return {
     mostrar(si: boolean) {

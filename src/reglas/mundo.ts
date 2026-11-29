@@ -12,6 +12,8 @@ import { generarFragmentosPalau, generarPalau, type Palau } from './palau.ts';
 import { REGLAS, generarFragmentos, generarFragmentosLadera, generarMurcielagos, murcielagosDelTramo, type Peligros } from './partida.ts';
 import { generarAguilas, type Aguila } from './aire.ts';
 import { generarRatPenats } from './ratpenat.ts';
+import { enParis } from './paris.ts';
+import { alturaSueloParisConPortal, limiteParisConPortal } from './portalParis.ts';
 import { alturaSueloTorre, generarTramo, type Tramo } from './torre.ts';
 import { aMundoValencia, alturaSueloValencia, enValencia, limiteValencia } from './valencia.ts';
 
@@ -49,13 +51,16 @@ export function crearMundo(semilla: number): Mundo {
       (x: number, z: number, techo: number) =>
         enMadrid(x, z)
           ? alturaSueloMadridConPuerta(puerta, x, z, techo)
+          : enParis(x, z)
+            ? alturaSueloParisConPortal(x, z, techo)
           : enValencia(x, z)
             ? alturaSueloValencia(x, z, techo, palau)
             : Math.max(alturaSueloTorre(tramos, x, z, techo), alturaSueloLadera(ladera, x, z, techo)),
       // Solo hay hielo en la montaña: en las ciudades, las cuestas (la rampa del Portal) no resbalan.
-      { resbala: (x: number, z: number) => !enMadrid(x, z) && !enValencia(x, z) },
+      { resbala: (x: number, z: number) => !enMadrid(x, z) && !enValencia(x, z) && !enParis(x, z) },
     ),
-    limite: (p, y) => (enMadrid(p.x, p.z) ? limiteMadridConPuerta(p, y) : enValencia(p.x, p.z) ? limiteValencia(p, y) : limiteMontana(p, y)),
+    limite: (p, y) =>
+      enMadrid(p.x, p.z) ? limiteMadridConPuerta(p, y) : enParis(p.x, p.z) ? limiteParisConPortal(p, y) : enValencia(p.x, p.z) ? limiteValencia(p, y) : limiteMontana(p, y),
     peligros: {
       fragmentos: [
         ...tramos.flatMap((t) => generarFragmentos(semilla, t)),

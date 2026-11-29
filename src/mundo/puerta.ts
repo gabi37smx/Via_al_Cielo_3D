@@ -356,7 +356,7 @@ function aroPlano(dentro: number, fuera: number, fondo: number): THREE.BufferGeo
  * el diafragma que lo cierra, la superficie y el estallido. `visitadas`:
  * cuántas ciudades están encendidas. `animar` recibe cómo va la apertura.
  */
-function crearPortal(visitadas: number): { grupo: THREE.Group; animar(t: number, fase: FaseApertura): void } {
+export function crearPortal(visitadas: number): { grupo: THREE.Group; animar(t: number, fase: FaseApertura): void } {
   const grupo = new THREE.Group();
   grupo.name = 'portal';
   const H = TORRES.alto;
