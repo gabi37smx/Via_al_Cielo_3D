@@ -1,3 +1,4 @@
+import { quitarAtajos } from './nucleo/atajos.ts';
 import './estilo.css';
 import { CONFIG } from './config.ts';
 import { progresoPostura, type Ordenes } from './jugador/control.ts';
@@ -85,6 +86,8 @@ import { crearPanel } from './ui/panel.ts';
  *                           (con &altura=990, ya subiendo la torre; con &altura=1100, en la azotea, junto al Portal)
  */
 const parametros = new URLSearchParams(location.search);
+// Los atajos (?paris=1, ?altura=…, ?portal=1…) solo valen con `npm run dev`: en el juego publicado, fuera (decisión 062).
+quitarAtajos(parametros, import.meta.env.DEV);
 // ?portal=1: arriba del todo de la ciudad (sin ciudad, Madrid) con los 3 fragmentos de allí, la llave de su Portal
 // (?madrid=1&portal=1: la azotea de la Puerta de Europa; ?paris=1&portal=1: la terraza de la Torre Eiffel).
 const alturaInicial = Number(parametros.get('altura')) || (parametros.has('portal') ? (parametros.has('paris') ? CIMA_PARIS : CIMA_PUERTA) : 0);
@@ -1035,7 +1038,8 @@ audio.empezarAmbiente();
 
 // Para probar desde la consola del navegador (y desde la captura con --js):
 //   juego.danar(50)   quita vida      juego.partida   el estado de las reglas
-Object.assign(window, {
+// Solo con `npm run dev`: en el juego publicado no hay `juego` (serían trampas; decisión 062).
+if (import.meta.env.DEV) Object.assign(window, {
   juego: {
     get partida() {
       return jugador.partida;
