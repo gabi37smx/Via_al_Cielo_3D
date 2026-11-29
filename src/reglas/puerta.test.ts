@@ -10,7 +10,14 @@ import {
   CENTRO_ANILLO,
   CIMA_PUERTA,
   CIUDADES,
+  APERTURA,
+  DISTANCIA_APERTURA,
+  LLAVES_PORTAL,
   MARCAS_POR_TANDA,
+  RADIO_LETRA,
+  RADIO_MARCA,
+  TAM_LETRA,
+  TAM_MARCA,
   PASARELA,
   PORTAL,
   RAMPA,
@@ -18,6 +25,9 @@ import {
   Z_CARA,
   anguloMarca,
   barandillaPortal,
+  faseApertura,
+  llavesPortal,
+  llegaALaRampa,
   marcasPortal,
   alturaSueloMadridConPuerta,
   alturaSueloPuerta,
@@ -137,22 +147,20 @@ describe('la subida de la Puerta de Europa (decisión 049)', () => {
   });
 
   it('el anillo va alto: ninguna marca toca la azotea y el borde de dentro queda encima de la pasarela', () => {
-    const rMarca = PORTAL.radio + PORTAL.grueso + 0.35;
-    const TAM_MARCA = 0.85;
     for (let i = 0; i < MARCAS_POR_TANDA; i++) {
-      expect(CENTRO_ANILLO + Math.sin(anguloMarca(i)) * rMarca - TAM_MARCA, `marca ${i}`).toBeGreaterThan(0.5);
+      expect(CENTRO_ANILLO + Math.sin(anguloMarca(i)) * RADIO_LETRA - TAM_LETRA / 2, `marca ${i}`).toBeGreaterThan(0.5);
     }
+    // El aro entero, por encima de la azotea.
+    expect(CENTRO_ANILLO - PORTAL.radio - PORTAL.aro).toBeGreaterThan(0.5);
     expect(CENTRO_ANILLO - PORTAL.radio).toBeGreaterThanOrEqual(PORTAL.pasarela.alto);
   });
 
   it('ninguna marca queda detrás de la rampa ni de los soportes: abajo queda un hueco libre', () => {
-    const rMarca = PORTAL.radio + PORTAL.grueso + 0.35;
-    const TAM_MARCA = 0.85;
     for (let i = 0; i < MARCAS_POR_TANDA; i++) {
       const a = anguloMarca(i);
-      const x = Math.cos(a) * rMarca;
-      const y = CENTRO_ANILLO + Math.sin(a) * rMarca;
-      // O bien por encima de la barandilla de la pasarela, o bien bien a un lado de la rampa (1 m de margen).
+      // El triángulo y su letra: o bien por encima de la barandilla de la pasarela, o bien a un lado de la rampa (1 m de margen).
+      const x = Math.cos(a) * RADIO_MARCA;
+      const y = CENTRO_ANILLO + Math.sin(a) * Math.max(RADIO_MARCA, RADIO_LETRA);
       const porEncima = y - TAM_MARCA > PORTAL.pasarela.alto + BARANDILLA_PORTAL;
       const aUnLado = Math.abs(x) - TAM_MARCA > PORTAL.pasarela.ancho / 2 + 1;
       expect(porEncima || aUnLado, `marca ${i}`).toBe(true);
@@ -193,6 +201,48 @@ describe('la subida de la Puerta de Europa (decisión 049)', () => {
     expect(ultima.ciudades.map((c) => c?.nombre ?? null)).toEqual(['Turquía', 'Antártida', 'Alemania', null, null, null, null, null, null]);
     expect(ultima.encendidas).toBe(1);
     expect(marcasPortal(99).tanda).toBe(2);
+  });
+
+  it('las marcas van incrustadas en el aro: el triángulo y la letra caben entre el borde de dentro y el de fuera', () => {
+    expect(RADIO_MARCA - TAM_MARCA).toBeGreaterThanOrEqual(PORTAL.radio);
+    expect(RADIO_MARCA + TAM_MARCA / 2).toBeLessThanOrEqual(RADIO_LETRA - TAM_LETRA / 2 + 0.1);
+    expect(RADIO_LETRA + TAM_LETRA / 2).toBeLessThanOrEqual(PORTAL.radio + PORTAL.aro);
+  });
+
+  it('la llave: solo cuentan los fragmentos de Madrid (40-42)', () => {
+    expect(llavesPortal([])).toBe(0);
+    expect(llavesPortal([0, 1, 2, 30, 31, 32])).toBe(0);
+    expect(llavesPortal([40, 2, 42])).toBe(2);
+    expect(llavesPortal([40, 41, 42])).toBe(LLAVES_PORTAL);
+  });
+
+  it('se abre al acercarse a la rampa (a 5 m): en la azotea lejos o abajo en la plaza, no', () => {
+    expect(llegaALaRampa(PORTAL.x, CIMA_PUERTA, RAMPA.z0 - DISTANCIA_APERTURA + 0.1)).toBe(true); // a 5 m del pie
+    expect(llegaALaRampa(PORTAL.x, ALTURA_PASARELA, PORTAL.z)).toBe(true); // ya en la pasarela
+    expect(llegaALaRampa(PORTAL.x, CIMA_PUERTA, RAMPA.z0 - DISTANCIA_APERTURA - 0.5)).toBe(false); // aún lejos
+    expect(llegaALaRampa(RAMPA.x1 + 8, CIMA_PUERTA, RAMPA.z0 + 2)).toBe(false); // lejos a un lado
+    expect(llegaALaRampa(PORTAL.x, SUELO_MADRID, RAMPA.z0)).toBe(false); // abajo
+    // Donde se llega a la azotea (en la carrera y con ?altura=1100) aún está lejos: se ve abrirse al andar hacia ella.
+    expect(llegaALaRampa(PORTAL.x, CIMA_PUERTA, Z_CARA + 8)).toBe(false);
+  });
+
+  it('la apertura: cerrado → el diafragma se abre → sale la columna de energía (toda la rampa) y vuelve → abierto', () => {
+    expect(APERTURA.largo).toBeGreaterThanOrEqual(PORTAL.rampa.largo);
+    const cerrado = faseApertura(-1);
+    expect(cerrado).toEqual({ iris: 0, remolino: 0, estallido: 0, abierto: false });
+    // A medio abrir el diafragma: aún sin remolino ni columna, y no se cruza.
+    const medio = faseApertura(APERTURA.iris / 2);
+    expect(medio.iris).toBeGreaterThan(0.3);
+    expect(medio.iris).toBeLessThan(0.7);
+    expect(medio.remolino).toBe(0);
+    expect(medio.estallido).toBe(0);
+    expect(medio.abierto).toBe(false);
+    // La columna llega a 1 m y vuelve a 0.
+    let maximo = 0;
+    for (let t = APERTURA.iris; t <= APERTURA.iris + APERTURA.estallido + 0.1; t += 1 / 60) maximo = Math.max(maximo, faseApertura(t).estallido);
+    expect(maximo).toBeCloseTo(APERTURA.largo, 2);
+    const despues = faseApertura(APERTURA.iris + APERTURA.estallido + 1);
+    expect(despues).toEqual({ iris: 1, remolino: 1, estallido: 0, abierto: true });
   });
 
   it('andando desde la azotea se sube por la rampa (no resbala: no es hielo), se cruza el anillo y no se cae de la pasarela', () => {

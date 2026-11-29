@@ -135,14 +135,16 @@ export const AZOTEA: Rectangulo = plantaTorre(-1, TORRES.alto);
  * pequeña sube desde la azotea a una PASARELA elevada que cruza un anillo de
  * pie, de cara a la subida (al sur). El anillo va alto, en sus SOPORTES, para
  * que las marcas de abajo queden en el aire y no hundidas en el suelo.
- * `x, z`: su centro; `radio`: hasta el borde de dentro del anillo; `grueso`:
- * el anillo. La pasarela: lo alta que va sobre la azotea, su ancho y lo que
+ * `x, z`: su centro; `radio`: hasta el borde de dentro del anillo; `aro`: lo
+ * ancho que es el aro (plano, con las marcas incrustadas); `grueso`: su fondo
+ * (en z). La pasarela: lo alta que va sobre la azotea, su ancho y lo que
  * sigue detrás del anillo (un balcón). La rampa: lo que mide en planta.
  */
 export const PORTAL = {
   x: (AZOTEA.x0 + AZOTEA.x1) / 2,
   z: 6,
   radio: 3.8,
+  aro: 1.75,
   grueso: 0.9,
   pasarela: { alto: 2.6, ancho: 2.4, detras: 3 },
   rampa: { largo: 11 },
@@ -177,7 +179,7 @@ export const BARANDILLA_PORTAL = 1;
  * bajo (entre las marcas). `dx`: lo que se separan del medio; los rectángulos,
  * sus zapatas en la azotea (no se atraviesan).
  */
-export const SOPORTE_PORTAL = { angulo: (Math.PI * 2) / 9, dx: Math.sin((Math.PI * 2) / 9) * (PORTAL.radio + PORTAL.grueso - 0.15) } as const;
+export const SOPORTE_PORTAL = { angulo: (Math.PI * 2) / 9, dx: Math.sin((Math.PI * 2) / 9) * (PORTAL.radio + PORTAL.aro - 0.15) } as const;
 export const SOPORTES_PORTAL: readonly Rectangulo[] = [-1, 1].map((lado) => ({
   x0: PORTAL.x + lado * SOPORTE_PORTAL.dx - 0.7,
   x1: PORTAL.x + lado * SOPORTE_PORTAL.dx + 0.7,
@@ -240,6 +242,18 @@ export function marcasPortal(visitadas: number): { tanda: number; ciudades: (Ciu
  * quien mira es +x) y suben por arriba hasta abajo a la derecha.
  */
 export const HUECO_MARCAS = (Math.PI * 2) / 3;
+/**
+ * Las marcas van INCRUSTADAS en el aro (Gabi: «el triángulo incrustado dentro
+ * del círculo del portal»): el triángulo, cerca del borde de dentro y
+ * apuntando al centro (`RADIO_MARCA`, de `TAM_MARCA` m del centro a cada
+ * punta); su letra, en el aro, por fuera de él (`RADIO_LETRA`, en una casilla
+ * de `TAM_LETRA` m).
+ */
+export const RADIO_MARCA = PORTAL.radio + 0.55;
+export const TAM_MARCA = 0.5;
+export const RADIO_LETRA = PORTAL.radio + 1.25;
+/** Lo que mide la casilla de cada letra (m): grande, para leerla desde la azotea. */
+export const TAM_LETRA = 0.85;
 export function anguloMarca(i: number): number {
   const arco = Math.PI * 2 - HUECO_MARCAS;
   return -Math.PI / 2 + HUECO_MARCAS / 2 + (arco * i) / (MARCAS_POR_TANDA - 1);
@@ -335,6 +349,71 @@ export function barandillaPortal(p: { x: number; z: number }, y: number): { nx: 
   }
   if (y < CIMA_PUERTA + 1.5) for (const z of SOPORTES_PORTAL) choque = fueraDeRectangulo(p, z) ?? choque;
   return choque;
+}
+
+/* ---------- La llave y la apertura del Portal ---------- */
+
+/**
+ * El Portal está CERRADO (con su diafragma de láminas) hasta que llega quien
+ * lleva los 3 fragmentos de Madrid: además de la vida, son la LLAVE (Gabi).
+ * Cuántos de esos 3 lleva, de los fragmentos recogidos.
+ */
+export function llavesPortal(recogidos: readonly number[]): number {
+  return recogidos.filter((id) => Math.floor(id / 10) === INDICE_PUERTA).length;
+}
+
+/** Cuántas llaves hacen falta: los fragmentos de un tramo. */
+export const LLAVES_PORTAL = 3;
+
+/** A cuánto de la rampa se abre (m): con tiempo para ver el estallido antes de subir (Gabi: «a unos 5 m»). */
+export const DISTANCIA_APERTURA = 5;
+
+/**
+ * ¿Se acerca a la rampa? En la azotea, a menos de `DISTANCIA_APERTURA` m de
+ * la rampa o la pasarela (o ya encima). Ahí se abre si lleva la llave.
+ */
+export function llegaALaRampa(x: number, y: number, z: number): boolean {
+  if (y < CIMA_PUERTA - 0.3) return false;
+  const dx = Math.max(RAMPA.x0 - x, 0, x - RAMPA.x1);
+  const dz = Math.max(RAMPA.z0 - z, 0, z - PASARELA.z1);
+  return Math.hypot(dx, dz) <= DISTANCIA_APERTURA;
+}
+
+/**
+ * Cómo se abre (s y m): primero el diafragma (`iris`); luego el ESTALLIDO,
+ * una columna de energía que sale por encima de toda la rampa (`largo`: del
+ * anillo al pie de la rampa, Gabi: «que ocupe toda la rampa, como en la
+ * serie») y vuelve; después se queda el remolino. `encender`: lo que tarda
+ * en aparecer el remolino.
+ */
+export const APERTURA = { iris: 1.6, estallido: 2.2, largo: PORTAL.grueso / 2 + PORTAL.rampa.largo, encender: 0.25 } as const;
+
+export interface FaseApertura {
+  /** El diafragma: 0 cerrado, 1 abierto del todo. */
+  iris: number;
+  /** El remolino: 0 apagado, 1 encendido. */
+  remolino: number;
+  /** Lo que sale la columna de energía (m): 0 sin salir. */
+  estallido: number;
+  /** Ya se puede cruzar. */
+  abierto: boolean;
+}
+
+function suave(u: number): number {
+  const v = Math.min(Math.max(u, 0), 1);
+  return v * v * (3 - 2 * v);
+}
+
+/** Cómo está el Portal a los `t` s de empezar a abrirse (t < 0: cerrado). */
+export function faseApertura(t: number): FaseApertura {
+  if (t < 0) return { iris: 0, remolino: 0, estallido: 0, abierto: false };
+  const A = APERTURA;
+  const iris = suave(t / A.iris);
+  const remolino = suave((t - A.iris) / A.encender);
+  // La columna sale deprisa, se queda un momento y vuelve más despacio.
+  const u = (t - A.iris) / A.estallido;
+  const estallido = u <= 0 || u >= 1 ? 0 : A.largo * (u < 0.25 ? suave(u / 0.25) : u < 0.4 ? 1 : 1 - suave((u - 0.4) / 0.6));
+  return { iris, remolino, estallido, abierto: t >= A.iris + A.estallido * 0.5 };
 }
 
 /** ¿Entra por el Portal? De pie en la pasarela (o casi) y dentro del anillo, de lado a lado. */

@@ -42,6 +42,7 @@ export const SONIDOS = [
   'paracaidas',
   'tren',
   'estrella',
+  'portal',
 ] as const;
 
 export type Sonido = (typeof SONIDOS)[number];
