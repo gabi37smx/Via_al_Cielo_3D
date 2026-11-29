@@ -72,11 +72,13 @@ export interface Escena {
   orientarSol(nx: number, nz: number, alto?: number): void;
 }
 
-export function crearEscena(lienzo: HTMLCanvasElement): Escena {
-  // 1 · Renderer: dibuja en el <canvas>, con sombras.
-  const renderer = new THREE.WebGLRenderer({ canvas: lienzo, antialias: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-  renderer.shadowMap.enabled = true;
+export function crearEscena(lienzo: HTMLCanvasElement, ligero = false): Escena {
+  // 1 · Renderer: dibuja en el <canvas>, con sombras. En el móvil (`ligero`, decisión 069): sin suavizado de
+  // bordes, a menos resolución (un iPhone tiene 3 píxeles por punto: 9 veces más que pintar) y sin sombras
+  // del sol (queda la mancha redonda bajo los pies): gasta mucho menos y el iPhone no se queda sin memoria.
+  const renderer = new THREE.WebGLRenderer({ canvas: lienzo, antialias: !ligero, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, ligero ? 1.25 : 2));
+  renderer.shadowMap.enabled = !ligero;
   renderer.shadowMap.type = THREE.PCFShadowMap; // PCFSoftShadowMap ya no existe en three 0.187
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
 

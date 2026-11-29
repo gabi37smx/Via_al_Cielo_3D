@@ -13,6 +13,7 @@
     "simular": "node herramientas/simular.ts",
     "prueba-red": "node herramientas/prueba-red.mjs",
     "prueba-tarde": "node herramientas/prueba-tarde.mjs",
+    "prueba-movil": "node herramientas/prueba-movil.mjs",
     "sonidos": "node herramientas/sonidos.mjs"
   },
   "dependencies": {

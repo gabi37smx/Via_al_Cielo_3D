@@ -1,0 +1,150 @@
+/*
+ * Los CONTROLES TÁCTILES (decisión 069; Gabi, probándolo en el iPhone: «no hay
+ * teclas ni teclado, no se puede jugar así: habría que crear un joystick para
+ * desplazarse y un botón para saltar, y otros para la cámara o el cambio de
+ * objetivo»). Solo salen en pantallas táctiles (o con `?tactil=1`):
+ *
+ * - Un JOYSTICK abajo a la izquierda: hacia arriba, adelante; a los lados, de
+ *   lado (como W, A, S, D), y lo poco o mucho que se empuja.
+ * - Arrastrando el dedo por el resto de la pantalla se gira la CÁMARA (como
+ *   el ratón). Con dos dedos a la vez: uno anda y el otro mira.
+ * - El botón SALTAR abajo a la derecha (dos toques en el aire: doble salto).
+ * - Arriba a la derecha, la PAUSA (⏸) y, en la carrera, MIRAR A LOS DEMÁS
+ *   (👁, la C) y las cuatro REACCIONES (👏 😂 😱 🔥, del 1 al 4).
+ *
+ * Los botones pulsan las mismas teclas que el teclado (un `keydown` y su
+ * `keyup` de mentira): así todo lo demás (la pausa, la carrera…) no cambia.
+ * El joystick y la cámara van directos a la entrada (entrada.ts).
+ */
+
+/** ¿Es una pantalla táctil? (está en nucleo/dispositivo.ts: también lo usan las texturas). */
+export { esTactil } from '../nucleo/dispositivo.ts';
+
+export interface OpcionesTactil {
+  /** El joystick: x de lado, y adelante (de −1 a 1). */
+  mover(x: number, y: number): void;
+  /** Lo que se ha arrastrado el dedo para girar la cámara (px, como el ratón). */
+  mirar(dx: number, dy: number): void;
+}
+
+/** Lo que mide el joystick (px): el radio de la base y hasta dónde se aleja el mando. */
+const RADIO = 62;
+/** El dedo gira la cámara algo más que el ratón (la pantalla es pequeña). */
+const GIRO_DEDO = 1.6;
+/** Por debajo de esto (0-1), el joystick no mueve (el pulgar tiembla). */
+const ZONA_MUERTA = 0.12;
+
+/** Pulsa una tecla «de mentira» (su keydown y, enseguida, su keyup). */
+function pulsar(codigo: string) {
+  window.dispatchEvent(new KeyboardEvent('keydown', { code: codigo, key: codigo, bubbles: true }));
+  window.dispatchEvent(new KeyboardEvent('keyup', { code: codigo, key: codigo, bubbles: true }));
+}
+
+function crear<K extends keyof HTMLElementTagNameMap>(tipo: K, clase: string, texto = ''): HTMLElementTagNameMap[K] {
+  const e = document.createElement(tipo);
+  e.className = clase;
+  if (texto) e.textContent = texto;
+  return e;
+}
+
+export function crearControlesTactiles(raiz: HTMLElement, op: OpcionesTactil) {
+  raiz.hidden = false;
+  raiz.replaceChildren();
+  // Toda la pantalla para mirar (por debajo de los botones).
+  const mirar = crear('div', 'tactil-mirar');
+  const base = crear('div', 'tactil-joystick');
+  const pomo = crear('div', 'tactil-pomo');
+  base.append(pomo);
+  const saltar = crear('button', 'tactil-boton tactil-saltar', '⤒');
+  saltar.setAttribute('aria-label', 'Saltar');
+  const arriba = crear('div', 'tactil-arriba');
+  const pausa = crear('button', 'tactil-boton tactil-pequeno', '⏸');
+  pausa.setAttribute('aria-label', 'Pausa');
+  const ojo = crear('button', 'tactil-boton tactil-pequeno', '👁');
+  ojo.setAttribute('aria-label', 'Mirar a los demás');
+  const reacciones = crear('div', 'tactil-reacciones');
+  ['👏', '😂', '😱', '🔥'].forEach((r, i) => {
+    const b = crear('button', 'tactil-boton tactil-pequeno', r);
+    b.setAttribute('aria-label', `Reacción ${i + 1}`);
+    b.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      pulsar(`Digit${i + 1}`);
+    });
+    reacciones.append(b);
+  });
+  arriba.append(pausa, ojo);
+  raiz.append(mirar, base, saltar, arriba, reacciones);
+  ojo.hidden = true;
+  reacciones.hidden = true;
+
+  // Los botones: al tocarlos (pointerdown: sin esperar a levantar el dedo, que el salto va justo).
+  for (const [b, codigo] of [[saltar, 'Space'], [pausa, 'KeyP'], [ojo, 'KeyC']] as const) {
+    b.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      pulsar(codigo);
+    });
+  }
+
+  // El joystick: el dedo que lo toca lo lleva (aunque se salga de la base) hasta que se levanta.
+  let dedoJoystick: number | null = null;
+  const moverPomo = (e: PointerEvent) => {
+    const r = base.getBoundingClientRect();
+    let dx = e.clientX - (r.left + r.width / 2);
+    let dy = e.clientY - (r.top + r.height / 2);
+    const d = Math.hypot(dx, dy);
+    if (d > RADIO) {
+      dx *= RADIO / d;
+      dy *= RADIO / d;
+    }
+    pomo.style.transform = `translate(${dx}px, ${dy}px)`;
+    const fuerza = Math.min(d / RADIO, 1);
+    op.mover(fuerza < ZONA_MUERTA ? 0 : dx / RADIO, fuerza < ZONA_MUERTA ? 0 : -dy / RADIO);
+  };
+  const soltarJoystick = () => {
+    dedoJoystick = null;
+    pomo.style.transform = '';
+    op.mover(0, 0);
+  };
+  base.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    dedoJoystick = e.pointerId;
+    base.setPointerCapture(e.pointerId);
+    moverPomo(e);
+  });
+  base.addEventListener('pointermove', (e) => e.pointerId === dedoJoystick && moverPomo(e));
+  base.addEventListener('pointerup', (e) => e.pointerId === dedoJoystick && soltarJoystick());
+  base.addEventListener('pointercancel', (e) => e.pointerId === dedoJoystick && soltarJoystick());
+
+  // Mirar: cada dedo que arrastra por la pantalla gira la cámara lo que se mueve.
+  const dedos = new Map<number, { x: number; y: number }>();
+  mirar.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    mirar.setPointerCapture(e.pointerId);
+    dedos.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  });
+  mirar.addEventListener('pointermove', (e) => {
+    const antes = dedos.get(e.pointerId);
+    if (!antes) return;
+    op.mirar((e.clientX - antes.x) * GIRO_DEDO, (e.clientY - antes.y) * GIRO_DEDO);
+    dedos.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  });
+  const levantar = (e: PointerEvent) => dedos.delete(e.pointerId);
+  mirar.addEventListener('pointerup', levantar);
+  mirar.addEventListener('pointercancel', levantar);
+
+  return {
+    /** En la carrera: el botón de mirar a los demás y las reacciones. */
+    enCarrera(si: boolean) {
+      ojo.hidden = !si;
+      reacciones.hidden = !si;
+    },
+    /** Se esconden (con un menú encima) o se enseñan. */
+    mostrar(si: boolean) {
+      raiz.hidden = !si;
+      if (!si) {
+        soltarJoystick();
+        dedos.clear();
+      }
+    },
+  };
+}
