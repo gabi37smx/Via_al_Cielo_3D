@@ -661,7 +661,7 @@ body {
 }
 
 .carrera-tabla.carrera-marcador li {
-  grid-template-columns: 2.5em 1fr auto 2.5em 4em;
+  grid-template-columns: 2.5em 1fr auto auto 4em;
 }
 
 .carrera-etapa {
@@ -672,10 +672,96 @@ body {
 .carrera-suma {
   color: #6fdc8c;
   text-align: right;
+  white-space: nowrap;
 }
 
 .carrera-marcador b {
   text-align: right;
+}
+
+/* Tipos de partida y podio (decisión 048, segunda parte). */
+.carrera-tipos {
+  display: grid;
+  gap: 4px;
+  margin: 6px 0 10px;
+  text-align: left;
+}
+
+.carrera-tipo {
+  cursor: pointer;
+}
+
+.carrera-tipo-no {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.carrera-tipo-info {
+  color: #9fb3c8;
+  font-size: 0.9em;
+}
+
+.carrera-podio {
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  gap: 10px;
+  margin: 6px 0 12px;
+}
+
+.carrera-podio > div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 7em;
+}
+
+.carrera-podio-medalla {
+  font-size: 28px;
+}
+
+.carrera-podio-nombre {
+  font-weight: 700;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.carrera-podio-puntos {
+  color: #9fb3c8;
+  font-size: 0.9em;
+}
+
+.carrera-podio-cajon {
+  width: 100%;
+  margin-top: 4px;
+  border-radius: 6px 6px 0 0;
+  background: linear-gradient(#f5c518, #b38b00);
+  color: #1b1b1b;
+  font-weight: 800;
+  font-size: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.carrera-podio-1 .carrera-podio-cajon {
+  height: 70px;
+}
+
+.carrera-podio-2 .carrera-podio-cajon {
+  height: 48px;
+  background: linear-gradient(#d9dde2, #8f979f);
+}
+
+.carrera-podio-3 .carrera-podio-cajon {
+  height: 34px;
+  background: linear-gradient(#e0a26a, #9a5b2a);
+}
+
+.carrera-podio .carrera-yo .carrera-podio-nombre {
+  color: #f5c518;
 }
 
 /* ---------- Pausa (sesión 7) ---------- */

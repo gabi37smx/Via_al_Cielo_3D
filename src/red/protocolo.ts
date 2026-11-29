@@ -124,22 +124,25 @@ export const MAX_PANTALLAS = 27;
  *   entra en la siguiente) y cuántos rivales del ordenador (`bots`). Cada uno
  *   arranca su cuenta atrás al recibirlo.
  * - `meta`: un jugador ha llegado a la meta de la etapa con este tiempo (s).
+ * - `estrella`: un jugador ha cogido la estrella de cima `cual` (0-2).
  * - `finEtapa`: el anfitrión da la etapa por acabada (han llegado todos o se
  *   ha acabado la cuenta atrás de cierre) con los puntos de cada uno en ella
- *   (los reparte él: las alturas de los demás llegan por la red con retraso
- *   y así todos suman lo mismo). Luego, el marcador y, si hay, el viaje.
+ *   (con sus estrellas) y, si cierra un bloque, quién se lleva su bonus. Los
+ *   reparte él: las alturas de los demás llegan por la red con retraso y así
+ *   todos suman lo mismo. Luego, el marcador y, si hay, el viaje.
  */
 export type MensajeCarrera =
   | { tipo: 'salida'; ronda: number; etapa: number; pantallas: number[]; jugadores: string[]; bots: number }
   | { tipo: 'meta'; ronda: number; etapa: number; tiempo: number }
-  | { tipo: 'finEtapa'; ronda: number; etapa: number; puntos: [string, number][] };
+  | { tipo: 'estrella'; ronda: number; etapa: number; cual: number }
+  | { tipo: 'finEtapa'; ronda: number; etapa: number; puntos: [string, number][]; bonus: string[] };
 
 const esEntero = (v: unknown, min: number, max: number): v is number => Number.isInteger(v) && (v as number) >= min && (v as number) <= max;
 
 /** Valida un mensaje de carrera que llega de la red; null si no tiene buena pinta. */
 export function leerMensajeCarrera(m: unknown): MensajeCarrera | null {
   if (typeof m !== 'object' || m === null) return null;
-  const { tipo, ronda, etapa, pantallas, jugadores, bots, tiempo, puntos } = m as Record<string, unknown>;
+  const { tipo, ronda, etapa, pantallas, jugadores, bots, tiempo, puntos, bonus, cual } = m as Record<string, unknown>;
   if (!esEntero(ronda, 1, Number.MAX_SAFE_INTEGER) || !esEntero(etapa, 0, MAX_PANTALLAS - 1)) return null;
   if (tipo === 'salida') {
     if (!esEntero(bots, 0, MAX_JUGADORES - 1)) return null;
@@ -152,10 +155,12 @@ export function leerMensajeCarrera(m: unknown): MensajeCarrera | null {
   if (tipo === 'meta' && typeof tiempo === 'number' && Number.isFinite(tiempo) && tiempo >= 220 / 14 && tiempo < 3600) {
     return { tipo, ronda, etapa, tiempo };
   }
+  if (tipo === 'estrella' && esEntero(cual, 0, 2)) return { tipo, ronda, etapa, cual };
   if (tipo === 'finEtapa') {
     const vale = (p: unknown) => Array.isArray(p) && p.length === 2 && typeof p[0] === 'string' && p[0].length <= 64 && esEntero(p[1], 0, 20);
     if (!Array.isArray(puntos) || puntos.length > MAX_JUGADORES || !puntos.every(vale)) return null;
-    return { tipo, ronda, etapa, puntos: puntos.map((p) => [p[0], p[1]] as [string, number]) };
+    if (!Array.isArray(bonus) || bonus.length > MAX_JUGADORES || !bonus.every((b) => typeof b === 'string' && b.length > 0 && b.length <= 64)) return null;
+    return { tipo, ronda, etapa, puntos: puntos.map((p) => [p[0], p[1]] as [string, number]), bonus: [...bonus] as string[] };
   }
   return null;
 }

@@ -152,8 +152,9 @@ describe('mensajes de la carrera', () => {
     expect(leerMensajeCarrera(SALIDA)).toEqual(SALIDA);
     expect(leerMensajeCarrera({ ...SALIDA, etapa: 3 })).toEqual({ ...SALIDA, etapa: 3 });
     expect(leerMensajeCarrera({ tipo: 'meta', ronda: 3, etapa: 1, tiempo: 95.5 })).toEqual({ tipo: 'meta', ronda: 3, etapa: 1, tiempo: 95.5 });
-    const fin = { tipo: 'finEtapa', ronda: 2, etapa: 0, puntos: [['ana', 6], ['beto', 1]] };
+    const fin = { tipo: 'finEtapa', ronda: 2, etapa: 0, puntos: [['ana', 6], ['beto', 1]], bonus: ['ana'] };
     expect(leerMensajeCarrera(fin)).toEqual(fin);
+    expect(leerMensajeCarrera({ tipo: 'estrella', ronda: 2, etapa: 1, cual: 2 })).toEqual({ tipo: 'estrella', ronda: 2, etapa: 1, cual: 2 });
   });
 
   it('tira lo raro: tipos desconocidos, rondas, etapas o bots imposibles y tiempos de llegada imposibles', () => {
@@ -172,9 +173,11 @@ describe('mensajes de la carrera', () => {
       { tipo: 'meta', ronda: 1, etapa: 0, tiempo: Number.NaN },
       { tipo: 'meta', ronda: 1, tiempo: 90 }, // sin etapa
       { tipo: 'trampa', ronda: 1, etapa: 0 },
-      { tipo: 'finEtapa', ronda: 1, etapa: 0 }, // sin puntos
-      { tipo: 'finEtapa', ronda: 1, etapa: 0, puntos: [['ana', 99]] },
-      { tipo: 'finEtapa', ronda: 1, etapa: 0, puntos: [['ana']] },
+      { tipo: 'finEtapa', ronda: 1, etapa: 0, bonus: [] }, // sin puntos
+      { tipo: 'finEtapa', ronda: 1, etapa: 0, puntos: [['ana', 6]] }, // sin bonus
+      { tipo: 'finEtapa', ronda: 1, etapa: 0, puntos: [['ana', 99]], bonus: [] },
+      { tipo: 'finEtapa', ronda: 1, etapa: 0, puntos: [['ana']], bonus: [] },
+      { tipo: 'estrella', ronda: 1, etapa: 0, cual: 3 }, // solo hay 3 (0-2)
     ]) {
       expect(leerMensajeCarrera(raro)).toBeNull();
     }

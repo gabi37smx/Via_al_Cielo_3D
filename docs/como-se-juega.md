@@ -50,7 +50,16 @@ Subir lo más alto posible. Con la vida a 0 se acaba la partida y se guarda tu *
 
 - Uno crea una **sala** y dicta el código de 4 letras; los demás lo escriben y entran. Los huecos que queden los pueden rellenar **escaladores del ordenador** (Roca, Grieta y Pico). Se puede entrar en una sala que ya está jugando: miras la etapa y juegas desde la siguiente, empezando con 0 puntos.
 - Todos escaláis **lo mismo** (los mismos salientes) y os veis en tiempo real. No os chocáis: os atravesáis.
-- **Cada pantalla es una etapa** y todos la empezáis a la vez (3, 2, 1, ¡ya!). Ahora la carrera tiene 4 etapas: la cueva, la grieta, la montaña y Valencia.
+- **Tipos de partida** (los elige el anfitrión en la sala de espera):
+
+  | Tipo | Qué es | Ahora |
+  |---|---|---|
+  | **Rápida · Naturaleza** | el bloque 1: cueva, grieta y montaña (~5 min) | ✅ |
+  | **Rápida · España** | el bloque 2: Valencia (y Madrid, cuando tenga su subida) | ✅ |
+  | **Copa Origen / Europa / Mundial** | 3 bloques (9 pantallas) cada una | 🚧 cuando estén sus pantallas |
+  | **Maratón** | todo lo que hay hecho | ✅ (4 etapas) |
+
+- **Cada pantalla es una etapa** y todos la empezáis a la vez (3, 2, 1, ¡ya!).
 - Cuando llega **el primero**, empieza una **cuenta atrás de cierre** (la mitad de lo que ha tardado, entre 30 y 60 s; se ve debajo del reloj y se pone roja en los últimos 10). Al acabarse, o si llegáis todos antes, sale el **marcador** unos segundos y **pasáis todos juntos** a la siguiente: la avioneta (de la montaña a Valencia), el tren o el Portal salen con todos dentro. Nadie se queda colgado abajo.
 - **Puntos en cada etapa:**
 
@@ -62,14 +71,13 @@ Subir lo más alto posible. Con la vida a 0 se acaba la partida y se guarda tu *
   | 4.º | 2 |
   | No llega, pero pasó la mitad (110 m) | 1 |
   | No llega ni a la mitad | 0 |
-  | 🚧 Cada **estrella de cima** que cojas | +1 |
-  | 🚧 Ir primero al cerrar un **bloque de 3 pantallas** | +2 |
+  | Cada **estrella de cima** que cojas ⭐ | +1 |
+  | Hacer más puntos que nadie en un **bloque de 3 pantallas** 🏅 (al cerrarlo) | +2 |
 
-  **Gana quien tenga más puntos al final** (si empatan, quien hizo más en la última etapa).
-- 🚧 **Mientras esperas** a los demás: coge las **estrellas de cima** (junto a la meta, en sitios a los que hay que saltar), **mira a los demás** (la cámara pasa de uno a otro) y mándales **reacciones** (👏 😂 😱).
+  **Gana quien tenga más puntos al final** (si empatan, quien hizo más en la última etapa). Al final sale el **podio** con las medallas 🥇🥈🥉.
+- **Mientras esperas** a los demás, coge las **estrellas de cima**: tres estrellas doradas flotando sobre la meta, cada una más alta. Las dos primeras se cogen saltando; la tercera, solo con **doble salto**. Cada uno coge las suyas (no se las quitas a nadie). 🚧 También podrás **mirar a los demás** (la cámara pasa de uno a otro) y mandarles **reacciones** (👏 😂 😱).
 - **Puntos de control cada 55 m**, con un **banderín** gris que se pone verde al pasarlo. Si caes más de 20 m por debajo del último que pasaste, te recoge («⛑ Te recoge el punto de control») y vuelves a él **a los 2 segundos**, sin perder vida.
 - Con la vida a 0 no se acaba: **reapareces** en el último punto de control a los 3 segundos.
-- 🚧 **Tipos de partida:** **Rápida** (un bloque, unos 5 minutos), **Copa** (3 bloques) y **Maratón** (todo).
 
 ## Escenas para el vídeo
 
@@ -93,5 +101,7 @@ Cada escena se puede abrir directamente añadiendo esto a la dirección del jueg
 | Madrid: la plaza y la Puerta de Europa | `?madrid=1`, subir la escalera |
 | Una carrera en red | dos navegadores: uno «Crear sala», el otro «Unirse» con el código; el anfitrión pulsa «Empezar carrera» |
 | Llegar a la meta de una etapa sin subirla (para grabar el marcador) | en la carrera, consola: `juego.irAMeta()` |
+| Coger una estrella de cima | en la carrera, consola: `juego.irAEstrella(0)` (0, 1 o 2) |
+| El podio final | una Rápida · España (1 etapa): llegar a la meta con `juego.irAMeta()` |
 
 Para mover la cámara a mano en una escena: `juego.colocarCamara(giro, inclinación)` (en radianes; por ejemplo `juego.colocarCamara(Math.PI, 0.1)`).

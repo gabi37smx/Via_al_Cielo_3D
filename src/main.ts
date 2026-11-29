@@ -17,7 +17,7 @@ import { REGLAS, type Jugada } from './reglas/partida.ts';
 import { BASE_LADERA, CIMA, RADIO_COLINA, TUNEL, aLocal, aMundo, acortarFuera, alturaEnSaliente, centroSaliente, conCrampones, dCara, ejes, salidaLadera } from './reglas/ladera.ts';
 import { crearCorredor, pasoCorredor, ponerEnEtapa, type Corredor } from './reglas/carrera.ts';
 import { crearMundo } from './reglas/mundo.ts';
-import { crearPantallas, type Pantalla, type Transicion } from './reglas/pantallas.ts';
+import { crearPantallas, tiposDePartida, type Pantalla, type Transicion } from './reglas/pantallas.ts';
 import { DURACION_TREN } from './reglas/tren.ts';
 import { crearCarreraEnSala } from './modos/carrera.ts';
 import { crearPantallaCarrera } from './ui/carrera.ts';
@@ -46,6 +46,7 @@ import { CIMA_PALAU, PALAU, Z_MIRADOR, enCostadoPalau, zInterior } from './regla
 import { crearParacaidas } from './mundo/paracaidas.ts';
 import { crearMadrid } from './mundo/madrid.ts';
 import { crearBanderines } from './mundo/controles.ts';
+import { crearEstrellasDeCima } from './mundo/estrellas.ts';
 import { crearTren } from './mundo/tren.ts';
 import { crearViajeEnTren } from './modos/tren.ts';
 import { tocaTren } from './reglas/tren.ts';
@@ -133,6 +134,8 @@ const tramo = tramos[0]!;
 const pantallas = crearPantallas(reglasMundo);
 /** Los banderines de los puntos de control (solo en la carrera, los de la etapa en curso). */
 const banderines = crearBanderines(pantallas);
+/** Las estrellas de cima (solo en la carrera, las de la etapa en curso que aún no has cogido). */
+const estrellasCima = crearEstrellasDeCima(pantallas);
 const ejesLadera = ejes(ladera);
 /** Fuera, la cámara va detrás del escalador, mirando a la montaña (hacia +N). */
 const giroFuera = Math.atan2(-ejesLadera.nx, -ejesLadera.nz);
@@ -194,7 +197,7 @@ const avioneta = crearAvioneta();
 // El tren (decisión 047): uno solo, que espera en Valencia y se queda en Madrid.
 const tren = crearTren();
 // Los fragmentos, siempre (hay en la montaña y en el Palau).
-mundo.escena.add(...deLaMontana, valencia.grupo, madrid.grupo, avioneta.grupo, tren.grupo, fragmentos.grupo, banderines.grupo);
+mundo.escena.add(...deLaMontana, valencia.grupo, madrid.grupo, avioneta.grupo, tren.grupo, fragmentos.grupo, banderines.grupo, estrellasCima.grupo);
 /**
  * Enseña la montaña, Valencia o Madrid (nunca dos a la vez: están lejos y
  * gastaría). `palau`: en Valencia, junto al costado de la subida.
@@ -432,7 +435,8 @@ const carrera = sala
       pantallas,
       rivales,
       pantalla: crearPantallaCarrera(document.querySelector<HTMLElement>('#carrera')!, {
-        alEmpezar: (conOrdenador) => carrera?.alEmpezar(conOrdenador),
+        alEmpezar: (conOrdenador, tipo) => carrera?.alEmpezar(conOrdenador, tipo),
+        tipos: tiposDePartida(pantallas.length),
       }),
       alColocar: colocarEnEtapa,
       alViajar: (t) => {
@@ -441,6 +445,7 @@ const carrera = sala
       },
       duracionViaje,
       sonar: audio.sonar,
+      avisar: (texto) => hud.avisar(texto, 'bueno'),
     })
   : null;
 
@@ -564,10 +569,8 @@ const bucle = crearBucle({
     // En la carrera, con las reglas de la etapa (su meta y sus puntos de control, con rescate).
     const pantallaJugador = carrera ? carrera.pantallaActual() : pantallas[0]!;
     const r = pasoCorredor(jugador, ordenes, pantallaJugador, suelo, peligros, tiempo, paso, { limite, ladera: enCiudad ? undefined : ladera, rescate: carrera !== null });
-    if (r.rescatado) {
-      hud.avisar('⛑ Te recoge el punto de control', 'info');
-      audio.sonar('reaparecer');
-    }
+    // Le recoge el punto de control (el aviso grande lo pone la pantalla de la carrera).
+    if (r.rescatado) audio.sonar('reaparecer');
     if (r.sucesos.aterrizaje > 0.5) personaje.aterrizar(r.sucesos.aterrizaje / 6);
     if (r.reaparecio) Object.assign(anterior, { x: jugador.escalador.x, y: jugador.escalador.y, z: jugador.escalador.z });
     recordEnEstePaso = false;
@@ -693,6 +696,7 @@ const bucle = crearBucle({
     madrid.actualizar(mundo.camara.position);
     const enEtapa = carrera && carrera.estado.fase !== 'esperando' && carrera.estado.fase !== 'terminada';
     banderines.actualizar(enEtapa ? carrera.pantallaActual().indice : -1, partida.alturaMaxima);
+    estrellasCima.actualizar(carrera?.estado.fase === 'enCurso' ? carrera.pantallaActual().indice : -1, carrera?.misEstrellas() ?? new Set(), t);
     audio.actualizar(dtReal, mezcla, exterior);
     if (sala && lista && carrera) {
       carrera.pintar(alfa, dtReal, jugador, e.y);
@@ -801,16 +805,24 @@ Object.assign(window, {
     get sonido() {
       return { estado: audio.estado(), silenciado: audio.silenciado() };
     },
-    /** En la carrera: encima de la meta de la etapa en curso (cae y se posa). Para las pruebas de red. */
+    /** En la carrera: encima de la meta de la etapa en curso (cae y se posa); `lado`: m de lado (en z). Para las pruebas de red. */
     irAMeta(lado = 0) {
       const m = (carrera ? carrera.pantallaActual() : pantallas[0]!).puntoDeMeta;
-      const p = { x: m.x + lado, y: m.y + 1, z: m.z };
+      const p = { x: m.x, y: m.y + 1, z: m.z + lado };
       Object.assign(jugador.escalador, { ...p, vx: 0, vy: 0, vz: 0, enSuelo: false });
       Object.assign(anterior, p);
     },
-    /** El anfitrión empieza la carrera (lo mismo que el botón). */
-    empezarCarrera(conOrdenador = true) {
-      carrera?.alEmpezar(conOrdenador);
+    /** El anfitrión empieza la carrera (lo mismo que el botón; `tipo`: 'rapida-0', 'maraton'…). */
+    empezarCarrera(conOrdenador = true, tipo?: string) {
+      carrera?.alEmpezar(conOrdenador, tipo);
+    },
+    /** En la carrera: el cuerpo justo en la estrella de cima `cual` (0-2) de la etapa en curso. Para las pruebas. */
+    irAEstrella(cual = 0) {
+      const s = carrera?.pantallaActual().estrellas[cual];
+      if (!s) return;
+      const p = { x: s.x, y: s.y - 0.9, z: s.z };
+      Object.assign(jugador.escalador, { ...p, vx: 0, vy: 0, vz: 0, enSuelo: false });
+      Object.assign(anterior, p);
     },
     /** Estado de la carrera: fase, ronda, tiempo, participantes y llegadas. */
     get carrera() {

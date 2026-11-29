@@ -8,7 +8,11 @@
  * o el portal). Todo sale del mundo de la semilla (mundo.ts).
  *
  * Las pantallas van en BLOQUES de 3: el 1 es la naturaleza (cueva, grieta y
- * montaña); el 2, España (Valencia, Madrid…).
+ * montaña); el 2, España (Valencia, Madrid…). Con ellos se arman los TIPOS
+ * DE PARTIDA: Rápida (un bloque), Copa (3 bloques) y Maratón (todo).
+ *
+ * En la meta de cada pantalla hay 3 ESTRELLAS DE CIMA flotando, cada una más
+ * alta (la última, solo con doble salto): +1 punto cada una a quien la coja.
  */
 import type { Escalador } from '../jugador/control.ts';
 import { siguienteObjetivo, siguienteObjetivoLadera, siguienteObjetivoPalau, type Objetivo } from '../bots/cerebro.ts';
@@ -16,11 +20,22 @@ import { aMundo, alturaEnSaliente, centroSaliente, dCara, ejes, type Ladera, RAD
 import { lugarEn } from './madrid.ts';
 import type { Mundo } from './mundo.ts';
 import { PALAU, zInterior } from './palau.ts';
+import { REGLAS } from './partida.ts';
 import { ESCENARIOS, FONDO_RELLANO, METROS_POR_TRAMO, RADIO_PARED, posicionSaliente, puntoDeSalida, puntoEnAngulo, type Lugar, type Tramo } from './torre.ts';
 import { aMundoValencia } from './valencia.ts';
 
 /** Pantallas por bloque. */
 export const POR_BLOQUE = 3;
+/** Los bloques del juego entero (las 27 pantallas del 2D), por su nombre. */
+export const NOMBRES_BLOQUES = ['Naturaleza', 'España', 'Europa I', 'Europa II', 'Europa III', 'Mundo I', 'Mundo II', 'Mundo III', 'Mundo IV'] as const;
+
+/**
+ * Las estrellas de cima: a qué altura sobre la meta flotan (m) y desde qué
+ * distancia al centro del cuerpo se cogen. Con los pies a 1,2 m basta un
+ * salto; la del medio pide un buen salto (2,6 m) y la última, a 6 m (pies a
+ * 4 m), el doble salto.
+ */
+export const ESTRELLAS = { alturas: [3.2, 4.6, 6], radio: REGLAS.radioRecoger } as const;
 
 /** Cómo se pasa de una pantalla a la siguiente. */
 export type Transicion = 'ninguna' | 'avioneta' | 'tren' | 'portal';
@@ -52,6 +67,8 @@ export interface Pantalla {
   salida(puesto: number): Sitio & { orientacion: number };
   /** Un sitio de la meta donde se está de pie (para las pruebas y la consola). */
   puntoDeMeta: Sitio;
+  /** Las 3 estrellas de cima, flotando sobre la meta (de la más baja a la más alta). */
+  estrellas: readonly Sitio[];
   /** Dónde se puede uno poner de pie, de abajo arriba: para reaparecer en los puntos de control. */
   apoyos: readonly Sitio[];
   /** Hacia dónde va el escalador del ordenador (el siguiente sitio donde subir). */
@@ -78,6 +95,8 @@ function delPozo(t: Tramo, transicion: Transicion): Pantalla {
       return { x: p.x, y: t.base, z: p.z, orientacion: haciaLaPared(p.x, p.z) };
     },
     puntoDeMeta: { ...puntoEnAngulo(0, RADIO_PARED - FONDO_RELLANO / 2), y: t.rellano },
+    // Repartidas por el rellano: hay que dar la vuelta para cogerlas todas.
+    estrellas: [0.6, 2.7, 4.8].map((a, i) => ({ ...puntoEnAngulo(a, RADIO_PARED - FONDO_RELLANO / 2), y: t.rellano + ESTRELLAS.alturas[i]! })),
     apoyos: t.salientes.map((s) => ({ ...posicionSaliente(s), y: s.y })),
     objetivo: (e, apoyo) => siguienteObjetivo(e, t, apoyo),
     transicion,
@@ -103,6 +122,8 @@ export function crearPantallas(m: Mundo): Pantalla[] {
       // En la explanada, a la salida del pasillo, uno al lado del otro, mirando a la montaña.
       salida: (puesto) => ({ ...aMundo(l, RADIO_COLINA + 3, (puesto - 1.5) * 2.4), y: l.base, orientacion: Math.atan2(e.nx, e.nz) }),
       puntoDeMeta: { ...aMundo(l, dCara(l.rellano) + 4, 0), y: l.rellano },
+      // A lo largo de la cima, entre la bandera y la avioneta.
+      estrellas: [-15, -5, 5].map((u, i) => ({ ...aMundo(l, dCara(l.rellano) + 3, u), y: l.rellano + ESTRELLAS.alturas[i]! })),
       apoyos: l.salientes.map((s) => {
         const c = centroSaliente(s);
         return { ...aMundo(l, c.d, c.u), y: alturaEnSaliente(s, c.d) };
@@ -119,11 +140,62 @@ export function crearPantallas(m: Mundo): Pantalla[] {
       // En la plaza, delante del primer saliente, mirando a la cáscara (+z).
       salida: (puesto) => ({ ...aMundoValencia(primero.u + (puesto - 1.5) * 2.4, zInterior(primero) - 9), y: l.rellano, orientacion: 0 }),
       puntoDeMeta: { ...aMundoValencia(PALAU.x, 0), y: p.rellano },
+      // A lo largo del mirador.
+      estrellas: [-20, 0, 20].map((dx, i) => ({ ...aMundoValencia(PALAU.x + dx, 0), y: p.rellano + ESTRELLAS.alturas[i]! })),
       apoyos: p.salientes.map((s) => ({ ...aMundoValencia(s.u, zInterior(s) - s.fondo / 2), y: s.y })),
       objetivo: (es, apoyo) => siguienteObjetivoPalau(es, p, apoyo),
       transicion: 'tren',
     },
   ];
+}
+
+/** ¿Coge la estrella? (el centro del cuerpo, a menos de `radio` de ella) */
+export function tocaEstrella(e: { x: number; y: number; z: number }, s: Sitio): boolean {
+  return Math.hypot(e.x - s.x, e.y + REGLAS.centroCuerpo - s.y, e.z - s.z) <= ESTRELLAS.radio;
+}
+
+/** El bloque de una pantalla (0 = Naturaleza). */
+export function bloqueDe(indice: number): number {
+  return Math.floor(indice / POR_BLOQUE);
+}
+
+/** ¿Con la etapa `etapa` de la carrera se cierra un bloque? (la siguiente es de otro, o no hay más) */
+export function cierraBloque(secuencia: readonly number[], etapa: number): boolean {
+  const siguiente = secuencia[etapa + 1];
+  return siguiente === undefined || bloqueDe(siguiente) !== bloqueDe(secuencia[etapa]!);
+}
+
+/** Un tipo de partida: qué pantallas recorre y si ya se puede jugar (si están hechas todas). */
+export interface TipoPartida {
+  id: string;
+  nombre: string;
+  /** Las pantallas que recorre (su índice). */
+  pantallas: number[];
+  disponible: boolean;
+}
+
+/** Las 3 copas (3 bloques cada una), como en el 2D. */
+const COPAS = [
+  { id: 'copa-origen', nombre: 'Copa Origen', desde: 0 },
+  { id: 'copa-europa', nombre: 'Copa Europa', desde: 9 },
+  { id: 'copa-mundial', nombre: 'Copa Mundial', desde: 18 },
+] as const;
+
+/**
+ * Los tipos de partida con `hechas` pantallas hechas: una Rápida por cada
+ * bloque que tenga alguna (con las que tenga), las Copas (solo si están sus
+ * 9 pantallas) y la Maratón (todas las hechas).
+ */
+export function tiposDePartida(hechas: number): TipoPartida[] {
+  const rango = (desde: number, n: number) => Array.from({ length: n }, (_, i) => desde + i);
+  const rapidas = bloques(hechas).map((b) => ({
+    id: `rapida-${bloqueDe(b[0]!)}`,
+    nombre: `Rápida · ${NOMBRES_BLOQUES[bloqueDe(b[0]!)] ?? `Bloque ${bloqueDe(b[0]!) + 1}`}`,
+    pantallas: b,
+    disponible: true,
+  }));
+  const copas = COPAS.map((c) => ({ id: c.id, nombre: c.nombre, pantallas: rango(c.desde, POR_BLOQUE * 3), disponible: c.desde + POR_BLOQUE * 3 <= hechas }));
+  return [...rapidas, ...copas, { id: 'maraton', nombre: 'Maratón', pantallas: rango(0, hechas), disponible: hechas > 0 }];
 }
 
 /** Los bloques: grupos de POR_BLOQUE pantallas seguidas (el último, con las que haya). */

@@ -3,16 +3,19 @@
  * DIBUJA: qué fase es, quién va primero y cuándo se acaba lo deciden
  * reglas/carrera.ts y modos/carrera.ts.
  *
- * - Sala de espera: las etapas de la carrera; el anfitrión elige si rellenar
- *   con rivales del ordenador y pulsa «Empezar carrera» (o Intro).
+ * - Sala de espera: el anfitrión elige el TIPO DE PARTIDA (Rápida, Copa,
+ *   Maratón; las que aún no tienen sus pantallas, apagadas) y si rellenar con
+ *   rivales del ordenador, y pulsa «Empezar carrera» (o Intro).
  * - Cuenta atrás grande en el centro: 3, 2, 1, ¡YA!
  * - Reloj de la etapa arriba, la cuenta atrás de cierre debajo (cuando ya ha
  *   llegado alguien) y avisos («Reapareces en…», «Vuelves al punto de control…»).
  * - Llegadas de la etapa (al llegar tú) y el MARCADOR entre etapas: puesto
  *   por puntos, lo de la etapa (tiempo o metros), los puntos que suma y el
- *   total. Al final, la clasificación y el anfitrión puede empezar otra.
+ *   total, con las estrellas de cima y el bonus de bloque. Al final, el
+ *   PODIO, la clasificación y el anfitrión puede empezar otra.
  */
 import { formatearTiempo, type FilaClasificacion } from '../reglas/carrera.ts';
+import type { TipoPartida } from '../reglas/pantallas.ts';
 
 /** Una fila del marcador: puesto por puntos, lo de la última etapa y los puntos. */
 export interface FilaMarcador {
@@ -22,14 +25,20 @@ export interface FilaMarcador {
   puesto: number;
   /** Lo de la etapa: su tiempo si llegó, los metros que subió si no (null: no la jugó). */
   etapa: { tiempo: number } | { metros: number } | null;
-  /** Puntos que suma en la etapa y total de la carrera. */
+  /** Puntos que suma en la etapa (con estrellas y bonus) y total de la carrera. */
   suma: number;
   total: number;
+  /** Estrellas de cima que cogió en la etapa. */
+  estrellas: number;
+  /** Se llevó el bonus del bloque que cerró la etapa. */
+  bonus: boolean;
 }
 
 export interface OpcionesPantallaCarrera {
-  /** El anfitrión pulsa «Empezar carrera» u «Otra carrera». */
-  alEmpezar(conOrdenador: boolean): void;
+  /** El anfitrión pulsa «Empezar carrera» u «Otra carrera», con el tipo de partida elegido. */
+  alEmpezar(conOrdenador: boolean, tipo: string): void;
+  /** Los tipos de partida que se ofrecen. */
+  tipos: readonly TipoPartida[];
 }
 
 function crear<K extends keyof HTMLElementTagNameMap>(etiqueta: K, clase: string, texto = ''): HTMLElementTagNameMap[K] {
@@ -37,6 +46,20 @@ function crear<K extends keyof HTMLElementTagNameMap>(etiqueta: K, clase: string
   el.className = clase;
   el.textContent = texto; // textContent: los nombres se ven como texto, nunca como HTML
   return el;
+}
+
+/** El podio de los tres primeros: el 2.º a la izquierda, el 1.º en el medio (más alto) y el 3.º a la derecha. */
+function podio(filas: FilaMarcador[], yo: string): HTMLElement {
+  const caja = crear('div', 'carrera-podio');
+  const medallas = ['🥇', '🥈', '🥉'];
+  for (const i of [1, 0, 2]) {
+    const f = filas[i];
+    if (!f) continue;
+    const columna = crear('div', `carrera-podio-${i + 1}${f.id === yo ? ' carrera-yo' : ''}`);
+    columna.append(crear('span', 'carrera-podio-medalla', medallas[i]!), crear('span', 'carrera-podio-nombre', f.nombre), crear('span', 'carrera-podio-puntos', `${f.total} pts`), crear('div', 'carrera-podio-cajon', String(i + 1)));
+    caja.append(columna);
+  }
+  return caja;
 }
 
 export function crearPantallaCarrera(raiz: HTMLElement, op: OpcionesPantallaCarrera) {
@@ -52,6 +75,8 @@ export function crearPantallaCarrera(raiz: HTMLElement, op: OpcionesPantallaCarr
   caja.hidden = true;
 
   let conOrdenador = true;
+  /** El tipo de partida elegido (de entrada, la primera Rápida). */
+  let tipo = op.tipos.find((t) => t.disponible)?.id ?? '';
   /** Lo que hay ahora en la caja (para no rehacerla en cada fotograma). */
   let clave = '';
   let puedeEmpezar = false;
@@ -59,15 +84,35 @@ export function crearPantallaCarrera(raiz: HTMLElement, op: OpcionesPantallaCarr
   const empezar = () => {
     if (!puedeEmpezar) return;
     puedeEmpezar = false;
-    op.alEmpezar(conOrdenador);
+    op.alEmpezar(conOrdenador, tipo);
   };
   window.addEventListener('keydown', (e) => {
     // Intro sobre un botón (p. ej. «Continuar» del menú de pausa) es ese botón, no empezar.
     if (e.key === 'Enter' && puedeEmpezar && !(e.target instanceof HTMLButtonElement)) empezar();
   });
 
+  /** La lista de tipos de partida (las que no tienen aún sus pantallas, apagadas). */
+  function elegirTipo(): HTMLElement {
+    const lista = crear('div', 'carrera-tipos');
+    for (const t of op.tipos) {
+      const marca = crear('label', `carrera-tipo${t.disponible ? '' : ' carrera-tipo-no'}`);
+      const radio = document.createElement('input');
+      radio.type = 'radio';
+      radio.name = 'tipo-partida';
+      radio.value = t.id;
+      radio.checked = t.id === tipo;
+      radio.disabled = !t.disponible;
+      radio.addEventListener('change', () => (tipo = t.id));
+      const etapas = t.pantallas.length === 1 ? '1 etapa' : `${t.pantallas.length} etapas`;
+      marca.append(radio, ` ${t.nombre} `, crear('span', 'carrera-tipo-info', t.disponible ? `(${etapas})` : '(cuando estén sus pantallas)'));
+      lista.append(marca);
+    }
+    return lista;
+  }
+
   function botonEmpezar(texto: string): HTMLElement {
     const pie = crear('div', 'carrera-pie');
+    pie.append(elegirTipo());
     const marca = crear('label', 'carrera-ordenador');
     const casilla = document.createElement('input');
     casilla.type = 'checkbox';
@@ -82,14 +127,14 @@ export function crearPantallaCarrera(raiz: HTMLElement, op: OpcionesPantallaCarr
   }
 
   return {
-    /** Sala de espera antes de la primera carrera, con sus etapas. */
-    esperando(esAnfitrion: boolean, nombreAnfitrion: string, personas: number, etapas: string[]) {
-      const k = `esperando|${esAnfitrion}|${nombreAnfitrion}|${personas}|${etapas.join(',')}`;
+    /** Sala de espera antes de la primera carrera. */
+    esperando(esAnfitrion: boolean, nombreAnfitrion: string, personas: number) {
+      const k = `esperando|${esAnfitrion}|${nombreAnfitrion}|${personas}`;
       if (k === clave) return;
       clave = k;
       puedeEmpezar = esAnfitrion;
       caja.hidden = false;
-      caja.replaceChildren(crear('h2', '', `Carrera de ${etapas.length} etapas`), crear('p', 'carrera-etapas', etapas.join(' → ')));
+      caja.replaceChildren(crear('h2', '', 'Carrera por etapas'), crear('p', 'carrera-etapas', 'Cada pantalla, una etapa. Gana quien sume más puntos.'));
       if (esAnfitrion) {
         const texto = personas > 1 ? `Sois ${personas}. Cuando estéis todos, empieza.` : 'No hay nadie más en la sala: corre contra el ordenador o espera a los demás.';
         caja.append(crear('p', '', texto), botonEmpezar('Empezar carrera'));
@@ -165,6 +210,7 @@ export function crearPantallaCarrera(raiz: HTMLElement, op: OpcionesPantallaCarr
       puedeEmpezar = final && esAnfitrion;
       caja.hidden = false;
       caja.replaceChildren(crear('h2', '', titulo));
+      if (final) caja.append(podio(filas, yo));
       const tabla = crear('ol', 'carrera-tabla carrera-marcador');
       for (const f of filas) {
         const li = crear('li', f.id === yo ? 'carrera-yo' : '');
@@ -173,7 +219,7 @@ export function crearPantallaCarrera(raiz: HTMLElement, op: OpcionesPantallaCarr
           crear('span', 'carrera-puesto', `${f.puesto}º`),
           crear('span', 'carrera-nombre', `${f.nombre}${f.persona ? '' : ' (CPU)'}${f.id === yo ? ' (tú)' : ''}`),
           crear('span', 'carrera-etapa', etapa),
-          crear('span', 'carrera-suma', `+${f.suma}`),
+          crear('span', 'carrera-suma', `+${f.suma}${f.estrellas ? ` ${'⭐'.repeat(f.estrellas)}` : ''}${f.bonus ? ' 🏅' : ''}`),
           crear('b', '', `${f.total} pts`),
         );
         tabla.append(li);
