@@ -98,7 +98,27 @@ try {
         }),
       });
     }
-    return { frecuencia, salida };
+    // La música de Gabi (decisión 058): cada archivo se descarga y se decodifica como en el juego.
+    const { ARCHIVO_MUSICA } = await import('/src/sonido/musica.ts');
+    const archivos = [];
+    for (const a of new Set(Object.values(ARCHIVO_MUSICA))) {
+      try {
+        const r = await fetch(`/${a}`);
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        const b = await new OfflineAudioContext(1, 1, frecuencia).decodeAudioData(await r.arrayBuffer());
+        const d = b.getChannelData(0);
+        let pico = 0;
+        let suma = 0;
+        for (let i = 0; i < d.length; i += 7) {
+          pico = Math.max(pico, Math.abs(d[i]));
+          suma += d[i] * d[i];
+        }
+        archivos.push({ archivo: a, segundos: Math.round(b.duration), pico: pico.toFixed(2), rms: Math.sqrt(suma / (d.length / 7)).toFixed(3), problema: b.duration < 30 ? 'MUY CORTO' : '' });
+      } catch (e) {
+        archivos.push({ archivo: a, segundos: 0, pico: '-', rms: '-', problema: `NO CARGA (${e instanceof Error ? e.message : e})` });
+      }
+    }
+    return { frecuencia, salida, archivos };
   });
 
   await mkdir(carpeta, { recursive: true });
@@ -116,6 +136,9 @@ try {
   }
   console.table(filas);
   console.log(`WAV en ${carpeta}`);
+  console.log('La música de Gabi (public/musica):');
+  console.table(grabaciones.archivos);
+  fallos += grabaciones.archivos.filter((a) => a.problema).length;
 } catch (e) {
   console.error(`No se pudieron grabar los sonidos: ${e instanceof Error ? e.message : e}`);
   process.exitCode = 1;

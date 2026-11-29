@@ -138,6 +138,12 @@ export const CONFIG = {
     rumorDeFondo: false,
     /** La música de cada escena (decisión 057): su volumen respecto a los efectos, y lo que tarda en cambiar de una a otra (s). */
     musica: 0.3,
+    /**
+     * Los archivos de música de Gabi (decisión 058) vienen masterizados fuertes
+     * (rms ~0,19, cuatro veces la compuesta): se bajan a esta fracción para que
+     * queden de fondo, al nivel de la compuesta, y no tapen los efectos.
+     */
+    nivelArchivos: 0.25,
     fundidoMusica: 1.6,
     /** Metros corriendo entre un paso y el siguiente (un paso suena cada zancada). */
     zancada: 1.6,

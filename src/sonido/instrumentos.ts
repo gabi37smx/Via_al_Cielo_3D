@@ -13,6 +13,9 @@
  * - acordeón: dos lengüetas un poco desafinadas entre sí (el «musette»).
  * - bajo: triángulo con ataque suave.
  * - tabal: el tambor valenciano (golpe grave y la piel).
+ * - la batería (más actual): bombo, caja, palmas y charles; el bajo
+ *   sintetizado (con el filtro que se abre y se cierra) y el «pluck»
+ *   (una cuerda sintética corta, para los acordes a contratiempo).
  *
  * `programarCancion` pone en el AudioContext las notas de una ventana de
  * tiempo (la canción vuelve a empezar al acabar): sirve para el juego (poco
@@ -167,6 +170,74 @@ export function tocarNota(ctx: Contexto, destino: AudioNode, instrumento: Instru
       oscilador(ctx, 'sine', f * 2, t0, fin, envolvente(ctx, destino, t0, dur, vol * 0.15, 0.02, 0.2, 0.5));
       break;
     }
+    case 'bajoSinte': {
+      // Bajo de sintetizador: diente de sierra y una cuadrada una octava abajo, con el filtro que se cierra.
+      const fin = t0 + dur + 0.2;
+      const filtro = ctx.createBiquadFilter();
+      filtro.type = 'lowpass';
+      filtro.Q.value = 4;
+      filtro.frequency.setValueAtTime(f * 9, t0);
+      filtro.frequency.exponentialRampToValueAtTime(f * 2, t0 + 0.18);
+      filtro.connect(envolvente(ctx, destino, t0, dur, vol * 0.42, 0.006, 0.08, 0.7));
+      oscilador(ctx, 'sawtooth', f, t0, fin, filtro);
+      oscilador(ctx, 'square', f / 2, t0, fin, filtro);
+      break;
+    }
+    case 'pluck': {
+      // Una cuerda sintética corta y brillante (los acordes a contratiempo).
+      const fin = t0 + dur + 0.4;
+      const filtro = ctx.createBiquadFilter();
+      filtro.type = 'lowpass';
+      filtro.Q.value = 3;
+      filtro.frequency.setValueAtTime(f * 12, t0);
+      filtro.frequency.exponentialRampToValueAtTime(f * 1.5, t0 + 0.22);
+      filtro.connect(envolvente(ctx, destino, t0, Math.max(dur, 0.1), vol * 0.32, 0.003, 0.3, 0.3));
+      oscilador(ctx, 'square', f, t0, fin, filtro, -6);
+      oscilador(ctx, 'sawtooth', f, t0, fin, filtro, 6);
+      break;
+    }
+    case 'bombo': {
+      // El bombo: un seno que cae de tono muy deprisa (el golpe) y un clic.
+      const g = envolvente(ctx, destino, t0, 0.04, vol * 0.95, 0.002, 0.3, 0.5);
+      const o = ctx.createOscillator();
+      o.type = 'sine';
+      o.frequency.setValueAtTime(140, t0);
+      o.frequency.exponentialRampToValueAtTime(48, t0 + 0.12);
+      o.connect(g);
+      o.start(t0);
+      o.stop(t0 + 0.45);
+      ruido(ctx, destino, 'bandpass', 3500, 1, t0, 0.012, vol * 0.15);
+      break;
+    }
+    case 'caja': {
+      // La caja: el parche (un tono corto) y la bordonera (ruido). `midi` 1: flojita (un roce).
+      const fuerte = midi === 0;
+      const g = envolvente(ctx, destino, t0, 0.02, vol * (fuerte ? 0.35 : 0.2), 0.002, 0.12, 0.3);
+      const o = ctx.createOscillator();
+      o.type = 'triangle';
+      o.frequency.setValueAtTime(200, t0);
+      o.frequency.exponentialRampToValueAtTime(150, t0 + 0.1);
+      o.connect(g);
+      o.start(t0);
+      o.stop(t0 + 0.25);
+      ruido(ctx, destino, 'highpass', 1500, 0.7, t0, fuerte ? 0.14 : 0.08, vol * (fuerte ? 0.55 : 0.3));
+      break;
+    }
+    case 'palmas':
+      // Unas palmas: tres chasquidos muy juntos (varias manos) y la cola.
+      for (const [d, v] of [
+        [0, 0.6],
+        [0.011, 0.5],
+        [0.023, 0.7],
+      ] as const) {
+        ruido(ctx, destino, 'bandpass', 1300, 1.4, t0 + d, 0.02, vol * v);
+      }
+      ruido(ctx, destino, 'bandpass', 1100, 1, t0 + 0.03, 0.09, vol * 0.3);
+      break;
+    case 'charles':
+      // El charles: ruido muy agudo; cerrado, un tic; abierto (`midi` 1), un chas que dura algo más.
+      ruido(ctx, destino, 'highpass', 7500, 0.8, t0, midi === 1 ? 0.16 : 0.035, vol * 0.5);
+      break;
     case 'tabal': {
       // El tabal: golpe grave (la madera y la piel) y el chasquido de la baqueta; `midi` 0 fuerte, 1 flojo.
       const fuerte = midi === 0;

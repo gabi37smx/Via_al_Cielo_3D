@@ -30,6 +30,7 @@ src/
   modos/     cada modo de juego une reglas, red y pantalla (carrera.ts: la carrera en una sala; viaje.ts: el vuelo de la cima a Valencia; tren.ts: el tren de Valencia a Madrid; viajePortal.ts: el Portal de Madrid a París)
   ui/        menús, HUD, ranking, contador de fps
 public/modelos/ escalador.glb y escaladora.glb (Kenney, CC0) y su textura
+public/musica/  la música de cada zona (generada por Gabi con Gemini; ver docs/creditos.md)
 herramientas/  captura.mjs, simular.ts, prueba-red.mjs, sonidos.mjs
 docs/          diseno.md, como-se-juega.md, creditos.md, sesiones/
 ```
