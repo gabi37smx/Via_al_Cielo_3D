@@ -89,7 +89,7 @@ Subir lo más alto posible. Con la vida a 0 se acaba la partida y se guarda tu *
 
 ## Escenas para el vídeo
 
-Cada escena se puede abrir directamente añadiendo esto a la dirección del juego (o escribiéndolo en la consola del navegador, F12). Con `&panel=1` se ve el panel de datos; sin él, la imagen queda limpia.
+Cada escena se puede abrir directamente añadiendo esto a la dirección del juego (o escribiéndolo en la consola del navegador, F12). **Solo con `npm run dev`** (para grabar): en el juego publicado estos atajos no funcionan, para que nadie haga trampa. Con `&panel=1` se ve el panel de datos; sin él, la imagen queda limpia.
 
 | Escena | Cómo sacarla |
 |---|---|
