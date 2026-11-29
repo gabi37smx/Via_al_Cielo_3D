@@ -12,14 +12,15 @@
  *    ordenador. En CADA etapa (la cueva, la grieta, la montaña y Valencia)
  *    los dos cuentan 3-2-1 y salen; Beto y luego Ana llegan a la meta (se les
  *    pone encima para no subir 220 m); en la primera, Beto coge además una
- *    estrella de cima; los dos ven las mismas llegadas, la anfitriona acaba
+ *    estrella de cima, mira a los demás (C) y le llega una reacción de Ana; los dos ven las mismas llegadas, la anfitriona acaba
  *    la etapa y los dos suman los mismos puntos. Al cerrar cada bloque (tras
  *    la montaña y tras Valencia), +2 para Beto. Después de la montaña, la
  *    avioneta sale para los dos. Al final, Beto gana con 29 puntos.
  * 5. Ana se va: Beto se queda solo y pasa a ser el anfitrión.
  *
  * Deja capturas/red-ana.png, capturas/red-beto.png y
- * capturas/red-carrera.png (resultados). Necesita los datos de
+ * capturas/red-espectador.png (Beto mirando a Ana, con su reacción) y
+ * capturas/red-carrera.png (el podio). Necesita los datos de
  * Supabase en .env o en variables de entorno VITE_SUPABASE_URL y
  * VITE_SUPABASE_CLAVE.
  */
@@ -141,6 +142,15 @@ try {
       await beto.pagina.evaluate(() => window.juego.irAEstrella(0));
       const estrella = await esperarCarrera(ana.pagina, (c) => c.estrellas?.Beto === 1, 30000);
       comprobar(estrella?.estrellas?.Beto === 1, 'Beto coge una estrella de cima y Ana se entera');
+      // Ya en la meta, Beto mira a los demás (C) y Ana le manda una reacción (3: 😱).
+      await beto.pagina.keyboard.press('c');
+      const mira = await esperarCarrera(beto.pagina, (c) => c.mirando !== null, 15000);
+      comprobar(mira?.mirando === 'Ana', `Beto, en la meta, mira a los demás con C: ${mira?.mirando}`);
+      await ana.pagina.keyboard.press('3');
+      const reaccion = await esperarCarrera(beto.pagina, (c) => c.reaccion !== null, 15000);
+      await esperar(1500);
+      await beto.pagina.screenshot({ path: resolve(raiz, 'capturas/red-espectador.png') });
+      comprobar(reaccion?.reaccion?.de === 'Ana' && reaccion?.reaccion?.cual === 2, `A Beto le llega la reacción de Ana: ${JSON.stringify(reaccion?.reaccion)}`);
     }
     await esperarCarrera(ana.pagina, (c) => c.tiempo > 19, 60000);
     await ana.pagina.evaluate(() => window.juego.irAMeta(1.5));

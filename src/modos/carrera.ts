@@ -22,6 +22,10 @@
  *
  * Quien está en la sala pero no juega la etapa (ha entrado con la carrera en
  * marcha) mira y entra en la siguiente.
+ *
+ * Mientras se espera (ya en la meta, o mirando), con C la cámara pasa de un
+ * rival a otro (el ESPECTADOR). Con 1-4 se mandan REACCIONES (emojis) que
+ * ven todos, en cualquier momento.
  */
 import { cerebroDeEtapa, crearRivalesOrdenador, pasoRivalesOrdenador, type RivalOrdenador } from '../bots/rivalesOrdenador.ts';
 import { progresoPostura } from '../jugador/control.ts';
@@ -74,7 +78,12 @@ export interface OpcionesCarrera {
   sonar?(sonido: Sonido): void;
   /** Un aviso corto (p. ej. al coger una estrella). */
   avisar?(texto: string): void;
+  /** Alguien (también yo) ha mandado una reacción: sacarla encima de su cabeza. */
+  alReaccion?(id: string, cual: number): void;
 }
+
+/** Como mucho una reacción cada tanto (s): que nadie llene la pantalla de emojis. */
+const ENTRE_REACCIONES = 1;
 
 /** Los que juegan: los 4 más antiguos de la sala, en el orden de la sala. */
 function jugadoresDeLaSala(sala: Sala): Miembro[] {
@@ -109,6 +118,11 @@ export function crearCarreraEnSala(op: OpcionesCarrera) {
   let bonusEtapa: string[] = [];
   /** ¿La última etapa acabada cerró un bloque? */
   let cerroBloque = false;
+  /** A quién sigue la cámara (el espectador), o null: a mí. */
+  let mirando: string | null = null;
+  /** Cuándo mandé la última reacción (ms) y la última que me ha llegado (para la consola y las pruebas). */
+  let ultimaReaccion = -Infinity;
+  let reaccionRecibida: { id: string; cual: number } | null = null;
   /** ¿Juego yo esta etapa? (si he entrado con la carrera en marcha, miro). */
   let juego = false;
   /** El anfitrión quiere rivales del ordenador (lo elige al empezar y vale para toda la carrera). */
@@ -173,6 +187,7 @@ export function crearCarreraEnSala(op: OpcionesCarrera) {
     maximas = new Map();
     estrellas = new Map();
     viajando = false;
+    mirando = null;
     const puesto = personas.findIndex((x) => x.id === yo());
     juego = puesto >= 0;
     op.alColocar(actual(), puesto, nueva);
@@ -242,6 +257,11 @@ export function crearCarreraEnSala(op: OpcionesCarrera) {
   }
 
   sala.alRecibirCarrera((id, m) => {
+    if (m.tipo === 'reaccion') {
+      reaccionRecibida = { id, cual: m.cual };
+      op.alReaccion?.(id, m.cual);
+      return;
+    }
     if (m.tipo === 'salida') {
       // Solo vale la salida del anfitrión, y no se repite una etapa ya empezada.
       const despues = m.ronda > estado.ronda || (m.ronda === estado.ronda && m.etapa > estado.etapa);
@@ -427,10 +447,43 @@ export function crearCarreraEnSala(op: OpcionesCarrera) {
         vista.marcador(filasMarcador(), titulo, [textoBonus(), `Siguiente: ${siguiente.nombre} en ${segundos} s`].filter(Boolean).join(' · '), false, false, yo());
       } else if (estado.fase === 'terminada') {
         vista.marcador(filasMarcador(), 'Clasificación final', textoBonus(), true, soyAnfitrion(), yo());
+      } else if (enCurso && jugador.llegada !== null && mirando !== null) {
+        // Mirando a otro: sin la caja de llegadas en medio (tapa a quien miras).
+        vista.cerrarCaja();
       } else if (enCurso && jugador.llegada !== null) {
         const alturas = new Map([...rivales.alturas(), ...alturasDelOrdenador(), [yo(), alturaJugador]]);
         vista.resultados(clasificar(participantes, llegadas, alturas), yo());
       }
+    },
+    /** ¿Puedo mirar a los demás? En la etapa en curso, ya en la meta o sin jugarla. */
+    puedeMirar(jugador: Corredor): boolean {
+      return estado.fase === 'enCurso' && (jugador.llegada !== null || !juego);
+    },
+    /** Con C: la cámara pasa al siguiente rival (y después, otra vez a mí). */
+    mirarSiguiente(jugador: Corredor) {
+      if (!this.puedeMirar(jugador)) return;
+      const otros = participantes.filter((p) => p.id !== yo()).map((p) => p.id);
+      const i = mirando === null ? -1 : otros.indexOf(mirando);
+      mirando = otros[i + 1] ?? null;
+    },
+    /** A quién sigue la cámara (null: a mí) y su nombre. */
+    mirandoA(jugador: Corredor): { id: string; nombre: string } | null {
+      if (mirando === null || !this.puedeMirar(jugador)) return null;
+      const p = participantes.find((x) => x.id === mirando);
+      return p ? { id: p.id, nombre: p.nombre } : null;
+    },
+    /** Al pintar: el aviso de a quién se mira (o cómo mirar, si ya se puede). */
+    pintarMirando(jugador: Corredor) {
+      vista.mirando(this.mirandoA(jugador)?.nombre ?? null, this.puedeMirar(jugador));
+    },
+    /** Mando la reacción `cual` (0-3): la ven todos. Devuelve false si es demasiado pronto. */
+    reaccionar(cual: number): boolean {
+      const ahora = performance.now();
+      if (ahora - ultimaReaccion < ENTRE_REACCIONES * 1000) return false;
+      ultimaReaccion = ahora;
+      sala.enviarCarrera({ tipo: 'reaccion', cual });
+      op.alReaccion?.(yo(), cual);
+      return true;
     },
     /** Las estrellas de cima que tengo en esta etapa (para no dibujarlas). */
     misEstrellas(): ReadonlySet<number> {
@@ -452,6 +505,8 @@ export function crearCarreraEnSala(op: OpcionesCarrera) {
         llegadas: llegadas.map((l) => ({ nombre: nombre(l.id), tiempo: l.tiempo })),
         puntos: Object.fromEntries([...totales].map(([id, n]) => [nombre(id) ?? id, n])),
         estrellas: Object.fromEntries([...estrellas].map(([id, s]) => [nombre(id) ?? id, s.size])),
+        mirando: mirando === null ? null : (nombre(mirando) ?? null),
+        reaccion: reaccionRecibida && { de: nombre(reaccionRecibida.id) ?? sala.miembros().find((x) => x.id === reaccionRecibida!.id)?.nombre, cual: reaccionRecibida.cual },
       };
     },
   };

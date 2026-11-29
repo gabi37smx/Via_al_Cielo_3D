@@ -21,6 +21,8 @@ Eres un escalador (o una escaladora) que sube **todo lo alto que puede**: empiez
 | Cámara | ratón (clic para capturarlo, Esc lo suelta) o Q/E; vuelve sola detrás de ti | stick derecho |
 | Pausa y controles | P | |
 | Pantalla completa / sonido | F / M | |
+| En red: mirar a los demás (ya en la meta) | C | |
+| En red: reacciones 👏 😂 😱 🔥 | 1, 2, 3, 4 | |
 
 ## Las pantallas
 
@@ -75,7 +77,8 @@ Subir lo más alto posible. Con la vida a 0 se acaba la partida y se guarda tu *
   | Hacer más puntos que nadie en un **bloque de 3 pantallas** 🏅 (al cerrarlo) | +2 |
 
   **Gana quien tenga más puntos al final** (si empatan, quien hizo más en la última etapa). Al final sale el **podio** con las medallas 🥇🥈🥉.
-- **Mientras esperas** a los demás, coge las **estrellas de cima**: tres estrellas doradas flotando sobre la meta, cada una más alta. Las dos primeras se cogen saltando; la tercera, solo con **doble salto**. Cada uno coge las suyas (no se las quitas a nadie). 🚧 También podrás **mirar a los demás** (la cámara pasa de uno a otro) y mandarles **reacciones** (👏 😂 😱).
+- **Mientras esperas** a los demás, coge las **estrellas de cima**: tres estrellas doradas flotando sobre la meta, cada una más alta. Las dos primeras se cogen saltando; la tercera, solo con **doble salto**. Cada uno coge las suyas (no se las quitas a nadie). Y **mira a los demás**: con **C** la cámara pasa de un rival a otro (y vuelve a ti); abajo pone a quién miras.
+- **Reacciones:** con **1, 2, 3 y 4** mandas 👏 😂 😱 🔥: sale encima de tu cabeza y lo ven todos (como mucho una por segundo). Valen en cualquier momento, también en la sala de espera.
 - **Puntos de control cada 55 m**, con un **banderín** gris que se pone verde al pasarlo. Si caes más de 20 m por debajo del último que pasaste, te recoge («⛑ Te recoge el punto de control») y vuelves a él **a los 2 segundos**, sin perder vida.
 - Con la vida a 0 no se acaba: **reapareces** en el último punto de control a los 3 segundos.
 
@@ -102,6 +105,7 @@ Cada escena se puede abrir directamente añadiendo esto a la dirección del jueg
 | Una carrera en red | dos navegadores: uno «Crear sala», el otro «Unirse» con el código; el anfitrión pulsa «Empezar carrera» |
 | Llegar a la meta de una etapa sin subirla (para grabar el marcador) | en la carrera, consola: `juego.irAMeta()` |
 | Coger una estrella de cima | en la carrera, consola: `juego.irAEstrella(0)` (0, 1 o 2) |
+| Mirar a los demás y reacciones | en la carrera, ya en la meta: C; y 1-4 para los emojis |
 | El podio final | una Rápida · España (1 etapa): llegar a la meta con `juego.irAMeta()` |
 
 Para mover la cámara a mano en una escena: `juego.colocarCamara(giro, inclinación)` (en radianes; por ejemplo `juego.colocarCamara(Math.PI, 0.1)`).

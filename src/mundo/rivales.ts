@@ -133,6 +133,11 @@ export function crearRivales(escena: THREE.Scene, modelos: Record<Aspecto, GLTF>
         ponerCrampones(r.personaje, e.x, e.y, e.z);
       }
     },
+    /** El personaje de un rival (persona o del ordenador), para seguirlo con la cámara o ponerle una reacción; null si no se ve. */
+    raizDe(id: string): THREE.Object3D | null {
+      const p = rivales.get(id)?.personaje ?? delOrdenador.get(id);
+      return p && p.raiz.visible ? p.raiz : null;
+    },
     /** Altura de cada rival (para la lista de la sala). */
     alturas(): Map<string, number> {
       return new Map([...rivales].map(([id, r]) => [id, r.ultimo?.y ?? 0]));

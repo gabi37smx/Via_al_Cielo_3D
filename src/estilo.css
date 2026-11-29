@@ -764,6 +764,20 @@ body {
   color: #f5c518;
 }
 
+/* El espectador (decisión 048, tercera parte). */
+.carrera-mirando {
+  position: absolute;
+  bottom: 70px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 4px 14px;
+  border-radius: 8px;
+  background: rgb(5 8 14 / 0.6);
+  color: #e6edf3;
+  font: 600 15px system-ui, sans-serif;
+  white-space: nowrap;
+}
+
 /* ---------- Pausa (sesión 7) ---------- */
 
 #pausa {
