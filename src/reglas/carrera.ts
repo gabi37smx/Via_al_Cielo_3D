@@ -18,7 +18,9 @@
  *   lógica desde su salida); si dos empatan, decide el orden en que se supo.
  */
 import { crearEscalador, pasoEscalador, type Escalador, type Ordenes, type Suelo, type Sucesos } from '../jugador/control.ts';
-import { REGLAS, crearPartida, pasoPartida, type Jugada, type Partida, type Peligros } from './partida.ts';
+import { REGLAS, crearPartida, golpeDeAnimal, pasoPartida, type Jugada, type Partida, type Peligros } from './partida.ts';
+import { aLocalMadrid, enMadrid } from './madrid.ts';
+import { OSOS, golpeOso, pasoOsos, type Manada } from './osos.ts';
 import { conCrampones, type Ladera, type Limite } from './ladera.ts';
 import { alAireLibre, empiezaRafaga, viento } from './aire.ts';
 import { ALTO_PANTALLA, debeRescatar, haLlegado, sitioDeReaparicion, type Pantalla } from './pantallas.ts';
@@ -140,6 +142,8 @@ export interface PasoCorredor {
   crampones: boolean;
   /** Acaba de empezar una ráfaga de viento y está al aire libre (para que suene). */
   rafaga: boolean;
+  /** Un oso acaba de empezar a perseguirle (para el gruñido y el aviso). */
+  osoCaza: boolean;
 }
 
 const QUIETO: Ordenes = { moverX: 0, moverY: 0, saltar: false, giroCamara: 0 };
@@ -151,6 +155,12 @@ export interface OpcionesPasoCorredor {
   ladera?: Ladera;
   /** Con rescate en los puntos de control (solo en la carrera). */
   rescate?: boolean;
+  /**
+   * Los osos de Madrid que persiguen a ESTE corredor (reglas/osos.ts): solo
+   * los del jugador de este ordenador; los rivales del ordenador no llevan
+   * (así siguen siendo iguales en todos los ordenadores).
+   */
+  osos?: Manada;
 }
 
 /** Pone al corredor en `sitio`, de pie, mirando a donde miraba. */
@@ -178,7 +188,7 @@ export function pasoCorredor(
   op: OpcionesPasoCorredor = {},
 ): PasoCorredor {
   const { limite, ladera, rescate = false } = op;
-  const r: PasoCorredor = { sucesos: { salto: false, dobleSalto: false, aterrizaje: 0, agarre: false }, jugadas: [], llego: false, reaparecio: false, rescatado: false, crampones: false, rafaga: false };
+  const r: PasoCorredor = { sucesos: { salto: false, dobleSalto: false, aterrizaje: 0, agarre: false }, jugadas: [], llego: false, reaparecio: false, rescatado: false, crampones: false, rafaga: false, osoCaza: false };
 
   if (c.rescateEn > 0) {
     // Le han recogido: quieto (no se ve) hasta volver al punto de control, sin daño.
@@ -224,6 +234,12 @@ export function pasoCorredor(
     r.crampones = e.crampones && !tenia;
   }
   r.jugadas = pasoPartida(c.partida, { x: e.x, y: e.y, z: e.z, aterrizaje: r.sucesos.aterrizaje }, peligros, paso);
+  // Los osos de Madrid: persiguen a este corredor por la plaza y, si le alcanzan, le quitan 20.
+  if (op.osos) {
+    const presa = enMadrid(e.x, e.z) ? { ...aLocalMadrid(e.x, e.z), y: e.y, apoyado: e.enSuelo || e.agarre !== null } : null;
+    r.osoCaza = pasoOsos(op.osos, presa, paso).empiezaCaza;
+    if (presa && c.partida.invulnerable === 0 && !c.partida.terminada && golpeOso(op.osos, presa)) r.jugadas.push(...golpeDeAnimal(c.partida, OSOS.danio, 'oso'));
+  }
   if (r.jugadas.some((j) => j.tipo === 'fin')) c.reaparecerEn = CARRERA.reaparicion;
   if (c.llegada === null && haLlegado(pantalla, e)) {
     c.llegada = tiempo;

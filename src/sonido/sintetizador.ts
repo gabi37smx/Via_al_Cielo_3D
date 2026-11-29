@@ -138,6 +138,7 @@ export const DURACION: Record<Sonido, number> = {
   tren: 2.7,
   estrella: 0.7,
   portal: 3.1,
+  oso: 1.1,
 };
 
 /**
@@ -309,6 +310,12 @@ export function tocar(ctx: Contexto, destino: AudioNode, sonido: Sonido, t0: num
       for (let i = 0; i < 6; i++) soplo(ctx, destino, { filtro: 'bandpass', desde: 2600, q: 5, t0: t0 + 0.15 + i * 0.24, dur: 0.04, vol: 0.14, ataque: 0.002 });
       soplo(ctx, destino, { filtro: 'lowpass', desde: 250, hasta: 2400, t0: t0 + 1.6, dur: 1.4, vol: 0.5, ataque: 0.12 });
       tono(ctx, destino, { forma: 'triangle', desde: 80 * v, hasta: 38 * v, t0: t0 + 1.6, dur: 1.2, vol: 0.3, ataque: 0.03 });
+      break;
+    case 'oso':
+      // El gruñido de un oso (decisión 053): grave y rasposo, que sube un poco y se apaga, con el aliento.
+      tono(ctx, destino, { forma: 'sawtooth', desde: 85 * v, hasta: 120 * v, t0, dur: 0.5, vol: 0.12, ataque: 0.06 });
+      tono(ctx, destino, { forma: 'sawtooth', desde: 120 * v, hasta: 70 * v, t0: t0 + 0.45, dur: 0.55, vol: 0.1, ataque: 0.03 });
+      soplo(ctx, destino, { filtro: 'bandpass', desde: 350, hasta: 600, q: 2, t0, dur: 1, vol: 0.2, ataque: 0.08 });
       break;
     case 'estrella':
       // Una estrella de cima: un arpegio de campanitas que sube, con un brillo agudo.

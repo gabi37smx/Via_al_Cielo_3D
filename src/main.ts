@@ -46,6 +46,8 @@ import { CIMA_PALAU, PALAU, Z_MIRADOR, enCostadoPalau, zInterior } from './regla
 import { crearParacaidas } from './mundo/paracaidas.ts';
 import { crearMadrid } from './mundo/madrid.ts';
 import { crearBanderines } from './mundo/controles.ts';
+import { crearOsosVista } from './mundo/osos.ts';
+import { OSOS, crearOsos } from './reglas/osos.ts';
 import { crearEstrellasDeCima } from './mundo/estrellas.ts';
 import { REACCIONES, crearBocadillos } from './mundo/reacciones.ts';
 import { crearTren } from './mundo/tren.ts';
@@ -199,6 +201,10 @@ const deLaMontana = [
 ];
 const valencia = crearValencia(palau);
 const madrid = crearMadrid(reglasMundo.puerta);
+// Los osos de la plaza de Madrid (decisión 053): cada jugador los suyos, que solo le persiguen a él.
+let manada = crearOsos(semilla);
+const ososVista = crearOsosVista(OSOS.cantidad);
+madrid.grupo.add(ososVista.grupo);
 const avioneta = crearAvioneta();
 // El tren (decisión 047): uno solo, que espera en Valencia y se queda en Madrid.
 const tren = crearTren();
@@ -346,6 +352,8 @@ let cimaPalauAlcanzada = false;
 let estacionAlcanzada = false;
 /** Tocaba el tren en el paso anterior (para avisar una vez si aún no ha subido el Palau). */
 let avisoTren = false;
+/** Ya ha salido el aviso del primer oso que persigue (una vez por partida). */
+let avisoOso = false;
 /** Ya ha llegado a la azotea de la Puerta de Europa (para avisar una vez). */
 let cimaPuertaAlcanzada = false;
 /** Estaba dentro del Portal en el paso anterior (para avisar al entrar, no en cada paso). */
@@ -377,6 +385,8 @@ function reiniciar(puestoCarrera?: number) {
   avisoTren = false;
   cimaPuertaAlcanzada = false;
   enPortal = false;
+  manada = crearOsos(semilla);
+  avisoOso = false;
   tPortal = -1;
   enRampa = false;
   portalQuieto = false;
@@ -548,7 +558,7 @@ function atender(j: Jugada) {
       hud.avisar(j.cantidad > 0 ? `+${j.cantidad} % de vida` : 'Vida al máximo', 'bueno');
       break;
     case 'golpe':
-      hud.avisar(`Murciélago: −${j.danio}`, 'malo');
+      hud.avisar(`${{ murcielago: 'Murciélago', aguila: 'Águila', oso: '🐻 Oso' }[j.animal]}: −${j.danio}`, 'malo');
       hud.destello();
       break;
     case 'caida':
@@ -636,7 +646,11 @@ const bucle = crearBucle({
     // En Valencia no hay viento de montaña ni crampones (sin la ladera).
     // En la carrera, con las reglas de la etapa (su meta y sus puntos de control, con rescate).
     const pantallaJugador = carrera ? carrera.pantallaActual() : pantallas[0]!;
-    const r = pasoCorredor(jugador, ordenes, pantallaJugador, suelo, peligros, tiempo, paso, { limite, ladera: enCiudad ? undefined : ladera, rescate: carrera !== null });
+    const r = pasoCorredor(jugador, ordenes, pantallaJugador, suelo, peligros, tiempo, paso, { limite, ladera: enCiudad ? undefined : ladera, rescate: carrera !== null, osos: manada });
+    if (r.osoCaza && !avisoOso) {
+      avisoOso = true;
+      hud.avisar('🐻 ¡Un oso te persigue! Corre (3 toques) o sube a la torre', 'malo');
+    }
     // Le recoge el punto de control (el aviso grande lo pone la pantalla de la carrera).
     if (r.rescatado) audio.sonar('reaparecer');
     if (r.sucesos.aterrizaje > 0.5) personaje.aterrizar(r.sucesos.aterrizaje / 6);
@@ -753,6 +767,7 @@ const bucle = crearBucle({
     }
   },
   pintar(alfa, dtReal) {
+    if (madrid.grupo.visible) ososVista.pintar(manada, alfa, dtReal);
     const e = jugador.escalador;
     const partida = jugador.partida;
     // Posición mezclada entre el paso anterior y el actual (movimiento suave).

@@ -43,6 +43,7 @@ export const SONIDOS = [
   'tren',
   'estrella',
   'portal',
+  'oso',
 ] as const;
 
 export type Sonido = (typeof SONIDOS)[number];
@@ -78,6 +79,7 @@ export function sonidosDelPaso(o: Oido, r: PasoCorredor, e: Escalador, paso: num
   if (r.reaparecio) tocar('reaparecer');
   if (r.crampones) tocar('crampones');
   if (r.rafaga) tocar('rafaga');
+  if (r.osoCaza) tocar('oso');
   if (s.dobleSalto) tocar('dobleSalto');
   else if (s.salto) tocar('salto');
   if (s.agarre) tocar('agarre');
@@ -94,6 +96,9 @@ export function sonidosDelPaso(o: Oido, r: PasoCorredor, e: Escalador, paso: num
     else if (j.tipo === 'golpe' && j.animal === 'aguila') {
       tocar('golpe');
       tocar('graznido');
+    } else if (j.tipo === 'golpe' && j.animal === 'oso') {
+      tocar('golpe');
+      tocar('oso');
     } else tocar(j.tipo);
   }
 
