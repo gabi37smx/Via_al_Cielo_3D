@@ -1,3 +1,4 @@
+import { sePuedeCorrer } from './nucleo/correrSolo.ts';
 import { quitarAtajos } from './nucleo/atajos.ts';
 import './estilo.css';
 import { CONFIG } from './config.ts';
@@ -905,6 +906,8 @@ const pausa = crearMenuPausa(document.querySelector<HTMLElement>('#pausa')!, {
 
 /** Corría solo en el paso anterior (para avisar al empezar). */
 let corriendoAntes = false;
+/** ¿Pisaba el suelo de la pantalla al despegar? (correr solo, solo por el suelo: decisión 068) */
+let sueloParaCorrer = true;
 /** Fin de la partida (solo) con récord nuevo: suena «record» en vez de «derrota». */
 let recordEnEstePaso = false;
 /** Segundos hasta que pueda volver a oírse un águila que pasa cerca (que no chille sin parar). */
@@ -1034,11 +1037,18 @@ const bucle = crearBucle({
     const quieto = carrera ? !carrera.sePuedeMover() || pausa.abierto() : jugador.partida.terminada;
     // Quieto, tampoco se corre solo (al poder moverse otra vez no sale corriendo).
     if (quieto) entrada.pararCorrer();
-    if (m.correrSolo && !corriendoAntes && !quieto) hud.avisar('» Corriendo · cualquier tecla para parar', 'info');
-    corriendoAntes = m.correrSolo && !quieto;
+    // Y solo por el suelo de la pantalla, no trepando (decisión 068): al pisar un saliente, se para.
+    const yoCorre = jugador.escalador;
+    sueloParaCorrer = sePuedeCorrer(yoCorre.enSuelo, yoCorre.y, tramoEnAltura(yoCorre.y, lugarEn(yoCorre.x, yoCorre.z)), sueloParaCorrer);
+    entrada.permitirCorrer(sueloParaCorrer);
+    // Si iba corriendo y se acaba de parar, este paso ya no tira hacia delante.
+    const corre = m.correrSolo && sueloParaCorrer;
+    const mover = m.correrSolo && !corre ? { moverX: 0, moverY: 0 } : { moverX: m.moverX, moverY: m.moverY };
+    if (corre && !corriendoAntes && !quieto) hud.avisar('» Corriendo · cualquier tecla para parar', 'info');
+    corriendoAntes = corre && !quieto;
     const ordenes = quieto
       ? { ...QUIETO, giroCamara: camara.giro }
-      : { moverX: m.moverX, moverY: m.moverY, saltar: m.saltar, giroCamara: camara.giro, correrSolo: m.correrSolo };
+      : { ...mover, saltar: m.saltar, giroCamara: camara.giro, correrSolo: corre };
     const tiempo = carrera ? carrera.estado.tiempo : jugador.partida.tiempo;
     // En Valencia no hay viento de montaña ni crampones (sin la ladera).
     // En la carrera, con las reglas de la etapa (su meta y sus puntos de control, con rescate).
