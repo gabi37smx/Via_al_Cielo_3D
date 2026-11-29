@@ -11,10 +11,11 @@
  * 4. Carrera por etapas (decisión 048): Ana la empieza con rivales del
  *    ordenador. En CADA etapa (la cueva, la grieta, la montaña y Valencia)
  *    los dos cuentan 3-2-1 y salen; Beto y luego Ana llegan a la meta (se les
- *    pone encima para no subir 220 m); los dos ven las mismas llegadas, la
- *    anfitriona acaba la etapa y los dos suman los mismos puntos (Beto 6,
- *    Ana 4). Después de la montaña, la avioneta sale para los dos. Al final,
- *    Beto gana con 24 puntos.
+ *    pone encima para no subir 220 m); en la primera, Beto coge además una
+ *    estrella de cima; los dos ven las mismas llegadas, la anfitriona acaba
+ *    la etapa y los dos suman los mismos puntos. Al cerrar cada bloque (tras
+ *    la montaña y tras Valencia), +2 para Beto. Después de la montaña, la
+ *    avioneta sale para los dos. Al final, Beto gana con 29 puntos.
  * 5. Ana se va: Beto se queda solo y pasa a ser el anfitrión.
  *
  * Deja capturas/red-ana.png, capturas/red-beto.png y
@@ -115,7 +116,7 @@ try {
   await beto.pagina.screenshot({ path: resolve(raiz, 'capturas/red-beto.png') });
 
   // 4 · La carrera, por etapas.
-  await ana.pagina.evaluate(() => window.juego.empezarCarrera(true));
+  await ana.pagina.evaluate(() => window.juego.empezarCarrera(true, 'maraton'));
   const leer = (pagina) => pagina.evaluate(() => window.juego.carrera);
   let etapas = 1;
   for (let etapa = 0; etapa < etapas; etapa++) {
@@ -136,6 +137,11 @@ try {
     await beto.pagina.evaluate(() => window.juego.irAMeta(-1.5));
     const llegaBeto = await esperarCarrera(ana.pagina, (c) => c.llegadas.some((l) => l.nombre === 'Beto'));
     comprobar(llegaBeto?.llegadas.some((l) => l.nombre === 'Beto'), `Etapa ${etapa + 1}: Ana se entera de que Beto ha llegado`);
+    if (etapa === 0) {
+      await beto.pagina.evaluate(() => window.juego.irAEstrella(0));
+      const estrella = await esperarCarrera(ana.pagina, (c) => c.estrellas?.Beto === 1, 30000);
+      comprobar(estrella?.estrellas?.Beto === 1, 'Beto coge una estrella de cima y Ana se entera');
+    }
     await esperarCarrera(ana.pagina, (c) => c.tiempo > 19, 60000);
     await ana.pagina.evaluate(() => window.juego.irAMeta(1.5));
     const ultima = etapa === etapas - 1;
@@ -144,7 +150,8 @@ try {
     const finBeto = await esperarCarrera(beto.pagina, acabada);
     comprobar(acabada(finAna ?? {}) && acabada(finBeto ?? {}), `Etapa ${etapa + 1}: al llegar las dos personas, la anfitriona la da por acabada`);
     const puntos = (c) => `Beto ${c?.puntos?.Beto}, Ana ${c?.puntos?.Ana}`;
-    const esperado = `Beto ${6 * (etapa + 1)}, Ana ${4 * (etapa + 1)}`;
+    // Beto: 6 por etapa, +1 por la estrella y +2 por cada bloque cerrado (tras la montaña y tras Valencia).
+    const esperado = `Beto ${[7, 13, 21, 29][etapa]}, Ana ${4 * (etapa + 1)}`;
     comprobar(puntos(finAna) === esperado && puntos(finBeto) === esperado, `Etapa ${etapa + 1}: los dos suman lo mismo (${puntos(finAna)} / ${puntos(finBeto)})`);
     if (ultima) {
       await esperar(500);
@@ -164,7 +171,7 @@ try {
     }
   }
   const clasificacion = await leer(beto.pagina);
-  comprobar(clasificacion?.fase === 'terminada' && clasificacion?.puntos?.Beto === 24, `Beto gana la carrera con ${clasificacion?.puntos?.Beto} puntos`);
+  comprobar(clasificacion?.fase === 'terminada' && clasificacion?.puntos?.Beto === 29, `Beto gana la carrera con ${clasificacion?.puntos?.Beto} puntos`);
 
   // 5 · Ana se va: Beto hereda la sala.
   await ana.contexto.close();

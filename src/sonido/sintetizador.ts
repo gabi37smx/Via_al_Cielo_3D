@@ -136,6 +136,7 @@ export const DURACION: Record<Sonido, number> = {
   ruedas: 0.6,
   paracaidas: 1.1,
   tren: 2.7,
+  estrella: 0.7,
 };
 
 /**
@@ -297,6 +298,11 @@ export function tocar(ctx: Contexto, destino: AudioNode, sonido: Sonido, t0: num
         const t = t0 + 0.9 + i * 0.42;
         for (const d of [0, 0.11]) soplo(ctx, destino, { filtro: 'bandpass', desde: 900, hasta: 500, q: 2, t0: t + d, dur: 0.05, vol: 0.16 * (1 - i * 0.15), ataque: 0.002 });
       }
+      break;
+    case 'estrella':
+      // Una estrella de cima: un arpegio de campanitas que sube, con un brillo agudo.
+      [MI6, SOL6, DO6 * 2].forEach((f, i) => campana(ctx, destino, f * v, t0 + i * 0.07, 0.45, 0.09));
+      soplo(ctx, destino, { filtro: 'highpass', desde: 6000, t0, dur: 0.25, vol: 0.04, ataque: 0.01 });
       break;
     case 'gota': {
       // Gota de agua en la cueva y su eco.

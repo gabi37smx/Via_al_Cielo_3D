@@ -277,8 +277,12 @@ export function clasificar(participantes: Participante[], llegadas: Llegada[], a
   return filas.map(({ orden: _orden, ...f }, i) => ({ ...f, puesto: i + 1 }));
 }
 
-/** Los puntos de cada etapa (decisión 048): por puesto de llegada y, sin llegar, por pasar la mitad. */
-export const PUNTOS = { llegada: [6, 4, 3, 2], mitad: 1 } as const;
+/**
+ * Los puntos (decisión 048): por puesto de llegada y, sin llegar, por pasar
+ * la mitad; cada estrella de cima; y al cerrar un bloque, para quien más
+ * puntos haya hecho en él.
+ */
+export const PUNTOS = { llegada: [6, 4, 3, 2], mitad: 1, estrella: 1, bloque: 2 } as const;
 
 /**
  * Los puntos de una etapa para cada participante: los que llegan, por su
@@ -293,6 +297,13 @@ export function puntosDeEtapa(participantes: Participante[], llegadas: Llegada[]
       return [f.id, f.altura >= ALTO_PANTALLA / 2 ? PUNTOS.mitad : 0];
     }),
   );
+}
+
+/** Quién se lleva el bonus del bloque: quien más puntos ha hecho en él (si empatan, todos ellos; con 0, nadie). */
+export function lideresDelBloque(puntos: Map<string, number>): string[] {
+  const max = Math.max(0, ...puntos.values());
+  if (max <= 0) return [];
+  return [...puntos].filter(([, n]) => n === max).map(([id]) => id);
 }
 
 /** La cuenta atrás de cierre (s) cuando el primero ha llegado en `tiempoPrimero` s. */

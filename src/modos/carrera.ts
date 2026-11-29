@@ -11,8 +11,10 @@
  *    y cuenta 3-2-1.
  * 3. En curso: cada uno simula su escalador (y los del ordenador, iguales en
  *    todos los navegadores). Al llegar a la meta se envía `meta` con el tiempo.
- * 4. Al llegar el primero empieza la cuenta atrás de cierre. El anfitrión
- *    decide cuándo se acaba la etapa (`finEtapa`, con los puntos de cada uno).
+ * 4. Al llegar el primero empieza la cuenta atrás de cierre. Quien está en
+ *    la meta puede coger las estrellas de cima (`estrella`, +1 cada una). El
+ *    anfitrión decide cuándo se acaba la etapa (`finEtapa`, con los puntos de
+ *    cada uno y, si cierra un bloque, quién se lleva su bonus).
  * 5. Entre etapas: el marcador unos segundos y, si la pantalla acaba en un
  *    viaje (avioneta, tren), el viaje para todos. Luego el anfitrión da la
  *    salida de la siguiente etapa. Tras la última, la clasificación final;
@@ -29,10 +31,12 @@ import { MAX_JUGADORES, cabeEnSala } from '../red/protocolo.ts';
 import type { Sala } from '../red/sala.ts';
 import {
   CARRERA,
+  PUNTOS,
   clasificar,
   crearCarrera,
   empezarCuentaAtras,
   etapaAcabada,
+  lideresDelBloque,
   pasoCarrera,
   ponerEnEtapa,
   puntosDeEtapa,
@@ -44,7 +48,7 @@ import {
   type PasoCorredor,
 } from '../reglas/carrera.ts';
 import type { Mundo } from '../reglas/mundo.ts';
-import type { Pantalla, Transicion } from '../reglas/pantallas.ts';
+import { NOMBRES_BLOQUES, bloqueDe, cierraBloque, tiposDePartida, tocaEstrella, type Pantalla, type Transicion } from '../reglas/pantallas.ts';
 import type { Sonido } from '../sonido/sucesos.ts';
 import type { FilaMarcador, crearPantallaCarrera } from '../ui/carrera.ts';
 
@@ -66,8 +70,10 @@ export interface OpcionesCarrera {
   alViajar(t: Transicion): void;
   /** Lo que dura cada viaje (s). */
   duracionViaje(t: Transicion): number;
-  /** Cuenta atrás, salida, tu llegada y el final (ganas o no). */
+  /** Cuenta atrás, salida, tu llegada, las estrellas y el final (ganas o no). */
   sonar?(sonido: Sonido): void;
+  /** Un aviso corto (p. ej. al coger una estrella). */
+  avisar?(texto: string): void;
 }
 
 /** Los que juegan: los 4 más antiguos de la sala, en el orden de la sala. */
@@ -94,6 +100,15 @@ export function crearCarreraEnSala(op: OpcionesCarrera) {
   let totales = new Map<string, number>();
   /** Lo de la última etapa acabada, para el marcador. */
   let filasEtapa: { id: string; tiempo: number | null; altura: number }[] = [];
+  /** Las estrellas de cima que ha cogido cada uno en esta etapa (cuáles: 0-2). */
+  let estrellas = new Map<string, Set<number>>();
+  /** Las de la última etapa acabada (para el marcador). */
+  let estrellasEtapa = new Map<string, number>();
+  /** Puntos de cada uno en el bloque en curso (para su bonus) y quién se llevó el último. */
+  let puntosBloque = new Map<string, number>();
+  let bonusEtapa: string[] = [];
+  /** ¿La última etapa acabada cerró un bloque? */
+  let cerroBloque = false;
   /** ¿Juego yo esta etapa? (si he entrado con la carrera en marcha, miro). */
   let juego = false;
   /** El anfitrión quiere rivales del ordenador (lo elige al empezar y vale para toda la carrera). */
@@ -148,11 +163,15 @@ export function crearCarreraEnSala(op: OpcionesCarrera) {
     participantes = personas.map((x) => ({ id: x.id, nombre: x.nombre, persona: true }));
     rivalesDeEtapa(Math.min(m.bots, MAX_JUGADORES - personas.length), personas.length, nueva);
     participantes.push(...delOrdenador);
-    if (nueva) totales = new Map();
+    if (nueva) {
+      totales = new Map();
+      puntosBloque = new Map();
+    }
     for (const p of participantes) if (!totales.has(p.id)) totales.set(p.id, 0);
     llegadas = [];
     contadorLlegadas = 0;
     maximas = new Map();
+    estrellas = new Map();
     viajando = false;
     const puesto = personas.findIndex((x) => x.id === yo());
     juego = puesto >= 0;
@@ -160,13 +179,19 @@ export function crearCarreraEnSala(op: OpcionesCarrera) {
     vista.cerrarCaja();
   }
 
-  /** Se acaba la etapa: se suman sus puntos y empieza la espera (marcador y viaje) o el final. */
-  function acabarEtapa(puntos: [string, number][]) {
+  /** Se acaba la etapa: se suman sus puntos (y el bonus, si cierra bloque) y empieza la espera (marcador y viaje) o el final. */
+  function acabarEtapa(puntos: [string, number][], bonus: string[]) {
     if (estado.fase !== 'enCurso') return;
     const alturas = new Map(participantes.map((p) => [p.id, maximas.get(p.id) ?? 0]));
     filasEtapa = clasificar(participantes, llegadas, alturas).map((f) => ({ id: f.id, tiempo: f.tiempo, altura: f.altura }));
+    estrellasEtapa = new Map([...estrellas].map(([id, s]) => [id, s.size]));
     puntosEtapa = new Map(puntos);
-    for (const [id, n] of puntos) totales.set(id, (totales.get(id) ?? 0) + n);
+    for (const id of bonus) puntosEtapa.set(id, (puntosEtapa.get(id) ?? 0) + PUNTOS.bloque);
+    for (const [id, n] of puntosEtapa) totales.set(id, (totales.get(id) ?? 0) + n);
+    for (const [id, n] of puntos) puntosBloque.set(id, (puntosBloque.get(id) ?? 0) + n);
+    bonusEtapa = bonus;
+    cerroBloque = cierraBloque(secuencia, estado.etapa);
+    if (cerroBloque) puntosBloque = new Map();
     if (ultima()) {
       estado.fase = 'terminada';
       const ganador = clasificacionTotal()[0];
@@ -203,11 +228,16 @@ export function crearCarreraEnSala(op: OpcionesCarrera) {
     salida(m);
   }
 
-  function alEmpezar(ordenador: boolean) {
+  /** Los tipos de partida con las pantallas que hay hechas. */
+  const tipos = tiposDePartida(op.pantallas.length);
+
+  /** El anfitrión empieza una carrera del tipo `tipo` (Rápida, Copa, Maratón). */
+  function alEmpezar(ordenador: boolean, tipo = tipos[0]!.id) {
     // Solo el anfitrión, y solo en la espera o con la carrera acabada (no a mitad).
     if (!soyAnfitrion() || (estado.fase !== 'esperando' && estado.fase !== 'terminada')) return;
+    const elegido = tipos.find((t) => t.id === tipo && t.disponible) ?? tipos[0]!;
     conOrdenador = ordenador;
-    secuencia = op.pantallas.map((p) => p.indice);
+    secuencia = elegido.pantallas.filter((i) => op.pantallas.some((p) => p.indice === i));
     darSalida(estado.ronda + 1, 0);
   }
 
@@ -220,8 +250,30 @@ export function crearCarreraEnSala(op: OpcionesCarrera) {
     }
     if (m.ronda !== estado.ronda || m.etapa !== estado.etapa) return; // de otra carrera o de otra etapa
     if (m.tipo === 'meta') apuntarLlegada(id, m.tiempo);
-    else if (m.tipo === 'finEtapa' && id === sala.anfitrion()?.id) acabarEtapa(m.puntos);
+    else if (m.tipo === 'estrella') apuntarEstrella(id, m.cual);
+    else if (m.tipo === 'finEtapa' && id === sala.anfitrion()?.id) acabarEtapa(m.puntos, m.bonus);
   });
+
+  /** Alguien ha cogido una estrella de cima (solo cuenta en la etapa en curso y si juega). */
+  function apuntarEstrella(id: string, cual: number) {
+    if (estado.fase !== 'enCurso' || !participantes.some((p) => p.id === id)) return;
+    const s = estrellas.get(id) ?? new Set<number>();
+    s.add(cual);
+    estrellas.set(id, s);
+  }
+
+  /** ¿He cogido alguna estrella en este paso? (cada una, una vez por etapa) */
+  function mirarEstrellas(jugador: Corredor) {
+    if (jugador.rescateEn > 0 || jugador.reaparecerEn > 0) return;
+    const mias = estrellas.get(yo());
+    actual().estrellas.forEach((s, cual) => {
+      if (mias?.has(cual) || !tocaEstrella(jugador.escalador, s)) return;
+      apuntarEstrella(yo(), cual);
+      sala.enviarCarrera({ tipo: 'estrella', ronda: estado.ronda, etapa: estado.etapa, cual });
+      sonar('estrella');
+      op.avisar?.('⭐ Estrella de cima: +1');
+    });
+  }
 
   /** Lo que se ha subido en la etapa cada uno (personas por la red, yo y los del ordenador aquí). */
   function apuntarAlturas(jugador: Corredor) {
@@ -230,6 +282,13 @@ export function crearCarreraEnSala(op: OpcionesCarrera) {
     if (juego) apuntar(yo(), jugador.escalador.y);
     for (const [id, y] of rivales.alturas()) if (participantes.some((p) => p.id === id)) apuntar(id, y);
     for (const b of delOrdenador) apuntar(b.id, b.corredor.escalador.y);
+  }
+
+  /** El aviso del bonus del bloque que se acaba de cerrar («+2 para Beto…»), o '' si no hay. */
+  function textoBonus(): string {
+    if (!cerroBloque || bonusEtapa.length === 0) return '';
+    const nombres = bonusEtapa.map((id) => participantes.find((p) => p.id === id)?.nombre ?? '?').join(' y ');
+    return `+${PUNTOS.bloque} para ${nombres}: quien más puntos hizo en el bloque`;
   }
 
   function filasMarcador(): FilaMarcador[] {
@@ -244,6 +303,8 @@ export function crearCarreraEnSala(op: OpcionesCarrera) {
         etapa: f ? (f.tiempo !== null ? { tiempo: f.tiempo } : { metros: Math.max(Math.floor(f.altura), 0) }) : null,
         suma: puntosEtapa.get(p.id) ?? 0,
         total: totales.get(p.id) ?? 0,
+        estrellas: estrellasEtapa.get(p.id) ?? 0,
+        bonus: bonusEtapa.includes(p.id),
       };
     });
   }
@@ -257,7 +318,7 @@ export function crearCarreraEnSala(op: OpcionesCarrera) {
     pantallaActual: actual,
     /** Para el marcador de la esquina: «Carrera · etapa 2/4 · La grieta». */
     etiqueta(): string {
-      if (estado.fase === 'esperando') return `Carrera · ${secuencia.length} etapas`;
+      if (estado.fase === 'esperando') return 'Carrera · sala de espera';
       return `Carrera · etapa ${estado.etapa + 1}/${secuencia.length} · ${actual().nombre}`;
     },
     /** Antes del paso del jugador: cuenta atrás, reloj y, entre etapas, el viaje y la salida de la siguiente. */
@@ -286,6 +347,7 @@ export function crearCarreraEnSala(op: OpcionesCarrera) {
         sonar('meta');
         sala.enviarCarrera({ tipo: 'meta', ronda: estado.ronda, etapa: estado.etapa, tiempo: jugador.llegada! });
       }
+      if (estado.fase === 'enCurso' && juego) mirarEstrellas(jugador);
       anteriores = delOrdenador.map((b) => ({ x: b.corredor.escalador.x, y: b.corredor.escalador.y, z: b.corredor.escalador.z }));
       pasoRivalesOrdenador(delOrdenador, actual(), mundo, estado.tiempo, paso).forEach((p, i) => {
         if (p.llego && estado.fase === 'enCurso') apuntarLlegada(delOrdenador[i]!.id, delOrdenador[i]!.corredor.llegada!);
@@ -297,9 +359,17 @@ export function crearCarreraEnSala(op: OpcionesCarrera) {
         const presentes = new Set(sala.miembros().map((m) => m.id));
         if (etapaAcabada(participantes, presentes, llegadas, estado.tiempo)) {
           const subido = new Map(participantes.map((p) => [p.id, maximas.get(p.id) ?? 0]));
-          const puntos = [...puntosDeEtapa(participantes, llegadas, subido)];
-          sala.enviarCarrera({ tipo: 'finEtapa', ronda: estado.ronda, etapa: estado.etapa, puntos });
-          acabarEtapa(puntos);
+          const deEtapa = puntosDeEtapa(participantes, llegadas, subido);
+          const puntos: [string, number][] = [...deEtapa].map(([id, n]) => [id, n + (estrellas.get(id)?.size ?? 0) * PUNTOS.estrella]);
+          // Si con esta etapa se cierra un bloque, +2 para quien más puntos ha hecho en él.
+          let bonus: string[] = [];
+          if (cierraBloque(secuencia, estado.etapa)) {
+            const enBloque = new Map(participantes.map((p) => [p.id, puntosBloque.get(p.id) ?? 0]));
+            for (const [id, n] of puntos) enBloque.set(id, (enBloque.get(id) ?? 0) + n);
+            bonus = lideresDelBloque(enBloque);
+          }
+          sala.enviarCarrera({ tipo: 'finEtapa', ronda: estado.ronda, etapa: estado.etapa, puntos, bonus });
+          acabarEtapa(puntos, bonus);
         }
       }
     },
@@ -347,17 +417,27 @@ export function crearCarreraEnSala(op: OpcionesCarrera) {
 
       if (estado.fase === 'esperando') {
         const anfitrion = sala.anfitrion();
-        vista.esperando(soyAnfitrion(), anfitrion?.nombre ?? '', jugadoresDeLaSala(sala).length, secuencia.map((i) => op.pantallas.find((p) => p.indice === i)?.nombre ?? ''));
+        vista.esperando(soyAnfitrion(), anfitrion?.nombre ?? '', jugadoresDeLaSala(sala).length);
       } else if (estado.fase === 'entreEtapas' && !viajando) {
         const siguiente = pantallaDe(estado.etapa + 1);
-        vista.marcador(filasMarcador(), `Etapa ${estado.etapa + 1}/${secuencia.length} · ${actual().nombre}`, `Siguiente: ${siguiente.nombre} en ${Math.max(Math.ceil(espera - op.duracionViaje(actual().transicion)), 0)} s`, false, false, yo());
+        const titulo = cerroBloque
+          ? `Fin del bloque ${NOMBRES_BLOQUES[bloqueDe(actual().indice)] ?? bloqueDe(actual().indice) + 1} · etapa ${estado.etapa + 1}/${secuencia.length}`
+          : `Etapa ${estado.etapa + 1}/${secuencia.length} · ${actual().nombre}`;
+        const segundos = Math.max(Math.ceil(espera - op.duracionViaje(actual().transicion)), 0);
+        vista.marcador(filasMarcador(), titulo, [textoBonus(), `Siguiente: ${siguiente.nombre} en ${segundos} s`].filter(Boolean).join(' · '), false, false, yo());
       } else if (estado.fase === 'terminada') {
-        vista.marcador(filasMarcador(), 'Clasificación final', '', true, soyAnfitrion(), yo());
+        vista.marcador(filasMarcador(), 'Clasificación final', textoBonus(), true, soyAnfitrion(), yo());
       } else if (enCurso && jugador.llegada !== null) {
         const alturas = new Map([...rivales.alturas(), ...alturasDelOrdenador(), [yo(), alturaJugador]]);
         vista.resultados(clasificar(participantes, llegadas, alturas), yo());
       }
     },
+    /** Las estrellas de cima que tengo en esta etapa (para no dibujarlas). */
+    misEstrellas(): ReadonlySet<number> {
+      return estrellas.get(yo()) ?? new Set();
+    },
+    /** Los tipos de partida (para el menú de la sala de espera). */
+    tipos,
     /** Para la consola y la prueba de red. */
     resumen() {
       const nombre = (id: string) => participantes.find((p) => p.id === id)?.nombre;
@@ -371,6 +451,7 @@ export function crearCarreraEnSala(op: OpcionesCarrera) {
         participantes: participantes.map((p) => p.nombre),
         llegadas: llegadas.map((l) => ({ nombre: nombre(l.id), tiempo: l.tiempo })),
         puntos: Object.fromEntries([...totales].map(([id, n]) => [nombre(id) ?? id, n])),
+        estrellas: Object.fromEntries([...estrellas].map(([id, s]) => [nombre(id) ?? id, s.size])),
       };
     },
   };

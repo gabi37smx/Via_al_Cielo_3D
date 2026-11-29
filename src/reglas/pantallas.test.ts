@@ -1,18 +1,24 @@
 import { describe, expect, it } from 'vitest';
-import { crearEscalador } from '../jugador/control.ts';
+import { crearEscalador, pasoEscalador } from '../jugador/control.ts';
+import { PASO } from '../nucleo/bucle.ts';
 import { lugarEn } from './madrid.ts';
 import { crearMundo } from './mundo.ts';
 import { ESCENARIOS, METROS_POR_TRAMO } from './torre.ts';
 import {
+  ESTRELLAS,
   PUNTOS_DE_CONTROL,
   alturasDeControl,
   apoyoDeControl,
+  bloqueDe,
   bloques,
+  cierraBloque,
   crearPantallas,
   debeRescatar,
   haLlegado,
   puntoDeControl,
   sitioDeReaparicion,
+  tiposDePartida,
+  tocaEstrella,
 } from './pantallas.ts';
 
 const SEMILLAS = [1, 7, 42];
@@ -107,5 +113,74 @@ describe('las pantallas de la carrera (decisión 048)', () => {
   it('las pantallas van en bloques de 3', () => {
     expect(bloques(4)).toEqual([[0, 1, 2], [3]]);
     expect(bloques(6)).toEqual([[0, 1, 2], [3, 4, 5]]);
+    expect([0, 2, 3, 5, 26].map(bloqueDe)).toEqual([0, 0, 1, 1, 8]);
+  });
+
+  it('una etapa cierra bloque si la siguiente es de otro bloque o es la última', () => {
+    expect([0, 1, 2, 3].map((_, e) => cierraBloque([0, 1, 2, 3], e))).toEqual([false, false, true, true]);
+    expect(cierraBloque([3], 0)).toBe(true);
+  });
+
+  it('tipos de partida con 4 pantallas: una Rápida por bloque, las Copas apagadas y la Maratón con todo', () => {
+    const tipos = tiposDePartida(4);
+    const ver = (id: string) => tipos.find((t) => t.id === id)!;
+    expect(ver('rapida-0')).toMatchObject({ nombre: 'Rápida · Naturaleza', pantallas: [0, 1, 2], disponible: true });
+    expect(ver('rapida-1')).toMatchObject({ nombre: 'Rápida · España', pantallas: [3], disponible: true });
+    expect(ver('copa-origen').disponible).toBe(false);
+    expect(ver('copa-origen').pantallas).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8]);
+    expect(ver('maraton')).toMatchObject({ pantallas: [0, 1, 2, 3], disponible: true });
+    // Con las 9 primeras hechas, la Copa Origen ya se puede jugar.
+    expect(tiposDePartida(9).find((t) => t.id === 'copa-origen')!.disponible).toBe(true);
+    expect(tiposDePartida(27).every((t) => t.disponible)).toBe(true);
+  });
+});
+
+describe('las estrellas de cima', () => {
+  it('tres en cada meta, flotando sobre el suelo de la meta, cada una más alta', () => {
+    for (const s of SEMILLAS) {
+      const m = crearMundo(s);
+      for (const p of crearPantallas(m)) {
+        expect(p.estrellas).toHaveLength(3);
+        p.estrellas.forEach((e, i) => {
+          expect(m.suelo(e.x, e.z, p.meta + 0.05), `${p.nombre} ${i}`).toBeCloseTo(p.meta, 6);
+          expect(e.y - p.meta).toBeCloseTo(ESTRELLAS.alturas[i]!);
+          expect(lugarEn(e.x, e.z)).toBe(p.lugar);
+        });
+        // Separadas: hay que ir de una a otra.
+        for (let i = 1; i < 3; i++) expect(Math.hypot(p.estrellas[i]!.x - p.estrellas[i - 1]!.x, p.estrellas[i]!.z - p.estrellas[i - 1]!.z)).toBeGreaterThan(5);
+      }
+    }
+  });
+
+  /** Debajo de la estrella, en la meta, salta (y en lo más alto, doble salto si `doble`): ¿la coge? */
+  function laCoge(cual: number, doble: boolean): boolean {
+    const m = crearMundo(7);
+    const p = crearPantallas(m)[0]!;
+    const s = p.estrellas[cual]!;
+    const e = crearEscalador(s.x, p.meta, s.z);
+    e.enSuelo = true;
+    const QUIETO = { moverX: 0, moverY: 0, saltar: false, giroCamara: 0 };
+    pasoEscalador(e, { ...QUIETO, saltar: true }, m.suelo, PASO, m.limite);
+    let dobleHecho = false;
+    for (let i = 0; i < 240; i++) {
+      if (tocaEstrella(e, s)) return true;
+      const saltar = doble && !dobleHecho && e.vy <= 0;
+      if (saltar) dobleHecho = true;
+      pasoEscalador(e, { ...QUIETO, saltar }, m.suelo, PASO, m.limite);
+      if (e.enSuelo && i > 5) break;
+    }
+    return false;
+  }
+
+  it('las dos primeras se cogen con un salto; la más alta, solo con doble salto', () => {
+    expect(laCoge(0, false)).toBe(true);
+    expect(laCoge(1, false)).toBe(true);
+    expect(laCoge(2, false)).toBe(false);
+    expect(laCoge(2, true)).toBe(true);
+  });
+
+  it('de pie debajo no se coge ninguna (hay que saltar)', () => {
+    const p = crearPantallas(crearMundo(7))[0]!;
+    for (const s of p.estrellas) expect(tocaEstrella({ x: s.x, y: p.meta, z: s.z }, s)).toBe(false);
   });
 });

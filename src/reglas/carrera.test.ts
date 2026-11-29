@@ -9,6 +9,7 @@ import {
   empezarCuentaAtras,
   etapaAcabada,
   formatearTiempo,
+  lideresDelBloque,
   pasoCarrera,
   pasoCorredor,
   ponerEnEtapa,
@@ -211,6 +212,12 @@ describe('clasificación', () => {
     expect([...cuatro.values()]).toEqual([6, 4, 3, 2]);
     // El último que llega saca más que el que no llega aunque casi lo consiga.
     expect(cuatro.get('carla')!).toBeGreaterThan(1);
+  });
+
+  it('el bonus del bloque: para quien más puntos hizo en él (si empatan, para todos; con 0, para nadie)', () => {
+    expect(lideresDelBloque(new Map([['ana', 12], ['beto', 15], ['roca', 6]]))).toEqual(['beto']);
+    expect(lideresDelBloque(new Map([['ana', 15], ['beto', 15]]))).toEqual(['ana', 'beto']);
+    expect(lideresDelBloque(new Map([['ana', 0], ['beto', 0]]))).toEqual([]);
   });
 
   it('el tiempo se enseña como minutos:segundos,décimas', () => {
