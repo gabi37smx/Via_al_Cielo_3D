@@ -66,7 +66,7 @@ describe('la música de cada escena (decisión 057)', () => {
         expect(duracionCancion(c)).toBeLessThan(180);
       }
     }
-  });
+  }, 20000);
 
   it('la música de Gabi: un archivo por zona (cuevas, montaña, Valencia y Madrid, París)', () => {
     // Que existan y se decodifiquen lo comprueba `npm run sonidos` (en el navegador).

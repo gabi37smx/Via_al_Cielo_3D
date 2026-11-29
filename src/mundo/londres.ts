@@ -18,11 +18,12 @@ import { PORTAL, type FaseApertura } from '../reglas/puerta.ts';
 import { TORRES } from '../reglas/madrid.ts';
 import { crearPortal } from './puerta.ts';
 import { crearCielo, crearCiudad } from './valencia.ts';
-import { barra, caja, juntar, mate, plano } from './formas.ts';
+import { barra, caja, cupula, juntar, mate, plano } from './formas.ts';
+import { RIO_LONDRES, crearVistasLondres, ocupadoPorVistasLondres } from './londresLejos.ts';
 
 /** La plaza de delante de la torre (losas) y el río (de z0 a z1). */
 const PLAZA: Rectangulo = { x0: -160, x1: 160, z0: -280, z1: 110 };
-export const TAMESIS = { z0: 140, z1: 320 } as const;
+export const TAMESIS = RIO_LONDRES;
 const HORIZONTE = 1300;
 
 /** El cristal de la torre: paneles con la carpintería fina y una banda cada planta, con reflejos del cielo gris. */
@@ -218,7 +219,7 @@ function crearSuelo(): THREE.Group {
     mate(0x6e7174, { roughness: 0.5, metalness: 0.1 }),
   );
   calle.receiveShadow = true;
-  const agua = new THREE.Mesh(plano(-H, H, T.z0, T.z1, -3), mate(0x4d5b63, { roughness: 0.15, metalness: 0.4 }));
+  const agua = new THREE.Mesh(plano(-H, H, T.z0, T.z1, -3), mate(0x5a6c76, { roughness: 0.15, metalness: 0.4 }));
   const muros = new THREE.Mesh(juntar([caja(-H, H, -3, 0, T.z0 - 1, T.z0), caja(-H, H, -3, 0, T.z1, T.z1 + 1)]), mate(0x8a8378));
   grupo.add(losas, calle, agua, muros);
   return grupo;
@@ -231,11 +232,23 @@ function crearPlaza(): THREE.Group {
   const rojo: THREE.BufferGeometry[] = [];
   const negro: THREE.BufferGeometry[] = [];
   const cristal: THREE.BufferGeometry[] = [];
-  // Las cabinas, a los lados del Portal de llegada.
-  for (const x of [-14, 14]) {
-    const z = PORTAL_LLEGADA_LONDRES.z - 8;
-    rojo.push(caja(x - 0.55, x + 0.55, 0, 2.5, z - 0.55, z + 0.55), caja(x - 0.6, x + 0.6, 2.5, 2.8, z - 0.6, z + 0.6));
-    cristal.push(caja(x - 0.56, x + 0.56, 1, 2.2, z - 0.4, z + 0.4), caja(x - 0.4, x + 0.4, 1, 2.2, z - 0.56, z + 0.56));
+  // Las cabinas rojas (con el techo abombado, la franja de arriba y los cristales en cuadrícula): a los lados del Portal
+  // de llegada y, en fila de tres, a cada lado de la plaza, camino de la torre.
+  const cabinas: [number, number][] = [[-14, PORTAL_LLEGADA_LONDRES.z - 8], [14, PORTAL_LLEGADA_LONDRES.z - 8]];
+  for (const x of [-34, 34]) for (const dx of [-1.4, 0, 1.4]) cabinas.push([x + dx, -70]);
+  const blanco: THREE.BufferGeometry[] = [];
+  for (const [x, z] of cabinas) {
+    rojo.push(caja(x - 0.55, x + 0.55, 0, 2.4, z - 0.55, z + 0.55), caja(x - 0.6, x + 0.6, 2.4, 2.75, z - 0.6, z + 0.6));
+    rojo.push(new THREE.CylinderGeometry(0.62, 0.62, 1.2, 12, 1, false, 0, Math.PI).rotateZ(Math.PI / 2).scale(1, 0.25, 1).translate(x, 2.75, z));
+    for (let k = 0; k < 3; k++) cristal.push(caja(x - 0.57, x + 0.57, 0.9 + k * 0.48, 1.3 + k * 0.48, z - 0.42, z + 0.42), caja(x - 0.42, x + 0.42, 0.9 + k * 0.48, 1.3 + k * 0.48, z - 0.57, z + 0.57));
+    // El letrero «TELEPHONE» (una franja blanca arriba, en las cuatro caras).
+    blanco.push(caja(x - 0.61, x + 0.61, 2.48, 2.65, z - 0.35, z + 0.35), caja(x - 0.35, x + 0.35, 2.48, 2.65, z - 0.61, z + 0.61));
+  }
+  // Los buzones rojos (columnas con la tapa redonda y la ranura negra).
+  const negroBuzon: THREE.BufferGeometry[] = [];
+  for (const [x, z] of [[-24, -150], [24, -150], [-50, -40], [50, -40]] as const) {
+    rojo.push(new THREE.CylinderGeometry(0.32, 0.36, 1.3, 14).translate(x, 0.65, z), cupula(x, 1.3, z, 0.34, 0.22, 12));
+    negroBuzon.push(caja(x - 0.16, x + 0.16, 1.05, 1.12, z - 0.37, z - 0.3));
   }
   // El autobús de dos pisos, parado en el lado oeste de la plaza (a lo largo de z).
   const bx = BORDES_LONDRES.x0 - 12;
@@ -255,8 +268,10 @@ function crearPlaza(): THREE.Group {
       luces.push(new THREE.SphereGeometry(0.28, 8, 6).translate(x, 4.7, z));
     }
   }
+  negro.push(...negroBuzon);
   grupo.add(
     new THREE.Mesh(juntar(rojo), mate(0xc8201c, { roughness: 0.4 })),
+    new THREE.Mesh(juntar(blanco), mate(0xf2f2ee)),
     new THREE.Mesh(juntar(negro), mate(0x16181c, { roughness: 0.4, metalness: 0.3 })),
     new THREE.Mesh(juntar(cristal), mate(0x3a4650, { roughness: 0.1, metalness: 0.5 })),
     new THREE.Mesh(juntar(luces), new THREE.MeshBasicMaterial({ color: 0xffe6a8 })),
@@ -268,6 +283,7 @@ function crearPlaza(): THREE.Group {
 function libreParaEdificios(x: number, z: number): boolean {
   if (x > PLAZA.x0 - 25 && x < PLAZA.x1 + 25 && z > PLAZA.z0 - 25 && z < PLAZA.z1 + 25) return false;
   if (z > TAMESIS.z0 - 25 && z < TAMESIS.z1 + 25) return false;
+  if (ocupadoPorVistasLondres(x, z)) return false;
   return Math.hypot(x, z) < 880;
 }
 
@@ -304,7 +320,7 @@ export function crearLondres(t: Shard): EscenarioLondres {
   // El Portal hacia Nueva York, en el mirador: sin girar, con su azotea de Madrid a la altura del mirador.
   const nuevaYork = crearPortal(4);
   nuevaYork.grupo.position.set(PORTAL_NUEVA_YORK.x - PORTAL.x, SHARD.mirador - TORRES.alto, PORTAL_NUEVA_YORK.z - PORTAL.z);
-  grupo.add(cielo, crearSuelo(), crearPlaza(), crearShard(t), ciudad, giro, nuevaYork.grupo);
+  grupo.add(cielo, crearSuelo(), crearPlaza(), crearShard(t), crearVistasLondres(), ciudad, giro, nuevaYork.grupo);
   return {
     grupo,
     actualizar(camara, tiempo, faseLlegada, faseNuevaYork) {
