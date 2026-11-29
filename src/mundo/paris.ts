@@ -362,9 +362,9 @@ function crearFachadas(): THREE.Group {
       tejados.push(new THREE.CylinderGeometry(0.62, 1, 1, 4, 1).rotateY(Math.PI / 4).scale(18 * 0.72, 5, 24 * 0.72).translate(lado * 182, h + 2.5, z + 12));
     }
   }
-  const piedra = new THREE.Mesh(juntar(muros), new THREE.MeshStandardMaterial({ color: 0xe8dcc0, roughness: 0.85 }));
+  const piedra = new THREE.Mesh(juntar(muros), new THREE.MeshStandardMaterial({ color: 0xf4ecdc, roughness: 0.85 }));
   piedra.receiveShadow = true;
-  const pizarra = new THREE.Mesh(juntar(tejados), new THREE.MeshStandardMaterial({ color: 0x5b6672, roughness: 0.7 }));
+  const pizarra = new THREE.Mesh(juntar(tejados), new THREE.MeshStandardMaterial({ color: 0x6c7a88, roughness: 0.6, metalness: 0.2 }));
   grupo.add(piedra, pizarra);
   return grupo;
 }
@@ -385,9 +385,11 @@ export function crearParis(e: Eiffel): EscenarioParis {
   const ciudad = crearCiudad({
     semilla: 5601,
     cuantos: 260,
-    colores: [0xe8dcc0, 0xeee3cc, 0xdccfb2, 0xf1e8d6, 0xd8c8a6],
+    // La piedra clara de París (crema casi blanca) y sus tejados de pizarra.
+    colores: [0xf4ecdc, 0xf7f1e4, 0xefe4cf, 0xf2e9d8, 0xeadfc8],
     plantas: [5, 8],
     libre: libreParaEdificios,
+    tejado: 'abuhardillado',
   });
   // El Portal de llegada: el de Madrid (marco de Madrid, con la azotea a TORRES.alto), girado media
   // vuelta y bajado al suelo, con su anillo en PORTAL_PARIS. Las marcas: València, Madrid y París, encendidas.

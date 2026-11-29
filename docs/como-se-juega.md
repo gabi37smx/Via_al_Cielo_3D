@@ -114,6 +114,7 @@ Cada escena se puede abrir directamente añadiendo esto a la dirección del jueg
 | París, al salir del Portal | `?paris=1` |
 | Subiendo la Torre Eiffel | `?paris=1&altura=1150` (en la primera plataforma, 1146 m, sale a 1150) o `&altura=1250` (la columna) |
 | La terraza de la Torre Eiffel y el Portal hacia Londres | `?paris=1&altura=1320` |
+| Abrir un Portal sin subir (para probarlo) | `?madrid=1&portal=1` o `?paris=1&portal=1`: arriba, con los 3 fragmentos; andar hacia la rampa |
 | Los rat penats del Palau | `?valencia=1&altura=720` (con `?semilla=1`, uno pasa por ese saliente al poco) |
 | Los osos de la plaza | `?madrid=1`, subir la escalera y cruzar la plaza hacia las torres (o, en la consola, `juego.teletransportar(11930, 880, -128)`: al lado de uno) |
 | Abrir el Portal y cruzarlo | **`?portal=1`** (en la azotea, ya con los 3 fragmentos) y andar recto (W): a 5 m de la rampa se abre |
