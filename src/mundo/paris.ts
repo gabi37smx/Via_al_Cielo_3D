@@ -21,6 +21,7 @@ import type { Rectangulo } from '../reglas/valencia.ts';
 import { PORTAL, type FaseApertura } from '../reglas/puerta.ts';
 import { TORRES } from '../reglas/madrid.ts';
 import { crearPortal } from './puerta.ts';
+import { crearVistasParis, ocupadoPorVistas } from './parisLejos.ts';
 import { crearCielo, crearCiudad } from './valencia.ts';
 
 const HIERRO = 0x7a4f33;
@@ -252,8 +253,11 @@ function crearCampoDeMarte(): THREE.Group {
   const grupo = new THREE.Group();
   grupo.name = 'campo-de-marte';
   const b = BORDES_PARIS;
+  // La arena llega hasta antes de los muelles del Sena (z = 70): si no, tapa el río (está más bajo).
+  const z0 = b.z0 - 200;
+  const z1 = 70;
   const arena = new THREE.Mesh(
-    new THREE.PlaneGeometry(b.x1 - b.x0 + 400, b.z1 - b.z0 + 400).rotateX(-Math.PI / 2).translate((b.x0 + b.x1) / 2, -0.02, (b.z0 + b.z1) / 2),
+    new THREE.PlaneGeometry(b.x1 - b.x0 + 400, z1 - z0).rotateX(-Math.PI / 2).translate((b.x0 + b.x1) / 2, -0.02, (z0 + z1) / 2),
     new THREE.MeshStandardMaterial({ color: 0xc9b48e, roughness: 0.95 }),
   );
   arena.receiveShadow = true;
@@ -297,36 +301,6 @@ function crearArbolesParis(): THREE.Group {
   return grupo;
 }
 
-/** El Sena detrás de la torre, con el puente y, al otro lado, la explanada del Trocadero. */
-function crearSena(): THREE.Group {
-  const grupo = new THREE.Group();
-  grupo.name = 'sena';
-  const agua = new THREE.Mesh(
-    new THREE.PlaneGeometry(3000, 70).rotateX(-Math.PI / 2).translate(0, -1.5, 150),
-    new THREE.MeshStandardMaterial({ color: 0x3b5f7a, roughness: 0.15, metalness: 0.3, emissive: 0x2a1a10 }),
-  );
-  const piedra = new THREE.MeshStandardMaterial({ color: 0xd9cdb3, roughness: 0.85 });
-  const puente = new THREE.Mesh(
-    juntar([
-      new THREE.BoxGeometry(36, 1.5, 74).translate(0, 0, 150),
-      ...[-15, -5, 5, 15].map((x) => new THREE.BoxGeometry(1.2, 1, 74).translate(x, 1.2, 150)),
-    ]),
-    piedra,
-  );
-  // El Trocadero: dos alas curvas al otro lado del río.
-  const alas: THREE.BufferGeometry[] = [];
-  for (const lado of [-1, 1]) {
-    for (let i = 0; i < 6; i++) {
-      const a = (lado * (Math.PI / 2) * (i + 1)) / 7;
-      alas.push(new THREE.BoxGeometry(22, 18, 14).rotateY(-a).translate(Math.sin(a) * 120, 9, 320 - Math.cos(a) * 60));
-    }
-  }
-  alas.push(new THREE.BoxGeometry(60, 6, 40).translate(0, 3, 300));
-  const trocadero = new THREE.Mesh(juntar(alas), piedra);
-  grupo.add(agua, puente, trocadero);
-  return grupo;
-}
-
 /** El sol bajo del atardecer, al oeste: un disco que brilla sobre el horizonte. */
 function crearSolPoniente(): THREE.Mesh {
   const sol = new THREE.Mesh(new THREE.CircleGeometry(38, 32), new THREE.MeshBasicMaterial({ color: 0xffc070, fog: false }));
@@ -338,9 +312,8 @@ function crearSolPoniente(): THREE.Mesh {
 
 /** ¿Se puede poner un edificio con el centro en (x, z)? Fuera del Campo de Marte, de la torre y del río. */
 function libreParaEdificios(x: number, z: number): boolean {
+  if (ocupadoPorVistas(x, z)) return false;
   if (x > -170 && x < 170 && z > -460 && z < 110) return false;
-  if (z > 110 && z < 200) return false; // el Sena
-  if (Math.abs(x) < 160 && z > 200 && z < 420) return false; // el Trocadero
   return true;
 }
 
@@ -403,7 +376,7 @@ export function crearParis(e: Eiffel): EscenarioParis {
   // justo a la altura de la terraza (220 m sobre el suelo de París). Marcas: València, Madrid y París, encendidas.
   const londres = crearPortal(3);
   londres.grupo.position.set(PORTAL_LONDRES.x - PORTAL.x, EIFFEL.tercera - TORRES.alto, PORTAL_LONDRES.z - PORTAL.z);
-  grupo.add(cielo, crearSolPoniente(), crearCampoDeMarte(), crearArbolesParis(), crearEiffel(e), crearSena(), ciudad, crearFachadas(), giro, londres.grupo);
+  grupo.add(cielo, crearSolPoniente(), crearCampoDeMarte(), crearArbolesParis(), crearEiffel(e), crearVistasParis(), ciudad, crearFachadas(), giro, londres.grupo);
   return {
     grupo,
     actualizar(camara, t, fase, faseLondres) {

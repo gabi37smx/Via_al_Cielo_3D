@@ -25,7 +25,7 @@ export const AMBIENTES = {
   /** Valencia: sol mediterráneo más cálido, el suelo devuelve luz verde y crema, y se ve lejos. */
   valencia: { fondo: 0xe9e4d8, niebla: 0.0016, cielo: 0xd4e8fb, sueloLuz: 0xbdb48e, relleno: 1.35, sol: 0xfff0d6, intensidadSol: 3.6, linterna: 0 },
   /** París al atardecer (decisión 055): sol bajo y anaranjado, cielo rosado, la niebla del horizonte cálida. */
-  paris: { fondo: 0xf0b896, niebla: 0.0019, cielo: 0xffe0c8, sueloLuz: 0x8a7468, relleno: 1.3, sol: 0xffbd85, intensidadSol: 3.1, linterna: 0 },
+  paris: { fondo: 0xf0b896, niebla: 0.0012, cielo: 0xffe0c8, sueloLuz: 0x8a7468, relleno: 1.3, sol: 0xffbd85, intensidadSol: 3.1, linterna: 0 },
 } as const satisfies Record<string, Ambiente>;
 
 /** Metros por debajo y por encima del rellano de los 220 m en los que la cueva se convierte en grieta. */
