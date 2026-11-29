@@ -19,7 +19,7 @@ import { crearAzar, derivarSemilla, entre, type Azar } from './azar.ts';
 import type { Limite } from './ladera.ts';
 import { DESPLOME, SUELO_MADRID, TORRES, aLocalMadrid, aMundoMadrid, alturaSueloMadrid, enMadrid, limiteMadrid, plantaTorre } from './madrid.ts';
 import { TIPOS, type TipoSaliente } from './torre.ts';
-import type { Rectangulo } from './valencia.ts';
+import { fueraDeRectangulo, type Rectangulo } from './valencia.ts';
 
 /** El tramo de la Puerta de Europa es el quinto (índice 4): de 880 a 1100 m. */
 export const INDICE_PUERTA = 4;
@@ -131,28 +131,75 @@ export function generarPuerta(semilla: number): Puerta {
 export const AZOTEA: Rectangulo = plantaTorre(-1, TORRES.alto);
 
 /**
- * El Portal (idea I11), en la azotea: un anillo de pie, de cara a la subida
- * (al sur), sobre una tarima baja (un peldaño). `x, z`: su centro; `radio`:
- * hasta el borde de dentro del anillo; `grueso`: el anillo.
+ * El Portal (idea I11), en la azotea, como en el dibujo de Gabi: una RAMPA
+ * pequeña sube desde la azotea a una PASARELA elevada que cruza un anillo de
+ * pie, de cara a la subida (al sur). El anillo va alto, en sus SOPORTES, para
+ * que las marcas de abajo queden en el aire y no hundidas en el suelo.
+ * `x, z`: su centro; `radio`: hasta el borde de dentro del anillo; `grueso`:
+ * el anillo. La pasarela: lo alta que va sobre la azotea, su ancho y lo que
+ * sigue detrás del anillo (un balcón). La rampa: lo que mide en planta.
  */
 export const PORTAL = {
   x: (AZOTEA.x0 + AZOTEA.x1) / 2,
   z: 6,
   radio: 3.8,
   grueso: 0.9,
-  tarima: { ancho: 11, fondo: 5, alto: 0.4 },
+  pasarela: { alto: 2.6, ancho: 2.4, detras: 3 },
+  rampa: { largo: 11 },
 } as const;
 
-/** La tarima del Portal (rectángulo en la azotea). */
-export const TARIMA: Rectangulo = {
-  x0: PORTAL.x - PORTAL.tarima.ancho / 2,
-  x1: PORTAL.x + PORTAL.tarima.ancho / 2,
-  z0: PORTAL.z - PORTAL.tarima.fondo / 2,
-  z1: PORTAL.z + PORTAL.tarima.fondo / 2,
+/** La altura de la pasarela del Portal (m del juego): se cruza el anillo de pie en ella. */
+export const ALTURA_PASARELA = CIMA_PUERTA + PORTAL.pasarela.alto;
+/** El centro del anillo, sobre la azotea (m): el borde de dentro, justo encima de la pasarela. */
+export const CENTRO_ANILLO = PORTAL.pasarela.alto + PORTAL.radio + 0.02;
+
+/** La rampa: sube de la azotea (por su lado sur) a la pasarela (por el norte). */
+export const RAMPA: Rectangulo = {
+  x0: PORTAL.x - PORTAL.pasarela.ancho / 2,
+  x1: PORTAL.x + PORTAL.pasarela.ancho / 2,
+  z0: PORTAL.z - PORTAL.grueso / 2 - PORTAL.rampa.largo,
+  z1: PORTAL.z - PORTAL.grueso / 2,
 };
 
-/** Las ciudades del juego, en las marcas del Portal: las visitadas se encienden (idea I11). */
-export const CIUDADES_PORTAL = ['València', 'Madrid', '?', '?', '?', '?', '?', '?', '?'] as const;
+/** La pasarela: desde lo alto de la rampa, cruza el anillo y acaba en el balcón de detrás. */
+export const PASARELA: Rectangulo = {
+  x0: RAMPA.x0,
+  x1: RAMPA.x1,
+  z0: RAMPA.z1,
+  z1: PORTAL.z + PORTAL.grueso / 2 + PORTAL.pasarela.detras,
+};
+
+/** Lo alto de las barandillas de la rampa y la pasarela (m): se pueden saltar. */
+export const BARANDILLA_PORTAL = 1;
+
+/**
+ * Los SOPORTES del anillo: dos patas abajo a cada lado, a 40° del punto más
+ * bajo (entre las marcas). `dx`: lo que se separan del medio; los rectángulos,
+ * sus zapatas en la azotea (no se atraviesan).
+ */
+export const SOPORTE_PORTAL = { angulo: (Math.PI * 2) / 9, dx: Math.sin((Math.PI * 2) / 9) * (PORTAL.radio + PORTAL.grueso - 0.15) } as const;
+export const SOPORTES_PORTAL: readonly Rectangulo[] = [-1, 1].map((lado) => ({
+  x0: PORTAL.x + lado * SOPORTE_PORTAL.dx - 0.7,
+  x1: PORTAL.x + lado * SOPORTE_PORTAL.dx + 0.7,
+  z0: PORTAL.z - 0.8,
+  z1: PORTAL.z + 0.8,
+}));
+
+/**
+ * Las ciudades del juego en las marcas del Portal, en el orden del 2D, con lo
+ * que se lee en su marca: las visitadas se encienden (idea I11).
+ */
+export const CIUDADES_PORTAL = [
+  { nombre: 'València', marca: 'V' },
+  { nombre: 'Madrid', marca: 'M' },
+  { nombre: 'París', marca: 'P' },
+  { nombre: 'Londres', marca: 'L' },
+  { nombre: 'Nueva York', marca: 'NY' },
+  { nombre: 'Roma', marca: 'R' },
+  { nombre: 'El Cairo', marca: 'C' },
+  { nombre: 'Tokio', marca: 'T' },
+  { nombre: 'Río', marca: 'RÍO' },
+] as const;
 
 function dentro(r: Rectangulo, x: number, z: number, margen = 0): boolean {
   return x >= r.x0 - margen && x <= r.x1 + margen && z >= r.z0 - margen && z <= r.z1 + margen;
@@ -168,16 +215,24 @@ export function sobreAzotea(x: number, z: number, margen = 0): boolean {
   return dentro(AZOTEA, x, z, margen);
 }
 
+/** Lo alto de la rampa o la pasarela del Portal en (x, z) (m del juego), o −∞ si no está encima. */
+export function alturaRampaPortal(x: number, z: number): number {
+  if (dentro(PASARELA, x, z)) return ALTURA_PASARELA;
+  if (dentro(RAMPA, x, z)) return CIMA_PUERTA + (PORTAL.pasarela.alto * (z - RAMPA.z0)) / PORTAL.rampa.largo;
+  return -Infinity;
+}
+
 /**
  * Lo más alto que se pisa de la torre debajo de (x, z) sin pasar de `techo`
- * (marco de Madrid): los salientes, la azotea y la tarima del Portal.
+ * (marco de Madrid): los salientes, la azotea y la rampa y la pasarela del
+ * Portal (por debajo de la pasarela se puede pasar).
  */
 export function alturaSueloPuerta(p: Puerta, x: number, z: number, techo: number): number {
   let mejor = -Infinity;
   if (p.rellano <= techo && sobreAzotea(x, z)) {
     mejor = p.rellano;
-    const tarima = p.rellano + PORTAL.tarima.alto;
-    if (tarima <= techo && dentro(TARIMA, x, z)) mejor = tarima;
+    const rampa = alturaRampaPortal(x, z);
+    if (rampa <= techo && rampa > mejor) mejor = rampa;
   }
   for (const s of p.salientes) {
     if (s.y <= techo && s.y > mejor && sobreSalientePuerta(s, x, z)) mejor = s.y;
@@ -201,10 +256,46 @@ export function pretilAzotea(p: { x: number; z: number }, y: number): { nx: numb
   return choque;
 }
 
-/** ¿Entra por el Portal? De pie en la tarima (o casi) y dentro del anillo, de lado a lado. */
+/** Hasta qué altura sobre la azotea la rampa se trata como maciza por fuera (m): más alta, por debajo se pasa. */
+const RAMPA_MACIZA = 2.2;
+
+/**
+ * La rampa y la pasarela del Portal, con sus barandillas (marco de Madrid):
+ * - Encima, no se cae por los lados ni por el fondo del balcón, salvo que
+ *   salte por encima de la barandilla (como en la plaza).
+ * - Por fuera, desde la azotea, la parte baja de la rampa no se atraviesa
+ *   (por debajo de la pasarela, que va alta, sí se pasa); tampoco las
+ *   zapatas de los soportes.
+ * Devuelve hacia dónde queda lo que choca, o null.
+ */
+export function barandillaPortal(p: { x: number; z: number }, y: number): { nx: number; nz: number } | null {
+  if (y < CIMA_PUERTA - 0.3 || y > ALTURA_PASARELA + BARANDILLA_PORTAL + 0.5) return null;
+  let choque: { nx: number; nz: number } | null = null;
+  const r = RADIO_CUERPO;
+  const P = PASARELA;
+  const zDentro = Math.min(Math.max(p.z, RAMPA.z0), P.z1);
+  const s = alturaRampaPortal(PORTAL.x, zDentro);
+  const dentroEnX = p.x >= P.x0 && p.x <= P.x1;
+  if (dentroEnX && p.z >= RAMPA.z0 && p.z <= P.z1 && y >= s - 0.05 && y < s + BARANDILLA_PORTAL) {
+    // Encima: las barandillas de los lados y la del fondo.
+    if (p.x < P.x0 + r) [p.x, choque] = [P.x0 + r, { nx: -1, nz: 0 }];
+    if (p.x > P.x1 - r) [p.x, choque] = [P.x1 - r, { nx: 1, nz: 0 }];
+    if (p.z > P.z1 - r) [p.z, choque] = [P.z1 - r, { nx: 0, nz: 1 }];
+  } else if (y < s - 0.05 && y < CIMA_PUERTA + RAMPA_MACIZA) {
+    // Por fuera: la parte baja de la rampa, maciza; se sale por el lado más cercano en x.
+    const zMaciza = RAMPA.z0 + (RAMPA_MACIZA / PORTAL.pasarela.alto) * PORTAL.rampa.largo;
+    if (p.z > RAMPA.z0 && p.z < zMaciza && p.x > P.x0 - r && p.x < P.x1 + r) {
+      if (p.x < PORTAL.x) [p.x, choque] = [P.x0 - r, { nx: 1, nz: 0 }];
+      else [p.x, choque] = [P.x1 + r, { nx: -1, nz: 0 }];
+    }
+  }
+  if (y < CIMA_PUERTA + 1.5) for (const z of SOPORTES_PORTAL) choque = fueraDeRectangulo(p, z) ?? choque;
+  return choque;
+}
+
+/** ¿Entra por el Portal? De pie en la pasarela (o casi) y dentro del anillo, de lado a lado. */
 export function tocaPortal(x: number, y: number, z: number): boolean {
-  const tarima = CIMA_PUERTA + PORTAL.tarima.alto;
-  return Math.abs(x - PORTAL.x) <= PORTAL.radio - 0.6 && Math.abs(z - PORTAL.z) <= 0.6 && y >= tarima - 0.3 && y <= tarima + PORTAL.radio;
+  return Math.abs(x - PORTAL.x) <= PORTAL.radio - 0.6 && Math.abs(z - PORTAL.z) <= 0.6 && y >= ALTURA_PASARELA - 0.3 && y <= ALTURA_PASARELA + PORTAL.radio;
 }
 
 /** ¿Está junto a la cara de la subida (o encima, subiendo)? Ahí la cámara va detrás, mirando a la cara (+z). */
@@ -223,11 +314,11 @@ export function alturaSueloMadridConPuerta(p: Puerta, x: number, z: number, tech
   return Math.max(alturaSueloMadrid(x, z, techo), alturaSueloPuerta(p, l.x, l.z, techo));
 }
 
-/** El límite de Madrid con el pretil de la azotea. */
+/** El límite de Madrid con el pretil de la azotea y las barandillas y soportes del Portal. */
 export const limiteMadridConPuerta: Limite = (p, y) => {
   const choque = limiteMadrid(p, y);
   const l = aLocalMadrid(p.x, p.z);
-  const pretil = pretilAzotea(l, y);
+  const pretil = barandillaPortal(l, y) ?? pretilAzotea(l, y);
   if (!pretil) return choque;
   const vuelta = aMundoMadrid(l.x, l.z);
   p.x = vuelta.x;

@@ -5,10 +5,11 @@
  * amarillo, para que se vea de un vistazo dónde se pisa), el PRETIL de la
  * azotea y, en medio de ella, EL PORTAL (idea I11).
  *
- * EL PORTAL es de diseño propio: un anillo de piedra oscura y metal, de pie
- * sobre una tarima, con nueve MARCAS triangulares alrededor, una por ciudad
- * del juego (con su inicial): las ya visitadas, encendidas en naranja; las
- * que faltan, apagadas. Dentro, una superficie que se arremolina (un shader
+ * EL PORTAL es de diseño propio: un anillo de piedra oscura y metal, alto
+ * en sus dos soportes de acero, al que se sube por una RAMPA hasta una
+ * pasarela que lo cruza (decisión 050), con nueve MARCAS triangulares
+ * alrededor, una por ciudad del juego en el orden del 2D (con su inicial):
+ * las ya visitadas, encendidas en naranja; las que faltan, apagadas. Dentro, una superficie que se arremolina (un shader
  * pequeño). Inspirado en las películas y series de anillos de viaje, sin
  * copiar ninguno: ni su nombre, ni sus símbolos, ni sus sonidos.
  *
@@ -18,7 +19,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { SUELO_MADRID, TORRES } from '../reglas/madrid.ts';
-import { AZOTEA, CIUDADES_PORTAL, PORTAL, TARIMA, Z_CARA, type Puerta } from '../reglas/puerta.ts';
+import { AZOTEA, BARANDILLA_PORTAL, CENTRO_ANILLO, CIUDADES_PORTAL, PASARELA, PORTAL, RAMPA, SOPORTE_PORTAL, SOPORTES_PORTAL, Z_CARA, type Puerta } from '../reglas/puerta.ts';
 
 function juntar(piezas: THREE.BufferGeometry[]): THREE.BufferGeometry {
   return mergeGeometries(piezas.map((g) => (g.index ? g.toNonIndexed() : g)));
@@ -70,18 +71,24 @@ function crearPretil(): THREE.Mesh {
   return m;
 }
 
-/** Las iniciales de las ciudades, en una sola textura (una casilla por letra distinta). */
-function texturaIniciales(letras: string[]): THREE.CanvasTexture {
-  const tam = 128;
+/** Lo que se lee en cada marca (una casilla por marca, en una sola textura); si no cabe, la letra se encoge. */
+function texturaMarcas(marcas: readonly string[]): THREE.CanvasTexture {
+  const tam = 112;
   const c = document.createElement('canvas');
-  c.width = tam * letras.length;
+  c.width = tam * marcas.length;
   c.height = tam;
   const ctx = c.getContext('2d')!;
-  ctx.font = `bold ${tam * 0.7}px system-ui, sans-serif`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillStyle = '#ffffff';
-  letras.forEach((l, i) => ctx.fillText(l, tam * i + tam / 2, tam / 2 + 6));
+  marcas.forEach((m, i) => {
+    let fuente = tam * 0.62;
+    ctx.font = `bold ${fuente}px system-ui, sans-serif`;
+    const ancho = ctx.measureText(m).width;
+    if (ancho > tam * 0.62) fuente *= (tam * 0.62) / ancho;
+    ctx.font = `bold ${fuente}px system-ui, sans-serif`;
+    ctx.fillText(m, tam * i + tam / 2, tam / 2 + 4);
+  });
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   return t;
@@ -126,24 +133,106 @@ function crearSuperficie(radio: number): { malla: THREE.Mesh; tiempo: { value: n
   return { malla, tiempo };
 }
 
-/** El Portal: la tarima, el anillo, las marcas de las ciudades y la superficie. `visitadas`: cuántas ciudades están encendidas. */
+/** Una losa inclinada: la rampa, de la azotea (z0, abajo) a la pasarela (z1, arriba); `y0`: la azotea. */
+function losaRampa(y0: number, grosor: number): THREE.BufferGeometry {
+  const { x0, x1, z0, z1 } = RAMPA;
+  const alto = PORTAL.pasarela.alto;
+  const largo = z1 - z0;
+  const angulo = Math.atan2(alto, largo);
+  // Arriba de la losa, a ras de lo que se pisa (reglas/puerta.ts: alturaRampaPortal).
+  const nY = Math.cos(angulo);
+  const nZ = -Math.sin(angulo);
+  return new THREE.BoxGeometry(x1 - x0, grosor, Math.hypot(alto, largo))
+    .rotateX(-angulo)
+    .translate((x0 + x1) / 2, y0 + alto / 2 - (nY * grosor) / 2, (z0 + z1) / 2 - (nZ * grosor) / 2);
+}
+
+/**
+ * La rampa y la pasarela (como en el dibujo de Gabi): losas de chapa gris con
+ * franjas amarillas en los bordes, barandillas a los lados y en el fondo del
+ * balcón, y debajo, los pilares que las sostienen.
+ */
+function crearRampa(): THREE.Group {
+  const grupo = new THREE.Group();
+  grupo.name = 'rampa-portal';
+  const H = TORRES.alto;
+  const alto = PORTAL.pasarela.alto;
+  const G = 0.25;
+  const P = PASARELA;
+  const losas = new THREE.Mesh(
+    juntar([losaRampa(H, G), caja(P.x0, P.x1, H + alto - G, H + alto, P.z0, P.z1)]),
+    new THREE.MeshStandardMaterial({ color: 0x7d8690, roughness: 0.7, metalness: 0.4 }),
+  );
+  losas.castShadow = losas.receiveShadow = true;
+
+  // Lo alto de lo que se pisa en z (y = 0 la azotea).
+  const alturaEn = (z: number) => Math.min(Math.max(((z - RAMPA.z0) / (RAMPA.z1 - RAMPA.z0)) * alto, 0), alto);
+  // Las barandillas: un pasamanos a cada lado (cortado donde pasa el anillo) y postes cada 1,5 m.
+  const B = BARANDILLA_PORTAL;
+  const metal: THREE.BufferGeometry[] = [];
+  const hueco = { z0: PORTAL.z - PORTAL.grueso / 2 - 0.1, z1: PORTAL.z + PORTAL.grueso / 2 + 0.1 };
+  for (const x of [P.x0 + 0.06, P.x1 - 0.06]) {
+    // El pasamanos de la rampa, inclinado como ella.
+    const ya = H + B;
+    const yb = H + alto + B;
+    const largo = Math.hypot(RAMPA.z1 - RAMPA.z0, alto);
+    metal.push(
+      new THREE.BoxGeometry(0.08, 0.08, largo)
+        .rotateX(-Math.atan2(alto, RAMPA.z1 - RAMPA.z0))
+        .translate(x, (ya + yb) / 2, (RAMPA.z0 + RAMPA.z1) / 2),
+    );
+    // El de la pasarela, recto, con el hueco del anillo.
+    metal.push(caja(x - 0.04, x + 0.04, H + alto + B - 0.04, H + alto + B + 0.04, P.z0, hueco.z0));
+    metal.push(caja(x - 0.04, x + 0.04, H + alto + B - 0.04, H + alto + B + 0.04, hueco.z1, P.z1));
+    for (let z = RAMPA.z0 + 0.05; z <= P.z1; z += 1.5) {
+      if (z > hueco.z0 - 0.1 && z < hueco.z1 + 0.1) continue;
+      const y = H + alturaEn(z);
+      metal.push(caja(x - 0.04, x + 0.04, y, y + B, z - 0.04, z + 0.04));
+    }
+    metal.push(caja(x - 0.04, x + 0.04, H + alto, H + alto + B, P.z1 - 0.1, P.z1 - 0.02));
+  }
+  // El fondo del balcón, cerrado (pasamanos y una barra a media altura).
+  metal.push(caja(P.x0, P.x1, H + alto + B - 0.04, H + alto + B + 0.04, P.z1 - 0.1, P.z1 - 0.02));
+  metal.push(caja(P.x0, P.x1, H + alto + B / 2 - 0.03, H + alto + B / 2 + 0.03, P.z1 - 0.1, P.z1 - 0.02));
+  const barandillas = new THREE.Mesh(juntar(metal), new THREE.MeshStandardMaterial({ color: 0xc9d0d6, roughness: 0.35, metalness: 0.8 }));
+  barandillas.castShadow = true;
+
+  // Franjas amarillas en los dos bordes (se ve por dónde se anda) y en el arranque de la rampa.
+  const franjas: THREE.BufferGeometry[] = [];
+  const ancho = P.x1 - P.x0;
+  for (const x of [P.x0 + 0.14, P.x1 - 0.14]) {
+    franjas.push(caja(x - 0.06, x + 0.06, H + alto, H + alto + 0.01, P.z0, P.z1));
+    // La losa de la rampa, fina y estrechada a una franja junto al borde.
+    franjas.push(losaRampa(H + 0.01, 0.02).translate(-(P.x0 + P.x1) / 2, 0, 0).scale(0.12 / ancho, 1, 1).translate(x, 0, 0));
+  }
+  franjas.push(caja(P.x0, P.x1, H, H + 0.03, RAMPA.z0 - 0.4, RAMPA.z0));
+  const amarillo = new THREE.Mesh(juntar(franjas), new THREE.MeshStandardMaterial({ color: 0xf2c200, roughness: 0.5, emissive: 0x3a2e00 }));
+
+  // Los pilares de debajo: un par cada 3 m donde la losa ya va alta, y dos al fondo del balcón.
+  const pilares: THREE.BufferGeometry[] = [];
+  const pilar = (x: number, z: number, y: number) => caja(x - 0.12, x + 0.12, H, H + y, z - 0.12, z + 0.12);
+  for (let z = RAMPA.z0 + 4; z <= P.z1 - 0.3; z += 3) {
+    if (z > hueco.z0 - 0.4 && z < hueco.z1 + 0.4) continue;
+    for (const x of [P.x0 + 0.25, P.x1 - 0.25]) pilares.push(pilar(x, z, alturaEn(z) - G));
+  }
+  for (const x of [P.x0 + 0.25, P.x1 - 0.25]) pilares.push(pilar(x, P.z1 - 0.25, alto - G));
+  const columnas = new THREE.Mesh(juntar(pilares), new THREE.MeshStandardMaterial({ color: 0x55606b, roughness: 0.45, metalness: 0.6 }));
+  columnas.castShadow = true;
+
+  grupo.add(losas, barandillas, amarillo, columnas);
+  return grupo;
+}
+
+/** El Portal: la rampa, el anillo en sus soportes, las marcas de las ciudades y la superficie. `visitadas`: cuántas ciudades están encendidas. */
 function crearPortal(visitadas: number): { grupo: THREE.Group; animar(t: number): void } {
   const grupo = new THREE.Group();
   grupo.name = 'portal';
   const H = TORRES.alto;
-  const tarima = new THREE.Mesh(
-    juntar([
-      caja(TARIMA.x0, TARIMA.x1, H, H + PORTAL.tarima.alto, TARIMA.z0, TARIMA.z1),
-      // Un escalón delante (por el lado de la subida), de media altura.
-      caja(TARIMA.x0 + 2, TARIMA.x1 - 2, H, H + PORTAL.tarima.alto / 2, TARIMA.z0 - 0.8, TARIMA.z0),
-    ]),
-    new THREE.MeshStandardMaterial({ color: 0x8f969e, roughness: 0.8 }),
-  );
-  tarima.receiveShadow = tarima.castShadow = true;
 
-  // El anillo, de pie (en el plano x-y), sobre la tarima.
+  // El anillo, de pie (en el plano x-y), alto: el borde de dentro, a ras de la pasarela.
   const R = PORTAL.radio + PORTAL.grueso / 2;
-  const cy = H + PORTAL.tarima.alto + PORTAL.radio + PORTAL.grueso;
+  const fuera = R + PORTAL.grueso / 2;
+  const cy = H + CENTRO_ANILLO;
   const anillo = new THREE.Mesh(new THREE.TorusGeometry(R, PORTAL.grueso / 2, 18, 72), new THREE.MeshStandardMaterial({ color: 0x6b7682, roughness: 0.4, metalness: 0.5 }));
   // Un borde de dentro más claro (el canal por el que «corre» la energía).
   const borde = new THREE.Mesh(new THREE.TorusGeometry(PORTAL.radio + 0.06, 0.12, 8, 72), new THREE.MeshStandardMaterial({ color: 0x9fb3c8, roughness: 0.3, metalness: 0.8, emissive: 0x1d3c5a }));
@@ -151,40 +240,51 @@ function crearPortal(visitadas: number): { grupo: THREE.Group; animar(t: number)
     m.position.set(PORTAL.x, cy, PORTAL.z);
     m.castShadow = true;
   }
-  // Las patas que lo sujetan a la tarima.
-  const patas = new THREE.Mesh(
-    juntar([-1, 1].map((l) => caja(PORTAL.x + l * (R * 0.55) - 0.35, PORTAL.x + l * (R * 0.55) + 0.35, H + PORTAL.tarima.alto, cy - R * 0.7, PORTAL.z - 0.5, PORTAL.z + 0.5))),
-    anillo.material,
-  );
+
+  // Los SOPORTES: dos patas de acero desde la azotea hasta el anillo, abajo a cada lado
+  // (a 40° del punto más bajo, entre las marcas), con su zapata de hormigón y un
+  // travesaño que las une por detrás.
+  const piezas: THREE.BufferGeometry[] = [];
+  const zapatas: THREE.BufferGeometry[] = [];
+  const xPata = SOPORTE_PORTAL.dx;
+  const yPata = cy - Math.cos(SOPORTE_PORTAL.angulo) * (fuera - 0.15);
+  for (const z of SOPORTES_PORTAL) {
+    const x = (z.x0 + z.x1) / 2;
+    piezas.push(caja(x - 0.3, x + 0.3, H, yPata + 0.3, PORTAL.z - 0.4, PORTAL.z + 0.4));
+    zapatas.push(caja(z.x0, z.x1, H, H + 0.3, z.z0, z.z1));
+  }
+  piezas.push(caja(PORTAL.x - xPata, PORTAL.x + xPata, H + 0.9, H + 1.2, PORTAL.z + 0.4, PORTAL.z + 0.65));
+  const soportes = new THREE.Mesh(juntar(piezas), new THREE.MeshStandardMaterial({ color: 0x4a535c, roughness: 0.45, metalness: 0.65 }));
+  const hormigon = new THREE.Mesh(juntar(zapatas), new THREE.MeshStandardMaterial({ color: 0x9a9ea3, roughness: 0.9 }));
+  soportes.castShadow = hormigon.receiveShadow = true;
 
   // Las marcas: triángulos que salen del borde de fuera, uno por ciudad (desde arriba, en el sentido del reloj).
-  const iniciales = [...new Set(CIUDADES_PORTAL.map((c) => c[0]!.toUpperCase()))];
+  const marcas = CIUDADES_PORTAL.map((c) => c.marca);
   const encendidas: THREE.BufferGeometry[] = [];
   const apagadas: THREE.BufferGeometry[] = [];
   const letras: THREE.BufferGeometry[] = [];
-  CIUDADES_PORTAL.forEach((ciudad, i) => {
+  CIUDADES_PORTAL.forEach((_, i) => {
     // Visto desde la subida (mirando a +z, la derecha es −x): en el sentido del reloj es ir hacia −x desde arriba.
     const a = Math.PI / 2 + (i / CIUDADES_PORTAL.length) * Math.PI * 2;
-    const r = R + PORTAL.grueso / 2 + 0.35;
+    const r = fuera + 0.35;
     const x = PORTAL.x + Math.cos(a) * r;
     const y = cy + Math.sin(a) * r;
     // Un prisma de 3 lados (triángulo) apuntando hacia el centro del anillo.
     const tri = new THREE.CylinderGeometry(0.85, 0.85, 0.5, 3).rotateX(Math.PI / 2).rotateZ(a + Math.PI / 2).translate(x, y, PORTAL.z);
     (i < visitadas ? encendidas : apagadas).push(tri);
-    // La inicial, delante de la marca (mirando a la subida, −z).
+    // Lo que se lee, delante de la marca (mirando a la subida, −z).
     const l = new THREE.PlaneGeometry(0.85, 0.85).rotateY(Math.PI).translate(x, y, PORTAL.z - 0.27);
-    const k = iniciales.indexOf(ciudad[0]!.toUpperCase());
     const uv = l.attributes.uv!;
-    for (let j = 0; j < uv.count; j++) uv.setX(j, (k + uv.getX(j)) / iniciales.length);
+    for (let j = 0; j < uv.count; j++) uv.setX(j, (i + uv.getX(j)) / marcas.length);
     letras.push(l);
   });
   const luz = new THREE.Mesh(juntar(encendidas), new THREE.MeshStandardMaterial({ color: 0xff9a2e, emissive: 0xff7a00, emissiveIntensity: 1.4, roughness: 0.4 }));
   const sinLuz = new THREE.Mesh(juntar(apagadas), new THREE.MeshStandardMaterial({ color: 0x4a4f55, roughness: 0.6, metalness: 0.4 }));
-  const textoIniciales = new THREE.Mesh(juntar(letras), new THREE.MeshBasicMaterial({ map: texturaIniciales(iniciales), transparent: true, depthWrite: false }));
+  const textoMarcas = new THREE.Mesh(juntar(letras), new THREE.MeshBasicMaterial({ map: texturaMarcas(marcas), transparent: true, depthWrite: false }));
 
   const superficie = crearSuperficie(PORTAL.radio);
   superficie.malla.position.set(PORTAL.x, cy, PORTAL.z);
-  grupo.add(tarima, anillo, borde, patas, luz, sinLuz, textoIniciales, superficie.malla);
+  grupo.add(crearRampa(), anillo, borde, soportes, hormigon, luz, sinLuz, textoMarcas, superficie.malla);
   return {
     grupo,
     animar(t) {

@@ -4,6 +4,7 @@
  * los rivales del ordenador y las pantallas de la carrera (pantallas.ts):
  * todos con las mismas reglas.
  */
+import type { Suelo } from '../jugador/control.ts';
 import { alturaSueloLadera, generarLadera, limiteMundo, type Ladera, type Limite } from './ladera.ts';
 import { aMundoMadrid, enMadrid } from './madrid.ts';
 import { alturaSueloMadridConPuerta, generarFragmentosPuerta, generarPuerta, limiteMadridConPuerta, type Puerta } from './puerta.ts';
@@ -23,8 +24,8 @@ export interface Mundo {
   palau: Palau;
   /** La subida de la torre de la Puerta de Europa (tramo 5, Madrid). */
   puerta: Puerta;
-  /** Dónde se pisa en (x, z) sin pasar de `techo`, en cualquier sitio del mundo. */
-  suelo(x: number, z: number, techo: number): number;
+  /** Dónde se pisa en (x, z) sin pasar de `techo`, en cualquier sitio del mundo (y dónde resbala: solo en el hielo de la montaña). */
+  suelo: Suelo;
   /** Por dónde no se puede pasar, en cualquier sitio del mundo. */
   limite: Limite;
   /** Fragmentos, murciélagos (en el pozo) y águilas (en la montaña). */
@@ -43,12 +44,16 @@ export function crearMundo(semilla: number): Mundo {
     ladera,
     palau,
     puerta,
-    suelo: (x, z, techo) =>
-      enMadrid(x, z)
-        ? alturaSueloMadridConPuerta(puerta, x, z, techo)
-        : enValencia(x, z)
-          ? alturaSueloValencia(x, z, techo, palau)
-          : Math.max(alturaSueloTorre(tramos, x, z, techo), alturaSueloLadera(ladera, x, z, techo)),
+    suelo: Object.assign(
+      (x: number, z: number, techo: number) =>
+        enMadrid(x, z)
+          ? alturaSueloMadridConPuerta(puerta, x, z, techo)
+          : enValencia(x, z)
+            ? alturaSueloValencia(x, z, techo, palau)
+            : Math.max(alturaSueloTorre(tramos, x, z, techo), alturaSueloLadera(ladera, x, z, techo)),
+      // Solo hay hielo en la montaña: en las ciudades, las cuestas (la rampa del Portal) no resbalan.
+      { resbala: (x: number, z: number) => !enMadrid(x, z) && !enValencia(x, z) },
+    ),
     limite: (p, y) => (enMadrid(p.x, p.z) ? limiteMadridConPuerta(p, y) : enValencia(p.x, p.z) ? limiteValencia(p, y) : limiteMontana(p, y)),
     peligros: {
       fragmentos: [

@@ -1,14 +1,21 @@
 import { describe, expect, it } from 'vitest';
 import { crearEscalador, pasoEscalador, type Escalador, type Ordenes } from '../jugador/control.ts';
 import { PASO } from '../nucleo/bucle.ts';
-import { aMundoMadrid, plantaTorre, SUELO_MADRID, TORRES } from './madrid.ts';
+import { aLocalMadrid, aMundoMadrid, plantaTorre, SUELO_MADRID, TORRES } from './madrid.ts';
 import {
   ANCHO_ZIGZAG_PUERTA,
+  ALTURA_PASARELA,
   AZOTEA,
+  BARANDILLA_PORTAL,
+  CENTRO_ANILLO,
   CIMA_PUERTA,
+  CIUDADES_PORTAL,
+  PASARELA,
   PORTAL,
-  TARIMA,
+  RAMPA,
+  SOPORTES_PORTAL,
   Z_CARA,
+  barandillaPortal,
   alturaSueloMadridConPuerta,
   alturaSueloPuerta,
   centroCara,
@@ -19,6 +26,7 @@ import {
   sobreSalientePuerta,
   tocaPortal,
 } from './puerta.ts';
+import { crearMundo } from './mundo.ts';
 import { generarPalau } from './palau.ts';
 
 const SEMILLAS = [1, 7, 42, 777, 2026];
@@ -61,7 +69,7 @@ describe('la subida de la Puerta de Europa (decisión 049)', () => {
     expect(generarPuerta(42).salientes.map((x) => x.y)).not.toEqual(generarPalau(42).salientes.map((x) => x.y));
   });
 
-  it('los salientes se pisan delante de la cara; la azotea y la tarima del Portal, arriba', () => {
+  it('los salientes se pisan delante de la cara; la azotea, la rampa y la pasarela del Portal, arriba', () => {
     const p = generarPuerta(7);
     const s = p.salientes[10]!;
     expect(sobreSalientePuerta(s, s.u, Z_CARA - s.fondo / 2)).toBe(true);
@@ -69,7 +77,11 @@ describe('la subida de la Puerta de Europa (decisión 049)', () => {
     expect(alturaSueloPuerta(p, s.u, Z_CARA + 1, s.y + 0.01)).toBe(-Infinity); // dentro de la torre, nada
     const cx = (AZOTEA.x0 + AZOTEA.x1) / 2;
     expect(alturaSueloPuerta(p, cx, -10, CIMA_PUERTA + 1)).toBe(CIMA_PUERTA);
-    expect(alturaSueloPuerta(p, PORTAL.x, PORTAL.z, CIMA_PUERTA + 1)).toBe(CIMA_PUERTA + PORTAL.tarima.alto);
+    // La rampa sube poco a poco; la pasarela, arriba, solo cuenta si se llega a ella (por debajo se pasa).
+    expect(alturaSueloPuerta(p, PORTAL.x, RAMPA.z0 + 0.01, CIMA_PUERTA + 1)).toBeCloseTo(CIMA_PUERTA, 1);
+    expect(alturaSueloPuerta(p, PORTAL.x, (RAMPA.z0 + RAMPA.z1) / 2, CIMA_PUERTA + 3)).toBeCloseTo(CIMA_PUERTA + PORTAL.pasarela.alto / 2, 5);
+    expect(alturaSueloPuerta(p, PORTAL.x, PORTAL.z, ALTURA_PASARELA + 0.1)).toBe(ALTURA_PASARELA);
+    expect(alturaSueloPuerta(p, PORTAL.x, PORTAL.z, CIMA_PUERTA + 0.45)).toBe(CIMA_PUERTA);
   });
 
   it('en la azotea el pretil no deja caerse por el norte ni por los lados; por el sur (la subida) sí se puede bajar', () => {
@@ -82,7 +94,7 @@ describe('la subida de la Puerta de Europa (decisión 049)', () => {
     expect(limiteMadridConPuerta(sur, CIMA_PUERTA)).toBeNull();
   });
 
-  it('desde el último saliente se sube a la azotea de un salto (y de ahí, andando, a la tarima del Portal)', () => {
+  it('desde el último saliente se sube a la azotea de un salto', () => {
     for (const semilla of SEMILLAS) {
       const p = generarPuerta(semilla);
       const s = p.salientes[p.salientes.length - 1]!;
@@ -103,16 +115,87 @@ describe('la subida de la Puerta de Europa (decisión 049)', () => {
     }
   });
 
-  it('el Portal: se entra cruzando el anillo de pie en la tarima; al lado o abajo, no', () => {
-    const arriba = CIMA_PUERTA + PORTAL.tarima.alto;
-    expect(tocaPortal(PORTAL.x, arriba, PORTAL.z)).toBe(true);
-    expect(tocaPortal(PORTAL.x + PORTAL.radio + 1, arriba, PORTAL.z)).toBe(false);
-    expect(tocaPortal(PORTAL.x, arriba, PORTAL.z - 2)).toBe(false);
+  it('el Portal: se entra cruzando el anillo de pie en la pasarela; al lado o abajo, no', () => {
+    expect(tocaPortal(PORTAL.x, ALTURA_PASARELA, PORTAL.z)).toBe(true);
+    expect(tocaPortal(PORTAL.x + PORTAL.radio + 1, ALTURA_PASARELA, PORTAL.z)).toBe(false);
+    expect(tocaPortal(PORTAL.x, ALTURA_PASARELA, PORTAL.z - 2)).toBe(false);
+    expect(tocaPortal(PORTAL.x, CIMA_PUERTA, PORTAL.z)).toBe(false); // por debajo de la pasarela
     expect(tocaPortal(PORTAL.x, SUELO_MADRID, PORTAL.z)).toBe(false);
-    // La tarima, dentro de la azotea.
-    expect(TARIMA.x0).toBeGreaterThan(AZOTEA.x0);
-    expect(TARIMA.x1).toBeLessThan(AZOTEA.x1);
-    expect(TARIMA.z1).toBeLessThan(AZOTEA.z1);
+    // La rampa y la pasarela, dentro de la azotea, y la pasarela pasa por dentro del anillo.
+    for (const r of [RAMPA, PASARELA]) {
+      expect(r.x0).toBeGreaterThan(AZOTEA.x0);
+      expect(r.x1).toBeLessThan(AZOTEA.x1);
+      expect(r.z0).toBeGreaterThan(AZOTEA.z0);
+      expect(r.z1).toBeLessThan(AZOTEA.z1);
+    }
+    expect(PASARELA.x1 - PORTAL.x).toBeLessThan(PORTAL.radio - 1);
+    // La rampa no tapa el sitio donde se llega a la azotea en la carrera (8 m dentro desde el borde sur).
+    expect(RAMPA.z0).toBeGreaterThan(Z_CARA + 10);
+  });
+
+  it('el anillo va alto: ninguna marca toca la azotea y el borde de dentro queda encima de la pasarela', () => {
+    const R = PORTAL.radio + PORTAL.grueso / 2;
+    const rMarca = R + PORTAL.grueso / 2 + 0.35;
+    const TAM_MARCA = 0.85;
+    CIUDADES_PORTAL.forEach((_, i) => {
+      const a = Math.PI / 2 + (i / CIUDADES_PORTAL.length) * Math.PI * 2;
+      expect(CENTRO_ANILLO + Math.sin(a) * rMarca - TAM_MARCA, `marca ${i}`).toBeGreaterThan(0.5);
+    });
+    expect(CENTRO_ANILLO - PORTAL.radio).toBeGreaterThanOrEqual(PORTAL.pasarela.alto);
+  });
+
+  it('las marcas son las ciudades del 2D en su orden, empezando por València y Madrid', () => {
+    expect(CIUDADES_PORTAL.map((c) => c.nombre)).toEqual(['València', 'Madrid', 'París', 'Londres', 'Nueva York', 'Roma', 'El Cairo', 'Tokio', 'Río']);
+    expect(new Set(CIUDADES_PORTAL.map((c) => c.marca)).size).toBe(CIUDADES_PORTAL.length); // sin dos marcas iguales
+  });
+
+  it('andando desde la azotea se sube por la rampa (no resbala: no es hielo), se cruza el anillo y no se cae de la pasarela', () => {
+    const suelo = crearMundo(7).suelo;
+    const w = aMundoMadrid(PORTAL.x, RAMPA.z0 - 3);
+    const e: Escalador = crearEscalador(w.x, CIMA_PUERTA, w.z);
+    e.enSuelo = true;
+    // Hacia +z (al norte, hacia el Portal): con giro π, adelante es +z.
+    const o: Ordenes = { moverX: 0, moverY: 1, saltar: false, giroCamara: Math.PI };
+    let cruza = false;
+    for (let i = 0; i < 60 * 8 && !cruza; i++) {
+      pasoEscalador(e, o, suelo, PASO, limiteMadridConPuerta);
+      const l = aLocalMadrid(e.x, e.z);
+      cruza = tocaPortal(l.x, e.y, l.z);
+      expect(e.enSuelo, `paso ${i}`).toBe(true);
+    }
+    expect(cruza, JSON.stringify({ ...aLocalMadrid(e.x, e.z), y: e.y - CIMA_PUERTA })).toBe(true);
+    // Y sigue andando un poco: ya está en la pasarela, detrás del anillo, sin caerse.
+    for (let i = 0; i < 24; i++) pasoEscalador(e, o, suelo, PASO, limiteMadridConPuerta);
+    expect(aLocalMadrid(e.x, e.z).z).toBeGreaterThan(PORTAL.z + PORTAL.grueso / 2);
+    expect(e.enSuelo).toBe(true);
+    expect(e.y).toBeCloseTo(ALTURA_PASARELA, 5);
+  });
+
+  it('las barandillas: en la pasarela no se cae por los lados ni por el fondo; desde fuera, la rampa baja y los soportes no se atraviesan', () => {
+    const suelo = crearMundo(7).suelo;
+    const andar = (x: number, y: number, z: number, giro: number, pasos: number) => {
+      const w = aMundoMadrid(x, z);
+      const e: Escalador = crearEscalador(w.x, y, w.z);
+      e.enSuelo = true;
+      for (let i = 0; i < pasos; i++) pasoEscalador(e, { moverX: 0, moverY: 1, saltar: false, giroCamara: giro }, suelo, PASO, limiteMadridConPuerta);
+      return { ...aLocalMadrid(e.x, e.z), y: e.y, enSuelo: e.enSuelo };
+    };
+    // En la pasarela, hacia −x (giro π/2: adelante es −x) y hacia el norte (+z): se queda arriba.
+    const lado = andar(PORTAL.x, ALTURA_PASARELA, PORTAL.z + 2, Math.PI / 2, 120);
+    expect(lado.y).toBeCloseTo(ALTURA_PASARELA, 5);
+    expect(lado.x).toBeGreaterThan(PASARELA.x0);
+    const fondo = andar(PORTAL.x, ALTURA_PASARELA, PORTAL.z + 1, Math.PI, 120);
+    expect(fondo.y).toBeCloseTo(ALTURA_PASARELA, 5);
+    expect(fondo.z).toBeLessThan(PASARELA.z1);
+    // En la azotea, de lado contra la parte baja de la rampa (hacia +x): no se mete.
+    const contra = andar(PASARELA.x0 - 2, CIMA_PUERTA, RAMPA.z0 + 4, -Math.PI / 2, 120);
+    expect(contra.x).toBeLessThan(PASARELA.x0);
+    expect(contra.y).toBe(CIMA_PUERTA);
+    // Y las zapatas de los soportes.
+    const z = SOPORTES_PORTAL[0]!;
+    expect(barandillaPortal({ x: (z.x0 + z.x1) / 2, z: PORTAL.z }, CIMA_PUERTA)).not.toBeNull();
+    // Saltando por encima de la barandilla, sí se sale (como en la plaza).
+    expect(barandillaPortal({ x: PASARELA.x0 + 0.05, z: PORTAL.z + 2 }, ALTURA_PASARELA + BARANDILLA_PORTAL + 0.1)).toBeNull();
   });
 
   it('junto a la cara (y subiéndola) la cámara mira a la torre; en la plaza lejos, no', () => {

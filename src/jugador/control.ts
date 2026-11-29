@@ -26,8 +26,12 @@ export const VELOCIDAD_DOBLE_SALTO = Math.sqrt(2 * C.gravedad * C.alturaDobleSal
 /** Lo que decide la animación (la animación sigue al estado, no a las teclas). */
 export type Postura = 'quieto' | 'corriendo' | 'subiendo' | 'cayendo' | 'dobleSalto' | 'colgado' | 'trepando';
 
-/** Dónde está el suelo bajo (x, z) sin pasar de `techo` (ver reglas/torre.ts). */
-export type Suelo = (x: number, z: number, techo: number) => number;
+/**
+ * Dónde está el suelo bajo (x, z) sin pasar de `techo` (ver reglas/torre.ts).
+ * Si trae `resbala`, solo resbalan las cuestas donde diga (el hielo de la
+ * montaña); sin él, todas. Así la rampa del Portal no es de hielo (decisión 050).
+ */
+export type Suelo = ((x: number, z: number, techo: number) => number) & { resbala?: (x: number, z: number) => boolean };
 
 /** El paracaídas (decisión 046): sin él, puesto (plegado a la espalda) o abierto. */
 export type Paracaidas = 'sin' | 'puesto' | 'abierto';
@@ -319,8 +323,9 @@ export function cuesta(suelo: Suelo, x: number, z: number, y: number): { x: numb
   };
 }
 
-/** Velocidad a la que le lleva el hielo cuesta abajo (m/s, en x y en z). Las únicas cuestas son de hielo. */
+/** Velocidad a la que le lleva el hielo cuesta abajo (m/s, en x y en z). Las cuestas que no son de hielo (`resbala`), no. */
 function deslizamiento(e: Escalador, suelo: Suelo): { x: number; z: number } {
+  if (suelo.resbala && !suelo.resbala(e.x, e.z)) return { x: 0, z: 0 };
   const c = cuesta(suelo, e.x, e.z, e.y);
   const f = C.deslizarHielo * (e.crampones ? C.deslizarConCrampones : 1);
   return { x: -c.x * f, z: -c.z * f };

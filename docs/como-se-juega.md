@@ -35,7 +35,7 @@ Eres un escalador (o una escaladora) que sube **todo lo alto que puede**: empiez
 | 5 | **Madrid** | 880-1100 m | se llega por una estación en trinchera y se sube la escalera a la plaza: las torres inclinadas de la **Puerta de Europa**, el obelisco dorado y la estatua del **oso y el madroño**. Se escala la torre de la izquierda por su cara de cristal, por plataformas de acero con el canto amarillo | — | arriba, en la azotea, **el Portal** (🚧 aún no lleva a ningún sitio) |
 | 6… | **Otros países** | 1100 m → | 🚧 por el Portal, de ciudad en ciudad | según la ciudad | el Portal |
 
-**El Portal** es un anillo de pie sobre una tarima, con una superficie azul que se arremolina. Alrededor tiene **nueve marcas**, una por ciudad del juego, con su inicial: **las que ya has visitado se encienden** (València y Madrid) y las que faltan siguen apagadas con «?». Así se ve dónde has estado y lo que queda.
+**El Portal** es un anillo alto, sobre dos soportes de acero, con una superficie azul que se arremolina. Se sube a él andando por una **rampa** con barandillas hasta una pasarela que lo cruza (detrás hay un balconcito). Alrededor tiene **nueve marcas**, una por ciudad, en el orden del juego: **V** València, **M** Madrid, **P** París, **L** Londres, **NY** Nueva York, **R** Roma, **C** El Cairo, **T** Tokio y **RÍO** Río. **Las que ya has visitado se encienden** en naranja (València y Madrid) y las siguientes esperan apagadas. Así se ve dónde has estado y lo que queda.
 
 Las pantallas se agrupan en **bloques de 3**: el bloque 1 es la naturaleza (cueva, grieta y montaña); el bloque 2, España y el primer salto por el Portal.
 
@@ -106,6 +106,7 @@ Cada escena se puede abrir directamente añadiendo esto a la dirección del jueg
 | Madrid: la plaza y la Puerta de Europa | `?madrid=1`, subir la escalera |
 | Subiendo la torre de la Puerta de Europa | `?madrid=1&altura=990` |
 | El Portal, en la azotea | `?madrid=1&altura=1100` (o en Madrid, consola: `juego.irAlPortal()`) |
+| Subir la rampa y cruzar el Portal | `?madrid=1&altura=1100` y andar recto (W) unos 20 m |
 | Una carrera en red | dos navegadores: uno «Crear sala», el otro «Unirse» con el código; el anfitrión pulsa «Empezar carrera» |
 | Llegar a la meta de una etapa sin subirla (para grabar el marcador) | en la carrera, consola: `juego.irAMeta()` |
 | Coger una estrella de cima | en la carrera, consola: `juego.irAEstrella(0)` (0, 1 o 2) |
