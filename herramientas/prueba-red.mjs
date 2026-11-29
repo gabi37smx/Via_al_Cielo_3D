@@ -14,10 +14,10 @@
  *    pone encima para no subir 220 m); en la primera, Beto coge además una
  *    estrella de cima, mira a los demás (C) y le llega una reacción de Ana; los dos ven las mismas llegadas, la anfitriona acaba
  *    la etapa y los dos suman los mismos puntos. Al cerrar cada bloque (tras
- *    la montaña y tras París), +2 para Beto. Después de la montaña sale la
- *    avioneta para los dos, después de Valencia el tren y después de Madrid,
- *    el Portal. Son 6 etapas (la última, la Torre Eiffel). Al final, Beto
- *    gana con 41.
+ *    la montaña, tras París y tras Londres), +2 para Beto. Después de la
+ *    montaña sale la avioneta para los dos, después de Valencia el tren,
+ *    después de Madrid el Portal a París y después de París el Portal a
+ *    Londres. Son 7 etapas (la última, The Shard). Al final, Beto gana con 49.
  * 5. Ana se va: Beto se queda solo y pasa a ser el anfitrión.
  *
  * Deja capturas/red-ana.png, capturas/red-beto.png y
@@ -130,7 +130,7 @@ try {
     etapas = salidaAna?.etapas ?? 0;
     comprobar(enCurso(salidaAna ?? {}) && enCurso(salidaBeto ?? {}), `Etapa ${etapa + 1} (${salidaBeto?.pantalla}): los dos cuentan 3-2-1 y salen`);
     if (etapa === 0) {
-      comprobar(etapas === 6, `La Maratón tiene las 6 pantallas que se escalan: ${etapas}`);
+      comprobar(etapas === 7, `La Maratón tiene las 7 pantallas que se escalan: ${etapas}`);
       comprobar(
         salidaBeto?.participantes.join() === 'Ana,Beto,Roca,Grieta',
         `Los mismos corredores en los dos (2 personas + 2 del ordenador): ${salidaBeto?.participantes.join(', ')}`,
@@ -163,20 +163,20 @@ try {
     const finBeto = await esperarCarrera(beto.pagina, acabada);
     comprobar(acabada(finAna ?? {}) && acabada(finBeto ?? {}), `Etapa ${etapa + 1}: al llegar las dos personas, la anfitriona la da por acabada`);
     const puntos = (c) => `Beto ${c?.puntos?.Beto}, Ana ${c?.puntos?.Ana}`;
-    // Beto: 6 por etapa, +1 por la estrella y +2 por cada bloque cerrado (tras la montaña y tras París).
-    const esperado = `Beto ${[7, 13, 21, 27, 33, 41][etapa]}, Ana ${4 * (etapa + 1)}`;
+    // Beto: 6 por etapa, +1 por la estrella y +2 por cada bloque cerrado (tras la montaña, tras París y tras Londres).
+    const esperado = `Beto ${[7, 13, 21, 27, 33, 41, 49][etapa]}, Ana ${4 * (etapa + 1)}`;
     comprobar(puntos(finAna) === esperado && puntos(finBeto) === esperado, `Etapa ${etapa + 1}: los dos suman lo mismo (${puntos(finAna)} / ${puntos(finBeto)})`);
     if (ultima) {
       await esperar(500);
       await beto.pagina.screenshot({ path: resolve(raiz, 'capturas/red-carrera.png') });
-    } else if (salidaBeto?.pantalla === 'Aire libre' || salidaBeto?.pantalla === 'Valencia' || salidaBeto?.pantalla === 'Madrid') {
-      // De la montaña a Valencia en avioneta, de Valencia a Madrid en tren y de Madrid a París por el Portal: la escena sale en los dos.
-      const cual = salidaBeto.pantalla === 'Aire libre' ? 'avioneta' : salidaBeto.pantalla === 'Valencia' ? 'tren' : 'portal';
+    } else if (['Aire libre', 'Valencia', 'Madrid', 'París'].includes(salidaBeto?.pantalla)) {
+      // De la montaña a Valencia en avioneta, de Valencia a Madrid en tren, de Madrid a París y de París a Londres por los Portales: la escena sale en los dos.
+      const cual = { 'Aire libre': 'avioneta', Valencia: 'tren', Madrid: 'portal', París: 'portalLondres' }[salidaBeto.pantalla];
       const viaja = async (pagina) => {
         const fin = Date.now() + 60000;
         while (Date.now() < fin) {
           const estado = await pagina.evaluate(
-            (c) => (c === 'avioneta' ? window.juego.viaje : c === 'tren' ? window.juego.tren : window.juego.viajePortal),
+            (c) => (c === 'avioneta' ? window.juego.viaje : c === 'tren' ? window.juego.tren : c === 'portal' ? window.juego.viajePortal : window.juego.viajeLondres),
             cual,
           );
           if (estado === (cual === 'avioneta' ? 'volando' : 'viajando')) return true;
@@ -189,12 +189,13 @@ try {
         avioneta: 'Después de la montaña, la avioneta sale para los dos',
         tren: 'Después de Valencia, el tren a Madrid sale para los dos',
         portal: 'Después de Madrid, el viaje por el Portal a París sale para los dos',
+        portalLondres: 'Después de París, el viaje por el Portal a Londres sale para los dos',
       };
       comprobar(vA && vB, textos[cual]);
     }
   }
   const clasificacion = await leer(beto.pagina);
-  comprobar(clasificacion?.fase === 'terminada' && clasificacion?.puntos?.Beto === 41, `Beto gana la carrera con ${clasificacion?.puntos?.Beto} puntos`);
+  comprobar(clasificacion?.fase === 'terminada' && clasificacion?.puntos?.Beto === 49, `Beto gana la carrera con ${clasificacion?.puntos?.Beto} puntos`);
 
   // 5 · Ana se va: Beto hereda la sala.
   await ana.contexto.close();

@@ -9,6 +9,7 @@
  *   npm run simular -- 20 - 4          20 subidas del Palau de les Arts (tramo 4, Valencia, con sus 16 rat penats)
  *   npm run simular -- 20 - 5          20 subidas de la Puerta de Europa (tramo 5, Madrid: sin animales)
  *   npm run simular -- 20 - 6          20 subidas de la Torre Eiffel (tramo 6, París)
+ *   npm run simular -- 20 - 7          20 subidas de The Shard (tramo 7, Londres, con sus 16 cuervos)
  *
  * Node 24 ejecuta TypeScript directamente (quita los tipos al cargar).
  */
@@ -21,6 +22,8 @@ import { RAT_PENAT } from '../src/reglas/ratpenat.ts';
 import { INDICE_PUERTA } from '../src/reglas/puerta.ts';
 import { INDICE_PARIS } from '../src/reglas/eiffel.ts';
 import { GALLOS } from '../src/reglas/gallos.ts';
+import { INDICE_LONDRES } from '../src/reglas/londres.ts';
+import { CUERVOS } from '../src/reglas/cuervos.ts';
 import { simularSubida } from '../src/bots/simulacion.ts';
 
 const torres = Number(process.argv[2]) || 20;
@@ -28,7 +31,7 @@ const tramo = Math.min(Math.max((Number(process.argv[4]) || 1) - 1, 0), ESCENARI
 const argMurcielagos = process.argv[3];
 // En la ladera, el número es de águilas (allí no hay murciélagos).
 const enLadera = tramo === INDICE_LADERA;
-const porDefecto = enLadera ? AIRE.aguilas : tramo === INDICE_PALAU ? RAT_PENAT.cantidad : tramo === INDICE_PARIS ? GALLOS.cantidad : murcielagosDelTramo(tramo);
+const porDefecto = enLadera ? AIRE.aguilas : tramo === INDICE_PALAU ? RAT_PENAT.cantidad : tramo === INDICE_PARIS ? GALLOS.cantidad : tramo === INDICE_LONDRES ? CUERVOS.cantidad : murcielagosDelTramo(tramo);
 const murcielagos = argMurcielagos === undefined || argMurcielagos === '-' ? porDefecto : Number(argMurcielagos);
 
 const inicio = performance.now();
@@ -57,6 +60,8 @@ const peligro =
     ? 'sin animales (los osos solo persiguen a quien juega)'
     : tramo === INDICE_PARIS
       ? `con ${murcielagos} gallos voladores`
+    : tramo === INDICE_LONDRES
+      ? `con ${murcielagos} cuervos`
     : tramo === INDICE_PALAU
       ? `con ${murcielagos} rat penats`
       : `con ${murcielagos} ${enLadera ? 'águilas y viento' : 'murciélagos'}`;

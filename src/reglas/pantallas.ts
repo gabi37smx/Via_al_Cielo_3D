@@ -14,8 +14,9 @@
  * En la meta de cada pantalla hay 3 ESTRELLAS DE CIMA flotando, cada una más
  * alta (la última, solo con doble salto): +1 punto cada una a quien la coja.
  */
+import { BALCONES, INDICE_LONDRES, SOBRE_EL_MIRADOR, SOBRE_LA_CARA as SOBRE_LA_CARA_SHARD, aMundoLondres, caraShard, zCaraSalienteShard } from './londres.ts';
 import type { Escalador } from '../jugador/control.ts';
-import { siguienteObjetivo, siguienteObjetivoEiffel, siguienteObjetivoLadera, siguienteObjetivoPalau, siguienteObjetivoPuerta, type Objetivo } from '../bots/cerebro.ts';
+import { siguienteObjetivo, siguienteObjetivoEiffel, siguienteObjetivoShard, siguienteObjetivoLadera, siguienteObjetivoPalau, siguienteObjetivoPuerta, type Objetivo } from '../bots/cerebro.ts';
 import { PLATAFORMAS, SOBRE_LA_CARA, caraEiffel, zCaraSaliente } from './eiffel.ts';
 import { aMundoParis } from './paris.ts';
 import { aMundo, alturaEnSaliente, centroSaliente, dCara, ejes, type Ladera, RADIO_COLINA } from './ladera.ts';
@@ -41,7 +42,7 @@ export const NOMBRES_BLOQUES = ['Naturaleza', 'España y París', 'Europa I', 'E
 export const ESTRELLAS = { alturas: [3.2, 4.6, 6], radio: REGLAS.radioRecoger } as const;
 
 /** Cómo se pasa de una pantalla a la siguiente. */
-export type Transicion = 'ninguna' | 'avioneta' | 'tren' | 'portal';
+export type Transicion = 'ninguna' | 'avioneta' | 'tren' | 'portal' | 'portalLondres';
 
 export const PUNTOS_DE_CONTROL = {
   /** Cada cuántos metros hay uno (4 por pantalla). */
@@ -184,7 +185,27 @@ export function crearPantallas(m: Mundo): Pantalla[] {
         }),
       ].sort((a, b) => a.y - b.y),
       objetivo: (es, apoyo) => siguienteObjetivoEiffel(es, m.eiffel, apoyo),
-      // De momento la última (Londres llegará por el Portal de su terraza).
+      // A Londres, por el Portal de la terraza (decisión 065).
+      transicion: 'portalLondres',
+    },
+    {
+      indice: INDICE_LONDRES,
+      nombre: ESCENARIOS[INDICE_LONDRES],
+      lugar: 'londres',
+      base: m.shard.base,
+      meta: m.shard.rellano,
+      // En la plaza, delante de la cara sur de The Shard y de su primer saliente, mirando a la torre (+z).
+      salida: (puesto) => ({ ...aMundoLondres(m.shard.salientes[0]!.u + (puesto - 1.5) * 2.4, zCaraSalienteShard(m.shard.salientes[0]!) - 9), y: m.shard.base, orientacion: 0 }),
+      // En el mirador, en la franja de delante de la cara (bien dentro: a 1,5 m a cada lado sigue en el mirador).
+      puntoDeMeta: { ...aMundoLondres(-4, caraShard(m.shard.rellano).z - SOBRE_EL_MIRADOR / 2), y: m.shard.rellano },
+      estrellas: [-7, -1, 5].map((x, i) => ({ ...aMundoLondres(x, caraShard(m.shard.rellano).z - SOBRE_EL_MIRADOR / 2), y: m.shard.rellano + ESTRELLAS.alturas[i]! })),
+      // Los salientes y los dos balcones (en su franja de delante de la cara).
+      apoyos: [
+        ...m.shard.salientes.map((s) => ({ ...aMundoLondres(s.u, zCaraSalienteShard(s) - s.fondo / 2), y: s.y })),
+        ...BALCONES.map((b) => ({ ...aMundoLondres(0, caraShard(b.y).z - SOBRE_LA_CARA_SHARD / 2), y: b.y })),
+      ].sort((a, b) => a.y - b.y),
+      objetivo: (es, apoyo) => siguienteObjetivoShard(es, m.shard, apoyo),
+      // De momento la última (Nueva York llegará por el Portal del mirador).
       transicion: 'ninguna',
     },
   ];

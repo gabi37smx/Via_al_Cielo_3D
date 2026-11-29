@@ -16,6 +16,8 @@ import { generarGallos, type Gallo } from './gallos.ts';
 import { aMundoParis, enParis } from './paris.ts';
 import { alturaSueloEiffelMundo, generarEiffel, generarFragmentosEiffel, limiteEiffelMundo, type Eiffel } from './eiffel.ts';
 import { alturaSueloParisConPortal, limiteParisConPortal } from './portalParis.ts';
+import { aMundoLondres, alturaSueloLondres, enLondres, generarFragmentosShard, generarShard, limiteLondres, type Shard } from './londres.ts';
+import { generarCuervos, type Cuervo } from './cuervos.ts';
 import { alturaSueloTorre, generarTramo, type Tramo } from './torre.ts';
 import { aMundoValencia, alturaSueloValencia, enValencia, limiteValencia } from './valencia.ts';
 
@@ -31,12 +33,14 @@ export interface Mundo {
   puerta: Puerta;
   /** La subida de la Torre Eiffel (París, decisión 059). */
   eiffel: Eiffel;
+  /** La subida de The Shard (Londres, decisión 065). */
+  shard: Shard;
   /** Dónde se pisa en (x, z) sin pasar de `techo`, en cualquier sitio del mundo (y dónde resbala: solo en el hielo de la montaña). */
   suelo: Suelo;
   /** Por dónde no se puede pasar, en cualquier sitio del mundo. */
   limite: Limite;
-  /** Fragmentos, murciélagos (en el pozo y el Palau), águilas (en la montaña) y gallos (en la Torre Eiffel). */
-  peligros: Peligros & { aguilas: Aguila[]; gallos: Gallo[] };
+  /** Fragmentos, murciélagos (en el pozo y el Palau), águilas (en la montaña), gallos (en la Torre Eiffel) y cuervos (en The Shard). */
+  peligros: Peligros & { aguilas: Aguila[]; gallos: Gallo[]; cuervos: Cuervo[] };
 }
 
 export function crearMundo(semilla: number): Mundo {
@@ -45,6 +49,7 @@ export function crearMundo(semilla: number): Mundo {
   const palau = generarPalau(semilla);
   const puerta = generarPuerta(semilla);
   const eiffel = generarEiffel(semilla);
+  const shard = generarShard(semilla);
   const limiteMontana = limiteMundo(ladera);
   return {
     semilla,
@@ -53,20 +58,23 @@ export function crearMundo(semilla: number): Mundo {
     palau,
     puerta,
     eiffel,
+    shard,
     suelo: Object.assign(
       (x: number, z: number, techo: number) =>
         enMadrid(x, z)
           ? alturaSueloMadridConPuerta(puerta, x, z, techo)
           : enParis(x, z)
             ? Math.max(alturaSueloParisConPortal(x, z, techo), alturaSueloEiffelMundo(eiffel, x, z, techo))
+          : enLondres(x, z)
+            ? alturaSueloLondres(shard, x, z, techo)
           : enValencia(x, z)
             ? alturaSueloValencia(x, z, techo, palau)
             : Math.max(alturaSueloTorre(tramos, x, z, techo), alturaSueloLadera(ladera, x, z, techo)),
       // Solo hay hielo en la montaña: en las ciudades, las cuestas (la rampa del Portal) no resbalan.
-      { resbala: (x: number, z: number) => !enMadrid(x, z) && !enValencia(x, z) && !enParis(x, z) },
+      { resbala: (x: number, z: number) => !enMadrid(x, z) && !enValencia(x, z) && !enParis(x, z) && !enLondres(x, z) },
     ),
     limite: (p, y) =>
-      enMadrid(p.x, p.z) ? limiteMadridConPuerta(p, y) : enParis(p.x, p.z) ? limiteEiffelMundo(p, y) ?? limiteParisConPortal(p, y) : enValencia(p.x, p.z) ? limiteValencia(p, y) : limiteMontana(p, y),
+      enMadrid(p.x, p.z) ? limiteMadridConPuerta(p, y) : enParis(p.x, p.z) ? limiteEiffelMundo(p, y) ?? limiteParisConPortal(p, y) : enLondres(p.x, p.z) ? limiteLondres(p, y) : enValencia(p.x, p.z) ? limiteValencia(p, y) : limiteMontana(p, y),
     peligros: {
       fragmentos: [
         ...tramos.flatMap((t) => generarFragmentos(semilla, t)),
@@ -74,6 +82,7 @@ export function crearMundo(semilla: number): Mundo {
         ...generarFragmentosPalau(semilla, palau, REGLAS.fragmentosPorTramo).map((f) => ({ ...f, ...aMundoValencia(f.x, f.z) })),
         ...generarFragmentosPuerta(semilla, puerta, REGLAS.fragmentosPorTramo).map((f) => ({ ...f, ...aMundoMadrid(f.x, f.z) })),
         ...generarFragmentosEiffel(semilla, eiffel, REGLAS.fragmentosPorTramo).map((f) => ({ ...f, ...aMundoParis(f.x, f.z) })),
+        ...generarFragmentosShard(semilla, shard, REGLAS.fragmentosPorTramo).map((f) => ({ ...f, ...aMundoLondres(f.x, f.z) })),
       ],
       // Los de la cueva y la grieta y, en Valencia, los rat penats entre los salientes del Palau.
       murcielagos: [...tramos.flatMap((t) => generarMurcielagos(semilla, t, murcielagosDelTramo(t.indice))), ...generarRatPenats(semilla, palau)],
@@ -81,6 +90,8 @@ export function crearMundo(semilla: number): Mundo {
       aguilas: generarAguilas(semilla, ladera),
       // Y en la Torre Eiffel, gallos voladores.
       gallos: generarGallos(semilla, eiffel),
+      // Y en The Shard, los cuervos.
+      cuervos: generarCuervos(semilla, shard),
     },
   };
 }

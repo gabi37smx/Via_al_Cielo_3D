@@ -223,6 +223,7 @@ export const DURACION: Record<Sonido, number> = {
   oso: 1.3,
   murcielago: 0.4,
   gallo: 1.1,
+  cuervo: 0.75,
   au: 0.55,
 };
 
@@ -420,6 +421,14 @@ export function tocar(ctx: Contexto, destino: AudioNode, sonido: Sonido, t0: num
       soplo(ctx, destino, { filtro: 'bandpass', desde: 2400, hasta: 1800, q: 3, t0: t0 + 0.42, dur: 0.55, vol: 0.09 * fuerza, ataque: 0.03 });
       break;
     }
+    case 'cuervo':
+      // El «¡cra, cra!» de un cuervo (decisión 065): dos graznidos roncos y cortos, con la garganta áspera.
+      for (const [d, f] of [[0, 560], [0.3, 500]] as const) {
+        tono(ctx, destino, { forma: 'sawtooth', desde: f * v, hasta: f * v * 0.78, t0: t0 + d, dur: 0.22, vol: 0.12 * fuerza, ataque: 0.012 });
+        tono(ctx, destino, { forma: 'square', desde: f * v * 0.5, hasta: f * v * 0.38, t0: t0 + d, dur: 0.22, vol: 0.07 * fuerza, ataque: 0.012 });
+        soplo(ctx, destino, { filtro: 'bandpass', desde: 1400, hasta: 900, q: 2, t0: t0 + d, dur: 0.24, vol: 0.12 * fuerza, ataque: 0.01 });
+      }
+      break;
     case 'murcielago':
       // El chillido de un murciélago (o un rat penat, decisión 057): tres chirridos agudos y rápidos que bajan.
       for (let i = 0; i < 3; i++) {

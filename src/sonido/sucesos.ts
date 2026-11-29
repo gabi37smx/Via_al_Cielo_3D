@@ -47,6 +47,7 @@ export const SONIDOS = [
   'au',
   'murcielago',
   'gallo',
+  'cuervo',
 ] as const;
 
 export type Sonido = (typeof SONIDOS)[number];
@@ -103,6 +104,10 @@ export function sonidosDelPaso(o: Oido, r: PasoCorredor, e: Escalador, paso: num
     } else if (j.tipo === 'golpe' && j.animal === 'gallo') {
       tocar('golpe');
       tocar('gallo');
+      tocar('au');
+    } else if (j.tipo === 'golpe' && j.animal === 'cuervo') {
+      tocar('golpe');
+      tocar('cuervo');
       tocar('au');
     } else if (j.tipo === 'golpe' && j.animal === 'oso') {
       tocar('golpe');

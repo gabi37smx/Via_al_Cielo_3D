@@ -8,6 +8,7 @@
  * Estrategia sencilla: ir hacia el punto más cercano del siguiente saliente, saltar
  * cuando está a tiro y usar el doble salto si se queda corto.
  */
+import { BALCONES, CIMA_LONDRES, SOBRE_EL_MIRADOR, SOBRE_LA_CARA as SOBRE_LA_CARA_SHARD, aLocalLondres, aMundoLondres, caraShard, zCaraSalienteShard, type Shard } from '../reglas/londres.ts';
 import type { Escalador, Ordenes } from '../jugador/control.ts';
 import { PASO } from '../nucleo/bucle.ts';
 import type { Azar } from '../reglas/azar.ts';
@@ -120,6 +121,28 @@ export function siguienteObjetivoEiffel(e: Escalador, t: Eiffel, apoyo: number):
   const c = caraEiffel(plataforma);
   const u = Math.min(Math.max(yo.x, c.x0 + 1), c.x1 - 1);
   return { ...aMundoParis(u, c.z - SOBRE_LA_CARA / 2), y: plataforma };
+}
+
+/**
+ * En The Shard (decisión 065): como en la Torre Eiffel, el siguiente saliente
+ * o, si no queda ninguno antes del balcón (o del mirador), la franja de éste
+ * que sobresale por delante de la cara.
+ */
+export function siguienteObjetivoShard(e: Escalador, t: Shard, apoyo: number): Objetivo {
+  const yo = aLocalLondres(e.x, e.z);
+  const s = t.salientes.find((x) => x.y > apoyo + 0.3);
+  const parada = [...BALCONES.map((b) => b.y), CIMA_LONDRES].find((y) => y > apoyo + 0.3)!;
+  if (s && s.y < parada) {
+    const zc = zCaraSalienteShard(s);
+    const margen = Math.min(0.6, s.ancho / 2 - 0.1);
+    const u = Math.min(Math.max(yo.x, s.u - s.ancho / 2 + margen), s.u + s.ancho / 2 - margen);
+    const z = Math.min(Math.max(yo.z, zc - s.fondo + Math.min(0.6, s.fondo / 2 - 0.1)), zc - 0.4);
+    return { ...aMundoLondres(u, z), y: s.y };
+  }
+  const c = caraShard(parada);
+  const sobra = parada >= CIMA_LONDRES ? SOBRE_EL_MIRADOR : SOBRE_LA_CARA_SHARD;
+  const u = Math.min(Math.max(yo.x, c.x0 + 1), c.x1 - 1);
+  return { ...aMundoLondres(u, c.z - sobra / 2), y: parada };
 }
 
 /** Dónde ir a continuación (según dónde está y el último sitio pisado). */
