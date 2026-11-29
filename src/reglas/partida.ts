@@ -12,6 +12,7 @@ import { crearAzar, derivarSemilla, entre } from './azar.ts';
 import { RADIO_PARED, puntoEnAngulo, type Tramo } from './torre.ts';
 import { aMundo, dCara, type Ladera } from './ladera.ts';
 import { AIRE, posicionAguila, type Aguila } from './aire.ts';
+import { GALLOS, posicionGallo, type Gallo } from './gallos.ts';
 
 export const REGLAS = {
   vidaInicial: 100,
@@ -190,7 +191,7 @@ export interface Partida {
 export type Jugada =
   | { tipo: 'fragmento'; id: number; enTramo: number }
   | { tipo: 'vidaExtra'; cantidad: number }
-  | { tipo: 'golpe'; danio: number; animal: 'murcielago' | 'aguila' | 'oso' }
+  | { tipo: 'golpe'; danio: number; animal: 'murcielago' | 'aguila' | 'oso' | 'gallo' }
   | { tipo: 'caida'; metros: number; danio: number }
   | { tipo: 'fin' };
 
@@ -205,6 +206,8 @@ export interface Peligros {
   murcielagos: Murcielago[];
   /** Las águilas de la montaña (reglas/aire.ts); sin ellas, ninguna. */
   aguilas?: Aguila[];
+  /** Los gallos voladores de la Torre Eiffel (reglas/gallos.ts); sin ellos, ninguno. */
+  gallos?: Gallo[];
 }
 
 export function crearPartida(): Partida {
@@ -299,6 +302,20 @@ export function pasoPartida(p: Partida, s: Situacion, mundo: Peligros, paso: num
         p.invulnerable = REGLAS.invulnerabilidad;
         p.golpes++;
         jugadas.push({ tipo: 'golpe', danio: AIRE.danioAguila, animal: 'aguila' });
+        break;
+      }
+    }
+  }
+
+  // Gallos: igual (10, como en el 2D).
+  if (p.invulnerable === 0) {
+    for (const g of mundo.gallos ?? []) {
+      if (Math.abs(g.y - cuerpo.y) > 3) continue;
+      if (distancia(cuerpo, posicionGallo(g, p.tiempo)) <= GALLOS.radioGolpe) {
+        danar(p, GALLOS.danio);
+        p.invulnerable = REGLAS.invulnerabilidad;
+        p.golpes++;
+        jugadas.push({ tipo: 'golpe', danio: GALLOS.danio, animal: 'gallo' });
         break;
       }
     }

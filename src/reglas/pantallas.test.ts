@@ -33,7 +33,7 @@ describe('las pantallas de la carrera (decisión 048)', () => {
         expect(p.meta - p.base).toBeCloseTo(METROS_POR_TRAMO);
         if (i > 0) expect(p.base).toBe(ps[i - 1]!.meta);
       });
-      expect(ps.map((p) => p.transicion)).toEqual(['ninguna', 'ninguna', 'avioneta', 'tren', 'portal']);
+      expect(ps.map((p) => p.transicion)).toEqual(['ninguna', 'ninguna', 'avioneta', 'tren', 'portal', 'ninguna']);
     }
   });
 
@@ -58,6 +58,8 @@ describe('las pantallas de la carrera (decisión 048)', () => {
       for (const p of crearPantallas(m)) {
         const pm = p.puntoDeMeta;
         expect(m.suelo(pm.x, pm.z, pm.y + 0.05), p.nombre).toBeCloseTo(p.meta, 6);
+        // También a 1,5 m a cada lado (en z): ahí pone `juego.irAMeta(±1,5)` a los dos de la prueba en red.
+        for (const lado of [-1.5, 1.5]) expect(m.suelo(pm.x, pm.z + lado, pm.y + 0.05), `${p.nombre} ${lado}`).toBeCloseTo(p.meta, 6);
         const e = crearEscalador(pm.x, pm.y, pm.z);
         expect(haLlegado(p, e)).toBe(true);
         const sal = p.salida(0);
@@ -126,7 +128,7 @@ describe('las pantallas de la carrera (decisión 048)', () => {
     const tipos = tiposDePartida(4);
     const ver = (id: string) => tipos.find((t) => t.id === id)!;
     expect(ver('rapida-0')).toMatchObject({ nombre: 'Rápida · Naturaleza', pantallas: [0, 1, 2], disponible: true });
-    expect(ver('rapida-1')).toMatchObject({ nombre: 'Rápida · España', pantallas: [3], disponible: true });
+    expect(ver('rapida-1')).toMatchObject({ nombre: 'Rápida · España y París', pantallas: [3], disponible: true });
     expect(ver('copa-origen').disponible).toBe(false);
     expect(ver('copa-origen').pantallas).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8]);
     expect(ver('maraton')).toMatchObject({ pantallas: [0, 1, 2, 3], disponible: true });

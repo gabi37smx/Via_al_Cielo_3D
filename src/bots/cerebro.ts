@@ -17,6 +17,8 @@ import { MIRADOR, PALAU, Z_MIRADOR, zInterior, type Palau } from '../reglas/pala
 import { aLocalValencia, aMundoValencia } from '../reglas/valencia.ts';
 import { aLocalMadrid, aMundoMadrid } from '../reglas/madrid.ts';
 import { AZOTEA, Z_CARA, type Puerta } from '../reglas/puerta.ts';
+import { CIMA_PARIS, PLATAFORMAS, SOBRE_LA_CARA, caraEiffel, zCaraSaliente, type Eiffel } from '../reglas/eiffel.ts';
+import { aLocalParis, aMundoParis } from '../reglas/paris.ts';
 
 /** Distancia horizontal (m) a la que salta hacia el siguiente saliente. */
 const DISTANCIA_SALTO = 2.6;
@@ -96,6 +98,28 @@ export function siguienteObjetivoPuerta(e: Escalador, p: Puerta, apoyo: number):
   // Justo pasado el borde de la azotea (por el lado de la subida).
   const u = Math.min(Math.max(yo.x, AZOTEA.x0 + 1), AZOTEA.x1 - 1);
   return { ...aMundoMadrid(u, Z_CARA + 0.6), y: p.rellano };
+}
+
+/**
+ * Lo mismo en la Torre Eiffel (París, decisión 059): el punto más cercano
+ * del siguiente saliente o, si antes toca una plataforma (o la terraza), un
+ * sitio de su franja que sobresale de la cara, a la altura de donde va.
+ */
+export function siguienteObjetivoEiffel(e: Escalador, t: Eiffel, apoyo: number): Objetivo {
+  const yo = aLocalParis(e.x, e.z);
+  const s = t.salientes.find((x) => x.y > apoyo + 0.3);
+  const plataforma = [...PLATAFORMAS.map((p) => p.y), CIMA_PARIS].find((y) => y > apoyo + 0.3)!;
+  if (s && s.y < plataforma) {
+    const zc = zCaraSaliente(s);
+    const margen = Math.min(0.6, s.ancho / 2 - 0.1);
+    const u = Math.min(Math.max(yo.x, s.u - s.ancho / 2 + margen), s.u + s.ancho / 2 - margen);
+    const z = Math.min(Math.max(yo.z, zc - s.fondo + Math.min(0.6, s.fondo / 2 - 0.1)), zc - 0.4);
+    return { ...aMundoParis(u, z), y: s.y };
+  }
+  // La franja de la plataforma (o de la terraza) que sobresale por delante de la cara, donde está.
+  const c = caraEiffel(plataforma);
+  const u = Math.min(Math.max(yo.x, c.x0 + 1), c.x1 - 1);
+  return { ...aMundoParis(u, c.z - SOBRE_LA_CARA / 2), y: plataforma };
 }
 
 /** Dónde ir a continuación (según dónde está y el último sitio pisado). */

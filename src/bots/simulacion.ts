@@ -19,7 +19,11 @@ import { generarAguilas, viento } from '../reglas/aire.ts';
 import { INDICE_LADERA, alturaSueloLadera, conCrampones, generarLadera, limiteMundo, salidaLadera, type Ladera, type Limite } from '../reglas/ladera.ts';
 import { generarFragmentosLadera } from '../reglas/partida.ts';
 import { alturaSuelo, generarTramo, puntoDeSalida } from '../reglas/torre.ts';
-import { crearCerebro, siguienteObjetivoLadera, siguienteObjetivoPalau, siguienteObjetivoPuerta, type Cerebro } from './cerebro.ts';
+import { crearCerebro, siguienteObjetivoEiffel, siguienteObjetivoLadera, siguienteObjetivoPalau, siguienteObjetivoPuerta, type Cerebro } from './cerebro.ts';
+import { INDICE_PARIS, generarFragmentosEiffel, zCaraSaliente } from '../reglas/eiffel.ts';
+import { generarGallos } from '../reglas/gallos.ts';
+import { aMundoParis } from '../reglas/paris.ts';
+import { crearMundo } from '../reglas/mundo.ts';
 import { INDICE_PUERTA, Z_CARA, alturaSueloMadridConPuerta, generarFragmentosPuerta, generarPuerta, limiteMadridConPuerta } from '../reglas/puerta.ts';
 import { aMundoMadrid } from '../reglas/madrid.ts';
 import { INDICE_PALAU, SUELO_PALAU, generarFragmentosPalau, generarPalau, zInterior } from '../reglas/palau.ts';
@@ -67,6 +71,25 @@ interface Escenario {
 }
 
 function escenario(semilla: number, indice: number, murcielagos?: number): Escenario {
+  if (indice === INDICE_PARIS) {
+    // La Torre Eiffel (París): se sale del Campo de Marte, delante de la pata, con el mundo entero (el Portal, la torre).
+    const m = crearMundo(semilla);
+    const e = m.eiffel;
+    const s = e.salientes[0]!;
+    return {
+      base: e.base,
+      rellano: e.rellano,
+      suelo: m.suelo,
+      limite: m.limite,
+      peligros: {
+        fragmentos: generarFragmentosEiffel(semilla, e, REGLAS.fragmentosPorTramo).map((f) => ({ ...f, ...aMundoParis(f.x, f.z) })),
+        murcielagos: [],
+        gallos: generarGallos(semilla, e, murcielagos),
+      },
+      salida: aMundoParis(s.u, zCaraSaliente(s) - 9),
+      cerebro: crearCerebro((es, apoyo) => siguienteObjetivoEiffel(es, e, apoyo)),
+    };
+  }
   if (indice === INDICE_PUERTA) {
     // La torre de la Puerta de Europa (Madrid): se sale de la plaza, al pie de la cara.
     const p = generarPuerta(semilla);

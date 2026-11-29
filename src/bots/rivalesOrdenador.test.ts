@@ -55,8 +55,8 @@ describe('rivales del ordenador en la carrera', () => {
     expect(etapa(42, 2)).not.toEqual(etapa(42, 1));
   });
 
-  it('también suben las demás pantallas (la grieta, la montaña, el Palau y la Puerta de Europa) desde la salida de cada etapa', () => {
-    for (const indice of [1, 2, 3, 4]) {
+  it('también suben las demás pantallas (la grieta, la montaña, el Palau, la Puerta de Europa y la Torre Eiffel) desde la salida de cada etapa', () => {
+    for (const indice of [1, 2, 3, 4, 5]) {
       for (const semilla of [1, 42]) {
         const tiempos = etapa(semilla, 1, indice);
         for (const t of tiempos) {

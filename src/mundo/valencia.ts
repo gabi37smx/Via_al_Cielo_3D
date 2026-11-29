@@ -515,6 +515,12 @@ export interface OpcionesBloques {
   plantas: readonly [number, number];
   /** ¿Se puede poner un bloque con el centro en (x, z)? (fuera de lo que se juega). */
   libre(x: number, z: number): boolean;
+  /**
+   * El tejado: sin él, plano con la caseta de la escalera y algún depósito
+   * (Valencia, Madrid); `abuhardillado`, el de París: un tronco de pirámide de
+   * pizarra gris azulada con chimeneas de ladrillo.
+   */
+  tejado?: 'abuhardillado';
 }
 
 /** Los bloques de Valencia: fuera del jardín y del mar (que está detrás de la pista). */
@@ -525,6 +531,27 @@ const BLOQUES_VALENCIA: OpcionesBloques = {
   plantas: [4, 20],
   libre: (x, z) => !(x > BORDES_VALENCIA.x0 - 60 && x < BORDES_VALENCIA.x1 + 80 && z > BORDES_VALENCIA.z0 - 70 && z < BORDES_VALENCIA.z1 + 70) && x >= -700,
 };
+
+/** Los colores de los tejados de París: la pizarra (zinc) y el ladrillo de las chimeneas. */
+const PIZARRA = new THREE.Color(0x6c7a88);
+const LADRILLO = new THREE.Color(0xa0553a);
+
+/**
+ * Una mansarda (el tejado de París): un tronco de pirámide de `w`×`d` abajo
+ * y el 60 % arriba, `alto` m, puesto encima de `h`. Sin ventanas (su textura,
+ * la esquina lisa) y de color pizarra.
+ */
+function mansarda(w: number, d: number, alto: number, h: number): THREE.BufferGeometry {
+  const g = new THREE.CylinderGeometry(Math.SQRT1_2 * 0.6, Math.SQRT1_2, 1, 4, 1).rotateY(Math.PI / 4).scale(w, alto, d).translate(0, h + alto / 2, 0).toNonIndexed();
+  const n = g.attributes.position!.count;
+  const uv = new Float32Array(n * 2).fill(0.01);
+  const c = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) c.set([PIZARRA.r, PIZARRA.g, PIZARRA.b], i * 3);
+  g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  g.setAttribute('color', new THREE.BufferAttribute(c, 3));
+  g.computeVertexNormals();
+  return g;
+}
 
 export function crearCiudad(o: OpcionesBloques = BLOQUES_VALENCIA): THREE.Mesh {
   const azar = crearAzar(o.semilla);
@@ -566,15 +593,26 @@ export function crearCiudad(o: OpcionesBloques = BLOQUES_VALENCIA): THREE.Mesh {
     const h = VENTANA.alto * Math.round(entre(azar, o.plantas[0], o.plantas[1]));
     const color = colores[Math.floor(azar() * colores.length)]!;
     const edificio = caja(w, h, d, color, true).translate(0, h / 2, 0);
-    // En el tejado: la caseta de la escalera y a veces un depósito gris.
-    const tejado = [caja(w * 0.25, 3, d * 0.2, color, false).translate(w * entre(azar, -0.25, 0.25), h + 1.5, d * entre(azar, -0.25, 0.25))];
-    if (azar() < 0.5) tejado.push(caja(3, 2.4, 3, new THREE.Color(0x9a9ea3), false).translate(-w * 0.3, h + 1.2, d * 0.3));
+    const tejado: THREE.BufferGeometry[] = [];
+    if (o.tejado === 'abuhardillado') {
+      // París: la mansarda de pizarra (sube 4,5 m y arriba queda al 60 %) y dos o tres chimeneas.
+      tejado.push(mansarda(w, d, 4.5, h));
+      for (let k = 0; k < 2 + Math.floor(azar() * 2); k++) {
+        tejado.push(caja(1, 2.2, 1.6, LADRILLO, false).translate(w * entre(azar, -0.25, 0.25), h + 5, d * entre(azar, -0.22, 0.22)));
+      }
+    } else {
+      // En el tejado: la caseta de la escalera y a veces un depósito gris.
+      tejado.push(caja(w * 0.25, 3, d * 0.2, color, false).translate(w * entre(azar, -0.25, 0.25), h + 1.5, d * entre(azar, -0.25, 0.25)));
+      if (azar() < 0.5) tejado.push(caja(3, 2.4, 3, new THREE.Color(0x9a9ea3), false).translate(-w * 0.3, h + 1.2, d * 0.3));
+    }
     q.setFromAxisAngle(eje, Math.round(azar() * 3) * (Math.PI / 2) + entre(azar, -0.1, 0.1));
     m.compose(new THREE.Vector3(x, 0, z), q, uno);
     for (const g of [edificio, ...tejado]) piezas.push(g.applyMatrix4(m));
     puestos++;
   }
-  const bloques = new THREE.Mesh(mergeGeometries(piezas), new THREE.MeshStandardMaterial({ map: texturaVentanas(), vertexColors: true, roughness: 0.85 }));
+  // Las mansardas van sin índices (caras planas): entonces todas igual, si no, no se pueden juntar.
+  const juntables = o.tejado ? piezas.map((g) => (g.index ? g.toNonIndexed() : g)) : piezas;
+  const bloques = new THREE.Mesh(mergeGeometries(juntables), new THREE.MeshStandardMaterial({ map: texturaVentanas(), vertexColors: true, roughness: 0.85 }));
   bloques.name = 'ciudad';
   return bloques;
 }

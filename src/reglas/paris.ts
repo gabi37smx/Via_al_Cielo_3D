@@ -99,7 +99,8 @@ export function alturaSueloParis(x: number, z: number, techo: number): number {
 export const limiteParis: Limite = (p, y) => {
   const l = aLocalParis(p.x, p.z);
   let choque: { nx: number; nz: number } | null = null;
-  if (y < SUELO_PARIS + EIFFEL.primera) for (const r of PATAS_EIFFEL) choque = fueraDeRectangulo(l, r) ?? choque;
+  // Las patas en el suelo (subiendo, las de cada altura las pone reglas/eiffel.ts: la torre se estrecha).
+  if (y < SUELO_PARIS + 0.5) for (const r of PATAS_EIFFEL) choque = fueraDeRectangulo(l, r) ?? choque;
   const b = BORDES_PARIS;
   if (l.x < b.x0 + RADIO_CUERPO) [l.x, choque] = [b.x0 + RADIO_CUERPO, { nx: -1, nz: 0 }];
   if (l.x > b.x1 - RADIO_CUERPO) [l.x, choque] = [b.x1 - RADIO_CUERPO, { nx: 1, nz: 0 }];

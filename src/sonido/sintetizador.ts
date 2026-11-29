@@ -222,6 +222,7 @@ export const DURACION: Record<Sonido, number> = {
   portal: 3.1,
   oso: 1.3,
   murcielago: 0.4,
+  gallo: 1.1,
   au: 0.55,
 };
 
@@ -403,6 +404,22 @@ export function tocar(ctx: Contexto, destino: AudioNode, sonido: Sonido, t0: num
       // El RUGIDO de un oso (decisiones 053 y 057): una garganta grave y rasposa que crece y se apaga.
       rugido(ctx, destino, t0, 95 * v, fuerza);
       break;
+    case 'gallo': {
+      // El «¡qui-qui-ri-quí!» de un gallo (decisión 059): tres sílabas cortas que suben y la última, larga y temblona.
+      const notas: [number, number, number][] = [
+        [880, 0, 0.1],
+        [1040, 0.13, 0.1],
+        [1240, 0.26, 0.12],
+        [1480, 0.42, 0.55],
+      ];
+      for (const [f, d, dur] of notas) {
+        const larga = dur > 0.3;
+        tono(ctx, destino, { forma: 'sawtooth', desde: f * v, hasta: f * v * (larga ? 0.88 : 1.04), t0: t0 + d, dur, vol: 0.13 * fuerza, ataque: 0.01 });
+        tono(ctx, destino, { forma: 'square', desde: f * v * 0.5, hasta: f * v * (larga ? 0.43 : 0.52), t0: t0 + d, dur, vol: 0.065 * fuerza, ataque: 0.01 });
+      }
+      soplo(ctx, destino, { filtro: 'bandpass', desde: 2400, hasta: 1800, q: 3, t0: t0 + 0.42, dur: 0.55, vol: 0.09 * fuerza, ataque: 0.03 });
+      break;
+    }
     case 'murcielago':
       // El chillido de un murciélago (o un rat penat, decisión 057): tres chirridos agudos y rápidos que bajan.
       for (let i = 0; i < 3; i++) {
