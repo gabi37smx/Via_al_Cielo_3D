@@ -40,6 +40,7 @@ import {
 import { rotulo } from './estacion.ts';
 import { crearTexturaRoca, materialRoca } from './texturas.ts';
 import { crearCielo, crearCiudad } from './valencia.ts';
+import { crearOficinas } from './oficinas.ts';
 import { crearSubidaPuerta } from './puerta.ts';
 import { faseApertura, type FaseApertura, type Puerta } from '../reglas/puerta.ts';
 
@@ -256,7 +257,7 @@ function crearEscalera(): THREE.Group {
 /* ---------- La Puerta de Europa ---------- */
 
 /** El cristal de las torres: paños azulados con reflejos y la perfilería clara (una baldosa = `columnas` × `filas` paños). */
-function texturaFachada(): THREE.CanvasTexture {
+function texturaFachada(conVista = false): THREE.CanvasTexture {
   const tam = 256;
   const columnas = 4;
   const filas = 4;
@@ -271,8 +272,10 @@ function texturaFachada(): THREE.CanvasTexture {
       // Cada paño con su reflejo (unos más claros que otros: el cielo en el cristal).
       const g = ctx.createLinearGradient(i * w, j * hh, (i + 1) * w, (j + 1) * hh);
       const claro = 0.35 + azar() * 0.4;
-      g.addColorStop(0, `rgb(${Math.round(70 + 90 * claro)}, ${Math.round(105 + 90 * claro)}, ${Math.round(135 + 80 * claro)})`);
-      g.addColorStop(1, '#35506b');
+      // Con vista (la cara sur, decisión 052): el paño, medio transparente, para ver las oficinas detrás.
+      const alfa = conVista ? 0.12 + claro * 0.22 : 1;
+      g.addColorStop(0, `rgba(${Math.round(70 + 90 * claro)}, ${Math.round(105 + 90 * claro)}, ${Math.round(135 + 80 * claro)}, ${alfa})`);
+      g.addColorStop(1, conVista ? 'rgba(53, 80, 107, 0.2)' : '#35506b');
       ctx.fillStyle = g;
       ctx.fillRect(i * w, j * hh, w, hh);
     }
@@ -348,14 +351,40 @@ function crearTorres(): THREE.Group {
     const arriba = -lado * DESPLOME * H;
     azoteas.push(caja(a + arriba + 0.5, b + arriba - 0.5, H - 1.2, H + 0.05, -TORRES.fondo / 2 + 0.5, TORRES.fondo / 2 - 0.5));
   }
-  const vidrio = new THREE.Mesh(juntar(cristal), new THREE.MeshStandardMaterial({ map: texturaFachada(), roughness: 0.2, metalness: 0.35 }));
+  // La cara sur de las dos torres (la que mira a la plaza y se sube), de cristal que deja ver
+  // las oficinas (decisión 052); las demás, opacas como antes.
+  const { opaco, sur } = separarCaraSur(juntar(cristal));
+  const vidrio = new THREE.Mesh(opaco, new THREE.MeshStandardMaterial({ map: texturaFachada(), roughness: 0.2, metalness: 0.35 }));
   vidrio.castShadow = vidrio.receiveShadow = true;
+  const conVista = new THREE.Mesh(sur, new THREE.MeshStandardMaterial({ map: texturaFachada(true), roughness: 0.12, metalness: 0.3, transparent: true, depthWrite: false }));
+  conVista.name = 'cristal-sur';
+  conVista.renderOrder = 1;
   const claro = new THREE.Mesh(juntar(estructura), new THREE.MeshStandardMaterial({ color: 0xe9ecef, roughness: 0.45, metalness: 0.3 }));
   claro.castShadow = claro.receiveShadow = true;
   const losas = new THREE.Mesh(juntar(azoteas), new THREE.MeshStandardMaterial({ color: 0x9a9da2, roughness: 0.9 }));
   losas.receiveShadow = true;
-  grupo.add(vidrio, claro, losas, crearHelipuerto());
+  grupo.add(vidrio, conVista, claro, losas, crearHelipuerto());
   return grupo;
+}
+
+/** Separa los triángulos que miran al sur (−z) de los demás (la geometría, sin índices). */
+function separarCaraSur(g: THREE.BufferGeometry): { opaco: THREE.BufferGeometry; sur: THREE.BufferGeometry } {
+  const n = g.attributes.normal!;
+  const partes = { opaco: [] as number[], sur: [] as number[] };
+  for (let v = 0; v < n.count; v += 3) (n.getZ(v) < -0.9 ? partes.sur : partes.opaco).push(v);
+  const copiar = (vertices: number[]) => {
+    const r = new THREE.BufferGeometry();
+    for (const nombre of Object.keys(g.attributes)) {
+      const a = g.attributes[nombre]!;
+      const datos = new Float32Array(vertices.length * 3 * a.itemSize);
+      vertices.forEach((v, k) => {
+        for (let j = 0; j < 3; j++) for (let c = 0; c < a.itemSize; c++) datos[(k * 3 + j) * a.itemSize + c] = a.getComponent(v + j, c);
+      });
+      r.setAttribute(nombre, new THREE.BufferAttribute(datos, a.itemSize));
+    }
+    return r;
+  };
+  return { opaco: copiar(partes.opaco), sur: copiar(partes.sur) };
 }
 
 /** El helipuerto de la torre de la derecha: un círculo con la H. */
@@ -562,13 +591,15 @@ export function crearMadrid(puerta: Puerta): EscenarioMadrid {
     libre: libreParaBloques,
   });
   const subida = crearSubidaPuerta(puerta);
-  grupo.add(cielo, crearPlaza(), crearArboles(), crearTrinchera(), crearEscalera(), crearTorres(), subida.grupo, crearObelisco(), crearOso(), crearRascacielos(), ciudad);
+  const oficinas = crearOficinas();
+  grupo.add(cielo, crearPlaza(), crearArboles(), crearTrinchera(), crearEscalera(), crearTorres(), oficinas.grupo, subida.grupo, crearObelisco(), crearOso(), crearRascacielos(), ciudad);
   return {
     grupo,
     actualizar(camara, t, portal = faseApertura(-1)) {
       if (!grupo.visible) return;
       cielo.position.set(camara.x - grupo.position.x, camara.y - grupo.position.y, camara.z - grupo.position.z);
       subida.animar(t, portal);
+      oficinas.animar(t);
     },
   };
 }
