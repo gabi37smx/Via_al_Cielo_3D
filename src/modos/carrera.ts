@@ -21,7 +21,10 @@
  *    puede empezar otra.
  *
  * Quien está en la sala pero no juega la etapa (ha entrado con la carrera en
- * marcha) mira y entra en la siguiente.
+ * marcha) mira y entra en la siguiente. Al entrar pregunta `comoVa` y el
+ * anfitrión le repite la salida de la etapa en curso con `enMarcha` (cuánto
+ * lleva, los puntos y las llegadas): así la ve en su pantalla, siguiendo a
+ * otro con la cámara, y no se queda en la sala de espera (decisión 067).
  *
  * Mientras se espera (ya en la meta, o mirando), con C la cámara pasa de un
  * rival a otro (el ESPECTADOR). Con 1-4 se mandan REACCIONES (emojis) que
@@ -31,6 +34,7 @@ import { cerebroDeEtapa, crearRivalesOrdenador, pasoRivalesOrdenador, type Rival
 import { progresoPostura } from '../jugador/control.ts';
 import type { RivalesEnEscena } from '../mundo/rivales.ts';
 import type { Miembro, MensajeCarrera } from '../red/protocolo.ts';
+import { PASO } from '../nucleo/bucle.ts';
 import { MAX_JUGADORES, cabeEnSala } from '../red/protocolo.ts';
 import type { Sala } from '../red/sala.ts';
 import {
@@ -127,6 +131,10 @@ export function crearCarreraEnSala(op: OpcionesCarrera) {
   let juego = false;
   /** El anfitrión quiere rivales del ordenador (lo elige al empezar y vale para toda la carrera). */
   let conOrdenador = true;
+  /** La salida de la etapa en curso (el anfitrión la repite a quien llega tarde). */
+  let ultimaSalida: Extract<MensajeCarrera, { tipo: 'salida' }> | null = null;
+  /** En la sala de espera, segundos hasta volver a preguntar si hay una carrera en marcha. */
+  let preguntar = 1;
   /** Entre etapas: segundos hasta la salida de la siguiente, y si ya ha empezado el viaje. */
   let espera = 0;
   let viajando = false;
@@ -165,10 +173,12 @@ export function crearCarreraEnSala(op: OpcionesCarrera) {
   /** La salida de una etapa (la 0: una carrera nueva). */
   function salida(m: Extract<MensajeCarrera, { tipo: 'salida' }>) {
     const nueva = m.ronda !== estado.ronda || m.etapa === 0;
+    const { enMarcha, ...sinMarcha } = m;
+    ultimaSalida = sinMarcha;
     secuencia = m.pantallas.filter((i) => op.pantallas.some((p) => p.indice === i));
     if (secuencia.length === 0) secuencia = op.pantallas.map((p) => p.indice);
     for (const s of empezarCuentaAtras(estado, m.ronda, Math.min(m.etapa, secuencia.length - 1))) {
-      if (s.tipo !== 'numero') continue;
+      if (s.tipo !== 'numero' || enMarcha) continue;
       vista.numero(String(s.numero));
       sonar('cuenta');
     }
@@ -192,6 +202,27 @@ export function crearCarreraEnSala(op: OpcionesCarrera) {
     juego = puesto >= 0;
     op.alColocar(actual(), puesto, nueva);
     vista.cerrarCaja();
+    if (enMarcha) ponerseAlDia(enMarcha);
+  }
+
+  /**
+   * He llegado tarde (decisión 067): la etapa ya va por `tiempo` s. Sin cuenta
+   * atrás, con los puntos y las llegadas que lleva, los del ordenador donde
+   * van (se adelantan desde la salida: hacen lo mismo en todos los
+   * navegadores) y la cámara siguiendo al primero que juega.
+   */
+  function ponerseAlDia(em: NonNullable<Extract<MensajeCarrera, { tipo: 'salida' }>['enMarcha']>) {
+    estado.fase = 'enCurso';
+    estado.cuentaAtras = 0;
+    vista.numero('');
+    totales = new Map(em.totales);
+    for (const p of participantes) if (!totales.has(p.id)) totales.set(p.id, 0);
+    for (const [id, tiempo] of em.llegadas) apuntarLlegada(id, tiempo);
+    const pasos = Math.floor(em.tiempo / PASO);
+    for (let k = 1; k <= pasos; k++) pasoRivalesOrdenador(delOrdenador, actual(), mundo, k * PASO, PASO);
+    estado.tiempo = pasos * PASO;
+    anteriores = delOrdenador.map((r) => ({ x: r.corredor.escalador.x, y: r.corredor.escalador.y, z: r.corredor.escalador.z }));
+    mirando = participantes.find((p) => p.id !== yo() && p.persona)?.id ?? participantes.find((p) => p.id !== yo())?.id ?? null;
   }
 
   /** Se acaba la etapa: se suman sus puntos (y el bonus, si cierra bloque) y empieza la espera (marcador y viaje) o el final. */
@@ -260,6 +291,19 @@ export function crearCarreraEnSala(op: OpcionesCarrera) {
     if (m.tipo === 'reaccion') {
       reaccionRecibida = { id, cual: m.cual };
       op.alReaccion?.(id, m.cual);
+      return;
+    }
+    if (m.tipo === 'comoVa') {
+      // Alguien acaba de entrar: si hay una carrera en marcha, el anfitrión le repite la salida de la etapa en curso.
+      if (!soyAnfitrion() || !ultimaSalida || (estado.fase !== 'enCurso' && estado.fase !== 'cuentaAtras')) return;
+      sala.enviarCarrera({
+        ...ultimaSalida,
+        enMarcha: {
+          tiempo: estado.fase === 'enCurso' ? estado.tiempo : 0,
+          totales: [...totales],
+          llegadas: llegadas.map((l) => [l.id, l.tiempo] as [string, number]),
+        },
+      });
       return;
     }
     if (m.tipo === 'salida') {
@@ -345,6 +389,14 @@ export function crearCarreraEnSala(op: OpcionesCarrera) {
     },
     /** Antes del paso del jugador: cuenta atrás, reloj y, entre etapas, el viaje y la salida de la siguiente. */
     antesDelPaso(paso: number) {
+      // En la sala de espera (sin ser el anfitrión), cada poco: «¿hay una carrera en marcha?».
+      if (estado.fase === 'esperando' && !soyAnfitrion()) {
+        preguntar -= paso;
+        if (preguntar <= 0) {
+          preguntar = 3;
+          sala.enviarCarrera({ tipo: 'comoVa' });
+        }
+      }
       for (const s of pasoCarrera(estado, paso)) {
         vista.numero(s.tipo === 'salida' ? '¡YA!' : String(s.numero));
         sonar(s.tipo === 'salida' ? 'salida' : 'cuenta');

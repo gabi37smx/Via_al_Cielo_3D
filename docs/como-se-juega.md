@@ -58,16 +58,17 @@ Subir lo más alto posible. Con la vida a 0 se acaba la partida y se guarda tu *
 
 ### En red: la carrera (2-4 jugadores)
 
-- Uno crea una **sala** y dicta el código de 4 letras; los demás lo escriben y entran. Los huecos que queden los pueden rellenar **escaladores del ordenador** (Roca, Grieta y Pico). Se puede entrar en una sala que ya está jugando: miras la etapa y juegas desde la siguiente, empezando con 0 puntos.
+- Uno crea una **sala** y dicta el código de 4 letras; los demás lo escriben y entran. Los huecos que queden los pueden rellenar **escaladores del ordenador** (Roca, Grieta y Pico). Se puede entrar en una sala que ya está jugando: apareces **en la pantalla por la que van** (no en la cueva), mirando a los demás con la cámara, y juegas desde la siguiente etapa, empezando con 0 puntos. Con el botón **«⟵ Salir de la sala»** (arriba a la izquierda) vuelves al menú cuando quieras.
 - Todos escaláis **lo mismo** (los mismos salientes) y os veis en tiempo real. No os chocáis: os atravesáis.
 - **Tipos de partida** (los elige el anfitrión en la sala de espera):
 
   | Tipo | Qué es | Ahora |
   |---|---|---|
   | **Rápida · Naturaleza** | el bloque 1: cueva, grieta y montaña (~5 min) | ✅ |
-  | **Rápida · España** | el bloque 2: Valencia y Madrid (en medio, el tren) | ✅ (2 etapas) |
+  | **Rápida · España y París** | el bloque 2: Valencia, Madrid y París (en medio, el tren y el Portal) | ✅ (3 etapas) |
+  | **Rápida · Europa I** | el bloque 3: de momento, Londres | ✅ (1 etapa) |
   | **Copa Origen / Europa / Mundial** | 3 bloques (9 pantallas) cada una | 🚧 cuando estén sus pantallas |
-  | **Maratón** | todo lo que hay hecho | ✅ (5 etapas) |
+  | **Maratón** | todo lo que hay hecho | ✅ (7 etapas) |
 
 - **Cada pantalla es una etapa** y todos la empezáis a la vez (3, 2, 1, ¡ya!).
 - Cuando llega **el primero**, empieza una **cuenta atrás de cierre** (la mitad de lo que ha tardado, entre 30 y 60 s; se ve debajo del reloj y se pone roja en los últimos 10). Al acabarse, o si llegáis todos antes, sale el **marcador** unos segundos y **pasáis todos juntos** a la siguiente: la avioneta (de la montaña a Valencia), el tren (de Valencia a Madrid) o el Portal salen con todos dentro. Nadie se queda colgado abajo.
