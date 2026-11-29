@@ -132,9 +132,24 @@ export const MAX_PANTALLAS = 27;
  *   (con sus estrellas) y, si cierra un bloque, quién se lleva su bonus. Los
  *   reparte él: las alturas de los demás llegan por la red con retraso y así
  *   todos suman lo mismo. Luego, el marcador y, si hay, el viaje.
+ * - `comoVa` (decisión 067): quien acaba de entrar en la sala pregunta si hay
+ *   una carrera en marcha. Si la hay, el anfitrión vuelve a mandar la `salida`
+ *   de la etapa en curso con `enMarcha`: cuánto lleva, los puntos de cada uno
+ *   y quién ha llegado ya. Así quien llega tarde la ve en su pantalla (no en
+ *   la cueva) y juega desde la siguiente. Los demás ya la tienen: la ignoran.
  */
+export interface EnMarcha {
+  /** Segundos desde la salida de la etapa. */
+  tiempo: number;
+  /** Los puntos de cada uno en la carrera (antes de esta etapa). */
+  totales: [string, number][];
+  /** Quién ha llegado ya a la meta de la etapa, y en cuánto. */
+  llegadas: [string, number][];
+}
+
 export type MensajeCarrera =
-  | { tipo: 'salida'; ronda: number; etapa: number; pantallas: number[]; jugadores: string[]; bots: number }
+  | { tipo: 'salida'; ronda: number; etapa: number; pantallas: number[]; jugadores: string[]; bots: number; enMarcha?: EnMarcha }
+  | { tipo: 'comoVa' }
   | { tipo: 'meta'; ronda: number; etapa: number; tiempo: number }
   | { tipo: 'estrella'; ronda: number; etapa: number; cual: number }
   | { tipo: 'reaccion'; cual: number }
@@ -142,18 +157,34 @@ export type MensajeCarrera =
 
 const esEntero = (v: unknown, min: number, max: number): v is number => Number.isInteger(v) && (v as number) >= min && (v as number) <= max;
 
+/** Valida el `enMarcha` de una salida repetida para quien llega tarde. */
+function leerEnMarcha(v: unknown): EnMarcha | null {
+  if (typeof v !== 'object' || v === null) return null;
+  const { tiempo, totales, llegadas } = v as Record<string, unknown>;
+  if (typeof tiempo !== 'number' || !Number.isFinite(tiempo) || tiempo < 0 || tiempo > 3600) return null;
+  const par = (max: number) => (p: unknown) => Array.isArray(p) && p.length === 2 && typeof p[0] === 'string' && p[0].length > 0 && p[0].length <= 64 && typeof p[1] === 'number' && Number.isFinite(p[1]) && p[1] >= 0 && p[1] <= max;
+  if (!Array.isArray(totales) || totales.length > MAX_JUGADORES || !totales.every(par(1000))) return null;
+  if (!Array.isArray(llegadas) || llegadas.length > MAX_JUGADORES || !llegadas.every(par(3600))) return null;
+  const pares = (a: unknown[]) => a.map((p) => [(p as [string, number])[0], (p as [string, number])[1]] as [string, number]);
+  return { tiempo, totales: pares(totales), llegadas: pares(llegadas) };
+}
+
 /** Valida un mensaje de carrera que llega de la red; null si no tiene buena pinta. */
 export function leerMensajeCarrera(m: unknown): MensajeCarrera | null {
   if (typeof m !== 'object' || m === null) return null;
-  const { tipo, ronda, etapa, pantallas, jugadores, bots, tiempo, puntos, bonus, cual } = m as Record<string, unknown>;
+  const { tipo, ronda, etapa, pantallas, jugadores, bots, tiempo, puntos, bonus, cual, enMarcha } = m as Record<string, unknown>;
   if (tipo === 'reaccion') return esEntero(cual, 0, 3) ? { tipo, cual } : null;
+  if (tipo === 'comoVa') return { tipo };
   if (!esEntero(ronda, 1, Number.MAX_SAFE_INTEGER) || !esEntero(etapa, 0, MAX_PANTALLAS - 1)) return null;
   if (tipo === 'salida') {
     if (!esEntero(bots, 0, MAX_JUGADORES - 1)) return null;
     if (!Array.isArray(pantallas) || pantallas.length < 1 || pantallas.length > MAX_PANTALLAS || !pantallas.every((p) => esEntero(p, 0, MAX_PANTALLAS - 1))) return null;
     if (etapa >= pantallas.length) return null;
     if (!Array.isArray(jugadores) || jugadores.length > MAX_JUGADORES || !jugadores.every((j) => typeof j === 'string' && j.length > 0 && j.length <= 64)) return null;
-    return { tipo, ronda, etapa, pantallas: [...pantallas] as number[], jugadores: [...jugadores] as string[], bots };
+    const salida: MensajeCarrera = { tipo, ronda, etapa, pantallas: [...pantallas] as number[], jugadores: [...jugadores] as string[], bots };
+    if (enMarcha === undefined) return salida;
+    const em = leerEnMarcha(enMarcha);
+    return em ? { ...salida, enMarcha: em } : null;
   }
   // Un tiempo de menos de 220 m / 14 m/s sería imposible (o una trampa): se tira.
   if (tipo === 'meta' && typeof tiempo === 'number' && Number.isFinite(tiempo) && tiempo >= 220 / 14 && tiempo < 3600) {

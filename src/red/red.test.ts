@@ -186,4 +186,20 @@ describe('mensajes de la carrera', () => {
       expect(leerMensajeCarrera(raro)).toBeNull();
     }
   });
+
+  it('quien llega tarde pregunta «comoVa» y el anfitrión le repite la salida con la carrera en marcha (decisión 067)', () => {
+    expect(leerMensajeCarrera({ tipo: 'comoVa' })).toEqual({ tipo: 'comoVa' });
+    const enMarcha = { tiempo: 42.5, totales: [['ana', 13], ['beto', 7]], llegadas: [['ana', 38.2]] };
+    expect(leerMensajeCarrera({ ...SALIDA, etapa: 2, enMarcha })).toEqual({ ...SALIDA, etapa: 2, enMarcha });
+    for (const malo of [
+      { tiempo: -1, totales: [], llegadas: [] },
+      { tiempo: 9999, totales: [], llegadas: [] },
+      { tiempo: 10, totales: [['ana']], llegadas: [] },
+      { tiempo: 10, totales: [], llegadas: [['ana', 'rápido']] },
+      { tiempo: 10, totales: [['', 3]], llegadas: [] },
+      'mucho',
+    ]) {
+      expect(leerMensajeCarrera({ ...SALIDA, enMarcha: malo })).toBeNull();
+    }
+  });
 });

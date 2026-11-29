@@ -70,7 +70,13 @@ export function crearPantallaCarrera(raiz: HTMLElement, op: OpcionesPantallaCarr
   const grande = crear('div', 'carrera-grande');
   const caja = crear('div', 'carrera-caja');
   const mirando = crear('div', 'carrera-mirando');
-  raiz.append(reloj, cierre, grande, caja, mirando);
+  // Salir de la sala (decisión 067): vuelve al menú (la misma dirección sin la sala).
+  const salir = crear('button', 'carrera-salir', '⟵ Salir de la sala');
+  salir.type = 'button';
+  salir.addEventListener('click', () => {
+    if (window.confirm('¿Salir de la sala y volver al menú?')) location.assign(location.pathname);
+  });
+  raiz.append(reloj, cierre, grande, caja, mirando, salir);
   mirando.hidden = true;
   reloj.hidden = true;
   cierre.hidden = true;

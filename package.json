@@ -12,6 +12,7 @@
     "captura": "node herramientas/captura.mjs",
     "simular": "node herramientas/simular.ts",
     "prueba-red": "node herramientas/prueba-red.mjs",
+    "prueba-tarde": "node herramientas/prueba-tarde.mjs",
     "sonidos": "node herramientas/sonidos.mjs"
   },
   "dependencies": {
