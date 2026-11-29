@@ -164,6 +164,16 @@ export function posicionMurcielago(m: Murcielago, tiempo: number): Punto {
   };
 }
 
+/** ¿Pasa algún murciélago a menos de `radio` m de (x, y, z)? (para que se le oiga venir) */
+export function murcielagoCerca(murcielagos: Murcielago[], tiempo: number, x: number, y: number, z: number, radio: number): boolean {
+  for (const m of murcielagos) {
+    if (Math.abs(m.y - y) > radio + 1) continue;
+    const p = posicionMurcielago(m, tiempo);
+    if (Math.hypot(p.x - x, p.y - y, p.z - z) < radio) return true;
+  }
+  return false;
+}
+
 export interface Partida {
   vida: number;
   /** Segundos de invulnerabilidad que quedan tras un golpe. */

@@ -9,6 +9,8 @@
  */
 import { CONFIG } from '../config.ts';
 import { crearAmbienteCueva, crearMotor, tocar } from './sintetizador.ts';
+import { programarCancion } from './instrumentos.ts';
+import { componer, type Cancion, type Estilo } from './musica.ts';
 import type { Sonido, Toque } from './sucesos.ts';
 
 const CLAVE = 'via-al-cielo-3d:sonido';
@@ -24,6 +26,10 @@ export function crearAudio() {
   let ambienteQuerido = false;
   let ambiente: ReturnType<typeof crearAmbienteCueva> | null = null;
   let ultimoFiltro: number = S.filtroCueva;
+  /** La música (decisión 057): su volumen y la canción que suena (con su propio volumen, para fundirla al cambiar). */
+  let musica: GainNode | null = null;
+  let sonando: { clave: string; cancion: Cancion; inicio: number; programadoHasta: number; volumen: GainNode } | null = null;
+  let querida: { estilo: Estilo; semilla: number } | null = null;
   /** El motor de la avioneta: solo existe mientras suena. */
   let motor: ReturnType<typeof crearMotor> | null = null;
   let potenciaMotor = -1;
@@ -54,6 +60,9 @@ export function crearAudio() {
     fondo = ctx.createGain();
     fondo.gain.value = S.ambiente;
     fondo.connect(maestro);
+    musica = ctx.createGain();
+    musica.gain.value = S.musica;
+    musica.connect(maestro);
     if (ambienteQuerido && S.rumorDeFondo) ambiente = crearAmbienteCueva(ctx, fondo);
   }
   window.addEventListener('pointerdown', arrancar);
@@ -65,9 +74,42 @@ export function crearAudio() {
     else void ctx.resume();
   });
 
+  /** El tono de la voz («¡au!»): 1 el escalador, más aguda la escaladora. */
+  let voz = 1;
+
+  /**
+   * Cada fotograma: si la escena ha cambiado, funde la canción vieja con la
+   * nueva; y programa las notas del próximo medio segundo (poco a poco: así
+   * la canción puede durar lo que sea y vuelve a empezar al acabar).
+   */
+  function ponerMusica() {
+    if (!ctx || !musica || ctx.state !== 'running' || !querida) return;
+    const clave = `${querida.estilo}|${querida.semilla}`;
+    const ahora = ctx.currentTime;
+    if (sonando?.clave !== clave) {
+      if (sonando) {
+        // La vieja se apaga poco a poco (las notas ya puestas, también) y luego se suelta.
+        const vieja = sonando.volumen;
+        vieja.gain.setTargetAtTime(0.0001, ahora, S.fundidoMusica / 4);
+        setTimeout(() => vieja.disconnect(), (S.fundidoMusica + 3) * 1000);
+      }
+      const volumen = ctx.createGain();
+      volumen.gain.setValueAtTime(0.0001, ahora);
+      volumen.gain.setTargetAtTime(1, ahora + 0.2, S.fundidoMusica / 4);
+      volumen.connect(musica);
+      const inicio = ahora + (sonando ? S.fundidoMusica * 0.5 : 0.2);
+      sonando = { clave, cancion: componer(querida.estilo, querida.semilla), inicio, programadoHasta: inicio, volumen };
+    }
+    const hasta = ahora + 0.5;
+    if (hasta > sonando.programadoHasta) {
+      programarCancion(ctx, sonando.volumen, sonando.cancion, sonando.inicio, sonando.programadoHasta, hasta);
+      sonando.programadoHasta = hasta;
+    }
+  }
+
   function sonar(sonido: Sonido, fuerza = 1) {
     if (!ctx || !efectos || silencio || ctx.state !== 'running') return;
-    tocar(ctx, efectos, sonido, ctx.currentTime, fuerza, Math.random());
+    tocar(ctx, efectos, sonido, ctx.currentTime, fuerza, Math.random(), voz);
   }
 
   return {
@@ -87,6 +129,7 @@ export function crearAudio() {
      * (0-1): fuera no hay gotas y el rumor suena a viento.
      */
     actualizar(dt: number, grieta = 0, exterior = 0) {
+      ponerMusica();
       // Fuera, el rumor se abre del todo: suena a viento.
       const enCueva = S.filtroCueva + (S.filtroGrieta - S.filtroCueva) * grieta;
       const filtro = enCueva + (S.filtroExterior - enCueva) * exterior;
@@ -115,6 +158,19 @@ export function crearAudio() {
       if (Math.abs(potencia - potenciaMotor) < 0.01) return;
       potenciaMotor = potencia;
       motor.potencia(potencia, ctx.currentTime);
+    },
+    /**
+     * La música que toca ahora: la de la escena (`estilo`), compuesta con la
+     * semilla de la partida. Si cambia, la anterior se funde con la nueva.
+     */
+    musicaDe(estilo: Estilo, semilla: number) {
+      querida = { estilo, semilla };
+    },
+    /** La música que suena (para la consola y las pruebas). */
+    musicaSonando: () => sonando?.cancion.estilo ?? null,
+    /** La voz del «¡au!»: más aguda con la escaladora (decisión 057). */
+    ponerVoz(aguda: boolean) {
+      voz = aguda ? 1.45 : 1;
     },
     /** Pausa (solo): baja el volumen y no caen gotas. */
     pausar(si: boolean) {

@@ -38,7 +38,7 @@ describe('qué suena en cada paso', () => {
 
   it('una caída con daño suena como «caida», no también como aterrizaje', () => {
     const t = sonidosDelPaso(crearOido(), resultado({ aterrizaje: 12 }, [{ tipo: 'caida', metros: 12, danio: 20 }]), escalador(), PASO);
-    expect(nombres(t)).toEqual(['caida']);
+    expect(nombres(t)).toEqual(['caida', 'au']);
   });
 
   it('cada jugada de las reglas tiene su sonido', () => {
@@ -48,7 +48,7 @@ describe('qué suena en cada paso', () => {
       { tipo: 'golpe', danio: 15, animal: 'murcielago' },
       { tipo: 'fin' },
     ];
-    expect(nombres(sonidosDelPaso(crearOido(), resultado({}, jugadas), escalador(), PASO))).toEqual(['fragmento', 'vidaExtra', 'golpe', 'derrota']);
+    expect(nombres(sonidosDelPaso(crearOido(), resultado({}, jugadas), escalador(), PASO))).toEqual(['fragmento', 'vidaExtra', 'golpe', 'murcielago', 'au', 'derrota']);
   });
 
   it('agarrarse y empezar a trepar suenan una vez', () => {
@@ -68,11 +68,11 @@ describe('qué suena en cada paso', () => {
 
   it('un águila que golpea suena a golpe y además chilla; una ráfaga, su soplido', () => {
     const golpe = (animal: 'murcielago' | 'aguila'): Jugada => ({ tipo: 'golpe', danio: 10, animal });
-    expect(nombres(sonidosDelPaso(crearOido(), resultado({}, [golpe('murcielago')]), escalador(), PASO))).toEqual(['golpe']);
-    expect(nombres(sonidosDelPaso(crearOido(), resultado({}, [golpe('aguila')]), escalador(), PASO))).toEqual(['golpe', 'graznido']);
+    expect(nombres(sonidosDelPaso(crearOido(), resultado({}, [golpe('murcielago')]), escalador(), PASO))).toEqual(['golpe', 'murcielago', 'au']);
+    expect(nombres(sonidosDelPaso(crearOido(), resultado({}, [golpe('aguila')]), escalador(), PASO))).toEqual(['golpe', 'graznido', 'au']);
     expect(nombres(sonidosDelPaso(crearOido(), resultado({}, [], { rafaga: true }), escalador(), PASO))).toEqual(['rafaga']);
     expect(nombres(sonidosDelPaso(crearOido(), resultado({}, [], { osoCaza: true }), escalador(), PASO))).toEqual(['oso']);
-    expect(nombres(sonidosDelPaso(crearOido(), resultado({}, [{ tipo: 'golpe', danio: 20, animal: 'oso' }]), escalador(), PASO))).toEqual(['golpe', 'oso']);
+    expect(nombres(sonidosDelPaso(crearOido(), resultado({}, [{ tipo: 'golpe', danio: 20, animal: 'oso' }]), escalador(), PASO))).toEqual(['golpe', 'oso', 'au']);
   });
 
   it('al ponerse los crampones, su clic; y con ellos los pasos crujen en la nieve', () => {

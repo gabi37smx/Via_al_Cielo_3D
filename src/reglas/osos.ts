@@ -227,6 +227,11 @@ export function pasoOsos(m: Manada, jugador: Presa | null, paso: number): PasoOs
   return r;
 }
 
+/** ¿Le persigue algún oso a menos de `radio` m? (para que ruja de vez en cuando mientras va a por él) */
+export function osoPersiguiendoCerca(m: Manada, jugador: { x: number; z: number }, radio: number): boolean {
+  return m.osos.some((o) => o.estado === 'caza' && Math.hypot(o.x - jugador.x, o.z - jugador.z) < radio);
+}
+
 /**
  * ¿Le golpea algún oso? Solo uno que está persiguiendo, cerca en el suelo y
  * si el jugador no va más alto que el oso (saltando por encima, se esquiva).

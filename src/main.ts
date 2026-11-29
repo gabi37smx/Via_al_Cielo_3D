@@ -13,7 +13,7 @@ import { crearAudio } from './sonido/audio.ts';
 import { crearOido, sonidosDelPaso } from './sonido/sucesos.ts';
 import { crearBucle } from './nucleo/bucle.ts';
 import { crearEntrada } from './nucleo/entrada.ts';
-import { REGLAS, type Jugada } from './reglas/partida.ts';
+import { REGLAS, murcielagoCerca, type Jugada } from './reglas/partida.ts';
 import { BASE_LADERA, CIMA, RADIO_COLINA, TUNEL, aLocal, aMundo, acortarFuera, alturaEnSaliente, centroSaliente, conCrampones, dCara, ejes, salidaLadera } from './reglas/ladera.ts';
 import { crearCorredor, pasoCorredor, ponerEnEtapa, type Corredor } from './reglas/carrera.ts';
 import { crearMundo } from './reglas/mundo.ts';
@@ -46,13 +46,14 @@ import { CIMA_PALAU, PALAU, Z_MIRADOR, enCostadoPalau, zInterior } from './regla
 import { crearParacaidas } from './mundo/paracaidas.ts';
 import { crearMadrid } from './mundo/madrid.ts';
 import { crearParis } from './mundo/paris.ts';
+import { estiloDelTramo } from './sonido/musica.ts';
 import { crearViajePortal } from './modos/viajePortal.ts';
 import { SUELO_PARIS, aMundoParis, enParis } from './reglas/paris.ts';
 import { llegadaPortalParis } from './reglas/portalParis.ts';
 import { faseLlegadaParis } from './reglas/viajePortal.ts';
 import { crearBanderines } from './mundo/controles.ts';
 import { crearOsosVista } from './mundo/osos.ts';
-import { OSOS, crearOsos } from './reglas/osos.ts';
+import { OSOS, crearOsos, osoPersiguiendoCerca } from './reglas/osos.ts';
 import { crearEstrellasDeCima } from './mundo/estrellas.ts';
 import { REACCIONES, crearBocadillos } from './mundo/reacciones.ts';
 import { crearTren } from './mundo/tren.ts';
@@ -265,6 +266,8 @@ const salida = sitioDeInicio();
 const modelos = await cargarModelos();
 const aspecto = elegirAspecto();
 const personaje = crearPersonaje(modelos[aspecto]);
+// La voz del «¡au!» (decisión 057): la escaladora, más aguda.
+audio.ponerVoz(aspecto === 'escaladora');
 const sombra = crearSombra();
 mundo.escena.add(personaje.raiz, sombra.mancha);
 // El paracaídas (decisión 046): la mochila va en la espalda del personaje; la vela, suelta en la escena.
@@ -598,6 +601,9 @@ let corriendoAntes = false;
 let recordEnEstePaso = false;
 /** Segundos hasta que pueda volver a oírse un águila que pasa cerca (que no chille sin parar). */
 let esperaGraznido = 0;
+/** Lo mismo con el chillido de un murciélago que pasa rozando y el rugido de un oso que te persigue (decisión 057). */
+let esperaChillido = 0;
+let esperaRugido = 0;
 
 /** Lo que se ve y se oye reacciona a las jugadas de las reglas. */
 function atender(j: Jugada) {
@@ -734,6 +740,17 @@ const bucle = crearBucle({
     if (esperaGraznido === 0 && yo.y > BASE_LADERA && aguilaCerca(peligros.aguilas, jugador.partida.tiempo, yo.x, yo.y + 1, yo.z, 7)) {
       audio.sonar('graznido', 0.5);
       esperaGraznido = 4;
+    }
+    // Un murciélago (o un rat penat) que pasa rozando chilla; un oso que te persigue de cerca ruge, de vez en cuando.
+    esperaChillido = Math.max(esperaChillido - paso, 0);
+    if (esperaChillido === 0 && murcielagoCerca(peligros.murcielagos, jugador.partida.tiempo, yo.x, yo.y + REGLAS.centroCuerpo, yo.z, 2.6)) {
+      audio.sonar('murcielago', 0.6);
+      esperaChillido = 3;
+    }
+    esperaRugido = Math.max(esperaRugido - paso, 0);
+    if (esperaRugido === 0 && enMadrid(yo.x, yo.z) && osoPersiguiendoCerca(manada, aLocalMadrid(yo.x, yo.z), 14)) {
+      audio.sonar('oso', 0.6);
+      esperaRugido = 4.5;
     }
 
     // Jugando solo, al subir al rellano de los 220 m empieza la grieta (y al bajar de la avioneta, Valencia).
@@ -893,6 +910,8 @@ const bucle = crearBucle({
     const enEtapa = carrera && carrera.estado.fase !== 'esperando' && carrera.estado.fase !== 'terminada';
     banderines.actualizar(enEtapa ? carrera.pantallaActual().indice : -1, partida.alturaMaxima);
     estrellasCima.actualizar(carrera?.estado.fase === 'enCurso' ? carrera.pantallaActual().indice : -1, carrera?.misEstrellas() ?? new Set(), t);
+    // La música de la escena (decisión 057): la del tramo en que se está, compuesta con la semilla de la partida.
+    audio.musicaDe(estiloDelTramo(tramoEnAltura(pintado.y, lugar)), semilla);
     audio.actualizar(dtReal, mezcla, exterior);
     if (sala && lista && carrera) {
       carrera.pintar(alfa, dtReal, jugador, e.y);
@@ -1009,7 +1028,11 @@ Object.assign(window, {
     cruzarPortal(desde = 0) {
       viajePortal.empezar(desde);
     },
-    /** El viaje por el Portal: `madrid`, `viajando` o `paris`. */
+    /** La música que suena (`cueva`, `valencia`, `paris`…) o null antes del primer clic o tecla. */
+    get musica() {
+      return audio.musicaSonando();
+    },
+        /** El viaje por el Portal: `madrid`, `viajando` o `paris`. */
     get viajePortal() {
       return viajePortal.estado;
     },

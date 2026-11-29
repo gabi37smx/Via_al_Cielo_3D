@@ -58,6 +58,9 @@ try {
   const grabaciones = await pagina.evaluate(async () => {
     const { tocar, crearAmbienteCueva, crearMotor, DURACION } = await import('/src/sonido/sintetizador.ts');
     const { SONIDOS } = await import('/src/sonido/sucesos.ts');
+    const { ESTILOS, componer } = await import('/src/sonido/musica.ts');
+    const { programarCancion } = await import('/src/sonido/instrumentos.ts');
+    const { CONFIG } = await import('/src/config.ts');
     const frecuencia = 44100;
     const grabar = async (segundos, poner) => {
       const ctx = new OfflineAudioContext(1, Math.ceil(frecuencia * segundos), frecuencia);
@@ -82,6 +85,19 @@ try {
         m.parar(5.2);
       }),
     });
+    // La música de cada escena (decisión 057): sus primeros 14 s, con el volumen de la música del juego.
+    for (const e of ESTILOS) {
+      salida.push({
+        nombre: `musica-${e}`,
+        duracion: 14,
+        muestras: await grabar(14, (ctx) => {
+          const volumen = ctx.createGain();
+          volumen.gain.value = CONFIG.sonido.musica;
+          volumen.connect(ctx.destination);
+          programarCancion(ctx, volumen, componer(e, 1), 0, 0, 14);
+        }),
+      });
+    }
     return { frecuencia, salida };
   });
 
@@ -93,7 +109,7 @@ try {
     // ¿Se apaga antes de acabar la grabación? (si no, el sonido se corta)
     const cola = g.muestras.slice(-Math.floor(grabaciones.frecuencia * 0.02));
     const picoCola = cola.reduce((m, x) => Math.max(m, Math.abs(x)), 0);
-    const problema = pico < 0.02 ? 'NO SUENA' : pico > 1 ? 'SATURA' : !['ambiente'].includes(g.nombre) && picoCola > 0.01 ? 'SE CORTA' : '';
+    const problema = pico < 0.02 ? 'NO SUENA' : pico > 1 ? 'SATURA' : !['ambiente'].includes(g.nombre) && !g.nombre.startsWith('musica-') && picoCola > 0.01 ? 'SE CORTA' : '';
     if (problema) fallos++;
     filas.push({ sonido: g.nombre, 's': g.duracion, pico: pico.toFixed(2), rms: rms.toFixed(3), problema });
     await writeFile(resolve(carpeta, `${g.nombre}.wav`), wav(g.muestras, grabaciones.frecuencia));
