@@ -3,6 +3,8 @@ import { BORDES_MADRID, TORRES } from '../reglas/madrid.ts';
 import { BORDES_VALENCIA, PALAU } from '../reglas/valencia.ts';
 import { MONUMENTOS_MADRID, RETIRO, ocupadoPorVistasMadrid } from './madridLejos.ts';
 import { MONUMENTOS_VALENCIA, TURIA, ocupadoPorVistasValencia } from './valenciaLejos.ts';
+import { MONUMENTOS_LONDRES, RIO_LONDRES, ocupadoPorVistasLondres } from './londresLejos.ts';
+import { BORDES_LONDRES, SHARD } from '../reglas/londres.ts';
 
 /** Lo que ve la cámara (m): los monumentos tienen que quedar más cerca desde lo alto de la subida. */
 const VE_LA_CAMARA = 1000;
@@ -26,6 +28,19 @@ describe('las vistas de Valencia y Madrid (decisión 064)', () => {
       expect(ocupadoPorVistasMadrid(m.x, m.z), nombre).toBe(true);
     }
     expect(fuera(BORDES_MADRID, RETIRO.x1, RETIRO.z1, 30)).toBe(true);
+  });
+
+  it('los monumentos de Londres (decisión 066) quedan fuera de la plaza, se ven desde el mirador de The Shard y no les caen bloques', () => {
+    for (const [nombre, m] of Object.entries(MONUMENTOS_LONDRES)) {
+      expect(fuera(BORDES_LONDRES, m.x, m.z, 30), nombre).toBe(true);
+      expect(Math.hypot(m.x, SHARD.mirador, m.z), nombre).toBeLessThan(VE_LA_CAMARA * 0.95);
+      expect(ocupadoPorVistasLondres(m.x, m.z), nombre).toBe(true);
+    }
+    // El London Bridge y el Tower Bridge cruzan el río.
+    for (const p of [MONUMENTOS_LONDRES.londonBridge, MONUMENTOS_LONDRES.towerBridge]) {
+      expect(p.z).toBeGreaterThan(RIO_LONDRES.z0);
+      expect(p.z).toBeLessThan(RIO_LONDRES.z1);
+    }
   });
 
   it('no caen bloques de pisos en el cauce del Turia ni en la Castellana, y sí en el resto de la ciudad', () => {

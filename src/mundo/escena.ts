@@ -27,7 +27,7 @@ export const AMBIENTES = {
   /** París al atardecer (decisión 055): sol bajo y anaranjado, cielo rosado, la niebla del horizonte cálida. */
   paris: { fondo: 0xf0b896, niebla: 0.0012, cielo: 0xffe0c8, sueloLuz: 0x8a7468, relleno: 1.3, sol: 0xffbd85, intensidadSol: 3.1, linterna: 0 },
   /** Londres bajo la llovizna (decisión 065): todo gris, el sol tapado por las nubes (luz suave, casi sin sombras) y la bruma más cerca. */
-  londres: { fondo: 0xaab3bc, niebla: 0.0021, cielo: 0xd3dae0, sueloLuz: 0x6c737a, relleno: 2.1, sol: 0xe6ecf2, intensidadSol: 1.3, linterna: 0 },
+  londres: { fondo: 0xaab3bc, niebla: 0.0013, cielo: 0xd3dae0, sueloLuz: 0x6c737a, relleno: 2.1, sol: 0xe6ecf2, intensidadSol: 1.3, linterna: 0 },
 } as const satisfies Record<string, Ambiente>;
 
 /** Metros por debajo y por encima del rellano de los 220 m en los que la cueva se convierte en grieta. */
