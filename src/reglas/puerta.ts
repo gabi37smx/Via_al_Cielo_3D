@@ -186,10 +186,10 @@ export const SOPORTES_PORTAL: readonly Rectangulo[] = [-1, 1].map((lado) => ({
 }));
 
 /**
- * Las ciudades del juego en las marcas del Portal, en el orden del 2D, con lo
- * que se lee en su marca: las visitadas se encienden (idea I11).
+ * Las ciudades del juego, en el orden del 2D (CATALOGO_PANTALLAS), con lo que
+ * se lee en su marca del Portal (sin repetir ninguna).
  */
-export const CIUDADES_PORTAL = [
+export const CIUDADES = [
   { nombre: 'València', marca: 'V' },
   { nombre: 'Madrid', marca: 'M' },
   { nombre: 'París', marca: 'P' },
@@ -199,7 +199,51 @@ export const CIUDADES_PORTAL = [
   { nombre: 'El Cairo', marca: 'C' },
   { nombre: 'Tokio', marca: 'T' },
   { nombre: 'Río', marca: 'RÍO' },
+  { nombre: 'Sídney', marca: 'S' },
+  { nombre: 'Marrakech', marca: 'MK' },
+  { nombre: 'Machu Picchu', marca: 'MP' },
+  { nombre: 'Rusia', marca: 'RU' },
+  { nombre: 'Grecia', marca: 'G' },
+  { nombre: 'China', marca: 'CH' },
+  { nombre: 'India', marca: 'I' },
+  { nombre: 'México', marca: 'MX' },
+  { nombre: 'Canadá', marca: 'CA' },
+  { nombre: 'Turquía', marca: 'TR' },
+  { nombre: 'Antártida', marca: 'A' },
+  { nombre: 'Alemania', marca: 'AL' },
 ] as const;
+
+export type Ciudad = (typeof CIUDADES)[number];
+
+/** Cuántas marcas tiene el anillo: las ciudades van por TANDAS de 9 (todas no caben). */
+export const MARCAS_POR_TANDA = 9;
+
+/**
+ * Las marcas del Portal con `visitadas` ciudades ya vistas (decisión 050): la
+ * tanda de 9 en la que está la siguiente ciudad adonde se va. Al completar
+ * una tanda (después de Río), el anillo pasa a la siguiente (de Sídney en
+ * adelante). En la última sobran huecos: van vacíos (null).
+ */
+export function marcasPortal(visitadas: number): { tanda: number; ciudades: (Ciudad | null)[]; encendidas: number } {
+  const ultima = Math.ceil(CIUDADES.length / MARCAS_POR_TANDA) - 1;
+  const tanda = Math.min(Math.floor(Math.max(visitadas, 0) / MARCAS_POR_TANDA), ultima);
+  const desde = tanda * MARCAS_POR_TANDA;
+  const ciudades = Array.from({ length: MARCAS_POR_TANDA }, (_, i) => CIUDADES[desde + i] ?? null);
+  return { tanda, ciudades, encendidas: Math.min(Math.max(visitadas - desde, 0), MARCAS_POR_TANDA) };
+}
+
+/**
+ * Dónde va cada marca alrededor del anillo (rad, en el plano x-y; 0 = +x).
+ * No dan la vuelta entera: dejan libre ABAJO un hueco de 120° (lo que tapa
+ * la rampa y donde van los soportes). Van como en un reloj de aguja, de 30
+ * en 30°: la primera, abajo a la izquierda según se llega (la izquierda de
+ * quien mira es +x) y suben por arriba hasta abajo a la derecha.
+ */
+export const HUECO_MARCAS = (Math.PI * 2) / 3;
+export function anguloMarca(i: number): number {
+  const arco = Math.PI * 2 - HUECO_MARCAS;
+  return -Math.PI / 2 + HUECO_MARCAS / 2 + (arco * i) / (MARCAS_POR_TANDA - 1);
+}
 
 function dentro(r: Rectangulo, x: number, z: number, margen = 0): boolean {
   return x >= r.x0 - margen && x <= r.x1 + margen && z >= r.z0 - margen && z <= r.z1 + margen;

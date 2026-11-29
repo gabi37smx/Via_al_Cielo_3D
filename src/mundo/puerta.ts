@@ -8,8 +8,9 @@
  * EL PORTAL es de diseño propio: un anillo de piedra oscura y metal, alto
  * en sus dos soportes de acero, al que se sube por una RAMPA hasta una
  * pasarela que lo cruza (decisión 050), con nueve MARCAS triangulares
- * alrededor, una por ciudad del juego en el orden del 2D (con su inicial):
- * las ya visitadas, encendidas en naranja; las que faltan, apagadas. Dentro, una superficie que se arremolina (un shader
+ * en un arco que deja libre el hueco de abajo (lo que tapa la rampa), una por
+ * ciudad del juego en el orden del 2D, por tandas de 9 (con su inicial): las
+ * ya visitadas, encendidas en naranja; las que faltan, apagadas. Dentro, una superficie que se arremolina (un shader
  * pequeño). Inspirado en las películas y series de anillos de viaje, sin
  * copiar ninguno: ni su nombre, ni sus símbolos, ni sus sonidos.
  *
@@ -19,7 +20,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { SUELO_MADRID, TORRES } from '../reglas/madrid.ts';
-import { AZOTEA, BARANDILLA_PORTAL, CENTRO_ANILLO, CIUDADES_PORTAL, PASARELA, PORTAL, RAMPA, SOPORTE_PORTAL, SOPORTES_PORTAL, Z_CARA, type Puerta } from '../reglas/puerta.ts';
+import { AZOTEA, BARANDILLA_PORTAL, CENTRO_ANILLO, PASARELA, PORTAL, RAMPA, SOPORTE_PORTAL, SOPORTES_PORTAL, Z_CARA, anguloMarca, marcasPortal, type Puerta } from '../reglas/puerta.ts';
 
 function juntar(piezas: THREE.BufferGeometry[]): THREE.BufferGeometry {
   return mergeGeometries(piezas.map((g) => (g.index ? g.toNonIndexed() : g)));
@@ -71,8 +72,12 @@ function crearPretil(): THREE.Mesh {
   return m;
 }
 
-/** Lo que se lee en cada marca (una casilla por marca, en una sola textura); si no cabe, la letra se encoge. */
-function texturaMarcas(marcas: readonly string[]): THREE.CanvasTexture {
+/**
+ * Lo que se lee en cada marca (una casilla por marca, en una sola textura); si
+ * no cabe, la letra se encoge. Las `encendidas` primeras, en oscuro (sobre el
+ * naranja se lee mejor); las apagadas, en blanco.
+ */
+function texturaMarcas(marcas: readonly string[], encendidas: number): THREE.CanvasTexture {
   const tam = 112;
   const c = document.createElement('canvas');
   c.width = tam * marcas.length;
@@ -80,8 +85,8 @@ function texturaMarcas(marcas: readonly string[]): THREE.CanvasTexture {
   const ctx = c.getContext('2d')!;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillStyle = '#ffffff';
   marcas.forEach((m, i) => {
+    ctx.fillStyle = i < encendidas ? '#3a1a00' : '#ffffff';
     let fuente = tam * 0.62;
     ctx.font = `bold ${fuente}px system-ui, sans-serif`;
     const ancho = ctx.measureText(m).width;
@@ -258,29 +263,30 @@ function crearPortal(visitadas: number): { grupo: THREE.Group; animar(t: number)
   const hormigon = new THREE.Mesh(juntar(zapatas), new THREE.MeshStandardMaterial({ color: 0x9a9ea3, roughness: 0.9 }));
   soportes.castShadow = hormigon.receiveShadow = true;
 
-  // Las marcas: triángulos que salen del borde de fuera, uno por ciudad (desde arriba, en el sentido del reloj).
-  const marcas = CIUDADES_PORTAL.map((c) => c.marca);
+  // Las marcas: triángulos que salen del borde de fuera, una por ciudad de la tanda,
+  // en un arco que deja libre abajo lo que tapa la rampa (reglas/puerta.ts: anguloMarca).
+  const tanda = marcasPortal(visitadas);
+  const marcas = tanda.ciudades.map((c) => c?.marca ?? '');
   const encendidas: THREE.BufferGeometry[] = [];
   const apagadas: THREE.BufferGeometry[] = [];
   const letras: THREE.BufferGeometry[] = [];
-  CIUDADES_PORTAL.forEach((_, i) => {
-    // Visto desde la subida (mirando a +z, la derecha es −x): en el sentido del reloj es ir hacia −x desde arriba.
-    const a = Math.PI / 2 + (i / CIUDADES_PORTAL.length) * Math.PI * 2;
+  tanda.ciudades.forEach((_, i) => {
+    const a = anguloMarca(i);
     const r = fuera + 0.35;
     const x = PORTAL.x + Math.cos(a) * r;
     const y = cy + Math.sin(a) * r;
     // Un prisma de 3 lados (triángulo) apuntando hacia el centro del anillo.
     const tri = new THREE.CylinderGeometry(0.85, 0.85, 0.5, 3).rotateX(Math.PI / 2).rotateZ(a + Math.PI / 2).translate(x, y, PORTAL.z);
-    (i < visitadas ? encendidas : apagadas).push(tri);
+    (i < tanda.encendidas ? encendidas : apagadas).push(tri);
     // Lo que se lee, delante de la marca (mirando a la subida, −z).
     const l = new THREE.PlaneGeometry(0.85, 0.85).rotateY(Math.PI).translate(x, y, PORTAL.z - 0.27);
     const uv = l.attributes.uv!;
     for (let j = 0; j < uv.count; j++) uv.setX(j, (i + uv.getX(j)) / marcas.length);
     letras.push(l);
   });
-  const luz = new THREE.Mesh(juntar(encendidas), new THREE.MeshStandardMaterial({ color: 0xff9a2e, emissive: 0xff7a00, emissiveIntensity: 1.4, roughness: 0.4 }));
-  const sinLuz = new THREE.Mesh(juntar(apagadas), new THREE.MeshStandardMaterial({ color: 0x4a4f55, roughness: 0.6, metalness: 0.4 }));
-  const textoMarcas = new THREE.Mesh(juntar(letras), new THREE.MeshBasicMaterial({ map: texturaMarcas(marcas), transparent: true, depthWrite: false }));
+  const luz = new THREE.Mesh(encendidas.length ? juntar(encendidas) : new THREE.BufferGeometry(), new THREE.MeshStandardMaterial({ color: 0xff9a2e, emissive: 0xff7a00, emissiveIntensity: 1.4, roughness: 0.4 }));
+  const sinLuz = new THREE.Mesh(apagadas.length ? juntar(apagadas) : new THREE.BufferGeometry(), new THREE.MeshStandardMaterial({ color: 0x4a4f55, roughness: 0.6, metalness: 0.4 }));
+  const textoMarcas = new THREE.Mesh(juntar(letras), new THREE.MeshBasicMaterial({ map: texturaMarcas(marcas, tanda.encendidas), transparent: true, depthWrite: false }));
 
   const superficie = crearSuperficie(PORTAL.radio);
   superficie.malla.position.set(PORTAL.x, cy, PORTAL.z);

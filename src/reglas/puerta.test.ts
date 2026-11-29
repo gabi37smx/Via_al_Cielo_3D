@@ -9,13 +9,16 @@ import {
   BARANDILLA_PORTAL,
   CENTRO_ANILLO,
   CIMA_PUERTA,
-  CIUDADES_PORTAL,
+  CIUDADES,
+  MARCAS_POR_TANDA,
   PASARELA,
   PORTAL,
   RAMPA,
   SOPORTES_PORTAL,
   Z_CARA,
+  anguloMarca,
   barandillaPortal,
+  marcasPortal,
   alturaSueloMadridConPuerta,
   alturaSueloPuerta,
   centroCara,
@@ -134,19 +137,62 @@ describe('la subida de la Puerta de Europa (decisión 049)', () => {
   });
 
   it('el anillo va alto: ninguna marca toca la azotea y el borde de dentro queda encima de la pasarela', () => {
-    const R = PORTAL.radio + PORTAL.grueso / 2;
-    const rMarca = R + PORTAL.grueso / 2 + 0.35;
+    const rMarca = PORTAL.radio + PORTAL.grueso + 0.35;
     const TAM_MARCA = 0.85;
-    CIUDADES_PORTAL.forEach((_, i) => {
-      const a = Math.PI / 2 + (i / CIUDADES_PORTAL.length) * Math.PI * 2;
-      expect(CENTRO_ANILLO + Math.sin(a) * rMarca - TAM_MARCA, `marca ${i}`).toBeGreaterThan(0.5);
-    });
+    for (let i = 0; i < MARCAS_POR_TANDA; i++) {
+      expect(CENTRO_ANILLO + Math.sin(anguloMarca(i)) * rMarca - TAM_MARCA, `marca ${i}`).toBeGreaterThan(0.5);
+    }
     expect(CENTRO_ANILLO - PORTAL.radio).toBeGreaterThanOrEqual(PORTAL.pasarela.alto);
   });
 
-  it('las marcas son las ciudades del 2D en su orden, empezando por València y Madrid', () => {
-    expect(CIUDADES_PORTAL.map((c) => c.nombre)).toEqual(['València', 'Madrid', 'París', 'Londres', 'Nueva York', 'Roma', 'El Cairo', 'Tokio', 'Río']);
-    expect(new Set(CIUDADES_PORTAL.map((c) => c.marca)).size).toBe(CIUDADES_PORTAL.length); // sin dos marcas iguales
+  it('ninguna marca queda detrás de la rampa ni de los soportes: abajo queda un hueco libre', () => {
+    const rMarca = PORTAL.radio + PORTAL.grueso + 0.35;
+    const TAM_MARCA = 0.85;
+    for (let i = 0; i < MARCAS_POR_TANDA; i++) {
+      const a = anguloMarca(i);
+      const x = Math.cos(a) * rMarca;
+      const y = CENTRO_ANILLO + Math.sin(a) * rMarca;
+      // O bien por encima de la barandilla de la pasarela, o bien bien a un lado de la rampa (1 m de margen).
+      const porEncima = y - TAM_MARCA > PORTAL.pasarela.alto + BARANDILLA_PORTAL;
+      const aUnLado = Math.abs(x) - TAM_MARCA > PORTAL.pasarela.ancho / 2 + 1;
+      expect(porEncima || aUnLado, `marca ${i}`).toBe(true);
+      // Y lejos de los soportes (a 40° del punto más bajo): al menos 15°.
+      for (const s of [-1, 1]) {
+        const soporte = -Math.PI / 2 + s * (Math.PI * 2) / 9;
+        const d = Math.abs(Math.atan2(Math.sin(a - soporte), Math.cos(a - soporte)));
+        expect(d, `marca ${i}`).toBeGreaterThan((15 * Math.PI) / 180);
+      }
+    }
+    // Simétricas: la primera y la última, a la misma altura; la del medio, arriba del todo.
+    expect(Math.sin(anguloMarca(0))).toBeCloseTo(Math.sin(anguloMarca(MARCAS_POR_TANDA - 1)), 9);
+    expect(anguloMarca(4)).toBeCloseTo(Math.PI / 2, 9);
+  });
+
+  it('las ciudades son las del 2D en su orden, sin dos marcas iguales', () => {
+    expect(CIUDADES.slice(0, 9).map((c) => c.nombre)).toEqual(['València', 'Madrid', 'París', 'Londres', 'Nueva York', 'Roma', 'El Cairo', 'Tokio', 'Río']);
+    expect(CIUDADES).toHaveLength(21);
+    expect(CIUDADES[CIUDADES.length - 1]!.nombre).toBe('Alemania');
+    expect(new Set(CIUDADES.map((c) => c.marca)).size).toBe(CIUDADES.length);
+  });
+
+  it('las marcas van por tandas de 9: se ve la tanda de la siguiente ciudad, con las visitadas encendidas', () => {
+    // En Madrid (2 visitadas): la 1.ª tanda, València y Madrid encendidas.
+    const madrid = marcasPortal(2);
+    expect(madrid.tanda).toBe(0);
+    expect(madrid.encendidas).toBe(2);
+    expect(madrid.ciudades.map((c) => c?.marca)).toEqual(['V', 'M', 'P', 'L', 'NY', 'R', 'C', 'T', 'RÍO']);
+    // En Río (9): la tanda 1 ya está completa, se pasa a la 2.ª (de Sídney a Canadá), todas apagadas.
+    const rio = marcasPortal(9);
+    expect(rio.tanda).toBe(1);
+    expect(rio.encendidas).toBe(0);
+    expect(rio.ciudades[0]?.nombre).toBe('Sídney');
+    expect(rio.ciudades[8]?.nombre).toBe('Canadá');
+    // La última tanda solo tiene 3 ciudades: el resto, huecos vacíos.
+    const ultima = marcasPortal(19);
+    expect(ultima.tanda).toBe(2);
+    expect(ultima.ciudades.map((c) => c?.nombre ?? null)).toEqual(['Turquía', 'Antártida', 'Alemania', null, null, null, null, null, null]);
+    expect(ultima.encendidas).toBe(1);
+    expect(marcasPortal(99).tanda).toBe(2);
   });
 
   it('andando desde la azotea se sube por la rampa (no resbala: no es hielo), se cruza el anillo y no se cae de la pasarela', () => {
