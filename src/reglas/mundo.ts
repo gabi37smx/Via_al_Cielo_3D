@@ -12,7 +12,9 @@ import { generarFragmentosPalau, generarPalau, type Palau } from './palau.ts';
 import { REGLAS, generarFragmentos, generarFragmentosLadera, generarMurcielagos, murcielagosDelTramo, type Peligros } from './partida.ts';
 import { generarAguilas, type Aguila } from './aire.ts';
 import { generarRatPenats } from './ratpenat.ts';
-import { enParis } from './paris.ts';
+import { generarGallos, type Gallo } from './gallos.ts';
+import { aMundoParis, enParis } from './paris.ts';
+import { alturaSueloEiffelMundo, generarEiffel, generarFragmentosEiffel, limiteEiffelMundo, type Eiffel } from './eiffel.ts';
 import { alturaSueloParisConPortal, limiteParisConPortal } from './portalParis.ts';
 import { alturaSueloTorre, generarTramo, type Tramo } from './torre.ts';
 import { aMundoValencia, alturaSueloValencia, enValencia, limiteValencia } from './valencia.ts';
@@ -27,12 +29,14 @@ export interface Mundo {
   palau: Palau;
   /** La subida de la torre de la Puerta de Europa (tramo 5, Madrid). */
   puerta: Puerta;
+  /** La subida de la Torre Eiffel (París, decisión 059). */
+  eiffel: Eiffel;
   /** Dónde se pisa en (x, z) sin pasar de `techo`, en cualquier sitio del mundo (y dónde resbala: solo en el hielo de la montaña). */
   suelo: Suelo;
   /** Por dónde no se puede pasar, en cualquier sitio del mundo. */
   limite: Limite;
-  /** Fragmentos, murciélagos (en el pozo) y águilas (en la montaña). */
-  peligros: Peligros & { aguilas: Aguila[] };
+  /** Fragmentos, murciélagos (en el pozo y el Palau), águilas (en la montaña) y gallos (en la Torre Eiffel). */
+  peligros: Peligros & { aguilas: Aguila[]; gallos: Gallo[] };
 }
 
 export function crearMundo(semilla: number): Mundo {
@@ -40,6 +44,7 @@ export function crearMundo(semilla: number): Mundo {
   const ladera = generarLadera(semilla);
   const palau = generarPalau(semilla);
   const puerta = generarPuerta(semilla);
+  const eiffel = generarEiffel(semilla);
   const limiteMontana = limiteMundo(ladera);
   return {
     semilla,
@@ -47,12 +52,13 @@ export function crearMundo(semilla: number): Mundo {
     ladera,
     palau,
     puerta,
+    eiffel,
     suelo: Object.assign(
       (x: number, z: number, techo: number) =>
         enMadrid(x, z)
           ? alturaSueloMadridConPuerta(puerta, x, z, techo)
           : enParis(x, z)
-            ? alturaSueloParisConPortal(x, z, techo)
+            ? Math.max(alturaSueloParisConPortal(x, z, techo), alturaSueloEiffelMundo(eiffel, x, z, techo))
           : enValencia(x, z)
             ? alturaSueloValencia(x, z, techo, palau)
             : Math.max(alturaSueloTorre(tramos, x, z, techo), alturaSueloLadera(ladera, x, z, techo)),
@@ -60,18 +66,21 @@ export function crearMundo(semilla: number): Mundo {
       { resbala: (x: number, z: number) => !enMadrid(x, z) && !enValencia(x, z) && !enParis(x, z) },
     ),
     limite: (p, y) =>
-      enMadrid(p.x, p.z) ? limiteMadridConPuerta(p, y) : enParis(p.x, p.z) ? limiteParisConPortal(p, y) : enValencia(p.x, p.z) ? limiteValencia(p, y) : limiteMontana(p, y),
+      enMadrid(p.x, p.z) ? limiteMadridConPuerta(p, y) : enParis(p.x, p.z) ? limiteEiffelMundo(p, y) ?? limiteParisConPortal(p, y) : enValencia(p.x, p.z) ? limiteValencia(p, y) : limiteMontana(p, y),
     peligros: {
       fragmentos: [
         ...tramos.flatMap((t) => generarFragmentos(semilla, t)),
         ...generarFragmentosLadera(semilla, ladera),
         ...generarFragmentosPalau(semilla, palau, REGLAS.fragmentosPorTramo).map((f) => ({ ...f, ...aMundoValencia(f.x, f.z) })),
         ...generarFragmentosPuerta(semilla, puerta, REGLAS.fragmentosPorTramo).map((f) => ({ ...f, ...aMundoMadrid(f.x, f.z) })),
+        ...generarFragmentosEiffel(semilla, eiffel, REGLAS.fragmentosPorTramo).map((f) => ({ ...f, ...aMundoParis(f.x, f.z) })),
       ],
       // Los de la cueva y la grieta y, en Valencia, los rat penats entre los salientes del Palau.
       murcielagos: [...tramos.flatMap((t) => generarMurcielagos(semilla, t, murcielagosDelTramo(t.indice))), ...generarRatPenats(semilla, palau)],
       // Fuera, en la montaña, águilas (y viento: lo pone pasoCorredor con la ladera).
       aguilas: generarAguilas(semilla, ladera),
+      // Y en la Torre Eiffel, gallos voladores.
+      gallos: generarGallos(semilla, eiffel),
     },
   };
 }

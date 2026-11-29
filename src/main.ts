@@ -46,11 +46,14 @@ import { CIMA_PALAU, PALAU, Z_MIRADOR, enCostadoPalau, zInterior } from './regla
 import { crearParacaidas } from './mundo/paracaidas.ts';
 import { crearMadrid } from './mundo/madrid.ts';
 import { crearParis } from './mundo/paris.ts';
+import { crearGallos } from './mundo/gallos.ts';
+import { galloCerca } from './reglas/gallos.ts';
+import { CIMA_PARIS, INDICE_PARIS, aMarcoDeLondres, caraEiffel, zCaraSaliente } from './reglas/eiffel.ts';
 import { estiloDelTramo } from './sonido/musica.ts';
 import { crearViajePortal } from './modos/viajePortal.ts';
-import { SUELO_PARIS, aMundoParis, enParis } from './reglas/paris.ts';
+import { SUELO_PARIS, aLocalParis, aMundoParis, enParis } from './reglas/paris.ts';
 import { llegadaPortalParis } from './reglas/portalParis.ts';
-import { faseLlegadaParis } from './reglas/viajePortal.ts';
+import { VIAJE_PORTAL, faseLlegadaParis } from './reglas/viajePortal.ts';
 import { crearBanderines } from './mundo/controles.ts';
 import { crearOsosVista } from './mundo/osos.ts';
 import { OSOS, crearOsos, osoPersiguiendoCerca } from './reglas/osos.ts';
@@ -76,7 +79,7 @@ import { crearPanel } from './ui/panel.ts';
  *   ?altura=660             empieza en la cima, junto a la avioneta
  *   ?valencia=1             empieza ya en Valencia, al bajar de la avioneta
  *   ?madrid=1               empieza ya en Madrid, en el andén, al bajar del tren
- *   ?paris=1                empieza ya en París, en lo alto de la rampa del Portal de llegada
+ *   ?paris=1                empieza ya en París, al pie de la rampa del Portal de llegada (con &altura=1200, subiendo la Torre Eiffel; con 1320, en la terraza)
  *                           (con &altura=990, ya subiendo la torre; con &altura=1100, en la azotea, junto al Portal)
  */
 const parametros = new URLSearchParams(location.search);
@@ -210,7 +213,9 @@ const deLaMontana = [
 const valencia = crearValencia(palau);
 const madrid = crearMadrid(reglasMundo.puerta);
 // París (decisión 055): al otro lado del Portal de Madrid.
-const paris = crearParis();
+const paris = crearParis(reglasMundo.eiffel);
+// Los gallos voladores de la Torre Eiffel (decisión 059): solo se ven en París.
+const gallos = crearGallos(peligros.gallos);
 // Los osos de la plaza de Madrid (decisión 053): cada jugador los suyos, que solo le persiguen a él.
 let manada = crearOsos(semilla);
 const ososVista = crearOsosVista(OSOS.cantidad);
@@ -219,7 +224,7 @@ const avioneta = crearAvioneta();
 // El tren (decisión 047): uno solo, que espera en Valencia y se queda en Madrid.
 const tren = crearTren();
 // Los fragmentos y los murciélagos, siempre (hay en la montaña y en el Palau: los rat penats).
-mundo.escena.add(...deLaMontana, valencia.grupo, madrid.grupo, paris.grupo, avioneta.grupo, tren.grupo, fragmentos.grupo, murcielagos.grupo, banderines.grupo, estrellasCima.grupo);
+mundo.escena.add(...deLaMontana, valencia.grupo, madrid.grupo, paris.grupo, gallos.grupo, avioneta.grupo, tren.grupo, fragmentos.grupo, murcielagos.grupo, banderines.grupo, estrellasCima.grupo);
 /**
  * Enseña la montaña, Valencia, Madrid o París (nunca dos a la vez: están
  * lejos y gastaría). `palau`: en Valencia, junto al costado de la subida.
@@ -233,6 +238,7 @@ function verLugar(lugar: LugarVisible) {
   valencia.grupo.visible = lugar === 'valencia' || lugar === 'palau';
   madrid.grupo.visible = lugar === 'madrid';
   paris.grupo.visible = lugar === 'paris';
+  gallos.grupo.visible = lugar === 'paris';
   // Fuera, el sol viene desde detrás de quien mira: a la montaña, al Palau
   // (+x) o, subiéndolo, a su cáscara (+z); si no, la cáscara queda de canto y gris.
   // En Madrid se mira al norte, a las torres (+z).
@@ -308,6 +314,13 @@ const viajePortal = crearViajePortal({
 });
 /** Segundos desde que se llegó a París por el Portal (−1: aún no): su Portal se cierra al poco. */
 let tLlegadaParis = -1;
+/** El Portal hacia Londres (decisión 059), en la terraza de la Torre Eiffel: como el de Madrid. */
+let tPortalLondres = -1;
+let enRampaLondres = false;
+let enPortalLondres = false;
+let cimaEiffelAlcanzada = false;
+/** Segundos hasta que pueda volver a oírse un gallo que pasa cerca. */
+let esperaGallo = 0;
 entrada.alPulsar('Enter', () => {
   viaje.saltar();
   viajeTren.saltar();
@@ -441,6 +454,8 @@ function reiniciar(puestoCarrera?: number) {
   viajeTren.reiniciar();
   viajePortal.reiniciar();
   tLlegadaParis = -1;
+  tPortalLondres = -1;
+  enRampaLondres = enPortalLondres = cimaEiffelAlcanzada = false;
   verLugar('montana');
   if (puestoCarrera === undefined && !sala && parametros.has('paris')) {
     // Ya en París, recién salido del Portal (como si se hubiera subido todo: la Puerta de Europa, 1100 m).
@@ -451,6 +466,14 @@ function reiniciar(puestoCarrera?: number) {
     tLlegadaParis = 99; // su Portal, ya cerrado
     tramoAlcanzado = tramoEnAltura(SUELO_PARIS, 'paris');
     cimaAlcanzada = cimaPalauAlcanzada = estacionAlcanzada = cimaPuertaAlcanzada = true;
+    // Con ?altura (más de 1100 m): ya subiendo la Torre Eiffel, en el primer saliente desde esa altura; con 1320, en la terraza.
+    if (alturaInicial > SUELO_PARIS) {
+      const s = sitioEnLaEiffel(alturaInicial);
+      Object.assign(e, { ...s, vx: 0, vy: 0, vz: 0, enSuelo: true, alturaMaxima: s.y, orientacion: 0 });
+      Object.assign(anterior, s);
+      jugador.partida.alturaMaxima = s.y;
+      camara.colocar(GIRO_PARIS, CONFIG.camara.inclinacionFuera);
+    }
   } else if (puestoCarrera === undefined && !sala && (parametros.has('madrid') || parametros.has('portal'))) {
     // Ya en Madrid, en el andén (como si se hubiera subido todo: el Palau, 880 m).
     viaje.yaEnValencia();
@@ -504,18 +527,69 @@ function colocarEnEtapa(p: Pantalla, puestoEtapa: number, nueva: boolean) {
   viaje.acabarYa();
   viajeTren.acabarYa();
   if (p.lugar !== 'montana') viaje.yaEnValencia();
-  if (p.lugar === 'madrid') viajeTren.yaEnMadrid();
+  if (p.lugar === 'madrid' || p.lugar === 'paris') viajeTren.yaEnMadrid();
+  if (p.lugar === 'paris') viajePortal.yaEnParis();
   jugador.puesto = puestoReal;
   ponerEnEtapa(jugador, p);
   const e = jugador.escalador;
   e.crampones = conCrampones(ladera, e.x, e.y, e.z, false);
   Object.assign(anterior, { x: e.x, y: e.y, z: e.z });
   if (p.lugar === 'madrid') camara.colocar(GIRO_MADRID, enTrinchera(e.x, e.z, e.y) ? CONFIG.camara.inclinacionTrinchera : CONFIG.camara.inclinacionFuera);
+  else if (p.lugar === 'paris') camara.colocar(GIRO_PARIS, CONFIG.camara.inclinacionFuera);
   else if (p.lugar === 'valencia') camara.colocar(giroEnValencia(e.x, e.z), CONFIG.camara.inclinacionFuera);
   else if (fuera(e.x, e.z, e.y)) camara.colocar(giroFuera, CONFIG.camara.inclinacionFuera);
   else camara.colocar(giroHaciaPared(e.x, e.z), CONFIG.camara.inclinacion);
   verLugar(p.lugar === 'montana' ? 'montana' : p.lugar);
 }
+
+/** En la Torre Eiffel: de pie en el primer saliente desde `altura` o, desde 1320, en la terraza (delante de la linterna). */
+function sitioEnLaEiffel(altura: number): { x: number; y: number; z: number } {
+  const t = reglasMundo.eiffel;
+  if (altura >= CIMA_PARIS) return { ...aMundoParis(-4, caraEiffel(CIMA_PARIS).z - 1.2), y: CIMA_PARIS };
+  const s = t.salientes.find((x) => x.y >= altura) ?? t.salientes[t.salientes.length - 1]!;
+  return { ...aMundoParis(s.u, zCaraSaliente(s) - s.fondo / 2), y: s.y };
+}
+
+/**
+ * El Portal hacia Londres, en la terraza de la Torre Eiffel (decisión 059):
+ * como el de Madrid. Jugando solo, se abre al acercarse a su rampa con los 3
+ * fragmentos de París; en la carrera, lo abren los primeros que llegan. Al
+ * cruzarlo, de momento, Londres llegará muy pronto.
+ */
+function portalHaciaLondres(paso: number) {
+  const yo = jugador.escalador;
+  if (!enParis(yo.x, yo.z)) return;
+  const l = aLocalParis(yo.x, yo.z);
+  const m = aMarcoDeLondres(l.x, l.z);
+  const enLaTerraza = yo.enSuelo && yo.y >= CIMA_PARIS - 0.01;
+  const llaves = jugador.partida.recogidos.filter((id) => Math.floor(id / 10) === INDICE_PARIS).length;
+  if (!carrera && !cimaEiffelAlcanzada && enLaTerraza) {
+    cimaEiffelAlcanzada = true;
+    hud.avisar(`¡Cima de la Torre Eiffel! ${CIMA_PARIS} m`, 'bueno');
+    hud.avisar(llaves >= LLAVES_PORTAL ? '🌀 Sube por la rampa: tus 3 fragmentos de París abren el Portal' : `🔒 El Portal a Londres está cerrado: sus llaves son los 3 fragmentos de París (llevas ${llaves})`, 'info');
+    audio.sonar('victoria');
+  }
+  const rampa = llegaALaRampa(m.x, yo.y - EIFFEL_SOBRE_MADRID, m.z);
+  const abrenEnLaCarrera = carrera !== null && carrera.pantallaActual().lugar === 'paris' && carrera.hayLlegadas();
+  if (tPortalLondres >= 0) tPortalLondres += paso;
+  else if (abrenEnLaCarrera || (!carrera && rampa && llaves >= LLAVES_PORTAL)) {
+    tPortalLondres = 0;
+    if (!carrera) hud.avisar('🔓 ¡Los 3 fragmentos de París abren el Portal!', 'bueno');
+    audio.sonar('portal');
+  } else if (!carrera && rampa && !enRampaLondres) {
+    const faltan = LLAVES_PORTAL - llaves;
+    hud.avisar(`🔒 Cerrado: te ${faltan === 1 ? 'falta 1 fragmento' : `faltan ${faltan} fragmentos`} de París para abrirlo`, 'malo');
+  }
+  enRampaLondres = rampa;
+  const dentro = faseApertura(tPortalLondres).abierto && tocaPortal(m.x, yo.y - EIFFEL_SOBRE_MADRID, m.z);
+  if (dentro && !enPortalLondres) {
+    hud.avisar('🌀 Londres llegará muy pronto (la próxima pantalla)', 'info');
+    audio.sonar('estrella');
+  }
+  enPortalLondres = dentro;
+}
+/** Lo que está la terraza de la Torre Eiffel por encima de la azotea de Madrid (para usar las reglas de su Portal). */
+const EIFFEL_SOBRE_MADRID = CIMA_PARIS - CIMA_PUERTA;
 
 /** Da los 3 fragmentos de Madrid (la llave del Portal) sin subir a por ellos (?portal=1 y juego.cogerLlaves()). */
 function cogerLlaves() {
@@ -537,7 +611,7 @@ function palauOPuerta(altura: number): { x: number; y: number; z: number } {
 
 /** Lo que dura cada viaje entre etapas (s). */
 function duracionViaje(t: Transicion): number {
-  return t === 'avioneta' ? DURACION_VUELO : t === 'tren' ? DURACION_TREN : 0;
+  return t === 'avioneta' ? DURACION_VUELO : t === 'tren' ? DURACION_TREN : t === 'portal' ? VIAJE_PORTAL.duracion : 0;
 }
 
 // 3 · La carrera (solo en una sala), por etapas: sala de espera, cuenta atrás, metas, marcador y viajes.
@@ -556,6 +630,7 @@ const carrera = sala
       alViajar: (t) => {
         if (t === 'avioneta') viaje.empezar();
         else if (t === 'tren') viajeTren.empezar();
+        else if (t === 'portal') viajePortal.empezar();
       },
       duracionViaje,
       sonar: audio.sonar,
@@ -619,7 +694,7 @@ function atender(j: Jugada) {
       {
         // En Valencia, los murciélagos son rat penats (como en el 2D).
         const enValenciaAhora = enValencia(jugador.escalador.x, jugador.escalador.z);
-        const nombre = { murcielago: enValenciaAhora ? '🦇 Rat penat' : 'Murciélago', aguila: 'Águila', oso: '🐻 Oso' }[j.animal];
+        const nombre = { murcielago: enValenciaAhora ? '🦇 Rat penat' : 'Murciélago', aguila: 'Águila', oso: '🐻 Oso', gallo: '🐓 Gallo' }[j.animal];
         hud.avisar(`${nombre}: −${j.danio}`, 'malo');
       }
       hud.destello();
@@ -760,7 +835,7 @@ const bucle = crearBucle({
       hud.avisar(`Tramo ${enTramo + 1} · ${ESCENARIOS[enTramo]}`, 'bueno');
       if (ESCENARIOS[enTramo] === 'Valencia') hud.avisar('Ciutat de les Arts i les Ciències', 'info');
       if (ESCENARIOS[enTramo] === 'Madrid') hud.avisar('Puerta de Europa · sube la escalera hasta la plaza', 'info');
-      if (ESCENARIOS[enTramo] === 'París') hud.avisar('🗼 La Torre Eiffel al atardecer · su subida llegará muy pronto', 'info');
+      if (ESCENARIOS[enTramo] === 'París') hud.avisar('🗼 La Torre Eiffel al atardecer · súbela por la pata de la izquierda', 'info');
       audio.sonar('tramo');
     }
     // Y en lo alto de la montaña, la cima: la avioneta espera.
@@ -828,6 +903,13 @@ const bucle = crearBucle({
       }
     }
     enPortal = dentroDelPortal;
+    // Un gallo que pasa cerca se oye venir (un «quiquiriquí» más flojo que el del golpe).
+    esperaGallo = Math.max(esperaGallo - paso, 0);
+    if (esperaGallo === 0 && enParis(yoMadrid.x, yoMadrid.z) && galloCerca(peligros.gallos, jugador.partida.tiempo, yoMadrid.x, yoMadrid.y + 1, yoMadrid.z, 6)) {
+      audio.sonar('gallo', 0.5);
+      esperaGallo = 5;
+    }
+    portalHaciaLondres(paso);
     // Tocar el tren desde el andén = subirse (después de subir el Palau: si no, el contador saltaría).
     const yoTren = jugador.escalador;
     const tocandoTren = !carrera && viajeTren.estado === 'valencia' && !jugador.partida.terminada && tocaTren(yoTren.x, yoTren.y, yoTren.z);
@@ -895,6 +977,7 @@ const bucle = crearBucle({
     // Las águilas, solo por fuera (en la cueva no se ven y no gastan; en Valencia no hay).
     aguilas.grupo.visible = !enCiudad && pintado.y > BASE_LADERA - 30;
     if (aguilas.grupo.visible) aguilas.actualizar(t);
+    if (gallos.grupo.visible) gallos.actualizar(t);
     rivales.pintar(performance.now(), dtReal);
     const mezcla = mezclaEscenario(pintado.y);
     // Volando por la cima ya se está fuera (el escalador va dentro de la avioneta).
@@ -906,7 +989,7 @@ const bucle = crearBucle({
     nieve.actualizar(dtReal, mundo.camara.position, { x: ejesLadera.tx * soplo, z: ejesLadera.tz * soplo }, rafaga.intensidad, enCiudad ? 0 : exterior);
     valencia.actualizar(performance.now() / 1000, mundo.camara.position);
     madrid.actualizar(mundo.camara.position, performance.now() / 1000, faseApertura(tPortal));
-    paris.actualizar(mundo.camara.position, performance.now() / 1000, faseLlegadaParis(tLlegadaParis));
+    paris.actualizar(mundo.camara.position, performance.now() / 1000, faseLlegadaParis(tLlegadaParis), faseApertura(tPortalLondres));
     const enEtapa = carrera && carrera.estado.fase !== 'esperando' && carrera.estado.fase !== 'terminada';
     banderines.actualizar(enEtapa ? carrera.pantallaActual().indice : -1, partida.alturaMaxima);
     estrellasCima.actualizar(carrera?.estado.fase === 'enCurso' ? carrera.pantallaActual().indice : -1, carrera?.misEstrellas() ?? new Set(), t);

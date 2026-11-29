@@ -8,14 +8,16 @@
  * o el portal). Todo sale del mundo de la semilla (mundo.ts).
  *
  * Las pantallas van en BLOQUES de 3: el 1 es la naturaleza (cueva, grieta y
- * montaña); el 2, España (Valencia, Madrid…). Con ellos se arman los TIPOS
+ * montaña); el 2, España y París (Valencia, Madrid y París, por el Portal). Con ellos se arman los TIPOS
  * DE PARTIDA: Rápida (un bloque), Copa (3 bloques) y Maratón (todo).
  *
  * En la meta de cada pantalla hay 3 ESTRELLAS DE CIMA flotando, cada una más
  * alta (la última, solo con doble salto): +1 punto cada una a quien la coja.
  */
 import type { Escalador } from '../jugador/control.ts';
-import { siguienteObjetivo, siguienteObjetivoLadera, siguienteObjetivoPalau, siguienteObjetivoPuerta, type Objetivo } from '../bots/cerebro.ts';
+import { siguienteObjetivo, siguienteObjetivoEiffel, siguienteObjetivoLadera, siguienteObjetivoPalau, siguienteObjetivoPuerta, type Objetivo } from '../bots/cerebro.ts';
+import { PLATAFORMAS, SOBRE_LA_CARA, caraEiffel, zCaraSaliente } from './eiffel.ts';
+import { aMundoParis } from './paris.ts';
 import { aMundo, alturaEnSaliente, centroSaliente, dCara, ejes, type Ladera, RADIO_COLINA } from './ladera.ts';
 import { aMundoMadrid, lugarEn } from './madrid.ts';
 import { AZOTEA, PORTAL, Z_CARA } from './puerta.ts';
@@ -28,7 +30,7 @@ import { aMundoValencia } from './valencia.ts';
 /** Pantallas por bloque. */
 export const POR_BLOQUE = 3;
 /** Los bloques del juego entero (las 27 pantallas del 2D), por su nombre. */
-export const NOMBRES_BLOQUES = ['Naturaleza', 'España', 'Europa I', 'Europa II', 'Europa III', 'Mundo I', 'Mundo II', 'Mundo III', 'Mundo IV'] as const;
+export const NOMBRES_BLOQUES = ['Naturaleza', 'España y París', 'Europa I', 'Europa II', 'Europa III', 'Mundo I', 'Mundo II', 'Mundo III', 'Mundo IV'] as const;
 
 /**
  * Las estrellas de cima: a qué altura sobre la meta flotan (m) y desde qué
@@ -161,6 +163,29 @@ export function crearPantallas(m: Mundo): Pantalla[] {
       apoyos: m.puerta.salientes.map((s) => ({ ...aMundoMadrid(s.u, Z_CARA - s.fondo / 2), y: s.y })),
       objetivo: (es, apoyo) => siguienteObjetivoPuerta(es, m.puerta, apoyo),
       transicion: 'portal',
+    },
+    {
+      indice: 5,
+      nombre: ESCENARIOS[5],
+      lugar: 'paris',
+      base: m.eiffel.base,
+      meta: m.eiffel.rellano,
+      // En el Campo de Marte, al pie de la pata de la izquierda, delante de su primer saliente, mirando a la torre (+z).
+      salida: (puesto) => ({ ...aMundoParis(m.eiffel.salientes[0]!.u + (puesto - 1.5) * 2.4, zCaraSaliente(m.eiffel.salientes[0]!) - 9), y: m.eiffel.base, orientacion: 0 }),
+      // En la terraza, entre el borde de la subida y la linterna (bien dentro: a 1,5 m a cada lado sigue en la terraza).
+      puntoDeMeta: { ...aMundoParis(-4, caraEiffel(m.eiffel.rellano).z + 1.5), y: m.eiffel.rellano },
+      estrellas: [-8, -2.5, 3].map((x, i) => ({ ...aMundoParis(x, caraEiffel(m.eiffel.rellano).z - 0.8), y: m.eiffel.rellano + ESTRELLAS.alturas[i]! })),
+      // Los salientes y las dos plataformas (en su franja de delante de la cara).
+      apoyos: [
+        ...m.eiffel.salientes.map((s) => ({ ...aMundoParis(s.u, zCaraSaliente(s) - s.fondo / 2), y: s.y })),
+        ...PLATAFORMAS.map((p) => {
+          const c = caraEiffel(p.y);
+          return { ...aMundoParis((c.x0 + c.x1) / 2, c.z - SOBRE_LA_CARA / 2), y: p.y };
+        }),
+      ].sort((a, b) => a.y - b.y),
+      objetivo: (es, apoyo) => siguienteObjetivoEiffel(es, m.eiffel, apoyo),
+      // De momento la última (Londres llegará por el Portal de su terraza).
+      transicion: 'ninguna',
     },
   ];
 }
