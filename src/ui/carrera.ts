@@ -69,7 +69,9 @@ export function crearPantallaCarrera(raiz: HTMLElement, op: OpcionesPantallaCarr
   const cierre = crear('div', 'carrera-cierre');
   const grande = crear('div', 'carrera-grande');
   const caja = crear('div', 'carrera-caja');
-  raiz.append(reloj, cierre, grande, caja);
+  const mirando = crear('div', 'carrera-mirando');
+  raiz.append(reloj, cierre, grande, caja, mirando);
+  mirando.hidden = true;
   reloj.hidden = true;
   cierre.hidden = true;
   caja.hidden = true;
@@ -170,6 +172,12 @@ export function crearPantallaCarrera(raiz: HTMLElement, op: OpcionesPantallaCarr
     reloj(segundos: number | null) {
       reloj.hidden = segundos === null;
       if (segundos !== null) reloj.textContent = formatearTiempo(segundos);
+    },
+    /** A quién sigue la cámara (el espectador); null lo esconde. `puede`: ya puedes mirar a los demás (se dice cómo). */
+    mirando(nombre: string | null, puede: boolean) {
+      const texto = nombre !== null ? `👁 Mirando a ${nombre} · C: siguiente` : puede ? 'C: mirar a los demás · 1-4: reacciones' : '';
+      mirando.hidden = texto === '';
+      if (mirando.textContent !== texto) mirando.textContent = texto;
     },
     /** La cuenta atrás de cierre (null la esconde). */
     cierre(segundos: number | null) {

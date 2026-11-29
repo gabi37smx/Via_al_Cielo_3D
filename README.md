@@ -32,6 +32,7 @@ Y abrir la dirección que sale (normalmente http://localhost:5173).
 | Girar la cámara | ratón (clic para capturarlo, Esc lo suelta) o Q/E | stick derecho |
 | Pantalla completa | F o el botón de abajo a la derecha (Esc sale) | — |
 | Panel de datos | F3 | — |
+| En red: mirar a los demás (ya en la meta) / reacciones | C / 1, 2, 3, 4 | — |
 
 ### Carrera (2-4 jugadores)
 

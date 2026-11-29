@@ -47,6 +47,7 @@ import { crearParacaidas } from './mundo/paracaidas.ts';
 import { crearMadrid } from './mundo/madrid.ts';
 import { crearBanderines } from './mundo/controles.ts';
 import { crearEstrellasDeCima } from './mundo/estrellas.ts';
+import { REACCIONES, crearBocadillos } from './mundo/reacciones.ts';
 import { crearTren } from './mundo/tren.ts';
 import { crearViajeEnTren } from './modos/tren.ts';
 import { tocaTren } from './reglas/tren.ts';
@@ -136,6 +137,8 @@ const pantallas = crearPantallas(reglasMundo);
 const banderines = crearBanderines(pantallas);
 /** Las estrellas de cima (solo en la carrera, las de la etapa en curso que aún no has cogido). */
 const estrellasCima = crearEstrellasDeCima(pantallas);
+/** Las reacciones (emojis encima de la cabeza) de la carrera. */
+const bocadillos = crearBocadillos();
 const ejesLadera = ejes(ladera);
 /** Fuera, la cámara va detrás del escalador, mirando a la montaña (hacia +N). */
 const giroFuera = Math.atan2(-ejesLadera.nx, -ejesLadera.nz);
@@ -446,8 +449,24 @@ const carrera = sala
       duracionViaje,
       sonar: audio.sonar,
       avisar: (texto) => hud.avisar(texto, 'bueno'),
+      alReaccion: (id, cual) => {
+        const quien = id === sala?.yo.id ? personaje.raiz : rivales.raizDe(id);
+        if (quien) bocadillos.mostrar(quien, cual);
+      },
     })
   : null;
+
+// En la carrera: C, mirar a los demás (ya en la meta); 1-4, reacciones (👏 😂 😱 🔥).
+if (carrera) {
+  entrada.alPulsar('KeyC', () => carrera.mirarSiguiente(jugador));
+  REACCIONES.forEach((_, i) => entrada.alPulsar(`Digit${i + 1}`, () => carrera.reaccionar(i)));
+}
+
+/** A quién sigue la cámara: el rival que se está mirando (el espectador) o nadie (null: a mí). */
+function focoDeCamara(): { x: number; y: number; z: number } | null {
+  const m = carrera?.mirandoA(jugador);
+  return m ? (rivales.raizDe(m.id)?.position ?? null) : null;
+}
 
 // 4 · Menú de pausa (P). Solo: para el juego. Carrera: el juego sigue (los
 //     demás siguen subiendo), pero tu escalador se queda quieto.
@@ -543,12 +562,15 @@ const bucle = crearBucle({
     );
     const e0 = jugador.escalador;
     const enCiudad = lugarEn(e0.x, e0.z) !== 'montana';
-    const afuera = fuera(e0.x, e0.z, e0.y);
+    // La cámara va con el escalador o, mirando a los demás, con a quien mira.
+    const f = focoDeCamara() ?? e0;
+    const fEnCiudad = lugarEn(f.x, f.z) !== 'montana';
+    const afuera = fuera(f.x, f.z, f.y);
     // Con el paracaídas abierto, la cámara vuelve sola detrás de él (algo desde arriba: se ve adónde va).
-    const planeando = e0.paracaidas === 'abierto';
-    const giroIdeal = planeando ? e0.orientacion + Math.PI : enCiudad ? giroEnCiudad(e0.x, e0.z) : afuera ? giroFuera : undefined;
-    const inclinacionIdeal = planeando ? CC.inclinacionParacaidas : enTrinchera(e0.x, e0.z, e0.y) ? CC.inclinacionTrinchera : enCiudad || afuera ? CC.inclinacionFuera : undefined;
-    camara.recolocar(e0.x, e0.z, paso, giroIdeal, inclinacionIdeal);
+    const planeando = f === e0 && e0.paracaidas === 'abierto';
+    const giroIdeal = planeando ? e0.orientacion + Math.PI : fEnCiudad ? giroEnCiudad(f.x, f.z) : afuera ? giroFuera : undefined;
+    const inclinacionIdeal = planeando ? CC.inclinacionParacaidas : enTrinchera(f.x, f.z, f.y) ? CC.inclinacionTrinchera : fEnCiudad || afuera ? CC.inclinacionFuera : undefined;
+    camara.recolocar(f.x, f.z, paso, giroIdeal, inclinacionIdeal);
     anterior.x = e0.x;
     anterior.y = e0.y;
     anterior.z = e0.z;
@@ -675,7 +697,11 @@ const bucle = crearBucle({
     sombra.mancha.visible = !pose;
     sombra.colocar(pintado.x, suelo(pintado.x, pintado.z, pintado.y + 0.05), pintado.z, pintado.y);
     const acortar = lugar === 'madrid' ? acortarMadrid : lugar === 'valencia' ? undefined : (m: Punto3, c: Punto3) => acortarFuera(ladera, m, c);
-    if (!pose) camara.seguir(pintado.x, pintado.y, pintado.z, dtReal, acortar, e.paracaidas === 'abierto');
+    const foco = focoDeCamara();
+    if (!pose && foco) camara.seguir(foco.x, foco.y, foco.z, dtReal, acortar);
+    else if (!pose) camara.seguir(pintado.x, pintado.y, pintado.z, dtReal, acortar, e.paracaidas === 'abierto');
+    bocadillos.actualizar(dtReal);
+    if (carrera) carrera.pintarMirando(jugador);
 
     const t = partida.tiempo + alfa * (1 / 60);
     fragmentos.animar(t);

@@ -125,6 +125,8 @@ export const MAX_PANTALLAS = 27;
  *   arranca su cuenta atrás al recibirlo.
  * - `meta`: un jugador ha llegado a la meta de la etapa con este tiempo (s).
  * - `estrella`: un jugador ha cogido la estrella de cima `cual` (0-2).
+ * - `reaccion`: un jugador manda la reacción `cual` (0-3: 👏 😂 😱 🔥). Vale
+ *   en cualquier momento (también en la sala de espera): no lleva ronda.
  * - `finEtapa`: el anfitrión da la etapa por acabada (han llegado todos o se
  *   ha acabado la cuenta atrás de cierre) con los puntos de cada uno en ella
  *   (con sus estrellas) y, si cierra un bloque, quién se lleva su bonus. Los
@@ -135,6 +137,7 @@ export type MensajeCarrera =
   | { tipo: 'salida'; ronda: number; etapa: number; pantallas: number[]; jugadores: string[]; bots: number }
   | { tipo: 'meta'; ronda: number; etapa: number; tiempo: number }
   | { tipo: 'estrella'; ronda: number; etapa: number; cual: number }
+  | { tipo: 'reaccion'; cual: number }
   | { tipo: 'finEtapa'; ronda: number; etapa: number; puntos: [string, number][]; bonus: string[] };
 
 const esEntero = (v: unknown, min: number, max: number): v is number => Number.isInteger(v) && (v as number) >= min && (v as number) <= max;
@@ -143,6 +146,7 @@ const esEntero = (v: unknown, min: number, max: number): v is number => Number.i
 export function leerMensajeCarrera(m: unknown): MensajeCarrera | null {
   if (typeof m !== 'object' || m === null) return null;
   const { tipo, ronda, etapa, pantallas, jugadores, bots, tiempo, puntos, bonus, cual } = m as Record<string, unknown>;
+  if (tipo === 'reaccion') return esEntero(cual, 0, 3) ? { tipo, cual } : null;
   if (!esEntero(ronda, 1, Number.MAX_SAFE_INTEGER) || !esEntero(etapa, 0, MAX_PANTALLAS - 1)) return null;
   if (tipo === 'salida') {
     if (!esEntero(bots, 0, MAX_JUGADORES - 1)) return null;

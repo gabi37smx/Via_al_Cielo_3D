@@ -25,6 +25,12 @@ const CONTROLES = (enCarrera: boolean): [string, string][] => [
   ['Espacio', 'saltar (otra vez en el aire: doble salto)'],
   ['Paracaídas', 'se abre solo al caer desde muy alto (te lo pones en lo alto del Palau)'],
   ['Tren a Madrid', 'tócalo desde el borde del andén de Valencia; Espacio o Enter saltan el viaje'],
+  ...(enCarrera
+    ? ([
+        ['C', 'en la meta, esperando: mirar a los demás (pasa de uno a otro)'],
+        ['1 · 2 · 3 · 4', 'reacciones: 👏 😂 😱 🔥 (las ven todos)'],
+      ] as [string, string][])
+    : []),
   ['Ratón / Q y E', 'girar la cámara (clic para capturar el ratón)'],
   ['Esc', 'soltar el ratón'],
   ['F', 'pantalla completa'],
