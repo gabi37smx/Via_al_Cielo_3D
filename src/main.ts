@@ -47,12 +47,13 @@ import { CIMA_PALAU, PALAU, Z_MIRADOR, enCostadoPalau, zInterior } from './regla
 import { crearParacaidas } from './mundo/paracaidas.ts';
 import { crearMadrid } from './mundo/madrid.ts';
 import { crearParis } from './mundo/paris.ts';
+import { crearParticulas } from './mundo/particulas.ts';
 import { crearGallos } from './mundo/gallos.ts';
 import { galloCerca } from './reglas/gallos.ts';
 import { CIMA_PARIS, INDICE_PARIS, PORTAL_LONDRES, aMarcoDeLondres, caraEiffel, zCaraSaliente } from './reglas/eiffel.ts';
 import { estiloDelTramo } from './sonido/musica.ts';
 import { crearViajePortal } from './modos/viajePortal.ts';
-import { SUELO_PARIS, aLocalParis, aMundoParis, enParis } from './reglas/paris.ts';
+import { PORTAL_PARIS, SUELO_PARIS, aLocalParis, aMundoParis, enParis } from './reglas/paris.ts';
 import { llegadaPortalParis } from './reglas/portalParis.ts';
 import { VIAJE_PORTAL, faseLlegadaParis } from './reglas/viajePortal.ts';
 import { crearBanderines } from './mundo/controles.ts';
@@ -63,7 +64,7 @@ import { REACCIONES, crearBocadillos } from './mundo/reacciones.ts';
 import { crearTren } from './mundo/tren.ts';
 import { crearViajeEnTren } from './modos/tren.ts';
 import { tocaTren } from './reglas/tren.ts';
-import { CIMA_PUERTA, INDICE_PUERTA, LLAVES_PORTAL, PORTAL, Z_CARA, faseApertura, llavesPortal, llegaALaRampa, tocaPortal } from './reglas/puerta.ts';
+import { CENTRO_ANILLO, CIMA_PUERTA, INDICE_PUERTA, LLAVES_PORTAL, PORTAL, Z_CARA, faseApertura, llavesPortal, llegaALaRampa, tocaPortal } from './reglas/puerta.ts';
 import { SUELO_MADRID, aLocalMadrid, aMundoMadrid, acortarMadrid, enMadrid, enTrinchera, llegadaMadrid, lugarEn } from './reglas/madrid.ts';
 import { crearContadorFps } from './ui/fps.ts';
 import { crearHud } from './ui/hud.ts';
@@ -222,6 +223,25 @@ const madrid = crearMadrid(reglasMundo.puerta);
 const paris = crearParis(reglasMundo.eiffel);
 // Los gallos voladores de la Torre Eiffel (decisión 059): solo se ven en París.
 const gallos = crearGallos(peligros.gallos);
+// Las partículas (decisión 063): polvo, destellos, chispas, confeti y brillos de los Portales.
+const particulas = crearParticulas();
+mundo.escena.add(particulas.objeto);
+
+/** El color del polvo donde se está: la roca de la cueva, la de la grieta, la nieve, la piedra de cada ciudad. */
+function colorPolvo(x: number, y: number, z: number): readonly number[] {
+  const lugar = lugarEn(x, z);
+  if (lugar === 'valencia') return [0xd8ccb0, 0xe8dcc4];
+  if (lugar === 'madrid') return [0xb4aea4, 0xc8c2b8];
+  if (lugar === 'paris') return [0xd2bc94, 0xe0cca6];
+  if (y >= BASE_LADERA - 1) return [0xf4f7fa, 0xe6edf4]; // la nieve de la montaña
+  return y >= 220 ? [0xa89880, 0xbcae96] : [0x6e6052, 0x84766a];
+}
+
+/** Confeti alrededor del escalador (al llegar a una meta o a una cima). */
+function confeti(fuerte = false) {
+  const e = jugador.escalador;
+  particulas.soltar('confeti', e.x, e.y + 2.5, e.z, fuerte ? 140 : 80);
+}
 // Los osos de la plaza de Madrid (decisión 053): cada jugador los suyos, que solo le persiguen a él.
 let manada = crearOsos(semilla);
 const ososVista = crearOsosVista(OSOS.cantidad);
@@ -576,6 +596,7 @@ function portalHaciaLondres(paso: number) {
     hud.avisar(`¡Cima de la Torre Eiffel! ${CIMA_PARIS} m`, 'bueno');
     hud.avisar(llaves >= LLAVES_PORTAL ? '🌀 Sube por la rampa: tus 3 fragmentos de París abren el Portal' : `🔒 El Portal a Londres está cerrado: sus llaves son los 3 fragmentos de París (llevas ${llaves})`, 'info');
     audio.sonar('victoria');
+    confeti();
   }
   const rampa = llegaALaRampa(m.x, yo.y - EIFFEL_SOBRE_MADRID, m.z);
   const abrenEnLaCarrera = carrera !== null && carrera.pantallaActual().lugar === 'paris' && carrera.hayLlegadas();
@@ -598,6 +619,40 @@ function portalHaciaLondres(paso: number) {
 }
 /** Lo que está la terraza de la Torre Eiffel por encima de la azotea de Madrid (para usar las reglas de su Portal). */
 const EIFFEL_SOBRE_MADRID = CIMA_PARIS - CIMA_PUERTA;
+
+/** Lo que se acumula de brillos por soltar (se sueltan de uno en uno, unos 40 por segundo por Portal). */
+let brillosPendientes = 0;
+/**
+ * Los brillos de los Portales abiertos (decisión 063): chispitas azules que
+ * se desprenden del borde del anillo. El de Madrid, el de llegada de París
+ * (mientras está abierto) y el de Londres.
+ */
+function brillosDePortales(dt: number) {
+  const abiertos: { x: number; y: number; z: number }[] = [];
+  const centro = (x: number, z: number, y: number) => ({ x, z, y: y + CENTRO_ANILLO });
+  if (madrid.grupo.visible && faseApertura(tPortal).remolino > 0.5) {
+    const w = aMundoMadrid(PORTAL.x, PORTAL.z);
+    abiertos.push(centro(w.x, w.z, CIMA_PUERTA));
+  }
+  if (paris.grupo.visible && faseLlegadaParis(tLlegadaParis).remolino > 0.5) {
+    const w = aMundoParis(PORTAL_PARIS.x, PORTAL_PARIS.z);
+    abiertos.push(centro(w.x, w.z, SUELO_PARIS));
+  }
+  if (paris.grupo.visible && faseApertura(tPortalLondres).remolino > 0.5) {
+    const w = aMundoParis(PORTAL_LONDRES.x, PORTAL_LONDRES.z);
+    abiertos.push(centro(w.x, w.z, CIMA_PARIS));
+  }
+  if (abiertos.length === 0) return;
+  brillosPendientes += dt * 40;
+  while (brillosPendientes >= 1) {
+    brillosPendientes--;
+    for (const c of abiertos) {
+      const a = Math.random() * Math.PI * 2;
+      const r = PORTAL.radio + 0.1;
+      particulas.soltar('brillo', c.x + Math.cos(a) * r, c.y + Math.sin(a) * r, c.z - 0.5);
+    }
+  }
+}
 
 /**
  * Da los 3 fragmentos de un tramo (la llave de su Portal) sin subir a por
@@ -645,7 +700,14 @@ const carrera = sala
         else if (t === 'portal') viajePortal.empezar();
       },
       duracionViaje,
-      sonar: audio.sonar,
+      sonar: (sonido) => {
+        audio.sonar(sonido);
+        // Las partículas de la carrera van con sus sonidos: estrella, meta y final.
+        const e = jugador.escalador;
+        if (sonido === 'estrella') particulas.soltar('estrella', e.x, e.y + 1.6, e.z);
+        else if (sonido === 'meta') confeti();
+        else if (sonido === 'victoria' || sonido === 'finCarrera') confeti(true);
+      },
       avisar: (texto) => hud.avisar(texto, 'bueno'),
       alReaccion: (id, cual) => {
         const quien = id === sala?.yo.id ? personaje.raiz : rivales.raizDe(id);
@@ -695,11 +757,15 @@ let esperaRugido = 0;
 /** Lo que se ve y se oye reacciona a las jugadas de las reglas. */
 function atender(j: Jugada) {
   switch (j.tipo) {
-    case 'fragmento':
+    case 'fragmento': {
       fragmentos.ocultar(j.id);
+      const f = peligros.fragmentos.find((x) => x.id === j.id);
+      if (f) particulas.soltar('destello', f.x, f.y, f.z);
       hud.avisar(`Fragmento ${j.enTramo}/${REGLAS.fragmentosPorTramo}`, 'bueno');
       break;
+    }
     case 'vidaExtra':
+      particulas.soltar('vida', jugador.escalador.x, jugador.escalador.y + 1, jugador.escalador.z);
       hud.avisar(j.cantidad > 0 ? `+${j.cantidad} % de vida` : 'Vida al máximo', 'bueno');
       break;
     case 'golpe':
@@ -708,11 +774,13 @@ function atender(j: Jugada) {
         const enValenciaAhora = enValencia(jugador.escalador.x, jugador.escalador.z);
         const nombre = { murcielago: enValenciaAhora ? '🦇 Rat penat' : 'Murciélago', aguila: 'Águila', oso: '🐻 Oso', gallo: '🐓 Gallo' }[j.animal];
         hud.avisar(`${nombre}: −${j.danio}`, 'malo');
+        particulas.soltar('chispa', jugador.escalador.x, jugador.escalador.y + REGLAS.centroCuerpo, jugador.escalador.z);
       }
       hud.destello();
       break;
     case 'caida':
       hud.avisar(`Caída de ${Math.round(j.metros)} m: −${j.danio}`, 'malo');
+      particulas.soltar('polvo', jugador.escalador.x, jugador.escalador.y + 0.05, jugador.escalador.z, 40, colorPolvo(jugador.escalador.x, jugador.escalador.y, jugador.escalador.z));
       hud.destello();
       break;
     case 'fin': {
@@ -814,6 +882,11 @@ const bucle = crearBucle({
     // Le recoge el punto de control (el aviso grande lo pone la pantalla de la carrera).
     if (r.rescatado) audio.sonar('reaparecer');
     if (r.sucesos.aterrizaje > 0.5) personaje.aterrizar(r.sucesos.aterrizaje / 6);
+    {
+      const e = jugador.escalador;
+      if (r.sucesos.aterrizaje > 0.8) particulas.soltar('polvo', e.x, e.y + 0.05, e.z, Math.round(8 + Math.min(r.sucesos.aterrizaje * 2, 18)), colorPolvo(e.x, e.y, e.z));
+      if (r.sucesos.agarre) particulas.soltar('agarre', e.x + Math.sin(e.orientacion) * 0.4, e.y + 1.6, e.z + Math.cos(e.orientacion) * 0.4, undefined, colorPolvo(e.x, e.y, e.z));
+    }
     if (r.reaparecio) Object.assign(anterior, { x: jugador.escalador.x, y: jugador.escalador.y, z: jugador.escalador.z });
     recordEnEstePaso = false;
     for (const j of r.jugadas) atender(j);
@@ -856,6 +929,7 @@ const bucle = crearBucle({
       hud.avisar(`¡Cima! ${CIMA} m`, 'bueno');
       hud.avisar('✈ La avioneta te espera: ve hasta ella', 'info');
       audio.sonar('victoria');
+    confeti();
     }
     // Y arriba del Palau, el mirador (880 m).
     const enLaCiudadDeValencia = enValencia(jugador.escalador.x, jugador.escalador.z);
@@ -866,6 +940,7 @@ const bucle = crearBucle({
       jugador.escalador.paracaidas = 'puesto';
       hud.avisar('🪂 Te pones el paracaídas: salta del mirador y baja a la estación', 'info');
       audio.sonar('victoria');
+    confeti();
     }
     if (r.sucesos.paracaidas) hud.avisar('🪂 ¡Se abre! Guía con W, A, D y el ratón', 'info');
     // Y abajo, la estación: de ahí sale el tren a Madrid (idea I10).
@@ -883,6 +958,7 @@ const bucle = crearBucle({
       const llaves = llavesPortal(jugador.partida.recogidos);
       hud.avisar(llaves >= LLAVES_PORTAL ? '🌀 Sube por la rampa: tus 3 fragmentos abren el Portal' : `🔒 El Portal está cerrado: sus llaves son los 3 fragmentos de Madrid (llevas ${llaves})`, 'info');
       audio.sonar('victoria');
+    confeti();
     }
     // El Portal. Jugando solo, se abre al acercarse a la rampa con los 3 fragmentos de Madrid
     // (son la llave). En la carrera lo abren los primeros que llegan a la azotea, para todos:
@@ -1002,6 +1078,8 @@ const bucle = crearBucle({
     valencia.actualizar(performance.now() / 1000, mundo.camara.position);
     madrid.actualizar(mundo.camara.position, performance.now() / 1000, faseApertura(tPortal));
     paris.actualizar(mundo.camara.position, performance.now() / 1000, faseLlegadaParis(tLlegadaParis), faseApertura(tPortalLondres));
+    brillosDePortales(dtReal);
+    particulas.actualizar(dtReal, mundo.renderer.domElement.height, mundo.camara);
     const enEtapa = carrera && carrera.estado.fase !== 'esperando' && carrera.estado.fase !== 'terminada';
     banderines.actualizar(enEtapa ? carrera.pantallaActual().indice : -1, partida.alturaMaxima);
     estrellasCima.actualizar(carrera?.estado.fase === 'enCurso' ? carrera.pantallaActual().indice : -1, carrera?.misEstrellas() ?? new Set(), t);
@@ -1123,6 +1201,15 @@ if (import.meta.env.DEV) Object.assign(window, {
     /** Cruza el Portal a París sin subir (la escena desde el segundo `desde`, para capturas). */
     cruzarPortal(desde = 0) {
       viajePortal.empezar(desde);
+    },
+    /** Suelta partículas junto al escalador (para probar y grabar): 'confeti', 'estrella', 'chispa', 'destello', 'vida', 'polvo'. */
+    soltar(efecto: 'confeti' | 'estrella' | 'chispa' | 'destello' | 'vida' | 'polvo' = 'confeti', cuantas?: number) {
+      const e = jugador.escalador;
+      particulas.soltar(efecto, e.x, e.y + (efecto === 'polvo' ? 0.05 : 1.5), e.z, cuantas, efecto === 'polvo' ? colorPolvo(e.x, e.y, e.z) : undefined);
+    },
+    /** Cuántas partículas hay encendidas. */
+    get particulas() {
+      return particulas.vivas();
     },
     /** La música que suena (`cueva`, `valencia`, `paris`…) o null antes del primer clic o tecla. */
     get musica() {
