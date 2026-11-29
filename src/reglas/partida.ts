@@ -63,6 +63,12 @@ export interface Murcielago {
   velocidad: number;
   /** Cuánto sube y baja mientras vuela (m). */
   vaiven: number;
+  /**
+   * Si va en línea recta de lado a lado (los rat penats del Palau, decisión
+   * 054): de x0 a x1 y vuelta, a esa z (mundo); `velocidad` son sus m/s y
+   * `fase`, dónde empieza (rad). Sin ella, da vueltas al pozo (`radio`).
+   */
+  recta?: { x0: number; x1: number; z: number };
 }
 
 /**
@@ -131,7 +137,25 @@ export function murcielagosDelTramo(indice: number): number {
   return indice === 0 ? REGLAS.murcielagosCueva : indice === 1 ? REGLAS.murcielagosGrieta : 0;
 }
 
+/** Dónde va de su recta (m desde x0) y hacia qué lado (+1 hacia x1, −1 de vuelta). */
+function enLaRecta(m: Murcielago, r: { x0: number; x1: number }, tiempo: number): { x: number; sentido: 1 | -1 } {
+  const largo = Math.max(r.x1 - r.x0, 1e-6);
+  const s = (((m.fase / (Math.PI * 2)) * 2 * largo + m.velocidad * tiempo) % (2 * largo) + 2 * largo) % (2 * largo);
+  return s < largo ? { x: r.x0 + s, sentido: 1 } : { x: r.x1 - (s - largo), sentido: -1 };
+}
+
+/** Hacia dónde mira el murciélago al volar (rad alrededor de y, 0 = +z): hacia donde va. */
+export function rumboMurcielago(m: Murcielago, tiempo: number): number {
+  if (m.recta) return enLaRecta(m, m.recta, tiempo).sentido > 0 ? Math.PI / 2 : -Math.PI / 2;
+  const a = m.fase + m.velocidad * tiempo;
+  const s = Math.sign(m.velocidad) || 1;
+  return Math.atan2(-Math.sin(a) * s, Math.cos(a) * s);
+}
+
 export function posicionMurcielago(m: Murcielago, tiempo: number): Punto {
+  if (m.recta) {
+    return { x: enLaRecta(m, m.recta, tiempo).x, y: m.y + Math.sin(tiempo * 2.1 + m.fase) * m.vaiven, z: m.recta.z };
+  }
   const a = m.fase + m.velocidad * tiempo;
   return {
     x: Math.cos(a) * m.radio,

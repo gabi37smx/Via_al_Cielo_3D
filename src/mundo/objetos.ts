@@ -3,7 +3,7 @@
  * dónde están y qué pasa al tocarlos lo deciden reglas/partida.ts.
  */
 import * as THREE from 'three';
-import { posicionMurcielago, type Fragmento, type Murcielago } from '../reglas/partida.ts';
+import { posicionMurcielago, rumboMurcielago, type Fragmento, type Murcielago } from '../reglas/partida.ts';
 
 /* ---------- Fragmentos de código ---------- */
 
@@ -124,10 +124,8 @@ export function crearMurcielagos(murcielagos: Murcielago[]) {
     actualizar(tiempo: number) {
       murcielagos.forEach((m, i) => {
         const p = posicionMurcielago(m, tiempo);
-        // Mira hacia donde vuela (la tangente de su vuelta).
-        const a = m.fase + m.velocidad * tiempo;
-        const s = Math.sign(m.velocidad) || 1;
-        giro.setFromAxisAngle(ejeY, Math.atan2(-Math.sin(a) * s, Math.cos(a) * s));
+        // Mira hacia donde vuela (la tangente de su vuelta o, en línea recta, hacia donde va).
+        giro.setFromAxisAngle(ejeY, rumboMurcielago(m, tiempo));
         base.compose(pos.set(p.x, p.y, p.z), giro, tamano);
 
         cuerpos.setMatrixAt(i, tmp.multiplyMatrices(base, cuerpoForma));

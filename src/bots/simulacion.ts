@@ -4,6 +4,7 @@
  * Responde a «¿se puede subir esta torre?» y «¿cuánto daño hacen los
  * murciélagos?» en milisegundos.
  */
+import { generarRatPenats } from '../reglas/ratpenat.ts';
 import { crearEscalador, pasoEscalador } from '../jugador/control.ts';
 import { PASO } from '../nucleo/bucle.ts';
 import {
@@ -94,7 +95,7 @@ function escenario(semilla: number, indice: number, murcielagos?: number): Escen
       limite: limiteValencia,
       peligros: {
         fragmentos: generarFragmentosPalau(semilla, p, REGLAS.fragmentosPorTramo).map((f) => ({ ...f, ...aMundoValencia(f.x, f.z) })),
-        murcielagos: [],
+        murcielagos: generarRatPenats(semilla, p, murcielagos),
       },
       salida: aMundoValencia(s.u, zInterior(s) - 9),
       cerebro: crearCerebro((e, apoyo) => siguienteObjetivoPalau(e, p, apoyo)),

@@ -11,6 +11,7 @@ import { alturaSueloMadridConPuerta, generarFragmentosPuerta, generarPuerta, lim
 import { generarFragmentosPalau, generarPalau, type Palau } from './palau.ts';
 import { REGLAS, generarFragmentos, generarFragmentosLadera, generarMurcielagos, murcielagosDelTramo, type Peligros } from './partida.ts';
 import { generarAguilas, type Aguila } from './aire.ts';
+import { generarRatPenats } from './ratpenat.ts';
 import { alturaSueloTorre, generarTramo, type Tramo } from './torre.ts';
 import { aMundoValencia, alturaSueloValencia, enValencia, limiteValencia } from './valencia.ts';
 
@@ -62,7 +63,8 @@ export function crearMundo(semilla: number): Mundo {
         ...generarFragmentosPalau(semilla, palau, REGLAS.fragmentosPorTramo).map((f) => ({ ...f, ...aMundoValencia(f.x, f.z) })),
         ...generarFragmentosPuerta(semilla, puerta, REGLAS.fragmentosPorTramo).map((f) => ({ ...f, ...aMundoMadrid(f.x, f.z) })),
       ],
-      murcielagos: tramos.flatMap((t) => generarMurcielagos(semilla, t, murcielagosDelTramo(t.indice))),
+      // Los de la cueva y la grieta y, en Valencia, los rat penats entre los salientes del Palau.
+      murcielagos: [...tramos.flatMap((t) => generarMurcielagos(semilla, t, murcielagosDelTramo(t.indice))), ...generarRatPenats(semilla, palau)],
       // Fuera, en la montaña, águilas (y viento: lo pone pasoCorredor con la ladera).
       aguilas: generarAguilas(semilla, ladera),
     },
