@@ -15,9 +15,10 @@
  * alta (la última, solo con doble salto): +1 punto cada una a quien la coja.
  */
 import type { Escalador } from '../jugador/control.ts';
-import { siguienteObjetivo, siguienteObjetivoLadera, siguienteObjetivoPalau, type Objetivo } from '../bots/cerebro.ts';
+import { siguienteObjetivo, siguienteObjetivoLadera, siguienteObjetivoPalau, siguienteObjetivoPuerta, type Objetivo } from '../bots/cerebro.ts';
 import { aMundo, alturaEnSaliente, centroSaliente, dCara, ejes, type Ladera, RADIO_COLINA } from './ladera.ts';
-import { lugarEn } from './madrid.ts';
+import { aMundoMadrid, lugarEn } from './madrid.ts';
+import { AZOTEA, PORTAL, Z_CARA } from './puerta.ts';
 import type { Mundo } from './mundo.ts';
 import { PALAU, zInterior } from './palau.ts';
 import { REGLAS } from './partida.ts';
@@ -145,6 +146,21 @@ export function crearPantallas(m: Mundo): Pantalla[] {
       apoyos: p.salientes.map((s) => ({ ...aMundoValencia(s.u, zInterior(s) - s.fondo / 2), y: s.y })),
       objetivo: (es, apoyo) => siguienteObjetivoPalau(es, p, apoyo),
       transicion: 'tren',
+    },
+    {
+      indice: 4,
+      nombre: ESCENARIOS[4],
+      lugar: 'madrid',
+      base: m.puerta.base,
+      meta: m.puerta.rellano,
+      // En la plaza, al pie de la cara de la torre, delante del primer saliente, mirando a la cara (+z).
+      salida: (puesto) => ({ ...aMundoMadrid(m.puerta.salientes[0]!.u + (puesto - 1.5) * 2.4, Z_CARA - 9), y: m.puerta.base, orientacion: 0 }),
+      puntoDeMeta: { ...aMundoMadrid(PORTAL.x, Z_CARA + 8), y: m.puerta.rellano },
+      // En la azotea, entre el borde de la subida y el Portal.
+      estrellas: [-16, 0, 16].map((dx, i) => ({ ...aMundoMadrid((AZOTEA.x0 + AZOTEA.x1) / 2 + dx, Z_CARA + 9), y: m.puerta.rellano + ESTRELLAS.alturas[i]! })),
+      apoyos: m.puerta.salientes.map((s) => ({ ...aMundoMadrid(s.u, Z_CARA - s.fondo / 2), y: s.y })),
+      objetivo: (es, apoyo) => siguienteObjetivoPuerta(es, m.puerta, apoyo),
+      transicion: 'portal',
     },
   ];
 }

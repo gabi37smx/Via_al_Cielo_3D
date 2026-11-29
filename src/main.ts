@@ -51,7 +51,8 @@ import { REACCIONES, crearBocadillos } from './mundo/reacciones.ts';
 import { crearTren } from './mundo/tren.ts';
 import { crearViajeEnTren } from './modos/tren.ts';
 import { tocaTren } from './reglas/tren.ts';
-import { SUELO_MADRID, acortarMadrid, enMadrid, enTrinchera, llegadaMadrid, lugarEn } from './reglas/madrid.ts';
+import { CIMA_PUERTA, PORTAL, Z_CARA, tocaPortal } from './reglas/puerta.ts';
+import { SUELO_MADRID, aLocalMadrid, aMundoMadrid, acortarMadrid, enMadrid, enTrinchera, llegadaMadrid, lugarEn } from './reglas/madrid.ts';
 import { crearContadorFps } from './ui/fps.ts';
 import { crearHud } from './ui/hud.ts';
 import { crearPanel } from './ui/panel.ts';
@@ -67,6 +68,7 @@ import { crearPanel } from './ui/panel.ts';
  *   ?altura=660             empieza en la cima, junto a la avioneta
  *   ?valencia=1             empieza ya en Valencia, al bajar de la avioneta
  *   ?madrid=1               empieza ya en Madrid, en el andén, al bajar del tren
+ *                           (con &altura=990, ya subiendo la torre; con &altura=1100, en la azotea, junto al Portal)
  */
 const parametros = new URLSearchParams(location.search);
 const alturaInicial = Number(parametros.get('altura')) || 0;
@@ -195,7 +197,7 @@ const deLaMontana = [
   nieve.grupo,
 ];
 const valencia = crearValencia(palau);
-const madrid = crearMadrid();
+const madrid = crearMadrid(reglasMundo.puerta);
 const avioneta = crearAvioneta();
 // El tren (decisión 047): uno solo, que espera en Valencia y se queda en Madrid.
 const tren = crearTren();
@@ -343,6 +345,10 @@ let cimaPalauAlcanzada = false;
 let estacionAlcanzada = false;
 /** Tocaba el tren en el paso anterior (para avisar una vez si aún no ha subido el Palau). */
 let avisoTren = false;
+/** Ya ha llegado a la azotea de la Puerta de Europa (para avisar una vez). */
+let cimaPuertaAlcanzada = false;
+/** Estaba dentro del Portal en el paso anterior (para avisar al entrar, no en cada paso). */
+let enPortal = false;
 const anterior = { x: 0, y: 0, z: 0 };
 
 /** Al principio, al «volver a jugar» (solo) y en cada salida de carrera (con su puesto). */
@@ -362,6 +368,8 @@ function reiniciar(puestoCarrera?: number) {
   cimaPalauAlcanzada = false;
   estacionAlcanzada = false;
   avisoTren = false;
+  cimaPuertaAlcanzada = false;
+  enPortal = false;
   oido = crearOido();
   fragmentos.mostrarTodos();
   // La avioneta vuelve a esperar en la cima (o, con ?valencia=1, se empieza ya allí).
@@ -376,6 +384,14 @@ function reiniciar(puestoCarrera?: number) {
     jugador.partida.alturaMaxima = SUELO_MADRID;
     tramoAlcanzado = tramoEnAltura(SUELO_MADRID, 'madrid');
     cimaAlcanzada = cimaPalauAlcanzada = estacionAlcanzada = true;
+    // Con ?altura (más de 880 m): ya subiendo la torre, en el primer saliente desde esa altura; con 1100, en la azotea.
+    if (alturaInicial > SUELO_MADRID) {
+      const s = palauOPuerta(alturaInicial);
+      Object.assign(e, { ...s, vx: 0, vy: 0, vz: 0, enSuelo: true, alturaMaxima: s.y, orientacion: 0 });
+      Object.assign(anterior, s);
+      jugador.partida.alturaMaxima = s.y;
+      camara.colocar(GIRO_MADRID, CONFIG.camara.inclinacionFuera);
+    }
   } else if (puestoCarrera === undefined && !sala && parametros.has('valencia')) {
     viaje.yaEnValencia();
     bajarEnValencia();
@@ -417,11 +433,19 @@ function colocarEnEtapa(p: Pantalla, puestoEtapa: number, nueva: boolean) {
   const e = jugador.escalador;
   e.crampones = conCrampones(ladera, e.x, e.y, e.z, false);
   Object.assign(anterior, { x: e.x, y: e.y, z: e.z });
-  if (p.lugar === 'madrid') camara.colocar(GIRO_MADRID, CONFIG.camara.inclinacionTrinchera);
+  if (p.lugar === 'madrid') camara.colocar(GIRO_MADRID, enTrinchera(e.x, e.z, e.y) ? CONFIG.camara.inclinacionTrinchera : CONFIG.camara.inclinacionFuera);
   else if (p.lugar === 'valencia') camara.colocar(giroEnValencia(e.x, e.z), CONFIG.camara.inclinacionFuera);
   else if (fuera(e.x, e.z, e.y)) camara.colocar(giroFuera, CONFIG.camara.inclinacionFuera);
   else camara.colocar(giroHaciaPared(e.x, e.z), CONFIG.camara.inclinacion);
   verLugar(p.lugar === 'montana' ? 'montana' : p.lugar);
+}
+
+/** En la torre de la Puerta de Europa: de pie en el primer saliente desde `altura` o, desde 1100, en la azotea delante del Portal. */
+function palauOPuerta(altura: number): { x: number; y: number; z: number } {
+  const puerta = reglasMundo.puerta;
+  if (altura >= CIMA_PUERTA) return { ...aMundoMadrid(PORTAL.x, Z_CARA + 8), y: CIMA_PUERTA };
+  const s = puerta.salientes.find((x) => x.y >= altura) ?? puerta.salientes[puerta.salientes.length - 1]!;
+  return { ...aMundoMadrid(s.u, Z_CARA - s.fondo / 2), y: s.y };
 }
 
 /** Lo que dura cada viaje entre etapas (s). */
@@ -643,6 +667,22 @@ const bucle = crearBucle({
       hud.avisar('🚆 Estació de València · sube al andén y toca el tren', 'bueno');
       audio.sonar('tramo');
     }
+    // Y en Madrid, la azotea de la Puerta de Europa (1100 m): el Portal espera (idea I11).
+    const yoMadrid = jugador.escalador;
+    if (!carrera && !cimaPuertaAlcanzada && enMadrid(yoMadrid.x, yoMadrid.z) && yoMadrid.enSuelo && yoMadrid.y >= CIMA_PUERTA - 0.01) {
+      cimaPuertaAlcanzada = true;
+      hud.avisar(`¡Cima de la Puerta de Europa! ${CIMA_PUERTA} m`, 'bueno');
+      hud.avisar('🌀 El Portal te espera: crúzalo', 'info');
+      audio.sonar('victoria');
+    }
+    // Cruzar el Portal: de momento no hay más países (llegarán con las siguientes pantallas).
+    const localMadrid = aLocalMadrid(yoMadrid.x, yoMadrid.z);
+    const dentroDelPortal = enMadrid(yoMadrid.x, yoMadrid.z) && tocaPortal(localMadrid.x, yoMadrid.y, localMadrid.z);
+    if (dentroDelPortal && !enPortal) {
+      hud.avisar('🌀 El Portal al siguiente país se abrirá muy pronto', 'info');
+      audio.sonar('estrella');
+    }
+    enPortal = dentroDelPortal;
     // Tocar el tren desde el andén = subirse (después de subir el Palau: si no, el contador saltaría).
     const yoTren = jugador.escalador;
     const tocandoTren = !carrera && viajeTren.estado === 'valencia' && !jugador.partida.terminada && tocaTren(yoTren.x, yoTren.y, yoTren.z);
@@ -719,7 +759,7 @@ const bucle = crearBucle({
     const soplo = rafaga.intensidad * rafaga.fuerza * rafaga.sentido;
     nieve.actualizar(dtReal, mundo.camara.position, { x: ejesLadera.tx * soplo, z: ejesLadera.tz * soplo }, rafaga.intensidad, enCiudad ? 0 : exterior);
     valencia.actualizar(performance.now() / 1000, mundo.camara.position);
-    madrid.actualizar(mundo.camara.position);
+    madrid.actualizar(mundo.camara.position, performance.now() / 1000);
     const enEtapa = carrera && carrera.estado.fase !== 'esperando' && carrera.estado.fase !== 'terminada';
     banderines.actualizar(enEtapa ? carrera.pantallaActual().indice : -1, partida.alturaMaxima);
     estrellasCima.actualizar(carrera?.estado.fase === 'enCurso' ? carrera.pantallaActual().indice : -1, carrera?.misEstrellas() ?? new Set(), t);
@@ -818,6 +858,14 @@ Object.assign(window, {
       cimaPalauAlcanzada = true;
       Object.assign(jugador.escalador, { x: p.x, y, z: p.z, vx: 0, vy: 0, vz: 0, enSuelo: true, paracaidas: 'sin' });
       Object.assign(anterior, { x: p.x, y, z: p.z });
+    },
+    /** En Madrid: en la azotea de la Puerta de Europa, delante del Portal (como si se hubiera subido). */
+    irAlPortal() {
+      const s = palauOPuerta(CIMA_PUERTA);
+      Object.assign(jugador.escalador, { ...s, vx: 0, vy: 0, vz: 0, enSuelo: true, orientacion: 0 });
+      Object.assign(anterior, s);
+      jugador.partida.alturaMaxima = Math.max(jugador.partida.alturaMaxima, CIMA_PUERTA);
+      camara.colocar(GIRO_MADRID, CONFIG.camara.inclinacionFuera);
     },
     /** Sube al tren sin ir hasta él (para probar la escena; `desde`: en ese segundo). */
     viajarEnTren(desde = 0) {

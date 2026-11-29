@@ -33,7 +33,7 @@ describe('las pantallas de la carrera (decisión 048)', () => {
         expect(p.meta - p.base).toBeCloseTo(METROS_POR_TRAMO);
         if (i > 0) expect(p.base).toBe(ps[i - 1]!.meta);
       });
-      expect(ps.map((p) => p.transicion)).toEqual(['ninguna', 'ninguna', 'avioneta', 'tren']);
+      expect(ps.map((p) => p.transicion)).toEqual(['ninguna', 'ninguna', 'avioneta', 'tren', 'portal']);
     }
   });
 
@@ -112,6 +112,7 @@ describe('las pantallas de la carrera (decisión 048)', () => {
 
   it('las pantallas van en bloques de 3', () => {
     expect(bloques(4)).toEqual([[0, 1, 2], [3]]);
+    expect(bloques(5)).toEqual([[0, 1, 2], [3, 4]]);
     expect(bloques(6)).toEqual([[0, 1, 2], [3, 4, 5]]);
     expect([0, 2, 3, 5, 26].map(bloqueDe)).toEqual([0, 0, 1, 1, 8]);
   });

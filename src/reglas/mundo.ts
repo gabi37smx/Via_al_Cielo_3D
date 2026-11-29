@@ -5,7 +5,8 @@
  * todos con las mismas reglas.
  */
 import { alturaSueloLadera, generarLadera, limiteMundo, type Ladera, type Limite } from './ladera.ts';
-import { alturaSueloMadrid, enMadrid, limiteMadrid } from './madrid.ts';
+import { aMundoMadrid, enMadrid } from './madrid.ts';
+import { alturaSueloMadridConPuerta, generarFragmentosPuerta, generarPuerta, limiteMadridConPuerta, type Puerta } from './puerta.ts';
 import { generarFragmentosPalau, generarPalau, type Palau } from './palau.ts';
 import { REGLAS, generarFragmentos, generarFragmentosLadera, generarMurcielagos, murcielagosDelTramo, type Peligros } from './partida.ts';
 import { generarAguilas, type Aguila } from './aire.ts';
@@ -20,6 +21,8 @@ export interface Mundo {
   ladera: Ladera;
   /** La subida del Palau de les Arts (tramo 4, Valencia). */
   palau: Palau;
+  /** La subida de la torre de la Puerta de Europa (tramo 5, Madrid). */
+  puerta: Puerta;
   /** Dónde se pisa en (x, z) sin pasar de `techo`, en cualquier sitio del mundo. */
   suelo(x: number, z: number, techo: number): number;
   /** Por dónde no se puede pasar, en cualquier sitio del mundo. */
@@ -32,24 +35,27 @@ export function crearMundo(semilla: number): Mundo {
   const tramos = [0, 1].map((i) => generarTramo(semilla, i));
   const ladera = generarLadera(semilla);
   const palau = generarPalau(semilla);
+  const puerta = generarPuerta(semilla);
   const limiteMontana = limiteMundo(ladera);
   return {
     semilla,
     tramos,
     ladera,
     palau,
+    puerta,
     suelo: (x, z, techo) =>
       enMadrid(x, z)
-        ? alturaSueloMadrid(x, z, techo)
+        ? alturaSueloMadridConPuerta(puerta, x, z, techo)
         : enValencia(x, z)
           ? alturaSueloValencia(x, z, techo, palau)
           : Math.max(alturaSueloTorre(tramos, x, z, techo), alturaSueloLadera(ladera, x, z, techo)),
-    limite: (p, y) => (enMadrid(p.x, p.z) ? limiteMadrid(p, y) : enValencia(p.x, p.z) ? limiteValencia(p, y) : limiteMontana(p, y)),
+    limite: (p, y) => (enMadrid(p.x, p.z) ? limiteMadridConPuerta(p, y) : enValencia(p.x, p.z) ? limiteValencia(p, y) : limiteMontana(p, y)),
     peligros: {
       fragmentos: [
         ...tramos.flatMap((t) => generarFragmentos(semilla, t)),
         ...generarFragmentosLadera(semilla, ladera),
         ...generarFragmentosPalau(semilla, palau, REGLAS.fragmentosPorTramo).map((f) => ({ ...f, ...aMundoValencia(f.x, f.z) })),
+        ...generarFragmentosPuerta(semilla, puerta, REGLAS.fragmentosPorTramo).map((f) => ({ ...f, ...aMundoMadrid(f.x, f.z) })),
       ],
       murcielagos: tramos.flatMap((t) => generarMurcielagos(semilla, t, murcielagosDelTramo(t.indice))),
       // Fuera, en la montaña, águilas (y viento: lo pone pasoCorredor con la ladera).

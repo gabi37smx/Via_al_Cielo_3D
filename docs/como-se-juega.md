@@ -32,8 +32,10 @@ Eres un escalador (o una escaladora) que sube **todo lo alto que puede**: empiez
 | 2 | **La grieta** | 220-440 m | cueva clara, entra la luz desde arriba; al final, un pasillo hacia fuera | murciélagos (menos) | se sale por el pasillo |
 | 3 | **Aire libre** | 440-660 m | la cara de una montaña nevada: salientes de hielo que resbalan (los crampones ayudan) | águilas y ráfagas de viento | en la cima espera una **avioneta** |
 | 4 | **Valencia** | 660-880 m | la Ciudad de las Artes y las Ciencias; se escala el **Palau de les Arts** por sus salientes naranjas | — | desde arriba, **en paracaídas** hasta la estación, y en **tren** a Madrid |
-| 5 | **Madrid** | 880-1100 m | se llega por una estación en trinchera, se sube la escalera a la plaza: las torres inclinadas de la **Puerta de Europa**, el obelisco dorado y la estatua del **oso y el madroño** | — | 🚧 se sube la torre de la izquierda y arriba espera **el Portal** |
+| 5 | **Madrid** | 880-1100 m | se llega por una estación en trinchera y se sube la escalera a la plaza: las torres inclinadas de la **Puerta de Europa**, el obelisco dorado y la estatua del **oso y el madroño**. Se escala la torre de la izquierda por su cara de cristal, por plataformas de acero con el canto amarillo | — | arriba, en la azotea, **el Portal** (🚧 aún no lleva a ningún sitio) |
 | 6… | **Otros países** | 1100 m → | 🚧 por el Portal, de ciudad en ciudad | según la ciudad | el Portal |
+
+**El Portal** es un anillo de pie sobre una tarima, con una superficie azul que se arremolina. Alrededor tiene **nueve marcas**, una por ciudad del juego, con su inicial: **las que ya has visitado se encienden** (València y Madrid) y las que faltan siguen apagadas con «?». Así se ve dónde has estado y lo que queda.
 
 Las pantallas se agrupan en **bloques de 3**: el bloque 1 es la naturaleza (cueva, grieta y montaña); el bloque 2, España y el primer salto por el Portal.
 
@@ -57,12 +59,12 @@ Subir lo más alto posible. Con la vida a 0 se acaba la partida y se guarda tu *
   | Tipo | Qué es | Ahora |
   |---|---|---|
   | **Rápida · Naturaleza** | el bloque 1: cueva, grieta y montaña (~5 min) | ✅ |
-  | **Rápida · España** | el bloque 2: Valencia (y Madrid, cuando tenga su subida) | ✅ |
+  | **Rápida · España** | el bloque 2: Valencia y Madrid (en medio, el tren) | ✅ (2 etapas) |
   | **Copa Origen / Europa / Mundial** | 3 bloques (9 pantallas) cada una | 🚧 cuando estén sus pantallas |
-  | **Maratón** | todo lo que hay hecho | ✅ (4 etapas) |
+  | **Maratón** | todo lo que hay hecho | ✅ (5 etapas) |
 
 - **Cada pantalla es una etapa** y todos la empezáis a la vez (3, 2, 1, ¡ya!).
-- Cuando llega **el primero**, empieza una **cuenta atrás de cierre** (la mitad de lo que ha tardado, entre 30 y 60 s; se ve debajo del reloj y se pone roja en los últimos 10). Al acabarse, o si llegáis todos antes, sale el **marcador** unos segundos y **pasáis todos juntos** a la siguiente: la avioneta (de la montaña a Valencia), el tren o el Portal salen con todos dentro. Nadie se queda colgado abajo.
+- Cuando llega **el primero**, empieza una **cuenta atrás de cierre** (la mitad de lo que ha tardado, entre 30 y 60 s; se ve debajo del reloj y se pone roja en los últimos 10). Al acabarse, o si llegáis todos antes, sale el **marcador** unos segundos y **pasáis todos juntos** a la siguiente: la avioneta (de la montaña a Valencia), el tren (de Valencia a Madrid) o el Portal salen con todos dentro. Nadie se queda colgado abajo.
 - **Puntos en cada etapa:**
 
   | Llegada | Puntos |
@@ -102,6 +104,8 @@ Cada escena se puede abrir directamente añadiendo esto a la dirección del jueg
 | El viaje en tren | consola: `juego.viajarEnTren()` (o `juego.viajarEnTren(9)`: la llegada a Madrid) |
 | Madrid: el andén y la escalera | `?madrid=1` |
 | Madrid: la plaza y la Puerta de Europa | `?madrid=1`, subir la escalera |
+| Subiendo la torre de la Puerta de Europa | `?madrid=1&altura=990` |
+| El Portal, en la azotea | `?madrid=1&altura=1100` (o en Madrid, consola: `juego.irAlPortal()`) |
 | Una carrera en red | dos navegadores: uno «Crear sala», el otro «Unirse» con el código; el anfitrión pulsa «Empezar carrera» |
 | Llegar a la meta de una etapa sin subirla (para grabar el marcador) | en la carrera, consola: `juego.irAMeta()` |
 | Coger una estrella de cima | en la carrera, consola: `juego.irAEstrella(0)` (0, 1 o 2) |
