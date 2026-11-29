@@ -15,6 +15,8 @@ import { ANCHO_CIMA, aLocal, aMundo, dCara, type Ladera } from '../reglas/ladera
 import { RADIO_CAMINO, RADIO_PARED, puntoEnAngulo, type Tramo } from '../reglas/torre.ts';
 import { MIRADOR, PALAU, Z_MIRADOR, zInterior, type Palau } from '../reglas/palau.ts';
 import { aLocalValencia, aMundoValencia } from '../reglas/valencia.ts';
+import { aLocalMadrid, aMundoMadrid } from '../reglas/madrid.ts';
+import { AZOTEA, Z_CARA, type Puerta } from '../reglas/puerta.ts';
 
 /** Distancia horizontal (m) a la que salta hacia el siguiente saliente. */
 const DISTANCIA_SALTO = 2.6;
@@ -79,6 +81,21 @@ export function siguienteObjetivoPalau(e: Escalador, p: Palau, apoyo: number): O
   const u = Math.min(Math.max(yo.x, PALAU.x - MIRADOR.largo / 2 + 1), PALAU.x + MIRADOR.largo / 2 - 1);
   // Justo pasado el borde del mirador (por el lado de la subida).
   return { ...aMundoValencia(u, -Z_MIRADOR + 0.6), y: p.rellano };
+}
+
+/** Lo mismo en la torre de la Puerta de Europa (Madrid): el punto más cercano del siguiente saliente, o la azotea. */
+export function siguienteObjetivoPuerta(e: Escalador, p: Puerta, apoyo: number): Objetivo {
+  const yo = aLocalMadrid(e.x, e.z);
+  const s = p.salientes.find((x) => x.y > apoyo + 0.3);
+  if (s) {
+    const margen = Math.min(0.6, s.ancho / 2 - 0.1);
+    const u = Math.min(Math.max(yo.x, s.u - s.ancho / 2 + margen), s.u + s.ancho / 2 - margen);
+    const z = Math.min(Math.max(yo.z, Z_CARA - s.fondo + Math.min(0.6, s.fondo / 2 - 0.1)), Z_CARA - 0.4);
+    return { ...aMundoMadrid(u, z), y: s.y };
+  }
+  // Justo pasado el borde de la azotea (por el lado de la subida).
+  const u = Math.min(Math.max(yo.x, AZOTEA.x0 + 1), AZOTEA.x1 - 1);
+  return { ...aMundoMadrid(u, Z_CARA + 0.6), y: p.rellano };
 }
 
 /** Dónde ir a continuación (según dónde está y el último sitio pisado). */

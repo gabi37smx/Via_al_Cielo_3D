@@ -18,7 +18,9 @@ import { generarAguilas, viento } from '../reglas/aire.ts';
 import { INDICE_LADERA, alturaSueloLadera, conCrampones, generarLadera, limiteMundo, salidaLadera, type Ladera, type Limite } from '../reglas/ladera.ts';
 import { generarFragmentosLadera } from '../reglas/partida.ts';
 import { alturaSuelo, generarTramo, puntoDeSalida } from '../reglas/torre.ts';
-import { crearCerebro, siguienteObjetivoLadera, siguienteObjetivoPalau, type Cerebro } from './cerebro.ts';
+import { crearCerebro, siguienteObjetivoLadera, siguienteObjetivoPalau, siguienteObjetivoPuerta, type Cerebro } from './cerebro.ts';
+import { INDICE_PUERTA, Z_CARA, alturaSueloMadridConPuerta, generarFragmentosPuerta, generarPuerta, limiteMadridConPuerta } from '../reglas/puerta.ts';
+import { aMundoMadrid } from '../reglas/madrid.ts';
 import { INDICE_PALAU, SUELO_PALAU, generarFragmentosPalau, generarPalau, zInterior } from '../reglas/palau.ts';
 import { REGLAS } from '../reglas/partida.ts';
 import { aMundoValencia, alturaSueloValencia, limiteValencia } from '../reglas/valencia.ts';
@@ -42,7 +44,7 @@ export interface ResultadoSimulacion {
 }
 
 export interface OpcionesSimulacion {
-  /** Qué tramo se sube (0 = la cueva, 1 = la grieta, 2 = la ladera, 3 = el Palau). */
+  /** Qué tramo se sube (0 = la cueva, 1 = la grieta, 2 = la ladera, 3 = el Palau, 4 = la Puerta de Europa). */
   tramo?: number;
   /** Sin él, los del tramo (`murcielagosDelTramo`). En la ladera, son águilas (sin él, `AIRE.aguilas`). */
   murcielagos?: number;
@@ -64,6 +66,23 @@ interface Escenario {
 }
 
 function escenario(semilla: number, indice: number, murcielagos?: number): Escenario {
+  if (indice === INDICE_PUERTA) {
+    // La torre de la Puerta de Europa (Madrid): se sale de la plaza, al pie de la cara.
+    const p = generarPuerta(semilla);
+    const s = p.salientes[0]!;
+    return {
+      base: p.base,
+      rellano: p.rellano,
+      suelo: (x, z, techo) => alturaSueloMadridConPuerta(p, x, z, techo),
+      limite: limiteMadridConPuerta,
+      peligros: {
+        fragmentos: generarFragmentosPuerta(semilla, p, REGLAS.fragmentosPorTramo).map((f) => ({ ...f, ...aMundoMadrid(f.x, f.z) })),
+        murcielagos: [],
+      },
+      salida: aMundoMadrid(s.u, Z_CARA - 9),
+      cerebro: crearCerebro((e, apoyo) => siguienteObjetivoPuerta(e, p, apoyo)),
+    };
+  }
   if (indice === INDICE_PALAU) {
     // El Palau de les Arts (Valencia): se sale del suelo, delante del primer saliente, pasado el zócalo.
     const p = generarPalau(semilla);
