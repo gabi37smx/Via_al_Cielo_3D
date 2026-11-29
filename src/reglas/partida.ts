@@ -156,7 +156,7 @@ export interface Partida {
 export type Jugada =
   | { tipo: 'fragmento'; id: number; enTramo: number }
   | { tipo: 'vidaExtra'; cantidad: number }
-  | { tipo: 'golpe'; danio: number; animal: 'murcielago' | 'aguila' }
+  | { tipo: 'golpe'; danio: number; animal: 'murcielago' | 'aguila' | 'oso' }
   | { tipo: 'caida'; metros: number; danio: number }
   | { tipo: 'fin' };
 
@@ -190,6 +190,25 @@ const distancia = (a: Punto, b: Punto) => Math.hypot(a.x - b.x, a.y - b.y, a.z -
 
 function danar(p: Partida, danio: number) {
   p.vida = Math.max(p.vida - danio, 0);
+}
+
+/**
+ * Un golpe de un animal que no sale de los peligros de la semilla (los osos
+ * de Madrid, que persiguen: reglas/osos.ts). Como los demás: quita vida, da
+ * 1,5 s de invulnerabilidad y, si deja la vida a 0, se acaba. Con la
+ * invulnerabilidad aún puesta, no hace nada.
+ */
+export function golpeDeAnimal(p: Partida, danio: number, animal: 'oso'): Jugada[] {
+  if (p.terminada || p.invulnerable > 0) return [];
+  danar(p, danio);
+  p.invulnerable = REGLAS.invulnerabilidad;
+  p.golpes++;
+  const jugadas: Jugada[] = [{ tipo: 'golpe', danio, animal }];
+  if (p.vida <= 0) {
+    p.terminada = true;
+    jugadas.push({ tipo: 'fin' });
+  }
+  return jugadas;
 }
 
 export function pasoPartida(p: Partida, s: Situacion, mundo: Peligros, paso: number): Jugada[] {
