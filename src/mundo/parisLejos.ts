@@ -19,22 +19,7 @@
  * Marco de París: y = 0 el suelo (1100 m), +z al norte.
  */
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-
-/** Junta piezas en una geometría (sin índices y sin coordenadas de textura: aquí nada lleva textura, y las cintas del río no las tienen). */
-function juntar(piezas: THREE.BufferGeometry[]): THREE.BufferGeometry {
-  return mergeGeometries(
-    piezas.map((g) => {
-      const n = g.index ? g.toNonIndexed() : g;
-      n.deleteAttribute('uv');
-      return n;
-    }),
-  );
-}
-
-function caja(x0: number, x1: number, y0: number, y1: number, z0: number, z1: number): THREE.BufferGeometry {
-  return new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0).translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
-}
+import { caja, juntar } from './formas.ts';
 
 /** Por dónde va el medio del Sena a lo largo de x: con curvas (z, m). */
 export function zSena(x: number): number {

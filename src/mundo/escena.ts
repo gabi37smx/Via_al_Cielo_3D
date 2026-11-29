@@ -23,7 +23,7 @@ export const AMBIENTES = {
   /** Aire libre: cielo azul, nieve que refleja luz, niebla muy fina (se ve muy lejos), sin linterna. */
   exterior: { fondo: 0xcfe3f2, niebla: 0.0032, cielo: 0xcfe8ff, sueloLuz: 0xe6edf4, relleno: 1.5, sol: 0xfff8ec, intensidadSol: 3.4, linterna: 0 },
   /** Valencia: sol mediterráneo más cálido, el suelo devuelve luz verde y crema, y se ve lejos. */
-  valencia: { fondo: 0xe9e4d8, niebla: 0.0016, cielo: 0xd4e8fb, sueloLuz: 0xbdb48e, relleno: 1.35, sol: 0xfff0d6, intensidadSol: 3.6, linterna: 0 },
+  valencia: { fondo: 0xe9e4d8, niebla: 0.0014, cielo: 0xd4e8fb, sueloLuz: 0xbdb48e, relleno: 1.35, sol: 0xfff0d6, intensidadSol: 3.6, linterna: 0 },
   /** París al atardecer (decisión 055): sol bajo y anaranjado, cielo rosado, la niebla del horizonte cálida. */
   paris: { fondo: 0xf0b896, niebla: 0.0012, cielo: 0xffe0c8, sueloLuz: 0x8a7468, relleno: 1.3, sol: 0xffbd85, intensidadSol: 3.1, linterna: 0 },
 } as const satisfies Record<string, Ambiente>;

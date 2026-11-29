@@ -20,6 +20,7 @@
  * proporciones de juego. Lo que se pisa y lo que choca sale solo de
  * reglas/valencia.ts; esto solo dibuja. Pocas llamadas de dibujo.
  */
+import { COSTA_VALENCIA, JARDIN_VALENCIA, crearVistasValencia, ocupadoPorVistasValencia } from './valenciaLejos.ts';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { crearAzar, entre } from '../reglas/azar.ts';
@@ -180,9 +181,13 @@ const ALTO_PAVIMENTO = 0.04;
 function crearSuelo(): THREE.Group {
   const grupo = new THREE.Group();
   grupo.name = 'suelo-valencia';
-  // El césped, enorme (hasta donde empieza la ciudad).
+  // El césped del jardín (la Ciudad de las Artes); alrededor, la calle de la ciudad (valenciaLejos.ts).
   const cesped = crearTexturaRoca({ oscuro: '#5d8f3f', claro: '#94c062', semilla: 31, relieve: 1 });
-  const jardin = new THREE.Mesh(new THREE.PlaneGeometry(1500, 1500).rotateX(-Math.PI / 2), materialRoca(cesped, 420, 420));
+  const J = JARDIN_VALENCIA;
+  const jardin = new THREE.Mesh(
+    new THREE.PlaneGeometry(J.x1 - J.x0, J.z1 - J.z0).rotateX(-Math.PI / 2).translate((J.x0 + J.x1) / 2, 0, (J.z0 + J.z1) / 2),
+    materialRoca(cesped, (J.x1 - J.x0) / 3.6, (J.z1 - J.z0) / 3.6),
+  );
   jardin.receiveShadow = true;
   grupo.add(jardin);
 
@@ -513,6 +518,8 @@ export interface OpcionesBloques {
   colores: readonly number[];
   /** Plantas: entre cuántas y cuántas. */
   plantas: readonly [number, number];
+  /** Hasta dónde se reparten alrededor del centro (±m; sin él, 760). */
+  extension?: number;
   /** ¿Se puede poner un bloque con el centro en (x, z)? (fuera de lo que se juega). */
   libre(x: number, z: number): boolean;
   /**
@@ -526,10 +533,15 @@ export interface OpcionesBloques {
 /** Los bloques de Valencia: fuera del jardín y del mar (que está detrás de la pista). */
 const BLOQUES_VALENCIA: OpcionesBloques = {
   semilla: 4403,
-  cuantos: 320,
+  cuantos: 760,
   colores: [0xe6d2ad, 0xf2eee6, 0xd39a6f, 0xeedc9a, 0xe7c8b8, 0xc9b79c],
   plantas: [4, 20],
-  libre: (x, z) => !(x > BORDES_VALENCIA.x0 - 60 && x < BORDES_VALENCIA.x1 + 80 && z > BORDES_VALENCIA.z0 - 70 && z < BORDES_VALENCIA.z1 + 70) && x >= -700,
+  extension: 1250,
+  // Fuera del jardín, del cauce del Turia, del mar y de los monumentos de las vistas (decisión 064).
+  libre: (x, z) =>
+    !(x > JARDIN_VALENCIA.x0 && x < JARDIN_VALENCIA.x1 && z > JARDIN_VALENCIA.z0 && z < JARDIN_VALENCIA.z1) &&
+    !(x > BORDES_VALENCIA.x0 - 60 && x < BORDES_VALENCIA.x1 + 80 && z > BORDES_VALENCIA.z0 - 70 && z < BORDES_VALENCIA.z1 + 70) &&
+    !ocupadoPorVistasValencia(x, z),
 };
 
 /** Los colores de los tejados de París: la pizarra (zinc) y el ladrillo de las chimeneas. */
@@ -584,8 +596,9 @@ export function crearCiudad(o: OpcionesBloques = BLOQUES_VALENCIA): THREE.Mesh {
   const uno = new THREE.Vector3(1, 1, 1);
   let puestos = 0;
   for (let intento = 0; puestos < N && intento < N * 10; intento++) {
-    const x = entre(azar, -760, 760);
-    const z = entre(azar, -760, 760);
+    const ext = o.extension ?? 760;
+    const x = entre(azar, -ext, ext);
+    const z = entre(azar, -ext, ext);
     if (!o.libre(x, z)) continue;
     // Medidas en ventanas y plantas enteras: las ventanas quedan alineadas con las esquinas.
     const w = VENTANA.ancho * Math.round(entre(azar, 4, 10));
@@ -619,7 +632,7 @@ export function crearCiudad(o: OpcionesBloques = BLOQUES_VALENCIA): THREE.Mesh {
 
 function crearMar(): THREE.Mesh {
   const mar = new THREE.Mesh(
-    new THREE.PlaneGeometry(1200, 3000).rotateX(-Math.PI / 2).translate(-1300, -0.5, 0),
+    new THREE.PlaneGeometry(1400, 3000).rotateX(-Math.PI / 2).translate(COSTA_VALENCIA - 700, -0.5, 0),
     new THREE.MeshStandardMaterial({ color: 0x2a7fb0, roughness: 0.2, metalness: 0.2 }),
   );
   mar.name = 'mar';
@@ -672,7 +685,7 @@ export function crearValencia(palau: Palau): EscenarioValencia {
   const cielo = crearCielo();
   const senyera = crearSenyera();
   const subida = crearSubidaPalau(palau);
-  grupo.add(cielo, crearSuelo(), crearEstanques(), crearHemisferic(), crearMuseu(), crearUmbracle(), crearPalmeras(), crearPalau(), subida.grupo, senyera.grupo, crearEstacion(), crearCiudad(), crearMar());
+  grupo.add(cielo, crearSuelo(), crearEstanques(), crearHemisferic(), crearMuseu(), crearUmbracle(), crearPalmeras(), crearPalau(), subida.grupo, senyera.grupo, crearEstacion(), crearCiudad(), crearMar(), crearVistasValencia());
   return {
     grupo,
     actualizar(t, camara) {
