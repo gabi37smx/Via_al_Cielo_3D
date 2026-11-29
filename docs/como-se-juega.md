@@ -47,6 +47,7 @@ Las pantallas se agrupan en **bloques de 3**: el bloque 1 es la naturaleza (cuev
 - **Vida:** empiezas con el 100 %. Un animal que te toca quita vida y te deja 1,5 s sin que te vuelvan a dar. **Una caída de más de 90 m quita el 30 %.** La vida no se recupera sola.
 - **Fragmentos de código:** hay 3 en cada pantalla, flotando sobre un saliente. Al coger los 3 recuperas el 25 % de vida. Los 3 de Madrid, además, son **la llave del Portal**.
 - **La sombra** redonda bajo tus pies te dice dónde vas a caer.
+- **Se ve:** al aterrizar levantas **polvo** (roca, nieve o piedra, según dónde estés); cada fragmento suelta **destellos** verdes; un animal que te hiere saca **chispas**; una estrella de cima, **destellos dorados**; al llegar a una cima o a la meta, **confeti**; y los Portales abiertos desprenden **brillos** azules.
 - **Se oye:** cada zona tiene su **música** (generada por Gabi con Gemini): una para las cuevas, otra para la montaña, otra para Valencia y Madrid y otra para París; al pasar de una zona a otra, se funden. Cuando te hieren o caes de muy alto, tu escalador dice **«¡au!»**. Los animales se hacen notar: el oso **ruge** al lanzarse a por ti, los murciélagos **chillan** al pasar rozándote y el águila **grita** al acercarse. Con **M** se quita todo el sonido.
 
 ### Jugando solo
@@ -123,6 +124,7 @@ Cada escena se puede abrir directamente añadiendo esto a la dirección del jueg
 | Llegar a la meta de una etapa sin subirla (para grabar el marcador) | en la carrera, consola: `juego.irAMeta()` |
 | Coger una estrella de cima | en la carrera, consola: `juego.irAEstrella(0)` (0, 1 o 2) |
 | Mirar a los demás y reacciones | en la carrera, ya en la meta: C; y 1-4 para los emojis |
+| Las partículas | consola: `juego.soltar('confeti')` (o `'estrella'`, `'chispa'`, `'destello'`, `'vida'`, `'polvo'`) |
 | El podio final | una Rápida · España (1 etapa): llegar a la meta con `juego.irAMeta()` |
 
 Para mover la cámara a mano en una escena: `juego.colocarCamara(giro, inclinación)` (en radianes; por ejemplo `juego.colocarCamara(Math.PI, 0.1)`).
