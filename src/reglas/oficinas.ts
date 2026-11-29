@@ -60,6 +60,13 @@ export interface PlantaOficina {
   caminante: Caminante | null;
 }
 
+/**
+ * Qué parte de las plantas tiene gente (Gabi: «no en todas las oficinas, solo
+ * en algunos pisos, para no gastar tantos recursos»). Las demás se ven vacías,
+ * con su suelo, sus luces y su pared (eso apenas cuesta).
+ */
+export const PLANTAS_CON_GENTE = 0.3;
+
 /** Cuántos colores de ropa y de pared hay (las paletas, en mundo/oficinas.ts). */
 export const COLORES_ROPA = 8;
 export const COLORES_PARED = 5;
@@ -76,14 +83,15 @@ export function generarOficinas(semilla: number): PlantaOficina[] {
       const x0 = p.x0 + MARGEN;
       const x1 = p.x1 - MARGEN;
       const puestos: Puesto[] = [];
-      // Mesas cada 5-7 m, con algún hueco; 3 de cada 4, con alguien.
-      for (let x = x0 + entre(azar, 1, 3); x < x1 - 1; x += entre(azar, 5, 7)) {
+      const conGente = azar() < PLANTAS_CON_GENTE;
+      // En las plantas con gente: mesas cada 5-7 m, con algún hueco; 3 de cada 4, con alguien.
+      for (let x = x0 + entre(azar, 1, 3); conGente && x < x1 - 1; x += entre(azar, 5, 7)) {
         if (azar() < 0.15) continue;
         puestos.push({ x, persona: azar() < 0.75 ? Math.floor(azar() * COLORES_ROPA) : null });
       }
-      const macetas = azar() < 0.6 ? [entre(azar, x0, x1)] : [];
+      const macetas = conGente && azar() < 0.6 ? [entre(azar, x0, x1)] : [];
       const caminante =
-        azar() < 0.3
+        conGente && azar() < 0.3
           ? { desde: x0 + 1, hasta: x1 - 1, velocidad: entre(azar, 0.9, 1.4), fase: azar() * 100, ropa: Math.floor(azar() * COLORES_ROPA) }
           : null;
       plantas.push({ lado, y, x0, x1, pared: Math.floor(azar() * COLORES_PARED), puestos, macetas, caminante });

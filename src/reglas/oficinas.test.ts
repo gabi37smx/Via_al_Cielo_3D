@@ -27,14 +27,19 @@ describe('las oficinas de la Puerta de Europa (decisión 052)', () => {
     }
   });
 
-  it('hay gente trabajando, sin pasarse (el presupuesto de triángulos y llamadas)', () => {
+  it('hay gente trabajando solo en algunas plantas (no en todas: para no gastar tanto)', () => {
+    const conGente = plantas.filter((p) => p.puestos.length > 0).length / plantas.length;
+    expect(conGente).toBeGreaterThan(0.18);
+    expect(conGente).toBeLessThan(0.45);
     const personas = plantas.reduce((n, p) => n + p.puestos.filter((s) => s.persona !== null).length, 0);
     const mesas = plantas.reduce((n, p) => n + p.puestos.length, 0);
     const caminantes = plantas.filter((p) => p.caminante).length;
-    expect(personas).toBeGreaterThan(300);
-    expect(mesas).toBeLessThan(1100);
-    expect(caminantes).toBeGreaterThan(10);
-    expect(caminantes).toBeLessThan(60);
+    expect(personas).toBeGreaterThan(60);
+    expect(mesas).toBeLessThan(350);
+    expect(caminantes).toBeGreaterThan(2);
+    expect(caminantes).toBeLessThan(20);
+    // Las vacías, del todo vacías (ni macetas ni nadie andando).
+    for (const p of plantas.filter((q) => q.puestos.length === 0)) expect(p.caminante).toBeNull();
   });
 
   it('la misma semilla da las mismas oficinas', () => {
