@@ -37,6 +37,21 @@ const raiz = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const LETRAS = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
 const codigo = Array.from({ length: 4 }, () => LETRAS[Math.floor(Math.random() * LETRAS.length)]).join('');
 const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
+/**
+ * La ventana, pequeña mientras se juega: SwiftShader dibuja con el procesador
+ * y con 960 × 600 iba a ~7 fotogramas por segundo, así que el juego avanzaba
+ * a poco más de la mitad del tiempo real (el bucle recupera como mucho 5
+ * pasos por fotograma) y la carrera de 8 etapas tardaba ~20 minutos. Con
+ * 480 × 300 va a ~17: a tiempo real. Para las capturas se agranda un momento.
+ */
+const VENTANA_JUEGO = { width: 480, height: 300 };
+const VENTANA_CAPTURA = { width: 960, height: 600 };
+async function capturar(pagina, ruta) {
+  await pagina.setViewportSize(VENTANA_CAPTURA);
+  await esperar(700); // que la imagen tome el tamaño nuevo y se pinte
+  await pagina.screenshot({ path: ruta });
+  await pagina.setViewportSize(VENTANA_JUEGO);
+}
 let fallos = 0;
 
 function comprobar(bien, texto) {
@@ -77,7 +92,7 @@ try {
   navegador = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 
   async function jugador(nombre, aspecto) {
-    const contexto = await navegador.newContext({ locale: 'es-ES', viewport: { width: 960, height: 600 } });
+    const contexto = await navegador.newContext({ locale: 'es-ES', viewport: VENTANA_JUEGO });
     const pagina = await contexto.newPage();
     pagina.on('pageerror', (e) => console.log(`[${nombre} excepción] ${e.message}`));
     pagina.on('console', (m) => {
@@ -117,8 +132,8 @@ try {
   comprobar(distancia < 0.5, `Ana ve a Beto donde está de verdad (a ${distancia.toFixed(2)} m)`);
 
   await mkdir(resolve(raiz, 'capturas'), { recursive: true });
-  await ana.pagina.screenshot({ path: resolve(raiz, 'capturas/red-ana.png') });
-  await beto.pagina.screenshot({ path: resolve(raiz, 'capturas/red-beto.png') });
+  await capturar(ana.pagina, resolve(raiz, 'capturas/red-ana.png'));
+  await capturar(beto.pagina, resolve(raiz, 'capturas/red-beto.png'));
 
   // 4 · La carrera, por etapas.
   await ana.pagina.evaluate(() => window.juego.empezarCarrera(true, 'maraton'));
@@ -141,7 +156,17 @@ try {
     await esperarCarrera(beto.pagina, (c) => c.tiempo > 17, 180000);
     await beto.pagina.evaluate(() => window.juego.irAMeta(-1.5));
     const llegaBeto = await esperarCarrera(ana.pagina, (c) => c.llegadas.some((l) => l.nombre === 'Beto'));
-    comprobar(llegaBeto?.llegadas.some((l) => l.nombre === 'Beto'), `Etapa ${etapa + 1}: Ana se entera de que Beto ha llegado`);
+    const haLlegado = llegaBeto?.llegadas.some((l) => l.nombre === 'Beto');
+    comprobar(haLlegado, `Etapa ${etapa + 1}: Ana se entera de que Beto ha llegado`);
+    if (!haLlegado) {
+      // Falla de vez en cuando (1 de cada 3 pasadas, en la etapa 1): cómo está Beto, para encontrar la causa (decisión 074).
+      const estado = await beto.pagina.evaluate(() => {
+        const e = window.juego.escalador;
+        const c = window.juego.carrera;
+        return { x: e.x.toFixed(2), y: e.y.toFixed(2), z: e.z.toFixed(2), enSuelo: e.enSuelo, postura: e.postura, fase: c?.fase, etapa: c?.etapa, tiempo: c?.tiempo?.toFixed(1), llegadasDeBeto: c?.llegadas };
+      });
+      console.log(`  Beto, sin llegar: ${JSON.stringify(estado)}`);
+    }
     if (etapa === 0) {
       await beto.pagina.evaluate(() => window.juego.irAEstrella(0));
       const estrella = await esperarCarrera(ana.pagina, (c) => c.estrellas?.Beto === 1, 30000);
@@ -153,7 +178,7 @@ try {
       await ana.pagina.keyboard.press('3');
       const reaccion = await esperarCarrera(beto.pagina, (c) => c.reaccion !== null, 15000);
       await esperar(1500);
-      await beto.pagina.screenshot({ path: resolve(raiz, 'capturas/red-espectador.png') });
+      await capturar(beto.pagina, resolve(raiz, 'capturas/red-espectador.png'));
       comprobar(reaccion?.reaccion?.de === 'Ana' && reaccion?.reaccion?.cual === 2, `A Beto le llega la reacción de Ana: ${JSON.stringify(reaccion?.reaccion)}`);
     }
     await esperarCarrera(ana.pagina, (c) => c.tiempo > 19, 60000);
@@ -169,7 +194,7 @@ try {
     comprobar(puntos(finAna) === esperado && puntos(finBeto) === esperado, `Etapa ${etapa + 1}: los dos suman lo mismo (${puntos(finAna)} / ${puntos(finBeto)})`);
     if (ultima) {
       await esperar(500);
-      await beto.pagina.screenshot({ path: resolve(raiz, 'capturas/red-carrera.png') });
+      await capturar(beto.pagina, resolve(raiz, 'capturas/red-carrera.png'));
     } else if (['Aire libre', 'Valencia', 'Madrid', 'París', 'Londres'].includes(salidaBeto?.pantalla)) {
       // De la montaña a Valencia en avioneta, de Valencia a Madrid en tren, y de Madrid a París, de París a Londres y de Londres a
       // Nueva York por los Portales: la escena sale en los dos.
