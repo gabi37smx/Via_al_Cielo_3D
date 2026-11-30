@@ -145,11 +145,12 @@ export function crearAudio() {
     if (!ctx || !musica || ctx.state !== 'running' || !querida) return;
     const ahora = ctx.currentTime;
     const archivo = ARCHIVO_MUSICA[querida.estilo];
-    cargar(archivo);
-    const buffer = archivos.get(archivo);
+    // Sin archivo (aún no lo hay), la compuesta.
+    if (archivo) cargar(archivo);
+    const buffer = archivo ? archivos.get(archivo) : undefined;
     if (buffer === 'cargando') {
       // Mientras se descarga, sigue lo que sonaba (o el silencio, al empezar).
-    } else if (buffer) {
+    } else if (buffer && archivo) {
       if (sonando?.clave !== archivo) {
         if (sonando) fundirFuera(sonando, ahora);
         const volumen = volumenNuevo(ahora, S.nivelArchivos);

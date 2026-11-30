@@ -23,7 +23,7 @@
  */
 import { crearAzar, type Azar } from '../reglas/azar.ts';
 
-export const ESTILOS = ['cueva', 'grieta', 'montana', 'valencia', 'madrid', 'paris', 'londres', 'nuevayork', 'roma'] as const;
+export const ESTILOS = ['cueva', 'grieta', 'montana', 'valencia', 'madrid', 'paris', 'londres', 'nuevayork', 'roma', 'elcairo'] as const;
 export type Estilo = (typeof ESTILOS)[number];
 
 export type Instrumento =
@@ -72,7 +72,7 @@ type Acorde = [raiz: number, tipo: 'M' | 'm' | '7' | 'm7' | 'dim'];
 
 const TIPOS_ACORDE: Record<Acorde[1], number[]> = { M: [0, 4, 7], m: [0, 3, 7], '7': [0, 4, 7, 10], m7: [0, 3, 7, 10], dim: [0, 3, 6] };
 
-type Bateria = 'lofi' | 'tranquila' | 'folk68' | 'latina' | 'baile' | 'swing';
+type Bateria = 'lofi' | 'tranquila' | 'folk68' | 'latina' | 'baile' | 'swing' | 'maqsum';
 type Bajo = 'largo' | 'sincopado' | 'octavas' | 'saltado' | 'paseo';
 type Relleno = 'arpegio' | 'rasgueo' | 'contratiempo' | 'quintas';
 
@@ -322,6 +322,32 @@ export const RECETAS: Record<Estilo, Receta> = {
     swing: 0,
     volumenMelodia: 0.42,
   },
+  // El Cairo (decisión 079): la escala hijaz (la segunda menor y la tercera mayor, el sonido «oriental»), la flauta
+  // como el ney y el laúd punteado como el oud sobre el ritmo maqsum de la darbuka; en do.
+  elcairo: {
+    bpm: [96, 104],
+    pulsosPorCompas: 4,
+    tonica: 60, // do (en re, el arpegio del acorde más agudo se salía de lo razonable)
+    escala: [0, 1, 4, 5, 7, 8, 10],
+    progresiones: [
+      [[0, 'M'], [0, 'M'], [10, 'm'], [0, 'M'], [5, 'm'], [5, 'm'], [1, 'M'], [0, 'M']],
+      [[0, 'M'], [1, 'M'], [0, 'M'], [10, 'm'], [5, 'm'], [1, 'M'], [1, 'M'], [0, 'M']],
+    ],
+    melodia: 'flauta',
+    registro: 62,
+    motivos: [
+      [1, 0.5, 0.5, 1, 1, 0.5, 0.5, 0.5, 0.5, 2],
+      [0.5, 0.5, 0.5, 0.5, 1, 1, 1.5, 0.5, 2],
+      [1.5, 0.5, 1, 1, 0.25, 0.25, 0.5, 1, 2],
+    ],
+    bateria: 'maqsum',
+    bajo: 'largo',
+    instrumentoBajo: 'bajo',
+    relleno: 'arpegio',
+    instrumentoRelleno: 'pluck',
+    swing: 0,
+    volumenMelodia: 0.42,
+  },
 };
 
 /** Las notas del acorde (MIDI) en todas las octavas. */
@@ -496,6 +522,14 @@ function base(r: Receta, a: Acorde, compas: number, siguiente: Acorde): Nota[] {
       }
       if (finDeFrase) for (const p of [3, 3.5]) n(p, 0.15, 1, 0.3, 'caja');
       break;
+    case 'maqsum':
+      // El maqsum de la darbuka (con el tabal): «dum tek - tek dum - tek -» (dum, el golpe grave del medio; tek, el seco del borde).
+      for (const [p, dum] of [[0, 1], [0.5, 0], [1.5, 0], [2, 1], [3, 0]] as const) n(p, 0.2, dum ? 0 : 1, dum ? 0.45 : 0.3, 'tabal');
+      for (const p of [1, 2.5, 3.5]) n(p, 0.1, 1, 0.14, 'tabal');
+      n(0, 0.3, 0, 0.35, 'bombo');
+      n(2, 0.3, 0, 0.3, 'bombo');
+      if (finDeFrase) for (const p of [3, 3.25, 3.5, 3.75]) n(p, 0.12, 1, 0.28, 'tabal');
+      break;
   }
   if (r.tabal) {
     // El tabal valenciano: fuerte en el 1 y el 3, flojo en el 2 y el 4, y algún redoble.
@@ -608,7 +642,8 @@ export function frecuencia(midi: number): number {
  * reserva (si un archivo no carga). Las escenas que comparten archivo siguen
  * con la misma canción al pasar de una a otra (no vuelve a empezar).
  */
-export const ARCHIVO_MUSICA: Record<Estilo, string> = {
+/** El archivo de cada zona; `null`: aún no hay (suena la compuesta). */
+export const ARCHIVO_MUSICA: Record<Estilo, string | null> = {
   cueva: 'musica/cuevas.mp3',
   grieta: 'musica/cuevas.mp3',
   montana: 'musica/montana.mp3',
@@ -618,6 +653,8 @@ export const ARCHIVO_MUSICA: Record<Estilo, string> = {
   londres: 'musica/paris-londres.mp3',
   nuevayork: 'musica/nuevayork-roma.mp3',
   roma: 'musica/nuevayork-roma.mp3',
+  // El Cairo (decisión 079): Gabi aún no tiene su canción; de momento, la compuesta.
+  elcairo: null,
 };
 
 /** La escena de cada tramo (0 = la cueva…). */

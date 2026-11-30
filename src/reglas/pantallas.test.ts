@@ -33,7 +33,7 @@ describe('las pantallas de la carrera (decisión 048)', () => {
         expect(p.meta - p.base).toBeCloseTo(METROS_POR_TRAMO);
         if (i > 0) expect(p.base).toBe(ps[i - 1]!.meta);
       });
-      expect(ps.map((p) => p.transicion)).toEqual(['ninguna', 'ninguna', 'avioneta', 'tren', 'portal', 'portalLondres', 'portalNuevaYork', 'portalRoma', 'ninguna']);
+      expect(ps.map((p) => p.transicion)).toEqual(['ninguna', 'ninguna', 'avioneta', 'tren', 'portal', 'portalLondres', 'portalNuevaYork', 'portalRoma', 'portalElCairo', 'ninguna']);
     }
   });
 

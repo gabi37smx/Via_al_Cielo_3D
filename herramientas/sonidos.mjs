@@ -101,7 +101,7 @@ try {
     // La música de Gabi (decisión 058): cada archivo se descarga y se decodifica como en el juego.
     const { ARCHIVO_MUSICA } = await import('/src/sonido/musica.ts');
     const archivos = [];
-    for (const a of new Set(Object.values(ARCHIVO_MUSICA))) {
+    for (const a of new Set(Object.values(ARCHIVO_MUSICA).filter(Boolean))) {
       try {
         const r = await fetch(`/${a}`);
         if (!r.ok) throw new Error(`HTTP ${r.status}`);

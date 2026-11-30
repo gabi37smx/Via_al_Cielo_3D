@@ -19,7 +19,7 @@ import { generarAguilas, viento } from '../reglas/aire.ts';
 import { INDICE_LADERA, alturaSueloLadera, conCrampones, generarLadera, limiteMundo, salidaLadera, type Ladera, type Limite } from '../reglas/ladera.ts';
 import { generarFragmentosLadera } from '../reglas/partida.ts';
 import { alturaSuelo, generarTramo, puntoDeSalida } from '../reglas/torre.ts';
-import { crearCerebro, siguienteObjetivoColiseo, siguienteObjetivoEiffel, siguienteObjetivoEmpire, siguienteObjetivoShard, siguienteObjetivoLadera, siguienteObjetivoPalau, siguienteObjetivoPuerta, type Cerebro } from './cerebro.ts';
+import { crearCerebro, siguienteObjetivoColiseo, siguienteObjetivoPiramide, siguienteObjetivoEiffel, siguienteObjetivoEmpire, siguienteObjetivoShard, siguienteObjetivoLadera, siguienteObjetivoPalau, siguienteObjetivoPuerta, type Cerebro } from './cerebro.ts';
 import { INDICE_PARIS, generarFragmentosEiffel, zCaraSaliente } from '../reglas/eiffel.ts';
 import { generarGallos } from '../reglas/gallos.ts';
 import { INDICE_LONDRES, aMundoLondres, generarFragmentosShard, zCaraSalienteShard } from '../reglas/londres.ts';
@@ -28,6 +28,8 @@ import { INDICE_NUEVA_YORK, aMundoNuevaYork, generarFragmentosEmpire, zCaraSalie
 import { generarRatas } from '../reglas/ratas.ts';
 import { INDICE_ROMA, aMundoRoma, generarFragmentosColiseo, zCaraSalienteRoma } from '../reglas/roma.ts';
 import { generarGatos } from '../reglas/gatos.ts';
+import { INDICE_EL_CAIRO, aMundoElCairo, generarFragmentosPiramide, zCaraSalientePiramide } from '../reglas/elCairo.ts';
+import { generarCamellos } from '../reglas/camellos.ts';
 import { aMundoParis } from '../reglas/paris.ts';
 import { crearMundo } from '../reglas/mundo.ts';
 import { INDICE_PUERTA, Z_CARA, alturaSueloMadridConPuerta, generarFragmentosPuerta, generarPuerta, limiteMadridConPuerta } from '../reglas/puerta.ts';
@@ -77,6 +79,26 @@ interface Escenario {
 }
 
 function escenario(semilla: number, indice: number, murcielagos?: number): Escenario {
+  if (indice === INDICE_EL_CAIRO) {
+    // La Gran Pirámide (El Cairo): se sale del desierto, delante de la cara sur, con el mundo entero y sus camellos
+    // (con `murcielagos` = 0, sin ellos).
+    const m = crearMundo(semilla);
+    const t = m.piramide;
+    const s = t.salientes[0]!;
+    return {
+      base: t.base,
+      rellano: t.rellano,
+      suelo: m.suelo,
+      limite: m.limite,
+      peligros: {
+        fragmentos: generarFragmentosPiramide(semilla, t, REGLAS.fragmentosPorTramo).map((f) => ({ ...f, ...aMundoElCairo(f.x, f.z) })),
+        murcielagos: [],
+        camellos: murcielagos === 0 ? [] : generarCamellos(semilla, t),
+      },
+      salida: aMundoElCairo(s.u, zCaraSalientePiramide(s) - 9),
+      cerebro: crearCerebro((es, apoyo) => siguienteObjetivoPiramide(es, t, apoyo)),
+    };
+  }
   if (indice === INDICE_ROMA) {
     // El Coliseo y su andamio (Roma): se sale de la plaza, delante de la fachada sur, con el mundo entero y sus gatos
     // (con `murcielagos` = 0, sin ellos).

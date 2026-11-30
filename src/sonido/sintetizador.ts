@@ -97,6 +97,65 @@ function melodia(ctx: Contexto, destino: AudioNode, t0: number, notas: number[],
 }
 
 /**
+ * El BRAMIDO de un camello (decisión 079): una garganta grave (un diente de
+ * sierra que sube un poco y cae) que GORGOTEA (la fuerza tiembla deprisa,
+ * unas 22 veces por segundo, como el agua en la garganta), por una boca que
+ * pasa de la «o» a la «a» y a la «o», con aliento ronco. Dura algo más de un
+ * segundo y se apaga despacio.
+ */
+function bramido(ctx: Contexto, destino: AudioNode, t0: number, f0: number, fuerza: number) {
+  const dur = 1.15;
+  const cuerda = ctx.createOscillator();
+  cuerda.type = 'sawtooth';
+  cuerda.frequency.setValueAtTime(f0 * 0.9, t0);
+  cuerda.frequency.linearRampToValueAtTime(f0 * 1.15, t0 + 0.3);
+  cuerda.frequency.exponentialRampToValueAtTime(f0 * 0.75, t0 + dur);
+  // El gorgoteo: la fuerza sube y baja deprisa.
+  const gorgoteo = ctx.createOscillator();
+  gorgoteo.frequency.value = 22;
+  const cuanto = ctx.createGain();
+  cuanto.gain.value = 0.45;
+  const temblor = ctx.createGain();
+  temblor.gain.value = 0.55;
+  gorgoteo.connect(cuanto).connect(temblor.gain);
+  const vol = 0.55 * fuerza;
+  const salida = ctx.createGain();
+  salida.gain.setValueAtTime(0, t0);
+  salida.gain.linearRampToValueAtTime(vol, t0 + 0.12);
+  salida.gain.setValueAtTime(vol, t0 + 0.6);
+  salida.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  temblor.connect(salida).connect(destino);
+  const formantes: [number, number, number, number, number][] = [
+    // [o, a, o, Q, volumen]
+    [450, 750, 420, 6, 1],
+    [800, 1150, 750, 8, 0.5],
+  ];
+  for (const [o, a, o2, q, v] of formantes) {
+    const f = ctx.createBiquadFilter();
+    f.type = 'bandpass';
+    f.Q.value = q;
+    f.frequency.setValueAtTime(o, t0);
+    f.frequency.exponentialRampToValueAtTime(a, t0 + 0.35);
+    f.frequency.exponentialRampToValueAtTime(o2, t0 + dur);
+    const g = ctx.createGain();
+    g.gain.value = v;
+    cuerda.connect(f).connect(g).connect(temblor);
+  }
+  const grave = ctx.createBiquadFilter();
+  grave.type = 'lowpass';
+  grave.frequency.value = 500;
+  const g = ctx.createGain();
+  g.gain.value = 0.35;
+  cuerda.connect(grave).connect(g).connect(temblor);
+  // El aliento ronco por encima.
+  soplo(ctx, destino, { filtro: 'bandpass', desde: 700, hasta: 500, q: 1.2, t0, dur, vol: 0.06 * fuerza, ataque: 0.1 });
+  cuerda.start(t0);
+  gorgoteo.start(t0);
+  cuerda.stop(t0 + dur + 0.03);
+  gorgoteo.stop(t0 + dur + 0.03);
+}
+
+/**
  * Un MAULLIDO (decisión 078), sintetizado como la voz del «¡au!»: la cuerda es
  * un diente de sierra con el tono del gato (`f0`, agudo) que empieza bajo,
  * sube en la «a» y cae al final (la curva del «miau»), con un temblor; la
@@ -285,6 +344,7 @@ export const DURACION: Record<Sonido, number> = {
   cuervo: 0.75,
   rata: 0.5,
   gato: 1.3,
+  camello: 1.3,
   au: 0.55,
 };
 
@@ -489,6 +549,10 @@ export function tocar(ctx: Contexto, destino: AudioNode, sonido: Sonido, t0: num
         tono(ctx, destino, { forma: 'square', desde: f * v * 0.5, hasta: f * v * 0.38, t0: t0 + d, dur: 0.22, vol: 0.07 * fuerza, ataque: 0.012 });
         soplo(ctx, destino, { filtro: 'bandpass', desde: 1400, hasta: 900, q: 2, t0: t0 + d, dur: 0.24, vol: 0.12 * fuerza, ataque: 0.01 });
       }
+      break;
+    case 'camello':
+      // El bramido de un camello (decisión 079): grave, ronco y gorgoteante.
+      bramido(ctx, destino, t0, 105 * v, fuerza);
       break;
     case 'gato':
       // «¡Miau, miau!» (decisión 078): dos maullidos, el segundo algo más grave y más largo.

@@ -63,6 +63,23 @@ import { rataCerca } from './reglas/ratas.ts';
 import { crearRoma } from './mundo/roma.ts';
 import { crearGatos } from './mundo/gatos.ts';
 import { gatoCerca } from './reglas/gatos.ts';
+import { crearElCairo } from './mundo/elCairo.ts';
+import { crearCamellos } from './mundo/camellos.ts';
+import { camelloCerca } from './reglas/camellos.ts';
+import {
+  CIMA_EL_CAIRO,
+  INDICE_EL_CAIRO,
+  PORTAL_LLEGADA_EL_CAIRO,
+  PORTAL_TOKIO,
+  SUELO_EL_CAIRO,
+  aLocalElCairo,
+  aMarcoDeTokio,
+  aMundoElCairo,
+  enElCairo,
+  llegadaPortalElCairo,
+  puntoEnParada as puntoEnParadaElCairo,
+  zCaraSalientePiramide,
+} from './reglas/elCairo.ts';
 import {
   CIMA_ROMA,
   INDICE_ROMA,
@@ -150,6 +167,8 @@ import { crearPanel } from './ui/panel.ts';
  *                           Empire State; con 1760, en el mirador; con &portal=1, en el mirador con los 3 de Nueva York: el Portal hacia Roma)
  *   ?roma=1                 empieza ya en Roma, al pie de la rampa del Portal de llegada (con &altura=1900, subiendo el Coliseo
  *                           o su andamio; con 1980, arriba del todo; con &portal=1, arriba con los 3 de Roma: el Portal hacia El Cairo)
+ *   ?elcairo=1              empieza ya en El Cairo, al pie de la rampa del Portal de llegada (con &altura=2100, subiendo la Gran
+ *                           Pirámide; con 2200, en la cúspide; con &portal=1, en la cúspide con los 3 de El Cairo: el Portal hacia Tokio)
  *                           (con &altura=990, ya subiendo la torre; con &altura=1100, en la azotea, junto al Portal)
  */
 const parametros = new URLSearchParams(location.search);
@@ -161,7 +180,7 @@ const ciudad = (nombre: (typeof ESCENARIOS)[number]) => nombreEscenario(ESCENARI
 quitarAtajos(parametros, import.meta.env.DEV);
 // ?portal=1: arriba del todo de la ciudad (sin ciudad, Madrid) con los 3 fragmentos de allí, la llave de su Portal
 // (?madrid=1&portal=1: la azotea de la Puerta de Europa; ?paris=1&portal=1: la terraza de la Torre Eiffel).
-const alturaInicial = Number(parametros.get('altura')) || (parametros.has('portal') ? (parametros.has('roma') ? CIMA_ROMA : parametros.has('nuevayork') ? CIMA_NUEVA_YORK : parametros.has('londres') ? CIMA_LONDRES : parametros.has('paris') ? CIMA_PARIS : CIMA_PUERTA) : 0);
+const alturaInicial = Number(parametros.get('altura')) || (parametros.has('portal') ? (parametros.has('elcairo') ? CIMA_EL_CAIRO : parametros.has('roma') ? CIMA_ROMA : parametros.has('nuevayork') ? CIMA_NUEVA_YORK : parametros.has('londres') ? CIMA_LONDRES : parametros.has('paris') ? CIMA_PARIS : CIMA_PUERTA) : 0);
 const semillaPropia = Number(parametros.get('semilla')) || Math.floor(Math.random() * 1e9);
 const configRed = configuracionRed();
 const menu = document.querySelector<HTMLElement>('#menu')!;
@@ -183,7 +202,7 @@ alCambiarAjustes((a) => {
 let eleccion: Eleccion;
 const codigoUrl = normalizarCodigo(parametros.get('sala') ?? '');
 if (codigoUrl) eleccion = { modo: 'unirse', codigo: codigoUrl, nombre: limpiarNombre(parametros.get('nombre') ?? '') };
-else if (['semilla', 'altura', 'solo', 'valencia', 'madrid', 'portal', 'paris', 'londres', 'nuevayork', 'roma'].some((p) => parametros.has(p))) eleccion = { modo: 'solo' };
+else if (['semilla', 'altura', 'solo', 'valencia', 'madrid', 'portal', 'paris', 'londres', 'nuevayork', 'roma', 'elcairo'].some((p) => parametros.has(p))) eleccion = { modo: 'solo' };
 else eleccion = await mostrarMenu(menu, configRed !== null, '', extrasMenu);
 
 /** Escalador o escaladora: el de la dirección (?aspecto=) o el último elegido en el menú. */
@@ -295,13 +314,15 @@ const GIRO_LONDRES = Math.PI;
 const GIRO_NUEVA_YORK = Math.PI;
 /** En Roma, detrás del escalador mirando al norte (hacia +z): el Coliseo. */
 const GIRO_ROMA = Math.PI;
+/** En El Cairo, detrás del escalador mirando al norte (hacia +z): la Gran Pirámide. */
+const GIRO_EL_CAIRO = Math.PI;
 /** La cámara en una ciudad: en Madrid, mirando a las torres; en París, a la Torre Eiffel; en Londres, a The Shard; en Nueva York, al Empire State; en Roma, al Coliseo; en Valencia, al Palau. */
 function giroEnCiudad(x: number, z: number): number {
-  return enMadrid(x, z) ? GIRO_MADRID : enParis(x, z) ? GIRO_PARIS : enLondres(x, z) ? GIRO_LONDRES : enNuevaYork(x, z) ? GIRO_NUEVA_YORK : enRoma(x, z) ? GIRO_ROMA : giroEnValencia(x, z);
+  return enMadrid(x, z) ? GIRO_MADRID : enParis(x, z) ? GIRO_PARIS : enLondres(x, z) ? GIRO_LONDRES : enNuevaYork(x, z) ? GIRO_NUEVA_YORK : enRoma(x, z) ? GIRO_ROMA : enElCairo(x, z) ? GIRO_EL_CAIRO : giroEnValencia(x, z);
 }
 /** ¿Está en el pasillo o fuera? (ahí la cámara mira a la montaña, no a la pared del pozo) */
 function fuera(x: number, z: number, y: number): boolean {
-  if (enValencia(x, z) || enMadrid(x, z) || enParis(x, z) || enLondres(x, z) || enNuevaYork(x, z) || enRoma(x, z)) return false;
+  if (enValencia(x, z) || enMadrid(x, z) || enParis(x, z) || enLondres(x, z) || enNuevaYork(x, z) || enRoma(x, z) || enElCairo(x, z)) return false;
   if (y < BASE_LADERA - 1) return false;
   const { d, u } = aLocal(ladera, x, z);
   return Math.hypot(x, z) > RADIO_COLINA - 1 || (d > 11 && Math.abs(u) < TUNEL.ancho);
@@ -352,6 +373,9 @@ const ratas = crearRatas(peligros.ratas);
 // Roma (decisión 077): el Coliseo, su andamio y sus gatos (solo se ven allí).
 const roma = crearRoma(reglasMundo.coliseo, { salida: t('cartelSalida'), subida: t('cartelSubida') });
 const gatos = crearGatos(peligros.gatos);
+// El Cairo (decisión 079): la Gran Pirámide, el desierto de Guiza y sus camellos (solo se ven allí).
+const elCairo = crearElCairo(reglasMundo.piramide);
+const camellos = crearCamellos(peligros.camellos);
 // Las partículas (decisión 063): polvo, destellos, chispas, confeti y brillos de los Portales.
 const particulas = crearParticulas();
 mundo.escena.add(particulas.objeto);
@@ -365,6 +389,7 @@ function colorPolvo(x: number, y: number, z: number): readonly number[] {
   if (lugar === 'londres') return [0x8e9092, 0xa4a8ac];
   if (lugar === 'nuevayork') return [0xa8a294, 0xc8bfa8];
   if (lugar === 'roma') return [0xd8c8a4, 0xe8dcc0]; // el travertino
+  if (lugar === 'elcairo') return [0xe0bc80, 0xecd09a]; // la arena del desierto
   if (y >= BASE_LADERA - 1) return [0xf4f7fa, 0xe6edf4]; // la nieve de la montaña
   return y >= 220 ? [0xa89880, 0xbcae96] : [0x6e6052, 0x84766a];
 }
@@ -382,12 +407,12 @@ const avioneta = crearAvioneta();
 // El tren (decisión 047): uno solo, que espera en Valencia y se queda en Madrid.
 const tren = crearTren();
 // Los fragmentos y los murciélagos, siempre (hay en la montaña y en el Palau: los rat penats).
-mundo.escena.add(...deLaMontana, valencia.grupo, madrid.grupo, paris.grupo, gallos.grupo, londres.grupo, cuervos.grupo, lluvia.objeto, nuevaYork.grupo, ratas.grupo, roma.grupo, gatos.grupo, avioneta.grupo, tren.grupo, fragmentos.grupo, murcielagos.grupo, banderines.grupo, estrellasCima.grupo);
+mundo.escena.add(...deLaMontana, valencia.grupo, madrid.grupo, paris.grupo, gallos.grupo, londres.grupo, cuervos.grupo, lluvia.objeto, nuevaYork.grupo, ratas.grupo, roma.grupo, gatos.grupo, elCairo.grupo, camellos.grupo, avioneta.grupo, tren.grupo, fragmentos.grupo, murcielagos.grupo, banderines.grupo, estrellasCima.grupo);
 /**
  * Enseña la montaña, Valencia, Madrid o París (nunca dos a la vez: están
  * lejos y gastaría). `palau`: en Valencia, junto al costado de la subida.
  */
-type LugarVisible = 'montana' | 'valencia' | 'palau' | 'madrid' | 'paris' | 'londres' | 'nuevayork' | 'roma';
+type LugarVisible = 'montana' | 'valencia' | 'palau' | 'madrid' | 'paris' | 'londres' | 'nuevayork' | 'roma' | 'elcairo';
 let lugarVisible: LugarVisible | null = null;
 function verLugar(lugar: LugarVisible) {
   if (lugar === lugarVisible) return;
@@ -400,6 +425,7 @@ function verLugar(lugar: LugarVisible) {
   londres.grupo.visible = cuervos.grupo.visible = lugar === 'londres';
   nuevaYork.grupo.visible = ratas.grupo.visible = lugar === 'nuevayork';
   roma.grupo.visible = gatos.grupo.visible = lugar === 'roma';
+  elCairo.grupo.visible = camellos.grupo.visible = lugar === 'elcairo';
   // Fuera, el sol viene desde detrás de quien mira: a la montaña, al Palau
   // (+x) o, subiéndolo, a su cáscara (+z); si no, la cáscara queda de canto y gris.
   // En Madrid se mira al norte, a las torres (+z).
@@ -411,6 +437,8 @@ function verLugar(lugar: LugarVisible) {
   else if (lugar === 'nuevayork') mundo.orientarSol(0, 1, 13);
   // En Roma, a mediodía: el sol alto, algo por detrás de quien mira al Coliseo (sombras cortas, la fachada clara).
   else if (lugar === 'roma') mundo.orientarSol(0, 1, 40);
+  // En El Cairo, en la calima: el sol a media altura, algo por detrás de quien mira a la pirámide (la cara sur, dorada).
+  else if (lugar === 'elcairo') mundo.orientarSol(0, 1, 24);
   else if (lugar === 'valencia') mundo.orientarSol(1, 0);
   else if (lugar === 'palau' || lugar === 'madrid') mundo.orientarSol(0, 1);
   else mundo.orientarSol(ejesLadera.nx, ejesLadera.nz);
@@ -512,6 +540,26 @@ const viajeRoma = crearViajePortal({
   }),
   sonar: audio.sonar,
 });
+// El viaje por el Portal de Roma a El Cairo (decisión 079): el mismo túnel de luz. Sus estados: 'madrid' = aún
+// en Roma, 'viajando' y 'paris' = ya en El Cairo (los del viaje de Madrid a París; aquí, el de antes y el de después).
+const viajeElCairo = crearViajePortal({
+  pantalla: crearPantallaVuelo(document.querySelector<HTMLElement>('#portal-elcairo')!, {
+    titulo: t('rumboElCairo'),
+    saltar: t('saltarViaje'),
+    fundido: '#0b2a6b',
+    claseFundido: 'tunel',
+  }),
+  sonar: audio.sonar,
+});
+/** Segundos desde que se llegó a El Cairo por el Portal (−1: aún no): su Portal se cierra al poco. */
+let tLlegadaElCairo = -1;
+/** El Portal hacia Tokio (decisión 079), en la cúspide de la Gran Pirámide: como el de Madrid. */
+let tPortalTokio = -1;
+let enRampaTokio = false;
+let enPortalTokio = false;
+let cimaPiramideAlcanzada = false;
+/** Segundos hasta que pueda volver a oírse un camello que anda cerca. */
+let esperaCamello = 0;
 /** Segundos desde que se llegó a Roma por el Portal (−1: aún no): su Portal se cierra al poco. */
 let tLlegadaRoma = -1;
 /** El Portal hacia El Cairo (decisión 077), arriba del andamio del Coliseo: como el de Madrid. */
@@ -555,6 +603,7 @@ entrada.alPulsar('Enter', () => {
   viajeLondres.saltar();
   viajeNuevaYork.saltar();
   viajeRoma.saltar();
+  viajeElCairo.saltar();
 });
 
 /** Al bajar de la avioneta: junto a la puerta, mirando al Palau, sin crampones. */
@@ -626,6 +675,21 @@ function llegarARoma() {
   camara.colocar(GIRO_ROMA, CONFIG.camara.inclinacionFuera);
   verLugar('roma');
   tLlegadaRoma = 0;
+}
+
+/** Al salir del Portal en El Cairo: al pie de la rampa del Portal de llegada, en el desierto, mirando a la Gran Pirámide. */
+function llegarAElCairo() {
+  const l = llegadaPortalElCairo();
+  const w = aMundoElCairo(l.x, l.z);
+  const e = jugador.escalador;
+  Object.assign(e, { x: w.x, y: l.y, z: w.z, vx: 0, vy: 0, vz: 0, enSuelo: true, orientacion: l.orientacion });
+  Object.assign(e, { agarre: null, trepar: 0, crampones: false, paracaidas: 'sin' as const, postura: 'quieto' as const });
+  e.alturaMaxima = l.y;
+  jugador.partida.alturaMaxima = Math.max(jugador.partida.alturaMaxima, SUELO_EL_CAIRO);
+  Object.assign(anterior, { x: w.x, y: l.y, z: w.z });
+  camara.colocar(GIRO_EL_CAIRO, CONFIG.camara.inclinacionFuera);
+  verLugar('elcairo');
+  tLlegadaElCairo = 0;
 }
 
 /** Al bajar del tren: en el andén de Madrid, delante de la escalera, mirando hacia ella. */
@@ -732,6 +796,10 @@ function reiniciar(puestoCarrera?: number) {
   viajeLondres.reiniciar();
   viajeNuevaYork.reiniciar();
   viajeRoma.reiniciar();
+  viajeElCairo.reiniciar();
+  tLlegadaElCairo = -1;
+  tPortalTokio = -1;
+  enRampaTokio = enPortalTokio = cimaPiramideAlcanzada = false;
   tLlegadaRoma = -1;
   tPortalElCairo = -1;
   enRampaElCairo = enPortalElCairo = cimaColiseoAlcanzada = false;
@@ -745,7 +813,30 @@ function reiniciar(puestoCarrera?: number) {
   tPortalRoma = -1;
   enRampaRoma = enPortalRoma = cimaEmpireAlcanzada = false;
   verLugar('montana');
-  if (puestoCarrera === undefined && !sala && parametros.has('roma')) {
+  if (puestoCarrera === undefined && !sala && parametros.has('elcairo')) {
+    // Ya en El Cairo, recién salido del Portal (como si se hubiera subido todo: el Coliseo, 1980 m).
+    viaje.yaEnValencia();
+    viajeTren.yaEnMadrid();
+    viajePortal.yaEnParis();
+    viajeLondres.yaEnParis();
+    viajeNuevaYork.yaEnParis();
+    viajeRoma.yaEnParis();
+    viajeElCairo.yaEnParis();
+    llegarAElCairo();
+    tLlegadaElCairo = 99; // su Portal, ya cerrado
+    tramoAlcanzado = tramoEnAltura(SUELO_EL_CAIRO, 'elcairo');
+    cimaAlcanzada = cimaPalauAlcanzada = estacionAlcanzada = cimaPuertaAlcanzada = cimaEiffelAlcanzada = cimaShardAlcanzada = cimaEmpireAlcanzada = cimaColiseoAlcanzada = true;
+    // Con ?altura (más de 1980 m): ya subiendo la pirámide, en el primer saliente desde esa altura; con 2200, en la cúspide.
+    if (alturaInicial > SUELO_EL_CAIRO) {
+      const s = sitioEnLaPiramide(alturaInicial);
+      Object.assign(e, { ...s, vx: 0, vy: 0, vz: 0, enSuelo: true, alturaMaxima: s.y, orientacion: 0 });
+      Object.assign(anterior, s);
+      jugador.partida.alturaMaxima = s.y;
+      camara.colocar(GIRO_EL_CAIRO, CONFIG.camara.inclinacionFuera);
+    }
+    // ?elcairo=1&portal=1: con los 3 fragmentos de El Cairo, la llave del Portal hacia Tokio.
+    if (parametros.has('portal')) cogerLlaves(INDICE_EL_CAIRO);
+  } else if (puestoCarrera === undefined && !sala && parametros.has('roma')) {
     // Ya en Roma, recién salido del Portal (como si se hubiera subido todo: el Empire State, 1760 m).
     viaje.yaEnValencia();
     viajeTren.yaEnMadrid();
@@ -880,11 +971,12 @@ function colocarEnEtapa(p: Pantalla, puestoEtapa: number, nueva: boolean) {
   viaje.acabarYa();
   viajeTren.acabarYa();
   if (p.lugar !== 'montana') viaje.yaEnValencia();
-  if (p.lugar === 'madrid' || p.lugar === 'paris' || p.lugar === 'londres' || p.lugar === 'nuevayork' || p.lugar === 'roma') viajeTren.yaEnMadrid();
-  if (p.lugar === 'paris' || p.lugar === 'londres' || p.lugar === 'nuevayork' || p.lugar === 'roma') viajePortal.yaEnParis();
-  if (p.lugar === 'londres' || p.lugar === 'nuevayork' || p.lugar === 'roma') viajeLondres.yaEnParis();
-  if (p.lugar === 'nuevayork' || p.lugar === 'roma') viajeNuevaYork.yaEnParis();
-  if (p.lugar === 'roma') viajeRoma.yaEnParis();
+  if (p.lugar === 'madrid' || p.lugar === 'paris' || p.lugar === 'londres' || p.lugar === 'nuevayork' || p.lugar === 'roma' || p.lugar === 'elcairo') viajeTren.yaEnMadrid();
+  if (p.lugar === 'paris' || p.lugar === 'londres' || p.lugar === 'nuevayork' || p.lugar === 'roma' || p.lugar === 'elcairo') viajePortal.yaEnParis();
+  if (p.lugar === 'londres' || p.lugar === 'nuevayork' || p.lugar === 'roma' || p.lugar === 'elcairo') viajeLondres.yaEnParis();
+  if (p.lugar === 'nuevayork' || p.lugar === 'roma' || p.lugar === 'elcairo') viajeNuevaYork.yaEnParis();
+  if (p.lugar === 'roma' || p.lugar === 'elcairo') viajeRoma.yaEnParis();
+  if (p.lugar === 'elcairo') viajeElCairo.yaEnParis();
   jugador.puesto = puestoReal;
   ponerEnEtapa(jugador, p);
   const e = jugador.escalador;
@@ -895,6 +987,7 @@ function colocarEnEtapa(p: Pantalla, puestoEtapa: number, nueva: boolean) {
   else if (p.lugar === 'londres') camara.colocar(GIRO_LONDRES, CONFIG.camara.inclinacionFuera);
   else if (p.lugar === 'nuevayork') camara.colocar(GIRO_NUEVA_YORK, CONFIG.camara.inclinacionFuera);
   else if (p.lugar === 'roma') camara.colocar(GIRO_ROMA, CONFIG.camara.inclinacionFuera);
+  else if (p.lugar === 'elcairo') camara.colocar(GIRO_EL_CAIRO, CONFIG.camara.inclinacionFuera);
   else if (p.lugar === 'valencia') camara.colocar(giroEnValencia(e.x, e.z), CONFIG.camara.inclinacionFuera);
   else if (fuera(e.x, e.z, e.y)) camara.colocar(giroFuera, CONFIG.camara.inclinacionFuera);
   else camara.colocar(giroHaciaPared(e.x, e.z), CONFIG.camara.inclinacion);
@@ -923,6 +1016,14 @@ function sitioEnElEmpire(altura: number): { x: number; y: number; z: number } {
   if (altura >= CIMA_NUEVA_YORK) return { ...aMundoNuevaYork(PORTAL_ROMA.x, puntoEnTerraza(CIMA_NUEVA_YORK) - 1), y: CIMA_NUEVA_YORK };
   const s = t.salientes.find((x) => x.y >= altura) ?? t.salientes[t.salientes.length - 1]!;
   return { ...aMundoNuevaYork(s.u, zCaraSalienteEmpire(s) - s.fondo / 2), y: s.y };
+}
+
+/** En la Gran Pirámide: de pie en el primer saliente desde `altura` o, desde 2200, en la cúspide, delante de la rampa del Portal hacia Tokio. */
+function sitioEnLaPiramide(altura: number): { x: number; y: number; z: number } {
+  const t = reglasMundo.piramide;
+  if (altura >= CIMA_EL_CAIRO) return { ...aMundoElCairo(PORTAL_TOKIO.x, puntoEnParadaElCairo(CIMA_EL_CAIRO)), y: CIMA_EL_CAIRO };
+  const s = t.salientes.find((x) => x.y >= altura) ?? t.salientes[t.salientes.length - 1]!;
+  return { ...aMundoElCairo(s.u, zCaraSalientePiramide(s) - s.fondo / 2), y: s.y };
 }
 
 /** En el Coliseo: de pie en el primer saliente desde `altura` o, desde 1980, arriba del andamio, delante de la rampa del Portal hacia El Cairo. */
@@ -1038,8 +1139,8 @@ const COLISEO_SOBRE_MADRID = CIMA_ROMA - CIMA_PUERTA;
  * El Portal hacia El Cairo, arriba del andamio del Coliseo (decisión 077):
  * como el de Madrid. Jugando solo, se abre al acercarse a su rampa con los 3
  * fragmentos de Roma; en la carrera, lo abren los primeros que llegan. Al
- * cruzarlo, de momento, El Cairo llegará muy pronto. Y es lo más alto del
- * juego (por ahora): jugando solo, al llegar arriba sale «¡Lo más alto!».
+ * cruzarlo, jugando solo, se viaja a El Cairo (decisión 079); en la carrera,
+ * El Cairo llega con su etapa.
  */
 function portalHaciaElCairo(paso: number) {
   const yo = jugador.escalador;
@@ -1051,15 +1152,7 @@ function portalHaciaElCairo(paso: number) {
   if (!carrera && !cimaColiseoAlcanzada && arriba) {
     cimaColiseoAlcanzada = true;
     hud.avisar(t('cimaColiseo', { metros: CIMA_ROMA }), 'bueno');
-    // Lo más alto del juego (por ahora): al poco, la pantalla de «¡Lo más alto!» con el ranking (decisión 070).
-    setTimeout(() => {
-      if (carrera || jugador.partida.terminada || fin.visible) return;
-      pausa.bloquear(true);
-      const p = jugador.partida;
-      const recordNuevo = guardarRecord(p.alturaMaxima);
-      fin.mostrar({ altura: p.alturaMaxima, fragmentos: p.recogidos.length, segundos: p.tiempo, record: leerRecord(), recordNuevo, ranking: rankingDePartida(), victoria: true });
-    }, 3500);
-    hud.avisar(llaves >= LLAVES_PORTAL ? t('subeRampa', { ciudad: ciudad('Roma') }) : t('portalCerrado', { destino: t('ciudadElCairo'), ciudad: ciudad('Roma'), n: llaves }), 'info');
+    hud.avisar(llaves >= LLAVES_PORTAL ? t('subeRampa', { ciudad: ciudad('Roma') }) : t('portalCerrado', { destino: ciudad('El Cairo'), ciudad: ciudad('Roma'), n: llaves }), 'info');
     audio.sonar('victoria');
     confeti();
   }
@@ -1077,10 +1170,67 @@ function portalHaciaElCairo(paso: number) {
   enRampaElCairo = rampa;
   const dentro = faseApertura(tPortalElCairo).abierto && tocaPortal(m.x, yo.y - COLISEO_SOBRE_MADRID, m.z);
   if (dentro && !enPortalElCairo) {
-    hud.avisar(t('elCairoPronto'), 'info');
-    audio.sonar('estrella');
+    if (!carrera && !jugador.partida.terminada) {
+      viajeElCairo.empezar();
+      audio.sonar('portal');
+    } else {
+      hud.avisar(t('portalProntoCarrera', { destino: ciudad('El Cairo') }), 'info');
+      audio.sonar('estrella');
+    }
   }
   enPortalElCairo = dentro;
+}
+
+/** Lo que está la cúspide de la Gran Pirámide por encima de la azotea de Madrid (para usar las reglas de su Portal). */
+const PIRAMIDE_SOBRE_MADRID = CIMA_EL_CAIRO - CIMA_PUERTA;
+
+/**
+ * El Portal hacia Tokio, en la cúspide de la Gran Pirámide (decisión 079):
+ * como el de Madrid. Jugando solo, se abre al acercarse a su rampa con los 3
+ * fragmentos de El Cairo; en la carrera, lo abren los primeros que llegan. Al
+ * cruzarlo, de momento, Tokio llegará muy pronto. Y es lo más alto del juego
+ * (por ahora): jugando solo, al llegar a la cúspide sale «¡Lo más alto!».
+ */
+function portalHaciaTokio(paso: number) {
+  const yo = jugador.escalador;
+  if (!enElCairo(yo.x, yo.z)) return;
+  const l = aLocalElCairo(yo.x, yo.z);
+  const m = aMarcoDeTokio(l.x, l.z);
+  const arriba = yo.enSuelo && yo.y >= CIMA_EL_CAIRO - 0.01;
+  const llaves = jugador.partida.recogidos.filter((id) => Math.floor(id / 10) === INDICE_EL_CAIRO).length;
+  if (!carrera && !cimaPiramideAlcanzada && arriba) {
+    cimaPiramideAlcanzada = true;
+    hud.avisar(t('cimaPiramide', { metros: CIMA_EL_CAIRO }), 'bueno');
+    // Lo más alto del juego (por ahora): al poco, la pantalla de «¡Lo más alto!» con el ranking (decisión 070).
+    setTimeout(() => {
+      if (carrera || jugador.partida.terminada || fin.visible) return;
+      pausa.bloquear(true);
+      const p = jugador.partida;
+      const recordNuevo = guardarRecord(p.alturaMaxima);
+      fin.mostrar({ altura: p.alturaMaxima, fragmentos: p.recogidos.length, segundos: p.tiempo, record: leerRecord(), recordNuevo, ranking: rankingDePartida(), victoria: true });
+    }, 3500);
+    hud.avisar(llaves >= LLAVES_PORTAL ? t('subeRampa', { ciudad: ciudad('El Cairo') }) : t('portalCerrado', { destino: t('ciudadTokio'), ciudad: ciudad('El Cairo'), n: llaves }), 'info');
+    audio.sonar('victoria');
+    confeti();
+  }
+  const rampa = llegaALaRampa(m.x, yo.y - PIRAMIDE_SOBRE_MADRID, m.z);
+  const abrenEnLaCarrera = carrera !== null && carrera.pantallaActual().lugar === 'elcairo' && carrera.hayLlegadas();
+  if (tPortalTokio >= 0) tPortalTokio += paso;
+  else if (abrenEnLaCarrera || (!carrera && rampa && llaves >= LLAVES_PORTAL)) {
+    tPortalTokio = 0;
+    if (!carrera) hud.avisar(t('portalAbre', { ciudad: ciudad('El Cairo') }), 'bueno');
+    audio.sonar('portal');
+  } else if (!carrera && rampa && !enRampaTokio) {
+    const faltan = LLAVES_PORTAL - llaves;
+    hud.avisar(faltan === 1 ? t('falta1', { ciudad: ciudad('El Cairo') }) : t('faltanN', { n: faltan, ciudad: ciudad('El Cairo') }), 'malo');
+  }
+  enRampaTokio = rampa;
+  const dentro = faseApertura(tPortalTokio).abierto && tocaPortal(m.x, yo.y - PIRAMIDE_SOBRE_MADRID, m.z);
+  if (dentro && !enPortalTokio) {
+    hud.avisar(t('tokioPronto'), 'info');
+    audio.sonar('estrella');
+  }
+  enPortalTokio = dentro;
 }
 
 /**
@@ -1177,6 +1327,14 @@ function brillosDePortales(dt: number) {
     const w = aMundoRoma(PORTAL_EL_CAIRO.x, PORTAL_EL_CAIRO.z);
     abiertos.push(centro(w.x, w.z, CIMA_ROMA));
   }
+  if (elCairo.grupo.visible && faseLlegadaParis(tLlegadaElCairo).remolino > 0.5) {
+    const w = aMundoElCairo(PORTAL_LLEGADA_EL_CAIRO.x, PORTAL_LLEGADA_EL_CAIRO.z);
+    abiertos.push(centro(w.x, w.z, SUELO_EL_CAIRO));
+  }
+  if (elCairo.grupo.visible && faseApertura(tPortalTokio).remolino > 0.5) {
+    const w = aMundoElCairo(PORTAL_TOKIO.x, PORTAL_TOKIO.z);
+    abiertos.push(centro(w.x, w.z, CIMA_EL_CAIRO));
+  }
   if (abiertos.length === 0) return;
   brillosPendientes += dt * 40;
   while (brillosPendientes >= 1) {
@@ -1194,7 +1352,7 @@ function brillosDePortales(dt: number) {
  * ellos: `?portal=1` y `juego.cogerLlaves()`. Sin tramo, los de la ciudad
  * en la que se está (Madrid o París).
  */
-function cogerLlaves(tramo = enRoma(jugador.escalador.x, jugador.escalador.z) ? INDICE_ROMA : enNuevaYork(jugador.escalador.x, jugador.escalador.z) ? INDICE_NUEVA_YORK : enLondres(jugador.escalador.x, jugador.escalador.z) ? INDICE_LONDRES : enParis(jugador.escalador.x, jugador.escalador.z) ? INDICE_PARIS : INDICE_PUERTA) {
+function cogerLlaves(tramo = enElCairo(jugador.escalador.x, jugador.escalador.z) ? INDICE_EL_CAIRO : enRoma(jugador.escalador.x, jugador.escalador.z) ? INDICE_ROMA : enNuevaYork(jugador.escalador.x, jugador.escalador.z) ? INDICE_NUEVA_YORK : enLondres(jugador.escalador.x, jugador.escalador.z) ? INDICE_LONDRES : enParis(jugador.escalador.x, jugador.escalador.z) ? INDICE_PARIS : INDICE_PUERTA) {
   for (let i = 0; i < LLAVES_PORTAL; i++) {
     const id = tramo * 10 + i;
     if (jugador.partida.recogidos.includes(id)) continue;
@@ -1213,7 +1371,7 @@ function palauOPuerta(altura: number): { x: number; y: number; z: number } {
 
 /** Lo que dura cada viaje entre etapas (s). */
 function duracionViaje(t: Transicion): number {
-  return t === 'avioneta' ? DURACION_VUELO : t === 'tren' ? DURACION_TREN : t === 'portal' || t === 'portalLondres' || t === 'portalNuevaYork' || t === 'portalRoma' ? VIAJE_PORTAL.duracion : 0;
+  return t === 'avioneta' ? DURACION_VUELO : t === 'tren' ? DURACION_TREN : t === 'portal' || t === 'portalLondres' || t === 'portalNuevaYork' || t === 'portalRoma' || t === 'portalElCairo' ? VIAJE_PORTAL.duracion : 0;
 }
 
 // 3 · La carrera (solo en una sala), por etapas: sala de espera, cuenta atrás, metas, marcador y viajes.
@@ -1236,6 +1394,7 @@ const carrera = sala
         else if (t === 'portalLondres') viajeLondres.empezar();
         else if (t === 'portalNuevaYork') viajeNuevaYork.empezar();
         else if (t === 'portalRoma') viajeRoma.empezar();
+        else if (t === 'portalElCairo') viajeElCairo.empezar();
       },
       duracionViaje,
       sonar: (sonido) => {
@@ -1317,7 +1476,7 @@ function atender(j: Jugada) {
       {
         // En Valencia, los murciélagos son rat penats (como en el 2D).
         const enValenciaAhora = enValencia(jugador.escalador.x, jugador.escalador.z);
-        const nombre = { murcielago: enValenciaAhora ? t('ratPenat') : t('murcielago'), aguila: t('aguila'), oso: t('oso'), gallo: t('gallo'), cuervo: t('cuervo'), rata: t('rata'), gato: t('gato') }[j.animal];
+        const nombre = { murcielago: enValenciaAhora ? t('ratPenat') : t('murcielago'), aguila: t('aguila'), oso: t('oso'), gallo: t('gallo'), cuervo: t('cuervo'), rata: t('rata'), gato: t('gato'), camello: t('camello') }[j.animal];
         hud.avisar(t('golpe', { animal: nombre, danio: j.danio }), 'malo');
         particulas.soltar('chispa', jugador.escalador.x, jugador.escalador.y + REGLAS.centroCuerpo, jugador.escalador.z);
       }
@@ -1411,8 +1570,18 @@ const bucle = crearBucle({
       carrera?.antesDelPaso(paso);
       return;
     }
+    // Y por el del Coliseo: a mitad de la escena, se pasa a El Cairo (decisión 079).
+    if (viajeElCairo.viajando()) {
+      entrada.pararCorrer();
+      Object.assign(anterior, { x: jugador.escalador.x, y: jugador.escalador.y, z: jugador.escalador.z });
+      if (m.saltar) viajeElCairo.saltar();
+      if (viajeElCairo.paso(paso).cambio) llegarAElCairo();
+      carrera?.antesDelPaso(paso);
+      return;
+    }
     if (tLlegadaParis >= 0) tLlegadaParis += paso;
     if (tLlegadaRoma >= 0) tLlegadaRoma += paso;
+    if (tLlegadaElCairo >= 0) tLlegadaElCairo += paso;
     if (tLlegadaLondres >= 0) tLlegadaLondres += paso;
     if (tLlegadaNuevaYork >= 0) tLlegadaNuevaYork += paso;
     // La sensibilidad de los ajustes (ratón y dedo) y, si se pide, el eje vertical al revés (decisión 076).
@@ -1508,6 +1677,7 @@ const bucle = crearBucle({
       if (ESCENARIOS[enTramo] === 'Londres') hud.avisar(t('londresLlegada'), 'info');
       if (ESCENARIOS[enTramo] === 'Nueva York') hud.avisar(t('nuevaYorkLlegada'), 'info');
       if (ESCENARIOS[enTramo] === 'Roma') hud.avisar(t('romaLlegada'), 'info');
+      if (ESCENARIOS[enTramo] === 'El Cairo') hud.avisar(t('elCairoLlegada'), 'info');
       audio.sonar('tramo');
     }
     // Y en lo alto de la montaña, la cima: la avioneta espera.
@@ -1588,6 +1758,13 @@ const bucle = crearBucle({
     portalHaciaNuevaYork(paso);
     portalHaciaRoma(paso);
     portalHaciaElCairo(paso);
+    portalHaciaTokio(paso);
+    // Un camello que anda cerca se oye bramar (más flojo que al golpear).
+    esperaCamello = Math.max(esperaCamello - paso, 0);
+    if (esperaCamello === 0 && enElCairo(yoMadrid.x, yoMadrid.z) && camelloCerca(peligros.camellos, jugador.partida.tiempo, yoMadrid.x, yoMadrid.y, yoMadrid.z, 6)) {
+      audio.sonar('camello', 0.45);
+      esperaCamello = 5;
+    }
     // Un gato que corre cerca se oye maullar (más flojo que al arañar).
     esperaGato = Math.max(esperaGato - paso, 0);
     if (esperaGato === 0 && enRoma(yoMadrid.x, yoMadrid.z) && gatoCerca(peligros.gatos, jugador.partida.tiempo, yoMadrid.x, yoMadrid.y, yoMadrid.z, 4)) {
@@ -1660,7 +1837,7 @@ const bucle = crearBucle({
       !pose && jugador.reaparecerEn === 0 && jugador.rescateEn === 0 && (partida.invulnerable === 0 || Math.floor(partida.invulnerable * 12) % 2 === 0);
     sombra.mancha.visible = !pose;
     sombra.colocar(pintado.x, suelo(pintado.x, pintado.z, pintado.y + 0.05), pintado.z, pintado.y);
-    const acortar = lugar === 'madrid' ? acortarMadrid : lugar === 'valencia' || lugar === 'paris' || lugar === 'londres' || lugar === 'nuevayork' || lugar === 'roma' ? undefined : (m: Punto3, c: Punto3) => acortarFuera(ladera, m, c);
+    const acortar = lugar === 'madrid' ? acortarMadrid : lugar === 'valencia' || lugar === 'paris' || lugar === 'londres' || lugar === 'nuevayork' || lugar === 'roma' || lugar === 'elcairo' ? undefined : (m: Punto3, c: Punto3) => acortarFuera(ladera, m, c);
     const foco = focoDeCamara();
     if (!pose && foco) camara.seguir(foco.x, foco.y, foco.z, dtReal, acortar);
     else if (!pose) camara.seguir(pintado.x, pintado.y, pintado.z, dtReal, acortar, e.paracaidas === 'abierto');
@@ -1677,11 +1854,12 @@ const bucle = crearBucle({
     if (cuervos.grupo.visible) cuervos.actualizar(segundos);
     if (ratas.grupo.visible) ratas.actualizar(segundos);
     if (gatos.grupo.visible) gatos.actualizar(segundos);
+    if (camellos.grupo.visible) camellos.actualizar(segundos);
     rivales.pintar(performance.now(), dtReal);
     const mezcla = mezclaEscenario(pintado.y);
     // Volando por la cima ya se está fuera (el escalador va dentro de la avioneta).
     const exterior = enCiudad || pose ? 1 : mezclaExterior(aLocal(ladera, pintado.x, pintado.z).d, pintado.y, BASE_LADERA);
-    mundo.ambientar(mezcla, exterior, enCiudad ? 1 : 0, lugar === 'paris' ? 1 : 0, lugar === 'londres' ? 1 : 0, lugar === 'nuevayork' ? 1 : 0, lugar === 'roma' ? 1 : 0);
+    mundo.ambientar(mezcla, exterior, enCiudad ? 1 : 0, lugar === 'paris' ? 1 : 0, lugar === 'londres' ? 1 : 0, lugar === 'nuevayork' ? 1 : 0, lugar === 'roma' ? 1 : 0, lugar === 'elcairo' ? 1 : 0);
     lluvia.actualizar(dtReal, mundo.camara.position, lugar === 'londres' ? 1 : 0);
     // Los copos y las rayas del viento: con la ráfaga de ahora, alrededor de la cámara (en Valencia, no).
     const rafaga = rafagaEn(ladera, segundos);
@@ -1693,6 +1871,7 @@ const bucle = crearBucle({
     londres.actualizar(mundo.camara.position, performance.now() / 1000, faseLlegadaParis(tLlegadaLondres), faseApertura(tPortalNuevaYork));
     nuevaYork.actualizar(mundo.camara.position, performance.now() / 1000, faseLlegadaParis(tLlegadaNuevaYork), faseApertura(tPortalRoma));
     roma.actualizar(mundo.camara.position, performance.now() / 1000, faseLlegadaParis(tLlegadaRoma), faseApertura(tPortalElCairo));
+    elCairo.actualizar(mundo.camara.position, performance.now() / 1000, faseLlegadaParis(tLlegadaElCairo), faseApertura(tPortalTokio));
     brillosDePortales(dtReal);
     particulas.actualizar(dtReal, mundo.renderer.domElement.height, mundo.camara);
     const enEtapa = carrera && carrera.estado.fase !== 'esperando' && carrera.estado.fase !== 'terminada';
@@ -1824,6 +2003,14 @@ if (import.meta.env.DEV) Object.assign(window, {
     /** El viaje a Nueva York: `madrid` (aún en Londres), `viajando` o `paris` (ya en Nueva York). */
     get viajeNuevaYork() {
       return viajeNuevaYork.estado;
+    },
+    /** El viaje por el Portal del Coliseo a El Cairo (`desde`: en ese segundo). */
+    viajarAElCairo(desde = 0) {
+      viajeElCairo.empezar(desde);
+    },
+    /** El viaje a El Cairo: `madrid` (aún en Roma), `viajando` o `paris` (ya en El Cairo). */
+    get viajeElCairo() {
+      return viajeElCairo.estado;
     },
     /** El viaje por el Portal del Empire State a Roma (`desde`: en ese segundo). */
     viajarARoma(desde = 0) {

@@ -16,6 +16,7 @@ import { GALLOS, posicionGallo, type Gallo } from './gallos.ts';
 import { CUERVOS, posicionCuervo, type Cuervo } from './cuervos.ts';
 import { RATAS, muerdeRata, type Rata } from './ratas.ts';
 import { GATOS, aranaGato, type Gato } from './gatos.ts';
+import { CAMELLOS, golpeaCamello, type Camello } from './camellos.ts';
 
 export const REGLAS = {
   vidaInicial: 100,
@@ -194,7 +195,7 @@ export interface Partida {
 export type Jugada =
   | { tipo: 'fragmento'; id: number; enTramo: number }
   | { tipo: 'vidaExtra'; cantidad: number }
-  | { tipo: 'golpe'; danio: number; animal: 'murcielago' | 'aguila' | 'oso' | 'gallo' | 'cuervo' | 'rata' | 'gato' }
+  | { tipo: 'golpe'; danio: number; animal: 'murcielago' | 'aguila' | 'oso' | 'gallo' | 'cuervo' | 'rata' | 'gato' | 'camello' }
   | { tipo: 'caida'; metros: number; danio: number }
   | { tipo: 'fin' };
 
@@ -217,6 +218,8 @@ export interface Peligros {
   ratas?: Rata[];
   /** Los gatos de Roma (reglas/gatos.ts); sin ellos, ninguno. */
   gatos?: Gato[];
+  /** Los camellos de El Cairo (reglas/camellos.ts); sin ellos, ninguno. */
+  camellos?: Camello[];
 }
 
 export function crearPartida(): Partida {
@@ -358,6 +361,14 @@ export function pasoPartida(p: Partida, s: Situacion, mundo: Peligros, paso: num
     p.invulnerable = REGLAS.invulnerabilidad;
     p.golpes++;
     jugadas.push({ tipo: 'golpe', danio: GATOS.danio, animal: 'gato' });
+  }
+
+  // Camellos (decisión 079): 20, como en el 2D (son altos: solo se les pasa por encima con el doble salto).
+  if (p.invulnerable === 0 && mundo.camellos && golpeaCamello(mundo.camellos, p.tiempo, s.x, s.y, s.z)) {
+    danar(p, CAMELLOS.danio);
+    p.invulnerable = REGLAS.invulnerabilidad;
+    p.golpes++;
+    jugadas.push({ tipo: 'golpe', danio: CAMELLOS.danio, animal: 'camello' });
   }
 
   if (p.vida <= 0) {
