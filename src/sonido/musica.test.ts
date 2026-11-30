@@ -12,7 +12,8 @@ describe('la música de cada escena (decisión 057)', () => {
     expect(estiloDelTramo(6)).toBe('londres');
     expect(estiloDelTramo(7)).toBe('nuevayork');
     expect(estiloDelTramo(8)).toBe('roma');
-    expect(estiloDelTramo(99)).toBe('roma');
+    expect(estiloDelTramo(9)).toBe('elcairo');
+    expect(estiloDelTramo(99)).toBe('elcairo');
   });
 
   it('cada estilo, con sus instrumentos y su compás: el de la ciudad', () => {
@@ -77,8 +78,11 @@ describe('la música de cada escena (decisión 057)', () => {
     expect(ARCHIVO_MUSICA.paris).toBe(ARCHIVO_MUSICA.londres);
     expect(ARCHIVO_MUSICA.nuevayork).toBe('musica/nuevayork-roma.mp3');
     expect(ARCHIVO_MUSICA.roma).toBe(ARCHIVO_MUSICA.nuevayork);
-    expect(new Set(Object.values(ARCHIVO_MUSICA)).size).toBe(5);
-    for (const a of Object.values(ARCHIVO_MUSICA)) expect(a).toMatch(/^musica\/[a-z-]+\.mp3$/);
+    // El Cairo aún no tiene la suya: suena la compuesta.
+    expect(ARCHIVO_MUSICA.elcairo).toBeNull();
+    const archivos = Object.values(ARCHIVO_MUSICA).filter((a) => a !== null);
+    expect(new Set(archivos).size).toBe(5);
+    for (const a of archivos) expect(a).toMatch(/^musica\/[a-z-]+\.mp3$/);
   });
 
   it('frecuencias: el la de 440 y las octavas', () => {

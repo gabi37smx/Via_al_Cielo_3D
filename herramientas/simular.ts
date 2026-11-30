@@ -12,6 +12,7 @@
  *   npm run simular -- 20 - 7          20 subidas de The Shard (tramo 7, Londres, con sus 16 cuervos)
  *   npm run simular -- 20 - 8          20 subidas del Empire State (tramo 8, Nueva York, con sus ratas; `-- 20 0 8`: sin ellas)
  *   npm run simular -- 20 - 9          20 subidas del Coliseo y su andamio (tramo 9, Roma, con sus gatos; `-- 20 0 9`: sin ellos)
+ *   npm run simular -- 20 - 10         20 subidas de la Gran Pirámide (tramo 10, El Cairo, con sus camellos; `-- 20 0 10`: sin ellos)
  *
  * Node 24 ejecuta TypeScript directamente (quita los tipos al cargar).
  */
@@ -30,6 +31,8 @@ import { INDICE_NUEVA_YORK } from '../src/reglas/nuevaYork.ts';
 import { RATAS } from '../src/reglas/ratas.ts';
 import { INDICE_ROMA, DESCANSOS_ROMA } from '../src/reglas/roma.ts';
 import { GATOS } from '../src/reglas/gatos.ts';
+import { INDICE_EL_CAIRO, TERRAZAS as TERRAZAS_EL_CAIRO } from '../src/reglas/elCairo.ts';
+import { CAMELLOS } from '../src/reglas/camellos.ts';
 import { simularSubida } from '../src/bots/simulacion.ts';
 
 const torres = Number(process.argv[2]) || 20;
@@ -37,7 +40,7 @@ const tramo = Math.min(Math.max((Number(process.argv[4]) || 1) - 1, 0), ESCENARI
 const argMurcielagos = process.argv[3];
 // En la ladera, el número es de águilas (allí no hay murciélagos).
 const enLadera = tramo === INDICE_LADERA;
-const porDefecto = enLadera ? AIRE.aguilas : tramo === INDICE_PALAU ? RAT_PENAT.cantidad : tramo === INDICE_PARIS ? GALLOS.cantidad : tramo === INDICE_LONDRES ? CUERVOS.cantidad : tramo === INDICE_NUEVA_YORK ? RATAS.enLaAvenida + 5 * RATAS.porTerraza : tramo === INDICE_ROMA ? GATOS.enLaPlaza + DESCANSOS_ROMA.length : murcielagosDelTramo(tramo);
+const porDefecto = enLadera ? AIRE.aguilas : tramo === INDICE_PALAU ? RAT_PENAT.cantidad : tramo === INDICE_PARIS ? GALLOS.cantidad : tramo === INDICE_LONDRES ? CUERVOS.cantidad : tramo === INDICE_NUEVA_YORK ? RATAS.enLaAvenida + 5 * RATAS.porTerraza : tramo === INDICE_ROMA ? GATOS.enLaPlaza + DESCANSOS_ROMA.length : tramo === INDICE_EL_CAIRO ? CAMELLOS.enElDesierto + TERRAZAS_EL_CAIRO.length : murcielagosDelTramo(tramo);
 const murcielagos = argMurcielagos === undefined || argMurcielagos === '-' ? porDefecto : Number(argMurcielagos);
 
 const inicio = performance.now();
@@ -70,6 +73,8 @@ const peligro =
       ? `con ${murcielagos} cuervos`
     : tramo === INDICE_NUEVA_YORK
       ? murcielagos === 0 ? 'sin ratas' : `con ${murcielagos} ratas`
+    : tramo === INDICE_EL_CAIRO
+      ? murcielagos === 0 ? 'sin camellos' : `con ${murcielagos} camellos`
     : tramo === INDICE_ROMA
       ? murcielagos === 0 ? 'sin gatos' : `con ${murcielagos} gatos`
     : tramo === INDICE_PALAU

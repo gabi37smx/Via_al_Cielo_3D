@@ -11,6 +11,7 @@
 import { BALCONES, CIMA_LONDRES, SOBRE_EL_MIRADOR, SOBRE_LA_CARA as SOBRE_LA_CARA_SHARD, aLocalLondres, aMundoLondres, caraShard, zCaraSalienteShard, type Shard } from '../reglas/londres.ts';
 import { CIMA_NUEVA_YORK, TERRAZAS, aLocalNuevaYork, aMundoNuevaYork, caraEmpire, zCaraSalienteEmpire, type Empire } from '../reglas/nuevaYork.ts';
 import { CIMA_ROMA, PARADAS_ROMA, aLocalRoma, aMundoRoma, caraRoma, puntoEnParada, zCaraSalienteRoma, type Coliseo } from '../reglas/roma.ts';
+import { CIMA_EL_CAIRO, PARADAS_EL_CAIRO, aLocalElCairo, aMundoElCairo, puntoEnParada as puntoEnParadaElCairo, zCaraSalientePiramide, type Piramide } from '../reglas/elCairo.ts';
 import type { Escalador, Ordenes } from '../jugador/control.ts';
 import { PASO } from '../nucleo/bucle.ts';
 import type { Azar } from '../reglas/azar.ts';
@@ -189,6 +190,25 @@ export function siguienteObjetivoColiseo(e: Escalador, t: Coliseo, apoyo: number
   const c = caraRoma(parada.y - 1);
   const u = Math.min(Math.max(yo.x, c.x0 + 1), c.x1 - 1);
   return { ...aMundoRoma(Math.min(Math.max(u, -14), 14), puntoEnParada(parada)), y: parada.y === CIMA_ROMA ? CIMA_ROMA : parada.y };
+}
+
+/**
+ * En la Gran Pirámide (decisión 079): como en el Coliseo, el siguiente
+ * saliente y, al acabar cada trozo, la parada de encima: la terraza (cerca de
+ * la cara, por donde no pasan los camellos) o la cúspide (justo detrás del borde).
+ */
+export function siguienteObjetivoPiramide(e: Escalador, t: Piramide, apoyo: number): Objetivo {
+  const yo = aLocalElCairo(e.x, e.z);
+  const s = t.salientes.find((x) => x.y > apoyo + 0.3);
+  const parada = PARADAS_EL_CAIRO.find((y) => y > apoyo + 0.3) ?? CIMA_EL_CAIRO;
+  if (s && s.y < parada) {
+    const zc = zCaraSalientePiramide(s);
+    const margen = Math.min(0.6, s.ancho / 2 - 0.1);
+    const u = Math.min(Math.max(yo.x, s.u - s.ancho / 2 + margen), s.u + s.ancho / 2 - margen);
+    const z = Math.min(Math.max(yo.z, zc - s.fondo + Math.min(0.6, s.fondo / 2 - 0.1)), zc - 0.4);
+    return { ...aMundoElCairo(u, z), y: s.y };
+  }
+  return { ...aMundoElCairo(Math.min(Math.max(yo.x, -12), 12), puntoEnParadaElCairo(parada)), y: parada };
 }
 
 /** Dónde ir a continuación (según dónde está y el último sitio pisado). */

@@ -29,13 +29,13 @@ export const METROS_POR_TRAMO = 220;
  * y de allí en tren a Madrid (tren.ts y madrid.ts), el quinto; por el Portal
  * de lo alto de Madrid se llega a París (paris.ts), el sexto.
  */
-export const ESCENARIOS = ['La cueva', 'La grieta', 'Aire libre', 'Valencia', 'Madrid', 'París', 'Londres', 'Nueva York', 'Roma'] as const;
+export const ESCENARIOS = ['La cueva', 'La grieta', 'Aire libre', 'Valencia', 'Madrid', 'París', 'Londres', 'Nueva York', 'Roma', 'El Cairo'] as const;
 
 /** Los tramos de la montaña (cueva, grieta y ladera): de su cima se sigue en avioneta. */
 export const TRAMOS_MONTANA = 3;
 
 /** Dónde se está: en la montaña o en una de las ciudades (están lejos unas de otras). */
-export type Lugar = 'montana' | 'valencia' | 'madrid' | 'paris' | 'londres' | 'nuevayork' | 'roma';
+export type Lugar = 'montana' | 'valencia' | 'madrid' | 'paris' | 'londres' | 'nuevayork' | 'roma' | 'elcairo';
 
 /** Los tramos de cada sitio (primero y último). */
 const TRAMOS_DE: Record<Lugar, readonly [number, number]> = {
@@ -45,7 +45,8 @@ const TRAMOS_DE: Record<Lugar, readonly [number, number]> = {
   paris: [TRAMOS_MONTANA + 2, TRAMOS_MONTANA + 2],
   londres: [TRAMOS_MONTANA + 3, TRAMOS_MONTANA + 3],
   nuevayork: [TRAMOS_MONTANA + 4, TRAMOS_MONTANA + 4],
-  roma: [TRAMOS_MONTANA + 5, ESCENARIOS.length - 1],
+  roma: [TRAMOS_MONTANA + 5, TRAMOS_MONTANA + 5],
+  elcairo: [TRAMOS_MONTANA + 6, ESCENARIOS.length - 1],
 };
 
 /**

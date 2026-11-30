@@ -18,7 +18,8 @@ import { BALCONES, INDICE_LONDRES, SOBRE_EL_MIRADOR, SOBRE_LA_CARA as SOBRE_LA_C
 import type { Escalador } from '../jugador/control.ts';
 import { CIMA_NUEVA_YORK, INDICE_NUEVA_YORK, TERRAZAS, aMundoNuevaYork, puntoEnTerraza, zCaraSalienteEmpire } from './nuevaYork.ts';
 import { CIMA_ROMA, DESCANSOS_ROMA, INDICE_ROMA, aMundoRoma, puntoEnParada as puntoEnParadaRoma, zCaraSalienteRoma, PARADAS_ROMA } from './roma.ts';
-import { siguienteObjetivo, siguienteObjetivoColiseo, siguienteObjetivoEiffel, siguienteObjetivoEmpire, siguienteObjetivoShard, siguienteObjetivoLadera, siguienteObjetivoPalau, siguienteObjetivoPuerta, type Objetivo } from '../bots/cerebro.ts';
+import { CIMA_EL_CAIRO, INDICE_EL_CAIRO, PARADAS_EL_CAIRO, aMundoElCairo, puntoEnParada as puntoEnParadaElCairo, zCaraSalientePiramide } from './elCairo.ts';
+import { siguienteObjetivo, siguienteObjetivoColiseo, siguienteObjetivoPiramide, siguienteObjetivoEiffel, siguienteObjetivoEmpire, siguienteObjetivoShard, siguienteObjetivoLadera, siguienteObjetivoPalau, siguienteObjetivoPuerta, type Objetivo } from '../bots/cerebro.ts';
 import { PLATAFORMAS, SOBRE_LA_CARA, caraEiffel, zCaraSaliente } from './eiffel.ts';
 import { aMundoParis } from './paris.ts';
 import { aMundo, alturaEnSaliente, centroSaliente, dCara, ejes, type Ladera, RADIO_COLINA } from './ladera.ts';
@@ -44,7 +45,7 @@ export const NOMBRES_BLOQUES = ['Naturaleza', 'España y París', 'Europa I', 'E
 export const ESTRELLAS = { alturas: [3.2, 4.6, 6], radio: REGLAS.radioRecoger } as const;
 
 /** Cómo se pasa de una pantalla a la siguiente. */
-export type Transicion = 'ninguna' | 'avioneta' | 'tren' | 'portal' | 'portalLondres' | 'portalNuevaYork' | 'portalRoma';
+export type Transicion = 'ninguna' | 'avioneta' | 'tren' | 'portal' | 'portalLondres' | 'portalNuevaYork' | 'portalRoma' | 'portalElCairo';
 
 export const PUNTOS_DE_CONTROL = {
   /** Cada cuántos metros hay uno (4 por pantalla). */
@@ -247,7 +248,27 @@ export function crearPantallas(m: Mundo): Pantalla[] {
         ...DESCANSOS_ROMA.map((p) => ({ ...aMundoRoma(0, puntoEnParadaRoma(p)), y: p.y })),
       ].sort((a, b) => a.y - b.y),
       objetivo: (es, apoyo) => siguienteObjetivoColiseo(es, m.coliseo, apoyo),
-      // De momento la última (El Cairo llegará por el Portal de lo alto del andamio).
+      // A El Cairo, por el Portal de lo alto del andamio (decisión 079).
+      transicion: 'portalElCairo',
+    },
+    {
+      indice: INDICE_EL_CAIRO,
+      nombre: ESCENARIOS[INDICE_EL_CAIRO],
+      lugar: 'elcairo',
+      base: m.piramide.base,
+      meta: m.piramide.rellano,
+      // En el desierto, delante de la cara sur y de su primer saliente, mirando a ella (+z).
+      salida: (puesto) => ({ ...aMundoElCairo(m.piramide.salientes[0]!.u + (puesto - 1.5) * 2.4, zCaraSalientePiramide(m.piramide.salientes[0]!) - 9), y: m.piramide.base, orientacion: 0 }),
+      // En la cúspide, justo detrás del borde.
+      puntoDeMeta: { ...aMundoElCairo(-6, puntoEnParadaElCairo(CIMA_EL_CAIRO)), y: CIMA_EL_CAIRO },
+      estrellas: [-12, -6, 0].map((x, i) => ({ ...aMundoElCairo(x, puntoEnParadaElCairo(CIMA_EL_CAIRO) + 1), y: CIMA_EL_CAIRO + ESTRELLAS.alturas[i]! })),
+      // Los salientes y las terrazas.
+      apoyos: [
+        ...m.piramide.salientes.map((s) => ({ ...aMundoElCairo(s.u, zCaraSalientePiramide(s) - s.fondo / 2), y: s.y })),
+        ...PARADAS_EL_CAIRO.slice(0, -1).map((y) => ({ ...aMundoElCairo(0, puntoEnParadaElCairo(y)), y })),
+      ].sort((a, b) => a.y - b.y),
+      objetivo: (es, apoyo) => siguienteObjetivoPiramide(es, m.piramide, apoyo),
+      // De momento la última (Tokio llegará por el Portal de la cúspide).
       transicion: 'ninguna',
     },
   ];

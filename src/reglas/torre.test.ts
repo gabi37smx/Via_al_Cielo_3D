@@ -211,7 +211,7 @@ describe('generarTramo', () => {
     expect(alturaSueloTorre(tramos, 0, 0, 100)).toBe(alturaSuelo(cueva!, 0, 0, 100));
   });
 
-  it('tramoEnAltura: 0 en la cueva, 1 en la grieta, 2 en la ladera (también en la cima), 3 en Valencia, 4 en Madrid, 5 en París, 6 en Londres, 7 en Nueva York y 8 en Roma', () => {
+  it('tramoEnAltura: 0 en la cueva, 1 en la grieta, 2 en la ladera (también en la cima), 3 en Valencia, 4 en Madrid, 5 en París, 6 en Londres, 7 en Nueva York, 8 en Roma y 9 en El Cairo', () => {
     expect(tramoEnAltura(0)).toBe(0);
     expect(tramoEnAltura(219.9)).toBe(0);
     expect(tramoEnAltura(220)).toBe(1);
@@ -244,7 +244,11 @@ describe('generarTramo', () => {
     expect(tramoEnAltura(5000, 'nuevayork')).toBe(7);
     expect(tramoEnAltura(1760, 'roma')).toBe(8);
     expect(ESCENARIOS[8]).toBe('Roma');
-    expect(tramoEnAltura(5000, 'roma')).toBe(ESCENARIOS.length - 1);
+    // En lo alto del andamio del Coliseo (1980 m) aún es Roma: a El Cairo se va por el Portal (decisión 079).
+    expect(tramoEnAltura(5000, 'roma')).toBe(8);
+    expect(tramoEnAltura(1980, 'elcairo')).toBe(9);
+    expect(ESCENARIOS[9]).toBe('El Cairo');
+    expect(tramoEnAltura(5000, 'elcairo')).toBe(ESCENARIOS.length - 1);
   });
 
   it('un tramo tiene entre 73 y 110 salientes: ni un paseo ni eterno', () => {
