@@ -983,7 +983,7 @@ body,
 
 .tactil-saltar {
   right: calc(28px + env(safe-area-inset-right));
-  bottom: calc(70px + env(safe-area-inset-bottom));
+  bottom: calc(24px + env(safe-area-inset-bottom)); /* en la esquina, como el joystick (decisión 071) */
   width: 92px;
   height: 92px;
   font-size: 40px;
@@ -1017,6 +1017,35 @@ body,
   font-size: 20px;
 }
 
+/*
+ * Jugando con los dedos: el sonido y la pantalla completa (si la hay), arriba,
+ * entre «Salir de la sala» y la pausa; así abajo a la derecha solo queda el
+ * botón de saltar, en la esquina (Gabi, decisión 071). De pie van en columna;
+ * tumbado, en fila (más abajo, en la de pantallas bajas).
+ */
+.tactil-jugando #sonido,
+.tactil-jugando #pantalla-completa {
+  top: calc(86px + env(safe-area-inset-top));
+  right: auto;
+  bottom: auto;
+  left: calc(10px + env(safe-area-inset-left));
+  width: 46px;
+  height: 46px;
+  border: 2px solid rgba(230, 237, 243, 0.55);
+  border-radius: 50%;
+  background: rgba(13, 17, 23, 0.4);
+  font-size: 20px;
+  line-height: 42px;
+}
+
+.tactil-jugando #pantalla-completa {
+  top: calc(142px + env(safe-area-inset-top));
+}
+
+.tactil-jugando .tactil-arriba {
+  top: calc(86px + var(--botones-arriba, 0) * 56px + env(safe-area-inset-top));
+}
+
 /* En pantallas bajas (un móvil tumbado): el recuadro de la vida y los avisos, más pequeños, y sin los fps. */
 @media (max-height: 520px) {
   #hud {
@@ -1042,6 +1071,25 @@ body,
 
   .carrera-salir {
     top: 8px;
+  }
+
+  .tactil-jugando #sonido,
+  .tactil-jugando #pantalla-completa {
+    top: calc(6px + env(safe-area-inset-top));
+    left: calc(170px + env(safe-area-inset-left));
+    width: 40px;
+    height: 40px;
+    font-size: 18px;
+    line-height: 36px;
+  }
+
+  .tactil-jugando #pantalla-completa {
+    left: calc(220px + env(safe-area-inset-left));
+  }
+
+  .tactil-jugando .tactil-arriba {
+    top: calc(6px + env(safe-area-inset-top));
+    left: calc(170px + var(--botones-arriba, 0) * 50px + env(safe-area-inset-left));
   }
 
   /* La lista de la sala, a la derecha (abajo a la izquierda está el joystick), y más pequeña. */
@@ -1103,7 +1151,7 @@ body,
   }
 
   .tactil-saltar {
-    bottom: calc(64px + env(safe-area-inset-bottom));
+    bottom: calc(20px + env(safe-area-inset-bottom));
     width: 84px;
     height: 84px;
   }

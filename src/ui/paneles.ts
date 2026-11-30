@@ -76,6 +76,7 @@ export function panelAyuda(tactil: boolean, alVolver: () => void): HTMLElement {
   const movil = lista([
     ['Joystick (abajo a la izquierda)', 'moverte'],
     ['⤒ (abajo a la derecha)', 'saltar; otra vez en el aire: doble salto'],
+    ['🔊 · ⛶ (arriba)', 'sonido · pantalla completa (si el móvil la tiene)'],
     ['Arrastrar el dedo', 'girar la cámara (con otro dedo puedes andar a la vez)'],
     ['⏸ · 👁 · 👏 😂 😱 🔥', 'pausa · en la carrera: mirar a los demás y reacciones'],
   ]);

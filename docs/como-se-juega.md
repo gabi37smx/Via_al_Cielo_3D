@@ -14,17 +14,17 @@ Eres un escalador (o una escaladora) que sube **todo lo alto que puede**: empiez
 |---|---|---|---|
 | Moverse | WASD o flechas (hacia donde mira la cámara) | stick izquierdo | **joystick** (abajo a la izquierda) |
 | Correr solo | 3 toques seguidos de W, A o D: corre hacia ese lado hasta que pulses cualquier tecla. **Solo por el suelo** (la plaza, el césped, el fondo de la cueva): trepando por los salientes no se activa, y si caes en uno, se para | — | — |
-| Saltar / doble salto | Espacio (otra vez en el aire) | A | botón **⤒** (abajo a la derecha) |
+| Saltar / doble salto | Espacio (otra vez en el aire) | A | botón **⤒** (abajo a la derecha, en la esquina) |
 | Agarrarse y trepar | si te quedas corto y el borde queda a la altura de las manos, te agarras solo; Espacio o empujar hacia el borde = trepar; hacia atrás = soltarte | | |
 | Paracaídas | se abre solo al caer desde muy alto (te lo dan en lo alto del Palau); se guía con W, A, D y el ratón | stick izquierdo | joystick y el dedo |
 | Viajes (avioneta, tren) | tócalos para subir; Espacio o Enter saltan la escena | A | ⤒ |
 | Cámara | ratón (clic para capturarlo, Esc lo suelta) o Q/E; vuelve sola detrás de ti | stick derecho | **arrastrar el dedo** por la pantalla |
-| Pausa y controles | P | | **⏸** (arriba a la izquierda) |
-| Pantalla completa / sonido | F / M | | los botones de abajo a la derecha |
+| Pausa y controles | P | | **⏸** (arriba, en la fila de botones) |
+| Pantalla completa / sonido | F / M | | **🔊** y **⛶** arriba, entre «Salir de la sala» y la pausa (en el menú, abajo a la derecha). En el iPhone no hay pantalla completa: solo el 🔊 |
 | En red: mirar a los demás (ya en la meta) | C | | **👁** |
 | En red: reacciones 👏 😂 😱 🔥 | 1, 2, 3, 4 | | sus botones (abajo) |
 
-**En el móvil** (decisión 069) los controles salen solos en la pantalla, y el juego va más ligero (menos resolución, sin sombras del sol y texturas más pequeñas) para que quepa en su memoria. En el iPhone suena aunque esté puesto el interruptor de silencio (con iOS 17 o más). **Mejor como una app**: en Safari, el botón de compartir → «Añadir a pantalla de inicio»; así se abre a pantalla completa, sin las barras del navegador.
+**En el móvil** (decisión 069) los controles salen solos en la pantalla, y el juego va más ligero (menos resolución, sin sombras del sol y texturas más pequeñas) para que quepa en su memoria. En el iPhone suena aunque esté puesto el interruptor de silencio (con iOS 17 o más). **Mejor como una app**: en Safari, el botón de compartir → «Añadir a pantalla de inicio»; así se abre a pantalla completa, sin las barras del navegador. Se juega **de pie o tumbado**: al girar el móvil, la imagen se ajusta sola (decisión 071). Si el dedo del joystick se sale por el borde de la pantalla, al levantarlo el joystick vuelve solo al centro.
 
 ## Las pantallas
 
