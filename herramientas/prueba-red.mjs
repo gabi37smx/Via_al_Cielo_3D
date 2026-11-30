@@ -156,7 +156,17 @@ try {
     await esperarCarrera(beto.pagina, (c) => c.tiempo > 17, 180000);
     await beto.pagina.evaluate(() => window.juego.irAMeta(-1.5));
     const llegaBeto = await esperarCarrera(ana.pagina, (c) => c.llegadas.some((l) => l.nombre === 'Beto'));
-    comprobar(llegaBeto?.llegadas.some((l) => l.nombre === 'Beto'), `Etapa ${etapa + 1}: Ana se entera de que Beto ha llegado`);
+    const haLlegado = llegaBeto?.llegadas.some((l) => l.nombre === 'Beto');
+    comprobar(haLlegado, `Etapa ${etapa + 1}: Ana se entera de que Beto ha llegado`);
+    if (!haLlegado) {
+      // Falla de vez en cuando (1 de cada 3 pasadas, en la etapa 1): cómo está Beto, para encontrar la causa (decisión 074).
+      const estado = await beto.pagina.evaluate(() => {
+        const e = window.juego.escalador;
+        const c = window.juego.carrera;
+        return { x: e.x.toFixed(2), y: e.y.toFixed(2), z: e.z.toFixed(2), enSuelo: e.enSuelo, postura: e.postura, fase: c?.fase, etapa: c?.etapa, tiempo: c?.tiempo?.toFixed(1), llegadasDeBeto: c?.llegadas };
+      });
+      console.log(`  Beto, sin llegar: ${JSON.stringify(estado)}`);
+    }
     if (etapa === 0) {
       await beto.pagina.evaluate(() => window.juego.irAEstrella(0));
       const estrella = await esperarCarrera(ana.pagina, (c) => c.estrellas?.Beto === 1, 30000);
