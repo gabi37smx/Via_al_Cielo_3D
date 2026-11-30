@@ -7,7 +7,8 @@
  * acero con el CANTO AMARILLO TAXI (como los salientes del 2D), el MIRADOR de
  * la planta 86 con su pretil y su verja, el PORTAL DE LLEGADA (el de Madrid,
  * girado de cara a la torre), el PORTAL HACIA ROMA en el mirador y Manhattan
- * alrededor, con rascacielos.
+ * alrededor, con rascacielos. Las vistas (Central Park, el Chrysler, la
+ * Estatua de la Libertad…), en nuevaYorkLejos.ts (decisión 075).
  *
  * Todo por código y de diseño propio, inspirado en el sitio de verdad. Lo
  * que se pisa y lo que choca sale de reglas/nuevaYork.ts; esto solo dibuja.
@@ -32,6 +33,7 @@ import { TORRES } from '../reglas/madrid.ts';
 import { crearPortal } from './puerta.ts';
 import { crearCielo, crearCiudad } from './valencia.ts';
 import { caja, juntar, mate, plano } from './formas.ts';
+import { crearVistasNuevaYork, ocupadoPorVistasNuevaYork } from './nuevaYorkLejos.ts';
 
 /** La avenida de delante de la torre (asfalto) y lo que ocupa la manzana del Empire State. */
 const AVENIDA: Rectangulo = { x0: -150, x1: 150, z0: -260, z1: -36 };
@@ -288,10 +290,11 @@ function crearAvenida(): THREE.Group {
   return grupo;
 }
 
-/** ¿Se puede poner un edificio con el centro en (x, z)? Fuera de la avenida y de la manzana de la torre, y a menos de 900 m. */
+/** ¿Se puede poner un edificio con el centro en (x, z)? Fuera de la avenida, de la manzana de la torre y de las vistas, y a menos de 900 m. */
 function libreParaEdificios(x: number, z: number): boolean {
   const B = BORDES_NUEVA_YORK;
   if (x > B.x0 - 35 && x < B.x1 + 35 && z > B.z0 - 35 && z < B.z1 + 35) return false;
+  if (ocupadoPorVistasNuevaYork(x, z)) return false;
   return Math.hypot(x, z) < 900;
 }
 
@@ -328,7 +331,7 @@ export function crearNuevaYork(t: Empire): EscenarioNuevaYork {
   // El Portal hacia Roma, en el mirador: sin girar, con su azotea de Madrid a la altura del mirador.
   const roma = crearPortal(5);
   roma.grupo.position.set(PORTAL_ROMA.x - PORTAL.x, EMPIRE.mirador - TORRES.alto, PORTAL_ROMA.z - PORTAL.z);
-  grupo.add(cielo, crearSuelo(), crearAvenida(), crearEmpire(t), ciudad, giro, roma.grupo);
+  grupo.add(cielo, crearSuelo(), crearAvenida(), crearEmpire(t), crearVistasNuevaYork(), ciudad, giro, roma.grupo);
   return {
     grupo,
     actualizar(camara, tiempo, faseLlegada, faseRoma) {
