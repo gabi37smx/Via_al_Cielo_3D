@@ -76,7 +76,7 @@ try {
   navegador = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 
   async function jugador(nombre, aspecto) {
-    const contexto = await navegador.newContext({ viewport: { width: 960, height: 600 } });
+    const contexto = await navegador.newContext({ locale: 'es-ES', viewport: { width: 960, height: 600 } });
     const pagina = await contexto.newPage();
     pagina.on('pageerror', (e) => console.log(`[${nombre} excepción] ${e.message}`));
     pagina.on('console', (m) => {

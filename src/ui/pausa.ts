@@ -14,6 +14,7 @@
  */
 import { panelAyuda } from './paneles.ts';
 import { textoPantallaCompleta, type PantallaCompleta } from './pantallaCompleta.ts';
+import { t } from '../idiomas/idioma.ts';
 
 export interface OpcionesPausa {
   /** true en una sala: no se para el juego y «Salir» saca de la sala. */
@@ -41,19 +42,19 @@ export function crearMenuPausa(raiz: HTMLElement, op: OpcionesPausa) {
   const caja = document.createElement('div');
   caja.className = 'pausa-caja';
   const titulo = document.createElement('h1');
-  titulo.textContent = op.enCarrera ? 'Menú' : 'Pausa';
+  titulo.textContent = op.enCarrera ? t('menu') : t('pausa');
   caja.append(titulo);
   if (op.enCarrera) {
     const aviso = document.createElement('p');
     aviso.className = 'pausa-aviso';
-    aviso.textContent = 'La carrera sigue: los demás continúan subiendo.';
+    aviso.textContent = t('carreraSigue');
     caja.append(aviso);
   }
-  const continuar = boton('▶ Continuar', 'pausa-continuar');
-  const ayuda = boton('? Cómo se juega');
+  const continuar = boton(t('continuar'), 'pausa-continuar');
+  const ayuda = boton(t('botonAyuda'));
   const pantalla = boton('');
-  const terminar = boton('▲ Terminar y guardar en el ranking');
-  const salir = boton(op.enCarrera ? '← Salir de la sala' : '← Salir al menú');
+  const terminar = boton(t('terminarYGuardar'));
+  const salir = boton(op.enCarrera ? t('salirDeLaSala') : t('salirAlMenu'));
   pantalla.hidden = !op.pantallaCompleta.soportada;
   terminar.hidden = op.enCarrera || !op.alTerminar;
   const pintarPantalla = () => (pantalla.textContent = textoPantallaCompleta(op.pantallaCompleta));
@@ -66,9 +67,9 @@ export function crearMenuPausa(raiz: HTMLElement, op: OpcionesPausa) {
   const confirmar = document.createElement('div');
   confirmar.className = 'pausa-caja';
   const pregunta = document.createElement('p');
-  pregunta.textContent = op.enCarrera ? '¿Seguro que quieres salir de la sala?' : '¿Seguro que quieres salir al menú? Se pierde esta partida.';
-  const si = boton('Sí, salir', 'pausa-continuar');
-  const no = boton('No, seguir');
+  pregunta.textContent = op.enCarrera ? t('seguroSala') : t('seguroMenu');
+  const si = boton(t('siSalir'), 'pausa-continuar');
+  const no = boton(t('noSeguir'));
   confirmar.append(pregunta, si, no);
 
   let bloqueado = false;

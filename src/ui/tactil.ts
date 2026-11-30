@@ -23,6 +23,7 @@
 
 /** ¿Es una pantalla táctil? (está en nucleo/dispositivo.ts: también lo usan las texturas). */
 export { esTactil } from '../nucleo/dispositivo.ts';
+import { t } from '../idiomas/idioma.ts';
 
 export interface OpcionesTactil {
   /** El joystick: x de lado, y adelante (de −1 a 1). */
@@ -108,16 +109,16 @@ export function crearControlesTactiles(raiz: HTMLElement, op: OpcionesTactil) {
   const pomo = crear('div', 'tactil-pomo');
   base.append(pomo);
   const saltar = crear('button', 'tactil-boton tactil-saltar', '⤒');
-  saltar.setAttribute('aria-label', 'Saltar');
+  saltar.setAttribute('aria-label', t('botonSaltar'));
   const arriba = crear('div', 'tactil-arriba');
   const pausa = crear('button', 'tactil-boton tactil-pequeno', '⏸');
-  pausa.setAttribute('aria-label', 'Pausa');
+  pausa.setAttribute('aria-label', t('pausa'));
   const ojo = crear('button', 'tactil-boton tactil-pequeno', '👁');
-  ojo.setAttribute('aria-label', 'Mirar a los demás');
+  ojo.setAttribute('aria-label', t('mirarALosDemas'));
   const reacciones = crear('div', 'tactil-reacciones');
   ['👏', '😂', '😱', '🔥'].forEach((r, i) => {
     const b = crear('button', 'tactil-boton tactil-pequeno', r);
-    b.setAttribute('aria-label', `Reacción ${i + 1}`);
+    b.setAttribute('aria-label', t('reaccion', { n: i + 1 }));
     b.addEventListener('pointerdown', (e) => {
       e.preventDefault();
       pulsar(`Digit${i + 1}`);

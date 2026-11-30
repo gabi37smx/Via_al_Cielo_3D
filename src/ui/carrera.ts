@@ -16,6 +16,7 @@
  */
 import { formatearTiempo, type FilaClasificacion } from '../reglas/carrera.ts';
 import type { TipoPartida } from '../reglas/pantallas.ts';
+import { nombreTipoPartida, ordinal, t } from '../idiomas/idioma.ts';
 
 /** Una fila del marcador: puesto por puntos, lo de la última etapa y los puntos. */
 export interface FilaMarcador {
@@ -56,7 +57,7 @@ function podio(filas: FilaMarcador[], yo: string): HTMLElement {
     const f = filas[i];
     if (!f) continue;
     const columna = crear('div', `carrera-podio-${i + 1}${f.id === yo ? ' carrera-yo' : ''}`);
-    columna.append(crear('span', 'carrera-podio-medalla', medallas[i]!), crear('span', 'carrera-podio-nombre', f.nombre), crear('span', 'carrera-podio-puntos', `${f.total} pts`), crear('div', 'carrera-podio-cajon', String(i + 1)));
+    columna.append(crear('span', 'carrera-podio-medalla', medallas[i]!), crear('span', 'carrera-podio-nombre', f.nombre), crear('span', 'carrera-podio-puntos', t('puntos', { n: f.total })), crear('div', 'carrera-podio-cajon', String(i + 1)));
     caja.append(columna);
   }
   return caja;
@@ -71,10 +72,10 @@ export function crearPantallaCarrera(raiz: HTMLElement, op: OpcionesPantallaCarr
   const caja = crear('div', 'carrera-caja');
   const mirando = crear('div', 'carrera-mirando');
   // Salir de la sala (decisión 067): vuelve al menú (la misma dirección sin la sala).
-  const salir = crear('button', 'carrera-salir', '⟵ Salir de la sala');
+  const salir = crear('button', 'carrera-salir', t('salirSala'));
   salir.type = 'button';
   salir.addEventListener('click', () => {
-    if (window.confirm('¿Salir de la sala y volver al menú?')) location.assign(location.pathname);
+    if (window.confirm(t('confirmarSalirSala'))) location.assign(location.pathname);
   });
   raiz.append(reloj, cierre, grande, caja, mirando, salir);
   mirando.hidden = true;
@@ -102,17 +103,17 @@ export function crearPantallaCarrera(raiz: HTMLElement, op: OpcionesPantallaCarr
   /** La lista de tipos de partida (las que no tienen aún sus pantallas, apagadas). */
   function elegirTipo(): HTMLElement {
     const lista = crear('div', 'carrera-tipos');
-    for (const t of op.tipos) {
-      const marca = crear('label', `carrera-tipo${t.disponible ? '' : ' carrera-tipo-no'}`);
+    for (const tipoP of op.tipos) {
+      const marca = crear('label', `carrera-tipo${tipoP.disponible ? '' : ' carrera-tipo-no'}`);
       const radio = document.createElement('input');
       radio.type = 'radio';
       radio.name = 'tipo-partida';
-      radio.value = t.id;
-      radio.checked = t.id === tipo;
-      radio.disabled = !t.disponible;
-      radio.addEventListener('change', () => (tipo = t.id));
-      const etapas = t.pantallas.length === 1 ? '1 etapa' : `${t.pantallas.length} etapas`;
-      marca.append(radio, ` ${t.nombre} `, crear('span', 'carrera-tipo-info', t.disponible ? `(${etapas})` : '(cuando estén sus pantallas)'));
+      radio.value = tipoP.id;
+      radio.checked = tipoP.id === tipo;
+      radio.disabled = !tipoP.disponible;
+      radio.addEventListener('change', () => (tipo = tipoP.id));
+      const etapas = tipoP.pantallas.length === 1 ? t('unaEtapa') : t('nEtapas', { n: tipoP.pantallas.length });
+      marca.append(radio, ` ${nombreTipoPartida(tipoP.id, tipoP.nombre)} `, crear('span', 'carrera-tipo-info', tipoP.disponible ? `(${etapas})` : t('cuandoEsten')));
       lista.append(marca);
     }
     return lista;
@@ -126,11 +127,11 @@ export function crearPantallaCarrera(raiz: HTMLElement, op: OpcionesPantallaCarr
     casilla.type = 'checkbox';
     casilla.checked = conOrdenador;
     casilla.addEventListener('change', () => (conOrdenador = casilla.checked));
-    marca.append(casilla, ' Rellenar con rivales del ordenador');
+    marca.append(casilla, ` ${t('rellenar')}`);
     const boton = crear('button', 'carrera-empezar', texto);
     boton.type = 'button';
     boton.addEventListener('click', empezar);
-    pie.append(marca, boton, crear('p', 'carrera-ayuda', 'o pulsa Intro'));
+    pie.append(marca, boton, crear('p', 'carrera-ayuda', t('oPulsaIntro')));
     return pie;
   }
 
@@ -142,12 +143,12 @@ export function crearPantallaCarrera(raiz: HTMLElement, op: OpcionesPantallaCarr
       clave = k;
       puedeEmpezar = esAnfitrion;
       caja.hidden = false;
-      caja.replaceChildren(crear('h2', '', 'Carrera por etapas'), crear('p', 'carrera-etapas', 'Cada pantalla, una etapa. Gana quien sume más puntos.'));
+      caja.replaceChildren(crear('h2', '', t('carreraPorEtapas')), crear('p', 'carrera-etapas', t('cadaPantalla')));
       if (esAnfitrion) {
-        const texto = personas > 1 ? `Sois ${personas}. Cuando estéis todos, empieza.` : 'No hay nadie más en la sala: corre contra el ordenador o espera a los demás.';
-        caja.append(crear('p', '', texto), botonEmpezar('Empezar carrera'));
+        const texto = personas > 1 ? t('sois', { n: personas }) : t('nadieMas');
+        caja.append(crear('p', '', texto), botonEmpezar(t('empezarCarrera')));
       } else {
-        caja.append(crear('p', '', `Esperando a que ★ ${nombreAnfitrion} empiece la carrera…`));
+        caja.append(crear('p', '', t('esperandoA', { nombre: nombreAnfitrion })));
       }
     },
     /** Quita la caja (al empezar la cuenta atrás). */
@@ -181,7 +182,7 @@ export function crearPantallaCarrera(raiz: HTMLElement, op: OpcionesPantallaCarr
     },
     /** A quién sigue la cámara (el espectador); null lo esconde. `puede`: ya puedes mirar a los demás (se dice cómo). */
     mirando(nombre: string | null, puede: boolean) {
-      const texto = nombre !== null ? `👁 Mirando a ${nombre} · C: siguiente` : puede ? 'C: mirar a los demás · 1-4: reacciones' : '';
+      const texto = nombre !== null ? t('mirandoA', { nombre }) : puede ? t('puedesMirar') : '';
       mirando.hidden = texto === '';
       if (mirando.textContent !== texto) mirando.textContent = texto;
     },
@@ -189,7 +190,7 @@ export function crearPantallaCarrera(raiz: HTMLElement, op: OpcionesPantallaCarr
     cierre(segundos: number | null) {
       cierre.hidden = segundos === null;
       if (segundos === null) return;
-      const texto = `Cierre en ${Math.ceil(segundos)} s`;
+      const texto = t('cierreEn', { s: Math.ceil(segundos) });
       if (cierre.textContent !== texto) cierre.textContent = texto;
       cierre.classList.toggle('carrera-cierre-poco', segundos <= 10);
     },
@@ -200,13 +201,13 @@ export function crearPantallaCarrera(raiz: HTMLElement, op: OpcionesPantallaCarr
       clave = k;
       puedeEmpezar = false;
       caja.hidden = false;
-      caja.replaceChildren(crear('h2', '', 'Llegadas (aún hay gente subiendo)'));
+      caja.replaceChildren(crear('h2', '', t('llegadas')));
       const tabla = crear('ol', 'carrera-tabla');
       for (const f of filas) {
         const li = crear('li', f.id === yo ? 'carrera-yo' : '');
         li.append(
-          crear('span', 'carrera-puesto', `${f.puesto}º`),
-          crear('span', 'carrera-nombre', `${f.nombre}${f.persona ? '' : ' (CPU)'}${f.id === yo ? ' (tú)' : ''}`),
+          crear('span', 'carrera-puesto', ordinal(f.puesto)),
+          crear('span', 'carrera-nombre', `${f.nombre}${f.persona ? '' : ' (CPU)'}${f.id === yo ? t('tu') : ''}`),
           crear('b', '', f.tiempo !== null ? formatearTiempo(f.tiempo) : `${Math.floor(f.altura)} m`),
         );
         tabla.append(li);
@@ -230,17 +231,17 @@ export function crearPantallaCarrera(raiz: HTMLElement, op: OpcionesPantallaCarr
         const li = crear('li', f.id === yo ? 'carrera-yo' : '');
         const etapa = f.etapa === null ? '—' : 'tiempo' in f.etapa ? formatearTiempo(f.etapa.tiempo) : `${f.etapa.metros} m`;
         li.append(
-          crear('span', 'carrera-puesto', `${f.puesto}º`),
-          crear('span', 'carrera-nombre', `${f.nombre}${f.persona ? '' : ' (CPU)'}${f.id === yo ? ' (tú)' : ''}`),
+          crear('span', 'carrera-puesto', ordinal(f.puesto)),
+          crear('span', 'carrera-nombre', `${f.nombre}${f.persona ? '' : ' (CPU)'}${f.id === yo ? t('tu') : ''}`),
           crear('span', 'carrera-etapa', etapa),
           crear('span', 'carrera-suma', `+${f.suma}${f.estrellas ? ` ${'⭐'.repeat(f.estrellas)}` : ''}${f.bonus ? ' 🏅' : ''}`),
-          crear('b', '', `${f.total} pts`),
+          crear('b', '', t('puntos', { n: f.total })),
         );
         tabla.append(li);
       }
       caja.append(tabla);
       if (pie) caja.append(crear('p', 'carrera-ayuda', pie));
-      if (final) caja.append(esAnfitrion ? botonEmpezar('Otra carrera') : crear('p', '', 'Esperando a que el anfitrión empiece otra…'));
+      if (final) caja.append(esAnfitrion ? botonEmpezar(t('otraCarrera')) : crear('p', '', t('esperandoOtra')));
     },
   };
 }

@@ -24,6 +24,8 @@ Eres un escalador (o una escaladora) que sube **todo lo alto que puede**: empiez
 | En red: mirar a los demás (ya en la meta) | C | | **👁** |
 | En red: reacciones 👏 😂 😱 🔥 | 1, 2, 3, 4 | | sus botones (abajo) |
 
+**En tres idiomas** (decisión 072): castellano, valencià e inglés. Se cambia arriba a la derecha del menú de inicio: pulsa el idioma de ahora (**ES ▾**) y elige otro de los que bajan. Se recuerda (es el mismo idioma que el del portfolio y el juego 2D). La primera vez, sale el del navegador.
+
 **En el móvil** (decisión 069) los controles salen solos en la pantalla, y el juego va más ligero (menos resolución, sin sombras del sol y texturas más pequeñas) para que quepa en su memoria. En el iPhone suena aunque esté puesto el interruptor de silencio (con iOS 17 o más). **Mejor como una app**: en Safari, el botón de compartir → «Añadir a pantalla de inicio»; así se abre a pantalla completa, sin las barras del navegador. Se juega **de pie o tumbado**: al girar el móvil, la imagen se ajusta sola (decisión 071). Si el dedo del joystick se sale por el borde de la pantalla, al levantarlo el joystick vuelve solo al centro.
 
 ## Las pantallas

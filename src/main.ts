@@ -28,6 +28,7 @@ import { crearCarreraEnSala } from './modos/carrera.ts';
 import { crearPantallaCarrera } from './ui/carrera.ts';
 import { crearMenuPausa } from './ui/pausa.ts';
 import { ESCENARIOS, posicionSaliente, puntoDeSalida, tramoEnAltura } from './reglas/torre.ts';
+import { aplicarALaPagina, nombreEscenario, t } from './idiomas/idioma.ts';
 import { crearCamaraTerceraPersona, giroHaciaPared } from './mundo/camara.ts';
 import { crearCueva } from './mundo/cueva.ts';
 import { crearEscena, mezclaEscenario, mezclaExterior } from './mundo/escena.ts';
@@ -112,6 +113,10 @@ import { crearPanel } from './ui/panel.ts';
  *                           (con &altura=990, ya subiendo la torre; con &altura=1100, en la azotea, junto al Portal)
  */
 const parametros = new URLSearchParams(location.search);
+// El idioma (decisión 072): el de la página y su título, desde el principio.
+aplicarALaPagina();
+/** El nombre de una ciudad del juego en el idioma de ahora (los de ESCENARIOS son internos, en castellano). */
+const ciudad = (nombre: (typeof ESCENARIOS)[number]) => nombreEscenario(ESCENARIOS.indexOf(nombre));
 // Los atajos (?paris=1, ?altura=…, ?portal=1…) solo valen con `npm run dev`: en el juego publicado, fuera (decisión 062).
 quitarAtajos(parametros, import.meta.env.DEV);
 // ?portal=1: arriba del todo de la ciudad (sin ciudad, Madrid) con los 3 fragmentos de allí, la llave de su Portal
@@ -146,8 +151,8 @@ while (eleccion.modo !== 'solo') {
   const codigo = eleccion.modo === 'crear' ? generarCodigo() : eleccion.codigo;
   try {
     menu.hidden = false;
-    menu.innerHTML = `<div class="menu-caja"><p>Conectando con la sala ${codigo}…</p></div>`;
-    if (!configRed) throw new ErrorSala('Falta configurar Supabase (.env)');
+    menu.innerHTML = `<div class="menu-caja"><p>${t('conectando', { codigo })}</p></div>`;
+    if (!configRed) throw new ErrorSala(t('sinSupabase'));
     sala = await unirseASala(configRed, codigo, eleccion.nombre, semillaPropia, elegirAspecto());
     menu.hidden = true;
     break;
@@ -398,14 +403,14 @@ const viaje = crearViaje({
 // El viaje en tren de Valencia a Madrid (decisión 047), con el negro del túnel.
 const viajeTren = crearViajeEnTren({
   tren,
-  pantalla: crearPantallaVuelo(document.querySelector<HTMLElement>('#tren')!, { titulo: '🚆 Rumbo a Madrid', saltar: 'Espacio o Enter: saltar el viaje', fundido: '#05070a' }),
+  pantalla: crearPantallaVuelo(document.querySelector<HTMLElement>('#tren')!, { titulo: t('rumboMadrid'), saltar: t('saltarViaje'), fundido: '#05070a' }),
   sonar: audio.sonar,
 });
 // El viaje por el Portal de Madrid a París (decisión 055), con el túnel de luz.
 const viajePortal = crearViajePortal({
   pantalla: crearPantallaVuelo(document.querySelector<HTMLElement>('#portal-viaje')!, {
-    titulo: '🌀 Rumbo a París',
-    saltar: 'Espacio o Enter: saltar el viaje',
+    titulo: t('rumboParis'),
+    saltar: t('saltarViaje'),
     fundido: '#0b2a6b',
     claseFundido: 'tunel',
   }),
@@ -415,8 +420,8 @@ const viajePortal = crearViajePortal({
 // en París, 'viajando' y 'paris' = ya en Londres (los del viaje de Madrid a París; aquí, el de antes y el de después).
 const viajeLondres = crearViajePortal({
   pantalla: crearPantallaVuelo(document.querySelector<HTMLElement>('#portal-londres')!, {
-    titulo: '🌀 Rumbo a Londres',
-    saltar: 'Espacio o Enter: saltar el viaje',
+    titulo: t('rumboLondres'),
+    saltar: t('saltarViaje'),
     fundido: '#0b2a6b',
     claseFundido: 'tunel',
   }),
@@ -740,7 +745,7 @@ function portalHaciaNuevaYork(paso: number) {
   const llaves = jugador.partida.recogidos.filter((id) => Math.floor(id / 10) === INDICE_LONDRES).length;
   if (!carrera && !cimaShardAlcanzada && enElMirador) {
     cimaShardAlcanzada = true;
-    hud.avisar(`¡Cima de The Shard! ${CIMA_LONDRES} m`, 'bueno');
+    hud.avisar(t('cimaShard', { metros: CIMA_LONDRES }), 'bueno');
     // Lo más alto del juego (por ahora): al poco, la pantalla de «¡Lo más alto!» con el ranking (decisión 070).
     setTimeout(() => {
       if (carrera || jugador.partida.terminada || fin.visible) return;
@@ -749,7 +754,7 @@ function portalHaciaNuevaYork(paso: number) {
       const recordNuevo = guardarRecord(p.alturaMaxima);
       fin.mostrar({ altura: p.alturaMaxima, fragmentos: p.recogidos.length, segundos: p.tiempo, record: leerRecord(), recordNuevo, ranking: rankingDePartida(), victoria: true });
     }, 3500);
-    hud.avisar(llaves >= LLAVES_PORTAL ? '🌀 Sube por la rampa: tus 3 fragmentos de Londres abren el Portal' : `🔒 El Portal a Nueva York está cerrado: sus llaves son los 3 fragmentos de Londres (llevas ${llaves})`, 'info');
+    hud.avisar(llaves >= LLAVES_PORTAL ? t('subeRampa', { ciudad: ciudad('Londres') }) : t('portalCerrado', { destino: t('ciudadNuevaYork'), ciudad: ciudad('Londres'), n: llaves }), 'info');
     audio.sonar('victoria');
     confeti();
   }
@@ -758,16 +763,16 @@ function portalHaciaNuevaYork(paso: number) {
   if (tPortalNuevaYork >= 0) tPortalNuevaYork += paso;
   else if (abrenEnLaCarrera || (!carrera && rampa && llaves >= LLAVES_PORTAL)) {
     tPortalNuevaYork = 0;
-    if (!carrera) hud.avisar('🔓 ¡Los 3 fragmentos de Londres abren el Portal!', 'bueno');
+    if (!carrera) hud.avisar(t('portalAbre', { ciudad: ciudad('Londres') }), 'bueno');
     audio.sonar('portal');
   } else if (!carrera && rampa && !enRampaNuevaYork) {
     const faltan = LLAVES_PORTAL - llaves;
-    hud.avisar(`🔒 Cerrado: te ${faltan === 1 ? 'falta 1 fragmento' : `faltan ${faltan} fragmentos`} de Londres para abrirlo`, 'malo');
+    hud.avisar(faltan === 1 ? t('falta1', { ciudad: ciudad('Londres') }) : t('faltanN', { n: faltan, ciudad: ciudad('Londres') }), 'malo');
   }
   enRampaNuevaYork = rampa;
   const dentro = faseApertura(tPortalNuevaYork).abierto && tocaPortal(m.x, yo.y - SHARD_SOBRE_MADRID, m.z);
   if (dentro && !enPortalNuevaYork) {
-    hud.avisar('🗽 Nueva York llegará muy pronto (la próxima pantalla)', 'info');
+    hud.avisar(t('nuevaYorkPronto'), 'info');
     audio.sonar('estrella');
   }
   enPortalNuevaYork = dentro;
@@ -789,8 +794,8 @@ function portalHaciaLondres(paso: number) {
   const llaves = jugador.partida.recogidos.filter((id) => Math.floor(id / 10) === INDICE_PARIS).length;
   if (!carrera && !cimaEiffelAlcanzada && enLaTerraza) {
     cimaEiffelAlcanzada = true;
-    hud.avisar(`¡Cima de la Torre Eiffel! ${CIMA_PARIS} m`, 'bueno');
-    hud.avisar(llaves >= LLAVES_PORTAL ? '🌀 Sube por la rampa: tus 3 fragmentos de París abren el Portal' : `🔒 El Portal a Londres está cerrado: sus llaves son los 3 fragmentos de París (llevas ${llaves})`, 'info');
+    hud.avisar(t('cimaEiffel', { metros: CIMA_PARIS }), 'bueno');
+    hud.avisar(llaves >= LLAVES_PORTAL ? t('subeRampa', { ciudad: ciudad('París') }) : t('portalCerrado', { destino: ciudad('Londres'), ciudad: ciudad('París'), n: llaves }), 'info');
     audio.sonar('victoria');
     confeti();
   }
@@ -799,11 +804,11 @@ function portalHaciaLondres(paso: number) {
   if (tPortalLondres >= 0) tPortalLondres += paso;
   else if (abrenEnLaCarrera || (!carrera && rampa && llaves >= LLAVES_PORTAL)) {
     tPortalLondres = 0;
-    if (!carrera) hud.avisar('🔓 ¡Los 3 fragmentos de París abren el Portal!', 'bueno');
+    if (!carrera) hud.avisar(t('portalAbre', { ciudad: ciudad('París') }), 'bueno');
     audio.sonar('portal');
   } else if (!carrera && rampa && !enRampaLondres) {
     const faltan = LLAVES_PORTAL - llaves;
-    hud.avisar(`🔒 Cerrado: te ${faltan === 1 ? 'falta 1 fragmento' : `faltan ${faltan} fragmentos`} de París para abrirlo`, 'malo');
+    hud.avisar(faltan === 1 ? t('falta1', { ciudad: ciudad('París') }) : t('faltanN', { n: faltan, ciudad: ciudad('París') }), 'malo');
   }
   enRampaLondres = rampa;
   const dentro = faseApertura(tPortalLondres).abierto && tocaPortal(m.x, yo.y - EIFFEL_SOBRE_MADRID, m.z);
@@ -812,7 +817,7 @@ function portalHaciaLondres(paso: number) {
       viajeLondres.empezar();
       audio.sonar('portal');
     } else {
-      hud.avisar('🌀 En la carrera, el Portal a Londres se abrirá muy pronto', 'info');
+      hud.avisar(t('portalProntoCarrera', { destino: ciudad('Londres') }), 'info');
       audio.sonar('estrella');
     }
   }
@@ -978,25 +983,25 @@ function atender(j: Jugada) {
       fragmentos.ocultar(j.id);
       const f = peligros.fragmentos.find((x) => x.id === j.id);
       if (f) particulas.soltar('destello', f.x, f.y, f.z);
-      hud.avisar(`Fragmento ${j.enTramo}/${REGLAS.fragmentosPorTramo}`, 'bueno');
+      hud.avisar(t('fragmento', { n: j.enTramo, total: REGLAS.fragmentosPorTramo }), 'bueno');
       break;
     }
     case 'vidaExtra':
       particulas.soltar('vida', jugador.escalador.x, jugador.escalador.y + 1, jugador.escalador.z);
-      hud.avisar(j.cantidad > 0 ? `+${j.cantidad} % de vida` : 'Vida al máximo', 'bueno');
+      hud.avisar(j.cantidad > 0 ? t('masVida', { n: j.cantidad }) : t('vidaAlMaximo'), 'bueno');
       break;
     case 'golpe':
       {
         // En Valencia, los murciélagos son rat penats (como en el 2D).
         const enValenciaAhora = enValencia(jugador.escalador.x, jugador.escalador.z);
-        const nombre = { murcielago: enValenciaAhora ? '🦇 Rat penat' : 'Murciélago', aguila: 'Águila', oso: '🐻 Oso', gallo: '🐓 Gallo', cuervo: '🐦‍⬛ Cuervo' }[j.animal];
-        hud.avisar(`${nombre}: −${j.danio}`, 'malo');
+        const nombre = { murcielago: enValenciaAhora ? t('ratPenat') : t('murcielago'), aguila: t('aguila'), oso: t('oso'), gallo: t('gallo'), cuervo: t('cuervo') }[j.animal];
+        hud.avisar(t('golpe', { animal: nombre, danio: j.danio }), 'malo');
         particulas.soltar('chispa', jugador.escalador.x, jugador.escalador.y + REGLAS.centroCuerpo, jugador.escalador.z);
       }
       hud.destello();
       break;
     case 'caida':
-      hud.avisar(`Caída de ${Math.round(j.metros)} m: −${j.danio}`, 'malo');
+      hud.avisar(t('caida', { metros: Math.round(j.metros), danio: j.danio }), 'malo');
       particulas.soltar('polvo', jugador.escalador.x, jugador.escalador.y + 0.05, jugador.escalador.z, 40, colorPolvo(jugador.escalador.x, jugador.escalador.y, jugador.escalador.z));
       hud.destello();
       break;
@@ -1099,7 +1104,7 @@ const bucle = crearBucle({
     // Si iba corriendo y se acaba de parar, este paso ya no tira hacia delante.
     const corre = m.correrSolo && sueloParaCorrer;
     const mover = m.correrSolo && !corre ? { moverX: 0, moverY: 0 } : { moverX: m.moverX, moverY: m.moverY };
-    if (corre && !corriendoAntes && !quieto) hud.avisar('» Corriendo · cualquier tecla para parar', 'info');
+    if (corre && !corriendoAntes && !quieto) hud.avisar(t('corriendo'), 'info');
     corriendoAntes = corre && !quieto;
     const ordenes = quieto
       ? { ...QUIETO, giroCamara: camara.giro }
@@ -1111,7 +1116,7 @@ const bucle = crearBucle({
     const r = pasoCorredor(jugador, ordenes, pantallaJugador, suelo, peligros, tiempo, paso, { limite, ladera: enCiudad ? undefined : ladera, rescate: carrera !== null, osos: manada });
     if (r.osoCaza && !avisoOso) {
       avisoOso = true;
-      hud.avisar('🐻 ¡Un oso te persigue! Corre (3 toques) o sube a la torre', 'malo');
+      hud.avisar(t('osoTePersigue'), 'malo');
     }
     // Le recoge el punto de control (el aviso grande lo pone la pantalla de la carrera).
     if (r.rescatado) audio.sonar('reaparecer');
@@ -1151,18 +1156,18 @@ const bucle = crearBucle({
     const enTramo = tramoEnAltura(jugador.partida.alturaMaxima, lugarEn(jugador.escalador.x, jugador.escalador.z));
     if (!carrera && enTramo > tramoAlcanzado) {
       tramoAlcanzado = enTramo;
-      hud.avisar(`Tramo ${enTramo + 1} · ${ESCENARIOS[enTramo]}`, 'bueno');
-      if (ESCENARIOS[enTramo] === 'Valencia') hud.avisar('Ciutat de les Arts i les Ciències', 'info');
-      if (ESCENARIOS[enTramo] === 'Madrid') hud.avisar('Puerta de Europa · sube la escalera hasta la plaza', 'info');
-      if (ESCENARIOS[enTramo] === 'París') hud.avisar('🗼 La Torre Eiffel al atardecer · súbela por la pata de la izquierda', 'info');
-      if (ESCENARIOS[enTramo] === 'Londres') hud.avisar('🌧 Londres bajo la llovizna · sube The Shard por su cara de cristal (¡ojo con los cuervos!)', 'info');
+      hud.avisar(t('tramo', { n: enTramo + 1, nombre: nombreEscenario(enTramo) }), 'bueno');
+      if (ESCENARIOS[enTramo] === 'Valencia') hud.avisar(t('valenciaCiudad'), 'info');
+      if (ESCENARIOS[enTramo] === 'Madrid') hud.avisar(t('madridLlegada'), 'info');
+      if (ESCENARIOS[enTramo] === 'París') hud.avisar(t('parisLlegada'), 'info');
+      if (ESCENARIOS[enTramo] === 'Londres') hud.avisar(t('londresLlegada'), 'info');
       audio.sonar('tramo');
     }
     // Y en lo alto de la montaña, la cima: la avioneta espera.
     if (!carrera && !cimaAlcanzada && jugador.escalador.enSuelo && jugador.escalador.y >= CIMA - 0.01 && !enCiudad) {
       cimaAlcanzada = true;
-      hud.avisar(`¡Cima! ${CIMA} m`, 'bueno');
-      hud.avisar('✈ La avioneta te espera: ve hasta ella', 'info');
+      hud.avisar(t('cima', { metros: CIMA }), 'bueno');
+      hud.avisar(t('avionetaEspera'), 'info');
       audio.sonar('victoria');
     confeti();
     }
@@ -1170,28 +1175,28 @@ const bucle = crearBucle({
     const enLaCiudadDeValencia = enValencia(jugador.escalador.x, jugador.escalador.z);
     if (!carrera && !cimaPalauAlcanzada && enLaCiudadDeValencia && jugador.escalador.enSuelo && jugador.escalador.y >= CIMA_PALAU - 0.01) {
       cimaPalauAlcanzada = true;
-      hud.avisar(`¡Cima del Palau! ${CIMA_PALAU} m`, 'bueno');
+      hud.avisar(t('cimaPalau', { metros: CIMA_PALAU }), 'bueno');
       // Y el paracaídas, para bajar a la estación (decisión 046).
       jugador.escalador.paracaidas = 'puesto';
-      hud.avisar('🪂 Te pones el paracaídas: salta del mirador y baja a la estación', 'info');
+      hud.avisar(t('paracaidas'), 'info');
       audio.sonar('victoria');
     confeti();
     }
-    if (r.sucesos.paracaidas) hud.avisar('🪂 ¡Se abre! Guía con W, A, D y el ratón', 'info');
+    if (r.sucesos.paracaidas) hud.avisar(t('paracaidasAbierto'), 'info');
     // Y abajo, la estación: de ahí sale el tren a Madrid (idea I10).
     const local = aLocalValencia(jugador.escalador.x, jugador.escalador.z);
     if (!carrera && !estacionAlcanzada && cimaPalauAlcanzada && enLaCiudadDeValencia && jugador.escalador.enSuelo && enEstacion(local.x, local.z)) {
       estacionAlcanzada = true;
-      hud.avisar('🚆 Estació de València · sube al andén y toca el tren', 'bueno');
+      hud.avisar(t('estacion'), 'bueno');
       audio.sonar('tramo');
     }
     // Y en Madrid, la azotea de la Puerta de Europa (1100 m): el Portal espera (idea I11).
     const yoMadrid = jugador.escalador;
     if (!carrera && !cimaPuertaAlcanzada && enMadrid(yoMadrid.x, yoMadrid.z) && yoMadrid.enSuelo && yoMadrid.y >= CIMA_PUERTA - 0.01) {
       cimaPuertaAlcanzada = true;
-      hud.avisar(`¡Cima de la Puerta de Europa! ${CIMA_PUERTA} m`, 'bueno');
+      hud.avisar(t('cimaPuerta', { metros: CIMA_PUERTA }), 'bueno');
       const llaves = llavesPortal(jugador.partida.recogidos);
-      hud.avisar(llaves >= LLAVES_PORTAL ? '🌀 Sube por la rampa: tus 3 fragmentos abren el Portal' : `🔒 El Portal está cerrado: sus llaves son los 3 fragmentos de Madrid (llevas ${llaves})`, 'info');
+      hud.avisar(llaves >= LLAVES_PORTAL ? t('subeRampa', { ciudad: ciudad('Madrid') }) : t('portalCerrado', { destino: ciudad('París'), ciudad: ciudad('Madrid'), n: llaves }), 'info');
       audio.sonar('victoria');
     confeti();
     }
@@ -1207,11 +1212,11 @@ const bucle = crearBucle({
       audio.sonar('portal');
     } else if (!carrera && rampa && llavesPortal(jugador.partida.recogidos) >= LLAVES_PORTAL) {
       tPortal = 0;
-      hud.avisar('🔓 ¡Los 3 fragmentos abren el Portal!', 'bueno');
+      hud.avisar(t('portalAbre', { ciudad: ciudad('Madrid') }), 'bueno');
       audio.sonar('portal');
     } else if (!carrera && rampa && !enRampa) {
       const faltan = LLAVES_PORTAL - llavesPortal(jugador.partida.recogidos);
-      hud.avisar(`🔒 Cerrado: te ${faltan === 1 ? 'falta 1 fragmento' : `faltan ${faltan} fragmentos`} de Madrid para abrirlo`, 'malo');
+      hud.avisar(faltan === 1 ? t('falta1', { ciudad: ciudad('Madrid') }) : t('faltanN', { n: faltan, ciudad: ciudad('Madrid') }), 'malo');
     }
     enRampa = rampa;
     // Cruzar el Portal (abierto): jugando solo, a París (decisión 055). En la carrera, París llegará con su etapa.
@@ -1221,7 +1226,7 @@ const bucle = crearBucle({
         viajePortal.empezar();
         audio.sonar('portal');
       } else {
-        hud.avisar('🌀 En la carrera, el Portal a París se abrirá muy pronto', 'info');
+        hud.avisar(t('portalProntoCarrera', { destino: ciudad('París') }), 'info');
         audio.sonar('estrella');
       }
     }
@@ -1244,7 +1249,7 @@ const bucle = crearBucle({
     const yoTren = jugador.escalador;
     const tocandoTren = !carrera && viajeTren.estado === 'valencia' && !jugador.partida.terminada && tocaTren(yoTren.x, yoTren.y, yoTren.z);
     if (tocandoTren && jugador.partida.alturaMaxima >= CIMA_PALAU - 0.01) viajeTren.empezar();
-    else if (tocandoTren && !avisoTren) hud.avisar('🚆 Antes de ir a Madrid, sube al Palau', 'info');
+    else if (tocandoTren && !avisoTren) hud.avisar(t('antesPalau'), 'info');
     avisoTren = tocandoTren;
     // Tocar la avioneta de la cima = subirse (solo jugando solo y con vida).
     const yoAhora = jugador.escalador;
@@ -1301,14 +1306,14 @@ const bucle = crearBucle({
     bocadillos.actualizar(dtReal);
     if (carrera) carrera.pintarMirando(jugador);
 
-    const t = partida.tiempo + alfa * (1 / 60);
-    fragmentos.animar(t);
-    murcielagos.actualizar(t);
+    const segundos = partida.tiempo + alfa * (1 / 60);
+    fragmentos.animar(segundos);
+    murcielagos.actualizar(segundos);
     // Las águilas, solo por fuera (en la cueva no se ven y no gastan; en Valencia no hay).
     aguilas.grupo.visible = !enCiudad && pintado.y > BASE_LADERA - 30;
-    if (aguilas.grupo.visible) aguilas.actualizar(t);
-    if (gallos.grupo.visible) gallos.actualizar(t);
-    if (cuervos.grupo.visible) cuervos.actualizar(t);
+    if (aguilas.grupo.visible) aguilas.actualizar(segundos);
+    if (gallos.grupo.visible) gallos.actualizar(segundos);
+    if (cuervos.grupo.visible) cuervos.actualizar(segundos);
     rivales.pintar(performance.now(), dtReal);
     const mezcla = mezclaEscenario(pintado.y);
     // Volando por la cima ya se está fuera (el escalador va dentro de la avioneta).
@@ -1316,7 +1321,7 @@ const bucle = crearBucle({
     mundo.ambientar(mezcla, exterior, enCiudad ? 1 : 0, lugar === 'paris' ? 1 : 0, lugar === 'londres' ? 1 : 0);
     lluvia.actualizar(dtReal, mundo.camara.position, lugar === 'londres' ? 1 : 0);
     // Los copos y las rayas del viento: con la ráfaga de ahora, alrededor de la cámara (en Valencia, no).
-    const rafaga = rafagaEn(ladera, t);
+    const rafaga = rafagaEn(ladera, segundos);
     const soplo = rafaga.intensidad * rafaga.fuerza * rafaga.sentido;
     nieve.actualizar(dtReal, mundo.camara.position, { x: ejesLadera.tx * soplo, z: ejesLadera.tz * soplo }, rafaga.intensidad, enCiudad ? 0 : exterior);
     valencia.actualizar(performance.now() / 1000, mundo.camara.position);
@@ -1327,7 +1332,7 @@ const bucle = crearBucle({
     particulas.actualizar(dtReal, mundo.renderer.domElement.height, mundo.camara);
     const enEtapa = carrera && carrera.estado.fase !== 'esperando' && carrera.estado.fase !== 'terminada';
     banderines.actualizar(enEtapa ? carrera.pantallaActual().indice : -1, partida.alturaMaxima);
-    estrellasCima.actualizar(carrera?.estado.fase === 'enCurso' ? carrera.pantallaActual().indice : -1, carrera?.misEstrellas() ?? new Set(), t);
+    estrellasCima.actualizar(carrera?.estado.fase === 'enCurso' ? carrera.pantallaActual().indice : -1, carrera?.misEstrellas() ?? new Set(), segundos);
     // La música de la escena (decisión 057): la del tramo en que se está, compuesta con la semilla de la partida.
     audio.musicaDe(estiloDelTramo(tramoEnAltura(pintado.y, lugar)), semilla);
     audio.actualizar(dtReal, mezcla, exterior);
@@ -1348,7 +1353,7 @@ const bucle = crearBucle({
       altura: e.y,
       record: Math.max(leerRecord(), partida.alturaMaxima),
       fragmentos: partida.recogidos.filter((id) => Math.floor(id / 10) === enTramo).length,
-      tramo: carrera ? carrera.etiqueta() : `Tramo ${enTramo + 1} · ${ESCENARIOS[enTramo]}`,
+      tramo: carrera ? carrera.etiqueta() : t('tramo', { n: enTramo + 1, nombre: nombreEscenario(enTramo) }),
     });
 
     // Aviso para herramientas/captura.mjs: la escena ya se ha pintado varias veces.

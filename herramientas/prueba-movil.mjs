@@ -41,7 +41,7 @@ await mkdir(resolve(raiz, 'capturas'), { recursive: true });
 /** Abre el juego como un iPhone 13 tumbado; devuelve la página y sus errores. */
 async function abrir(motor, ruta, args = {}, dispositivo = 'iPhone 13 landscape', antes = null) {
   const nav = await motor.launch(args);
-  const ctx = await nav.newContext({ ...devices[dispositivo] });
+  const ctx = await nav.newContext({ ...devices[dispositivo], locale: 'es-ES' });
   if (antes) await ctx.addInitScript(antes);
   const p = await ctx.newPage();
   const errores = [];

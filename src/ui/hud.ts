@@ -4,6 +4,7 @@
  * Solo toca el DOM cuando cambia algo.
  */
 import { REGLAS } from '../reglas/partida.ts';
+import { t } from '../idiomas/idioma.ts';
 
 export interface DatosHud {
   vida: number;
@@ -15,10 +16,10 @@ export interface DatosHud {
 
 export function crearHud(raiz: HTMLElement) {
   raiz.innerHTML = `
-    <div class="hud-vida"><span>Vida</span><div class="barra"><div class="relleno"></div></div><b class="valor"></b></div>
-    <div class="hud-linea"><span>Altura</span><b class="altura"></b></div>
-    <div class="hud-linea"><span>Récord</span><b class="record"></b></div>
-    <div class="hud-linea"><span>Fragmentos</span><b class="fragmentos"></b></div>
+    <div class="hud-vida"><span>${t('vida')}</span><div class="barra"><div class="relleno"></div></div><b class="valor"></b></div>
+    <div class="hud-linea"><span>${t('altura')}</span><b class="altura"></b></div>
+    <div class="hud-linea"><span>${t('record')}</span><b class="record"></b></div>
+    <div class="hud-linea"><span>${t('fragmentos')}</span><b class="fragmentos"></b></div>
     <div class="hud-tramo"></div>`;
   const $ = <T extends HTMLElement>(sel: string) => raiz.querySelector<T>(sel)!;
   const relleno = $('.relleno');

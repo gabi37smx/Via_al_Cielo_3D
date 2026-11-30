@@ -60,6 +60,7 @@ try {
     args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
   });
   const pagina = await navegador.newPage({
+    locale: 'es-ES', // el juego en castellano (decisión 072); para otro idioma, --ruta "?idioma=en"
     viewport: { width: Number(op.ancho), height: Number(op.alto) },
   });
 
