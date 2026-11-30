@@ -106,22 +106,52 @@ export function mostrarMenu(raiz: HTMLElement, hayRed: boolean, error = '', extr
       nombre.value = escrito.nombre;
       codigo.value = escrito.codigo;
 
-      // El idioma: ES · VA · EN (como en el 2D). Al cambiarlo, el menú otra vez, ya en ese idioma.
+      // El idioma (como en el 2D): se ve el de ahora («ES ▾») y, al pulsarlo, se despliegan hacia
+      // abajo los otros dos (Gabi: con los tres en fila, de pie en el móvil, el EN se salía). Al
+      // elegir uno, el menú otra vez, ya en ese idioma.
       const grupoIdioma = $('.menu-idioma');
       grupoIdioma.setAttribute('aria-label', t('idioma'));
-      for (const i of IDIOMAS) {
+      const actual = document.createElement('button');
+      actual.type = 'button';
+      actual.className = 'menu-idioma-actual';
+      actual.textContent = `${SIGLAS[idioma()]} ▾`;
+      actual.setAttribute('aria-label', `${t('idioma')}: ${SIGLAS[idioma()]}`);
+      actual.setAttribute('aria-haspopup', 'true');
+      actual.setAttribute('aria-expanded', 'false');
+      const otros = document.createElement('div');
+      otros.className = 'menu-idioma-lista';
+      otros.hidden = true;
+      // Se cierra tocando fuera o con Esc.
+      const cerrarSiFuera = (e: PointerEvent) => {
+        if (!grupoIdioma.contains(e.target as Node)) desplegar(false);
+      };
+      const desplegar = (si: boolean) => {
+        otros.hidden = !si;
+        actual.setAttribute('aria-expanded', String(si));
+        if (si) document.addEventListener('pointerdown', cerrarSiFuera);
+        else document.removeEventListener('pointerdown', cerrarSiFuera);
+      };
+      actual.addEventListener('click', () => desplegar(otros.hidden === true));
+      grupoIdioma.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && !otros.hidden) {
+          e.stopPropagation();
+          desplegar(false);
+          actual.focus();
+        }
+      });
+      for (const i of IDIOMAS.filter((i) => i !== idioma())) {
         const b = document.createElement('button');
         b.type = 'button';
         b.textContent = SIGLAS[i];
         b.dataset.idioma = i;
-        b.setAttribute('aria-pressed', String(i === idioma()));
         b.addEventListener('click', () => {
-          if (i === idioma()) return;
+          desplegar(false);
           ponerIdioma(i);
-          montar({ nombre: nombre.value, codigo: codigo.value }, `[data-idioma="${i}"]`);
+          montar({ nombre: nombre.value, codigo: codigo.value }, '.menu-idioma-actual');
         });
-        grupoIdioma.append(b);
+        otros.append(b);
       }
+      grupoIdioma.append(actual, otros);
 
       // Escalador / Escaladora: dos botones que se comportan como una opción.
       const botonesAspecto = [...raiz.querySelectorAll<HTMLButtonElement>('[data-aspecto]')];

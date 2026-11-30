@@ -437,7 +437,10 @@ body {
   cursor: not-allowed;
 }
 
-/* El idioma (decisión 072): ES · VA · EN, pequeño, arriba a la derecha de la caja (como en el 2D). */
+/*
+ * El idioma (decisión 072), pequeño, arriba a la derecha de la caja: se ve el de
+ * ahora («ES ▾») y, al pulsarlo, los otros dos se despliegan hacia abajo.
+ */
 .menu-caja {
   position: relative;
 }
@@ -446,21 +449,56 @@ body {
   position: absolute;
   top: 8px;
   right: 8px;
-  display: flex;
-  gap: 4px;
+  z-index: 2;
 }
 
 .menu-caja .menu-idioma button {
-  padding: 3px 7px;
+  min-width: 46px;
+  padding: 4px 8px;
   border: 1px solid rgba(230, 237, 243, 0.25);
-  background: transparent;
+  background: #151c28;
   color: #9fb0c4;
-  font-size: 12px;
+  font-size: 13px;
 }
 
-.menu-caja .menu-idioma button[aria-pressed='true'] {
+.menu-caja .menu-idioma .menu-idioma-actual {
   border-color: #f5c518;
   color: #f5c518;
+}
+
+.menu-idioma-lista {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.menu-idioma-lista[hidden] {
+  display: none;
+}
+
+/* De pie en el móvil (estrecho): el título, un poco más abajo, para que el idioma no le tape el final («Path to the Sky 3D»). */
+@media (max-width: 480px) {
+  .menu-caja h1 {
+    margin-top: 22px;
+    font-size: 28px;
+  }
+}
+
+/*
+ * Las cajas (el menú, la pausa, la carrera, los paneles, el fin) caben en la
+ * pantalla: su ancho ya cuenta el relleno. Antes, de pie en un móvil de 390 px,
+ * la del menú medía 424 y se salía por la derecha (Gabi, decisión 072).
+ */
+.menu-caja,
+.pausa-caja,
+.carrera-caja,
+.panel-caja,
+.fin-caja {
+  box-sizing: border-box;
+  max-width: calc(100vw - 16px);
 }
 
 .menu-caja button:focus-visible,
