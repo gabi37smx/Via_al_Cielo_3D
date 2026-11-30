@@ -32,7 +32,7 @@ import { PORTAL, type FaseApertura } from '../reglas/puerta.ts';
 import { TORRES } from '../reglas/madrid.ts';
 import { crearPortal } from './puerta.ts';
 import { crearCielo, crearCiudad } from './valencia.ts';
-import { caja, juntar, mate, plano } from './formas.ts';
+import { barra, caja, juntar, mate, plano } from './formas.ts';
 import { crearVistasNuevaYork, ocupadoPorVistasNuevaYork } from './nuevaYorkLejos.ts';
 
 /** La avenida de delante de la torre (asfalto) y lo que ocupa la manzana del Empire State. */
@@ -238,6 +238,78 @@ function crearSuelo(): THREE.Group {
   return grupo;
 }
 
+/**
+ * Lo más típico a pie de calle (decisión 075; Gabi eligió «el toro de Wall
+ * Street» y «el carrito y el autobús»): el TORO de bronce embistiendo, junto
+ * al Portal de llegada; un CARRITO DE PERRITOS CALIENTES con su sombrilla, en
+ * la acera de la torre; y un AUTOBÚS ESCOLAR amarillo aparcado. De diseño
+ * propio y de adorno: no chocan.
+ */
+function crearCosasTipicas(): THREE.Group {
+  const grupo = new THREE.Group();
+  grupo.name = 'cosas-tipicas';
+  const bronce: THREE.BufferGeometry[] = [];
+  const amarillo: THREE.BufferGeometry[] = [];
+  const negro: THREE.BufferGeometry[] = [];
+  const cristal: THREE.BufferGeometry[] = [];
+  const metal: THREE.BufferGeometry[] = [];
+  const azul: THREE.BufferGeometry[] = [];
+  const rojo: THREE.BufferGeometry[] = [];
+  const bola = (x: number, y: number, z: number, sx: number, sy: number, sz: number) => new THREE.SphereGeometry(1, 14, 10).scale(sx, sy, sz).translate(x, y, z);
+
+  // EL TORO: embistiendo hacia +x (la cabeza baja, los cuernos hacia delante, las patas estiradas y la cola en alto).
+  const toro: THREE.BufferGeometry[] = [
+    bola(0, 2.0, 0, 2.3, 1.05, 1.0), // el cuerpo
+    bola(1.3, 2.3, 0, 1.25, 1.2, 1.05), // el lomo, abultado
+    bola(2.75, 1.45, 0, 0.75, 0.62, 0.58), // la cabeza, baja
+    bola(3.35, 1.2, 0, 0.35, 0.3, 0.38), // el morro
+  ];
+  for (const s of [-1, 1]) {
+    toro.push(barra([2.75, 1.85, s * 0.42], [3.2, 2.35, s * 0.95], 0.13), barra([3.2, 2.35, s * 0.95], [3.65, 2.3, s * 0.7], 0.09)); // los cuernos
+    toro.push(barra([1.7, 1.5, s * 0.45], [2.6, 0, s * 0.55], 0.24), barra([-1.6, 1.5, s * 0.45], [-2.5, 0, s * 0.45], 0.26)); // las patas
+  }
+  toro.push(barra([-2.2, 2.4, 0], [-2.85, 3.2, 0], 0.1), barra([-2.85, 3.2, 0], [-2.5, 3.65, 0], 0.08)); // la cola, en alto
+  // Junto al Portal de llegada, a la izquierda de quien sale, embistiendo hacia la avenida (y un poco más grande que el de verdad).
+  const enSuSitio = new THREE.Matrix4().makeTranslation(13, 0, PORTAL_LLEGADA_NUEVA_YORK.z + 24).multiply(new THREE.Matrix4().makeRotationY(Math.PI * 0.85)).multiply(new THREE.Matrix4().makeScale(1.25, 1.25, 1.25));
+  bronce.push(...toro.map((g) => g.applyMatrix4(enSuSitio)));
+  // Su peana de granito (baja).
+  metal.push(caja(9, 17, 0, 0.25, PORTAL_LLEGADA_NUEVA_YORK.z + 21, PORTAL_LLEGADA_NUEVA_YORK.z + 27));
+
+  // EL CARRITO DE PERRITOS: de acero, con sus dos ruedas, el letrero rojo y la sombrilla de rayas azules y amarillas.
+  const cx = -24;
+  const cz = -44;
+  metal.push(caja(cx - 1.1, cx + 1.1, 0.5, 1.45, cz - 0.6, cz + 0.6), new THREE.CylinderGeometry(0.035, 0.035, 2.4, 6).translate(cx, 2.45, cz));
+  for (const dx of [-0.75, 0.75]) negro.push(new THREE.CylinderGeometry(0.42, 0.42, 0.12, 12).rotateX(Math.PI / 2).translate(cx + dx, 0.42, cz + 0.65));
+  rojo.push(caja(cx - 1.0, cx + 1.0, 1.0, 1.35, cz - 0.62, cz - 0.6));
+  for (let k = 0; k < 8; k++) {
+    // La sombrilla: ocho gajos, alternando azul y amarillo.
+    const gajo = new THREE.ConeGeometry(1.5, 0.55, 8, 1, true, (k * Math.PI) / 4, Math.PI / 4).translate(cx, 3.85, cz);
+    (k % 2 === 0 ? azul : amarillo).push(gajo);
+  }
+
+  // EL AUTOBÚS ESCOLAR: amarillo, con el morro delante, las franjas negras, las ventanillas y las ruedas; aparcado de lado.
+  const bx = 70;
+  const bz = -47;
+  amarillo.push(caja(bx - 5.5, bx + 4.2, 0.55, 3.2, bz - 1.25, bz + 1.25), caja(bx + 4.2, bx + 6, 0.55, 1.9, bz - 1.15, bz + 1.15));
+  for (const y of [1.35, 1.85]) negro.push(caja(bx - 5.55, bx + 4.2, y, y + 0.1, bz - 1.28, bz + 1.28));
+  for (let x = bx - 5; x < bx + 3.6; x += 1.05) cristal.push(caja(x, x + 0.8, 2.15, 2.85, bz - 1.27, bz + 1.27));
+  cristal.push(caja(bx + 4.15, bx + 4.25, 2.0, 2.9, bz - 1.1, bz + 1.1));
+  negro.push(caja(bx + 5.9, bx + 6.15, 0.45, 0.85, bz - 1.2, bz + 1.2), caja(bx - 5.75, bx - 5.5, 0.45, 0.85, bz - 1.2, bz + 1.2));
+  for (const dx of [-3.8, 3.6]) for (const s of [-1, 1]) negro.push(new THREE.CylinderGeometry(0.5, 0.5, 0.3, 12).rotateX(Math.PI / 2).translate(bx + dx, 0.5, bz + s * 1.15));
+
+  grupo.add(
+    new THREE.Mesh(juntar(bronce), new THREE.MeshStandardMaterial({ color: 0x7a5530, roughness: 0.35, metalness: 0.65 })),
+    new THREE.Mesh(juntar(amarillo), mate(0xf5b301, { roughness: 0.4 })),
+    new THREE.Mesh(juntar(negro), mate(0x18191c, { roughness: 0.45, metalness: 0.3 })),
+    new THREE.Mesh(juntar(cristal), mate(0x2c323a, { roughness: 0.1, metalness: 0.5 })),
+    new THREE.Mesh(juntar(metal), mate(0xb9bcc2, { roughness: 0.3, metalness: 0.7 })),
+    new THREE.Mesh(juntar(azul), mate(0x1f5fb8, { side: THREE.DoubleSide })),
+    new THREE.Mesh(juntar(rojo), mate(0xc8241c)),
+  );
+  for (const m of grupo.children) m.castShadow = true;
+  return grupo;
+}
+
 /** En la avenida: taxis amarillos, semáforos, bocas de incendio rojas y farolas (todo de adorno: no choca). */
 function crearAvenida(): THREE.Group {
   const grupo = new THREE.Group();
@@ -331,7 +403,7 @@ export function crearNuevaYork(t: Empire): EscenarioNuevaYork {
   // El Portal hacia Roma, en el mirador: sin girar, con su azotea de Madrid a la altura del mirador.
   const roma = crearPortal(5);
   roma.grupo.position.set(PORTAL_ROMA.x - PORTAL.x, EMPIRE.mirador - TORRES.alto, PORTAL_ROMA.z - PORTAL.z);
-  grupo.add(cielo, crearSuelo(), crearAvenida(), crearEmpire(t), crearVistasNuevaYork(), ciudad, giro, roma.grupo);
+  grupo.add(cielo, crearSuelo(), crearAvenida(), crearCosasTipicas(), crearEmpire(t), crearVistasNuevaYork(), ciudad, giro, roma.grupo);
   return {
     grupo,
     actualizar(camara, tiempo, faseLlegada, faseRoma) {
