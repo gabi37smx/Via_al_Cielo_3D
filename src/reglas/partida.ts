@@ -14,6 +14,7 @@ import { aMundo, dCara, type Ladera } from './ladera.ts';
 import { AIRE, posicionAguila, type Aguila } from './aire.ts';
 import { GALLOS, posicionGallo, type Gallo } from './gallos.ts';
 import { CUERVOS, posicionCuervo, type Cuervo } from './cuervos.ts';
+import { RATAS, muerdeRata, type Rata } from './ratas.ts';
 
 export const REGLAS = {
   vidaInicial: 100,
@@ -192,7 +193,7 @@ export interface Partida {
 export type Jugada =
   | { tipo: 'fragmento'; id: number; enTramo: number }
   | { tipo: 'vidaExtra'; cantidad: number }
-  | { tipo: 'golpe'; danio: number; animal: 'murcielago' | 'aguila' | 'oso' | 'gallo' | 'cuervo' }
+  | { tipo: 'golpe'; danio: number; animal: 'murcielago' | 'aguila' | 'oso' | 'gallo' | 'cuervo' | 'rata' }
   | { tipo: 'caida'; metros: number; danio: number }
   | { tipo: 'fin' };
 
@@ -211,6 +212,8 @@ export interface Peligros {
   gallos?: Gallo[];
   /** Los cuervos de The Shard (reglas/cuervos.ts); sin ellos, ninguno. */
   cuervos?: Cuervo[];
+  /** Las ratas de Nueva York (reglas/ratas.ts); sin ellas, ninguna. */
+  ratas?: Rata[];
 }
 
 export function crearPartida(): Partida {
@@ -336,6 +339,14 @@ export function pasoPartida(p: Partida, s: Situacion, mundo: Peligros, paso: num
         break;
       }
     }
+  }
+
+  // Ratas (decisión 073): 10, si te pilla en su suelo (saltando, se le pasa por encima).
+  if (p.invulnerable === 0 && mundo.ratas && muerdeRata(mundo.ratas, p.tiempo, s.x, s.y, s.z)) {
+    danar(p, RATAS.danio);
+    p.invulnerable = REGLAS.invulnerabilidad;
+    p.golpes++;
+    jugadas.push({ tipo: 'golpe', danio: RATAS.danio, animal: 'rata' });
   }
 
   if (p.vida <= 0) {

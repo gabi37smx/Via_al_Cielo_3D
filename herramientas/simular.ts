@@ -10,6 +10,7 @@
  *   npm run simular -- 20 - 5          20 subidas de la Puerta de Europa (tramo 5, Madrid: sin animales)
  *   npm run simular -- 20 - 6          20 subidas de la Torre Eiffel (tramo 6, París)
  *   npm run simular -- 20 - 7          20 subidas de The Shard (tramo 7, Londres, con sus 16 cuervos)
+ *   npm run simular -- 20 - 8          20 subidas del Empire State (tramo 8, Nueva York, con sus ratas; `-- 20 0 8`: sin ellas)
  *
  * Node 24 ejecuta TypeScript directamente (quita los tipos al cargar).
  */
@@ -24,6 +25,8 @@ import { INDICE_PARIS } from '../src/reglas/eiffel.ts';
 import { GALLOS } from '../src/reglas/gallos.ts';
 import { INDICE_LONDRES } from '../src/reglas/londres.ts';
 import { CUERVOS } from '../src/reglas/cuervos.ts';
+import { INDICE_NUEVA_YORK } from '../src/reglas/nuevaYork.ts';
+import { RATAS } from '../src/reglas/ratas.ts';
 import { simularSubida } from '../src/bots/simulacion.ts';
 
 const torres = Number(process.argv[2]) || 20;
@@ -31,7 +34,7 @@ const tramo = Math.min(Math.max((Number(process.argv[4]) || 1) - 1, 0), ESCENARI
 const argMurcielagos = process.argv[3];
 // En la ladera, el número es de águilas (allí no hay murciélagos).
 const enLadera = tramo === INDICE_LADERA;
-const porDefecto = enLadera ? AIRE.aguilas : tramo === INDICE_PALAU ? RAT_PENAT.cantidad : tramo === INDICE_PARIS ? GALLOS.cantidad : tramo === INDICE_LONDRES ? CUERVOS.cantidad : murcielagosDelTramo(tramo);
+const porDefecto = enLadera ? AIRE.aguilas : tramo === INDICE_PALAU ? RAT_PENAT.cantidad : tramo === INDICE_PARIS ? GALLOS.cantidad : tramo === INDICE_LONDRES ? CUERVOS.cantidad : tramo === INDICE_NUEVA_YORK ? RATAS.enLaAvenida + 5 * RATAS.porTerraza : murcielagosDelTramo(tramo);
 const murcielagos = argMurcielagos === undefined || argMurcielagos === '-' ? porDefecto : Number(argMurcielagos);
 
 const inicio = performance.now();
@@ -62,6 +65,8 @@ const peligro =
       ? `con ${murcielagos} gallos voladores`
     : tramo === INDICE_LONDRES
       ? `con ${murcielagos} cuervos`
+    : tramo === INDICE_NUEVA_YORK
+      ? murcielagos === 0 ? 'sin ratas' : `con ${murcielagos} ratas`
     : tramo === INDICE_PALAU
       ? `con ${murcielagos} rat penats`
       : `con ${murcielagos} ${enLadera ? 'águilas y viento' : 'murciélagos'}`;

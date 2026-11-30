@@ -211,7 +211,7 @@ describe('generarTramo', () => {
     expect(alturaSueloTorre(tramos, 0, 0, 100)).toBe(alturaSuelo(cueva!, 0, 0, 100));
   });
 
-  it('tramoEnAltura: 0 en la cueva, 1 en la grieta, 2 en la ladera (también en la cima), 3 en Valencia, 4 en Madrid, 5 en París y 6 en Londres', () => {
+  it('tramoEnAltura: 0 en la cueva, 1 en la grieta, 2 en la ladera (también en la cima), 3 en Valencia, 4 en Madrid, 5 en París, 6 en Londres y 7 en Nueva York', () => {
     expect(tramoEnAltura(0)).toBe(0);
     expect(tramoEnAltura(219.9)).toBe(0);
     expect(tramoEnAltura(220)).toBe(1);
@@ -236,7 +236,11 @@ describe('generarTramo', () => {
     expect(tramoEnAltura(5000, 'paris')).toBe(5);
     expect(tramoEnAltura(1320, 'londres')).toBe(6);
     expect(ESCENARIOS[6]).toBe('Londres');
-    expect(tramoEnAltura(5000, 'londres')).toBe(ESCENARIOS.length - 1);
+    // En el mirador de The Shard (1540 m) aún es Londres: a Nueva York se va por el Portal (decisión 073).
+    expect(tramoEnAltura(5000, 'londres')).toBe(6);
+    expect(tramoEnAltura(1540, 'nuevayork')).toBe(7);
+    expect(ESCENARIOS[7]).toBe('Nueva York');
+    expect(tramoEnAltura(5000, 'nuevayork')).toBe(ESCENARIOS.length - 1);
   });
 
   it('un tramo tiene entre 73 y 110 salientes: ni un paseo ni eterno', () => {

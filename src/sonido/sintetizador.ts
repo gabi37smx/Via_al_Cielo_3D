@@ -224,6 +224,7 @@ export const DURACION: Record<Sonido, number> = {
   murcielago: 0.4,
   gallo: 1.1,
   cuervo: 0.75,
+  rata: 0.5,
   au: 0.55,
 };
 
@@ -428,6 +429,14 @@ export function tocar(ctx: Contexto, destino: AudioNode, sonido: Sonido, t0: num
         tono(ctx, destino, { forma: 'square', desde: f * v * 0.5, hasta: f * v * 0.38, t0: t0 + d, dur: 0.22, vol: 0.07 * fuerza, ataque: 0.012 });
         soplo(ctx, destino, { filtro: 'bandpass', desde: 1400, hasta: 900, q: 2, t0: t0 + d, dur: 0.24, vol: 0.12 * fuerza, ataque: 0.01 });
       }
+      break;
+    case 'rata':
+      // El «¡ñiic, ñiic!» de una rata (decisión 073): dos chillidos agudos y nasales que suben y caen, con un roce.
+      for (const [d, f] of [[0, 2300], [0.2, 2600]] as const) {
+        tono(ctx, destino, { forma: 'square', desde: f * v * 0.9, hasta: f * v * 1.15, t0: t0 + d, dur: 0.06, vol: 0.11 * fuerza, ataque: 0.004 });
+        tono(ctx, destino, { forma: 'triangle', desde: f * v * 1.15, hasta: f * v * 0.85, t0: t0 + d + 0.06, dur: 0.09, vol: 0.18 * fuerza, ataque: 0.004 });
+      }
+      soplo(ctx, destino, { filtro: 'bandpass', desde: 3200, hasta: 2600, q: 4, t0, dur: 0.4, vol: 0.06 * fuerza, ataque: 0.01 });
       break;
     case 'murcielago':
       // El chillido de un murciélago (o un rat penat, decisión 057): tres chirridos agudos y rápidos que bajan.
