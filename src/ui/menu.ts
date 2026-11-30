@@ -8,7 +8,7 @@
  */
 import { ASPECTOS, leerAspecto, limpiarNombre, normalizarCodigo, type Aspecto } from '../red/protocolo.ts';
 import { IDIOMAS, SIGLAS, idioma, ponerIdioma, t } from '../idiomas/idioma.ts';
-import { panelAyuda, panelCreditos, panelRanking } from './paneles.ts';
+import { panelAjustes, panelAyuda, panelCreditos, panelRanking } from './paneles.ts';
 import { textoPantallaCompleta, type PantallaCompleta } from './pantallaCompleta.ts';
 
 /** Lo que el menú necesita saber de fuera: la pantalla completa y si se juega con los dedos. */
@@ -92,6 +92,7 @@ export function mostrarMenu(raiz: HTMLElement, hayRed: boolean, error = '', extr
         <button type="button" class="menu-ranking">${t('botonRanking')}</button>
         <button type="button" class="menu-creditos">${t('botonCreditos')}</button>
         <button type="button" class="menu-pantalla"></button>
+        <button type="button" class="menu-ajustes">${t('botonAjustes')}</button>
       </div>
       ${extras?.tactil ? '' : `<p class="menu-teclas">${t('teclasMenu')}</p>`}
     </div>`;
@@ -182,6 +183,7 @@ export function mostrarMenu(raiz: HTMLElement, hayRed: boolean, error = '', extr
       $('.menu-ayuda').addEventListener('click', () => abrirPanel((v) => panelAyuda(extras?.tactil ?? false, v), '.menu-ayuda'));
       $('.menu-ranking').addEventListener('click', () => abrirPanel(panelRanking, '.menu-ranking'));
       $('.menu-creditos').addEventListener('click', () => abrirPanel(panelCreditos, '.menu-creditos'));
+      $('.menu-ajustes').addEventListener('click', () => abrirPanel(panelAjustes, '.menu-ajustes'));
       // Pantalla completa (o salir): solo si el navegador la deja (en el iPhone, no).
       const pantalla = $<HTMLButtonElement>('.menu-pantalla');
       const pc = extras?.pantallaCompleta;

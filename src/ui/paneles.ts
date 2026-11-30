@@ -8,6 +8,7 @@
 import { ESCENARIOS } from '../reglas/torre.ts';
 import { rankingLocal, rankingMundial, type FilaRanking } from '../red/ranking.ts';
 import { descripcionPantalla, nombreEscenario, t } from '../idiomas/idioma.ts';
+import { LIMITES, ajustes, cambiarAjustes, restablecerAjustes, type Ajustes } from '../nucleo/ajustes.ts';
 
 function crear<K extends keyof HTMLElementTagNameMap>(tipo: K, clase = '', texto = ''): HTMLElementTagNameMap[K] {
   const e = document.createElement(tipo);
@@ -137,4 +138,66 @@ export function panelCreditos(alVolver: () => void): HTMLElement {
     ],
     alVolver,
   );
+}
+
+/**
+ * LOS AJUSTES (decisión 076): el volumen de la música y el de los efectos, la
+ * sensibilidad de la cámara, invertir su eje vertical y enseñar los fps. Se
+ * aplican al momento (y se guardan en el navegador).
+ */
+export function panelAjustes(alVolver: () => void): HTMLElement {
+  const cuerpo = crear('div', 'panel-ajustes');
+  const pintar: (() => void)[] = [];
+  /** Pone cada control y su valor como están los ajustes (después de guardar cada cambio). */
+  const repintar = () => pintar.forEach((f) => f());
+  /** Una barra (input range) de `min` a `max`, con su valor al lado. */
+  const barra = (texto: string, clave: 'musica' | 'efectos' | 'sensibilidad', min: number, max: number, paso: number, mostrar: (v: number) => string) => {
+    const fila = crear('label', 'panel-ajuste');
+    const entrada = document.createElement('input');
+    entrada.type = 'range';
+    entrada.min = String(min);
+    entrada.max = String(max);
+    entrada.step = String(paso);
+    const valor = crear('b', 'panel-ajuste-valor');
+    entrada.addEventListener('input', () => {
+      cambiarAjustes({ [clave]: Number(entrada.value) } as Partial<Ajustes>);
+      repintar();
+    });
+    pintar.push(() => {
+      entrada.value = String(ajustes()[clave]);
+      valor.textContent = mostrar(ajustes()[clave]);
+    });
+    fila.append(crear('span', '', texto), entrada, valor);
+    cuerpo.append(fila);
+  };
+  /** Una casilla (sí o no). */
+  const casilla = (texto: string, clave: 'invertirY' | 'mostrarFps') => {
+    const fila = crear('label', 'panel-ajuste panel-ajuste-casilla');
+    const entrada = document.createElement('input');
+    entrada.type = 'checkbox';
+    entrada.addEventListener('change', () => {
+      cambiarAjustes({ [clave]: entrada.checked } as Partial<Ajustes>);
+      repintar();
+    });
+    pintar.push(() => (entrada.checked = ajustes()[clave]));
+    fila.append(entrada, crear('span', '', texto));
+    cuerpo.append(fila);
+  };
+  const porCiento = (v: number) => `${Math.round(v * 100)} %`;
+  barra(t('ajMusica'), 'musica', 0, 1, 0.05, porCiento);
+  barra(t('ajEfectos'), 'efectos', 0, 1, 0.05, porCiento);
+  barra(t('ajSensibilidad'), 'sensibilidad', LIMITES.sensibilidad[0], LIMITES.sensibilidad[1], 0.1, (v) => `× ${v.toFixed(1)}`);
+  casilla(t('ajInvertir'), 'invertirY');
+  casilla(t('ajFps'), 'mostrarFps');
+  const restablecer = crear('button', 'panel-ajustes-restablecer', t('ajRestablecer'));
+  restablecer.type = 'button';
+  restablecer.addEventListener('click', () => {
+    restablecerAjustes();
+    repintar();
+  });
+  cuerpo.append(restablecer);
+  // Las barras también se mueven con las flechas: que no lleguen al juego (ni muevan al escalador).
+  cuerpo.addEventListener('keydown', (e) => e.key !== 'Escape' && e.stopPropagation());
+  repintar();
+  return panel(t('ajustes'), [cuerpo], alVolver);
 }
