@@ -56,7 +56,8 @@ import {
   type PasoCorredor,
 } from '../reglas/carrera.ts';
 import type { Mundo } from '../reglas/mundo.ts';
-import { NOMBRES_BLOQUES, bloqueDe, cierraBloque, tiposDePartida, tocaEstrella, type Pantalla, type Transicion } from '../reglas/pantallas.ts';
+import { bloqueDe, cierraBloque, tiposDePartida, tocaEstrella, type Pantalla, type Transicion } from '../reglas/pantallas.ts';
+import { nombreBloque, nombreEscenario, t } from '../idiomas/idioma.ts';
 import type { Sonido } from '../sonido/sucesos.ts';
 import type { FilaMarcador, crearPantallaCarrera } from '../ui/carrera.ts';
 
@@ -335,7 +336,7 @@ export function crearCarreraEnSala(op: OpcionesCarrera) {
       apuntarEstrella(yo(), cual);
       sala.enviarCarrera({ tipo: 'estrella', ronda: estado.ronda, etapa: estado.etapa, cual });
       sonar('estrella');
-      op.avisar?.('⭐ Estrella de cima: +1');
+      op.avisar?.(t('estrellaDeCima'));
     });
   }
 
@@ -351,8 +352,8 @@ export function crearCarreraEnSala(op: OpcionesCarrera) {
   /** El aviso del bonus del bloque que se acaba de cerrar («+2 para Beto…»), o '' si no hay. */
   function textoBonus(): string {
     if (!cerroBloque || bonusEtapa.length === 0) return '';
-    const nombres = bonusEtapa.map((id) => participantes.find((p) => p.id === id)?.nombre ?? '?').join(' y ');
-    return `+${PUNTOS.bloque} para ${nombres}: quien más puntos hizo en el bloque`;
+    const nombres = bonusEtapa.map((id) => participantes.find((p) => p.id === id)?.nombre ?? '?').join(t('y'));
+    return t('bonusBloque', { puntos: PUNTOS.bloque, nombres });
   }
 
   function filasMarcador(): FilaMarcador[] {
@@ -384,8 +385,8 @@ export function crearCarreraEnSala(op: OpcionesCarrera) {
     hayLlegadas: () => llegadas.length > 0,
     /** Para el marcador de la esquina: «Carrera · etapa 2/4 · La grieta». */
     etiqueta(): string {
-      if (estado.fase === 'esperando') return 'Carrera · sala de espera';
-      return `Carrera · etapa ${estado.etapa + 1}/${secuencia.length} · ${actual().nombre}`;
+      if (estado.fase === 'esperando') return t('salaDeEspera');
+      return t('carreraEtapa', { n: estado.etapa + 1, total: secuencia.length, nombre: nombreEscenario(actual().indice) });
     },
     /** Antes del paso del jugador: cuenta atrás, reloj y, entre etapas, el viaje y la salida de la siguiente. */
     antesDelPaso(paso: number) {
@@ -398,17 +399,17 @@ export function crearCarreraEnSala(op: OpcionesCarrera) {
         }
       }
       for (const s of pasoCarrera(estado, paso)) {
-        vista.numero(s.tipo === 'salida' ? '¡YA!' : String(s.numero));
+        vista.numero(s.tipo === 'salida' ? t('ya') : String(s.numero));
         sonar(s.tipo === 'salida' ? 'salida' : 'cuenta');
       }
       if (estado.fase !== 'entreEtapas') return;
       espera -= paso;
-      const t = actual().transicion;
+      const transicion = actual().transicion;
       // Pasado el marcador, el viaje (si lo hay), para todos a la vez.
-      if (!viajando && t !== 'ninguna' && espera <= op.duracionViaje(t)) {
+      if (!viajando && transicion !== 'ninguna' && espera <= op.duracionViaje(transicion)) {
         viajando = true;
         vista.cerrarCaja();
-        op.alViajar(t);
+        op.alViajar(transicion);
       }
       // El anfitrión da la salida de la siguiente (si se va, lo hace el nuevo al acabársele la espera).
       if (espera <= 0 && soyAnfitrion()) darSalida(estado.ronda, estado.etapa + 1);
@@ -481,11 +482,11 @@ export function crearCarreraEnSala(op: OpcionesCarrera) {
       vista.cierre(enCurso ? quedaDeCierre(llegadas, estado.tiempo) : null);
       vista.aviso(
         jugador.rescateEn > 0
-          ? 'Vuelves al punto de control…'
+          ? t('vuelvesAlControl')
           : jugador.reaparecerEn > 0
-            ? `Reapareces en ${Math.ceil(jugador.reaparecerEn)}`
+            ? t('reapareces', { s: Math.ceil(jugador.reaparecerEn) })
             : enCurso && !juego
-              ? 'Mirando: entras en la siguiente etapa'
+              ? t('mirandoSiguiente')
               : null,
       );
 
@@ -495,12 +496,12 @@ export function crearCarreraEnSala(op: OpcionesCarrera) {
       } else if (estado.fase === 'entreEtapas' && !viajando) {
         const siguiente = pantallaDe(estado.etapa + 1);
         const titulo = cerroBloque
-          ? `Fin del bloque ${NOMBRES_BLOQUES[bloqueDe(actual().indice)] ?? bloqueDe(actual().indice) + 1} · etapa ${estado.etapa + 1}/${secuencia.length}`
-          : `Etapa ${estado.etapa + 1}/${secuencia.length} · ${actual().nombre}`;
+          ? t('finDelBloque', { bloque: nombreBloque(bloqueDe(actual().indice)), n: estado.etapa + 1, total: secuencia.length })
+          : t('etapa', { n: estado.etapa + 1, total: secuencia.length, nombre: nombreEscenario(actual().indice) });
         const segundos = Math.max(Math.ceil(espera - op.duracionViaje(actual().transicion)), 0);
-        vista.marcador(filasMarcador(), titulo, [textoBonus(), `Siguiente: ${siguiente.nombre} en ${segundos} s`].filter(Boolean).join(' · '), false, false, yo());
+        vista.marcador(filasMarcador(), titulo, [textoBonus(), t('siguiente', { nombre: nombreEscenario(siguiente.indice), s: segundos })].filter(Boolean).join(' · '), false, false, yo());
       } else if (estado.fase === 'terminada') {
-        vista.marcador(filasMarcador(), 'Clasificación final', textoBonus(), true, soyAnfitrion(), yo());
+        vista.marcador(filasMarcador(), t('clasificacionFinal'), textoBonus(), true, soyAnfitrion(), yo());
       } else if (enCurso && jugador.llegada !== null && mirando !== null) {
         // Mirando a otro: sin la caja de llegadas en medio (tapa a quien miras).
         vista.cerrarCaja();

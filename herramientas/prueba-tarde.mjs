@@ -54,7 +54,7 @@ try {
   const url = servidor.resolvedUrls?.local[0];
   navegador = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   async function jugador(nombre) {
-    const contexto = await navegador.newContext({ viewport: { width: 960, height: 600 } });
+    const contexto = await navegador.newContext({ locale: 'es-ES', viewport: { width: 960, height: 600 } });
     const pagina = await contexto.newPage();
     pagina.on('pageerror', (e) => console.log(`[${nombre} excepción] ${e.message}`));
     await pagina.goto(new URL(`?sala=${codigo}&nombre=${nombre}`, url).href);

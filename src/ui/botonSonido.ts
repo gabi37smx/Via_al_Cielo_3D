@@ -3,12 +3,13 @@
  * M para silenciar. Se recuerda en el navegador.
  */
 import type { Audio } from '../sonido/audio.ts';
+import { alCambiarIdioma, t } from '../idiomas/idioma.ts';
 
 export function crearBotonSonido(boton: HTMLButtonElement, audio: Audio) {
   const pintar = () => {
     const callado = audio.silenciado();
     boton.textContent = callado ? '🔇' : '🔊';
-    boton.title = callado ? 'Activar el sonido (M)' : 'Silenciar (M)';
+    boton.title = callado ? t('activarSonido') : t('silenciar');
     boton.setAttribute('aria-label', boton.title);
     boton.setAttribute('aria-pressed', String(callado));
   };
@@ -24,5 +25,6 @@ export function crearBotonSonido(boton: HTMLButtonElement, audio: Audio) {
     if (e.code === 'KeyM' && !e.repeat && !escribiendo) alternar();
   });
   audio.alCambiarSilencio(pintar);
+  alCambiarIdioma(pintar);
   pintar();
 }

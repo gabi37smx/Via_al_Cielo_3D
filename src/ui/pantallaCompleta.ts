@@ -9,6 +9,8 @@
  * Android). El iPhone no deja poner una página a pantalla completa (solo los
  * vídeos): ahí no sale; la forma es «Añadir a pantalla de inicio».
  */
+import { alCambiarIdioma, t } from '../idiomas/idioma.ts';
+
 type ConVariantes = Document & { webkitFullscreenEnabled?: boolean; webkitFullscreenElement?: Element | null; webkitExitFullscreen?: () => void };
 type ElementoConVariantes = HTMLElement & { webkitRequestFullscreen?: () => void };
 
@@ -52,7 +54,7 @@ export function crearPantallaCompleta(boton: HTMLButtonElement): PantallaComplet
   const pintar = () => {
     const d = dentro();
     boton.textContent = d ? '🗗' : '⛶';
-    boton.title = d ? 'Salir de pantalla completa (F o Esc)' : 'Pantalla completa (F)';
+    boton.title = d ? t('salirPantallaCompletaTecla') : t('pantallaCompletaTecla');
     boton.setAttribute('aria-label', boton.title);
     boton.setAttribute('aria-pressed', String(d));
     for (const a of avisos) a();
@@ -65,6 +67,7 @@ export function crearPantallaCompleta(boton: HTMLButtonElement): PantallaComplet
   });
   document.addEventListener('fullscreenchange', pintar);
   document.addEventListener('webkitfullscreenchange', pintar);
+  alCambiarIdioma(pintar);
   // La F funciona siempre, salvo escribiendo (el nombre, el código de sala o las iniciales).
   window.addEventListener('keydown', (e) => {
     const escribiendo = e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement;
@@ -76,5 +79,5 @@ export function crearPantallaCompleta(boton: HTMLButtonElement): PantallaComplet
 
 /** El texto del botón de pantalla completa de los menús. */
 export function textoPantallaCompleta(p: PantallaCompleta): string {
-  return p.dentro() ? '🗗 Salir de pantalla completa' : '⛶ Pantalla completa';
+  return p.dentro() ? t('salirPantallaCompleta') : t('pantallaCompleta');
 }

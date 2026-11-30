@@ -20,6 +20,7 @@ import {
   rankingMundial,
   type FilaRanking,
 } from '../red/ranking.ts';
+import { ordinal, t } from '../idiomas/idioma.ts';
 
 const CLAVE_RECORD = 'via-al-cielo-3d:record';
 
@@ -79,11 +80,11 @@ export function crearPantallaFin(raiz: HTMLElement, op: OpcionesFin) {
     const div = document.createElement('div');
     div.className = 'fin-ranking';
     div.innerHTML = `
-      <h2>▲ Ranking</h2>
-      <p class="fin-ranking-estado">Mirando el ranking mundial…</p>
+      <h2>${t('botonRanking')}</h2>
+      <p class="fin-ranking-estado">${t('mirandoRanking')}</p>
       <div class="fin-ranking-pide">
-        <input class="fin-iniciales" maxlength="6" placeholder="INICIALES" aria-label="Tus iniciales (de 3 a 6)" autocapitalize="characters" autocomplete="off" />
-        <button type="button" class="fin-guardar">Guardar</button>
+        <input class="fin-iniciales" maxlength="6" placeholder="${t('iniciales')}" aria-label="${t('tusIniciales')}" autocapitalize="characters" autocomplete="off" />
+        <button type="button" class="fin-guardar">${t('guardar')}</button>
       </div>`;
     const estado = div.querySelector<HTMLElement>('.fin-ranking-estado')!;
     const iniciales = div.querySelector<HTMLInputElement>('.fin-iniciales')!;
@@ -95,16 +96,16 @@ export function crearPantallaFin(raiz: HTMLElement, op: OpcionesFin) {
         mundial = lista;
         if (estado.dataset.hecho) return;
         estado.textContent = entraEnRanking(lista, r.p)
-          ? `¡Entras en el top 10 mundial! Serías el ${puestoEnRanking(lista, r.p)}.º`
-          : `En el mundial, el 10.º tiene ${Math.min(...lista.map((f) => f.p))} m. Guárdala en este dispositivo.`;
+          ? t('entrasTop10', { puesto: ordinal(puestoEnRanking(lista, r.p)) })
+          : t('noEntrasTop10', { metros: Math.min(...lista.map((f) => f.p)) });
       })
       .catch(() => {
-        if (!estado.dataset.hecho) estado.textContent = 'Sin conexión con el ranking mundial: se guardará en este dispositivo.';
+        if (!estado.dataset.hecho) estado.textContent = t('sinConexionRanking');
       });
     const enviar = async () => {
       const n = limpiarIniciales(iniciales.value);
       if (!n) {
-        iniciales.setCustomValidity('De 3 a 6 letras o números');
+        iniciales.setCustomValidity(t('inicialesMal'));
         iniciales.reportValidity();
         return;
       }
@@ -113,18 +114,18 @@ export function crearPantallaFin(raiz: HTMLElement, op: OpcionesFin) {
       guardar.disabled = iniciales.disabled = true;
       estado.dataset.hecho = 'si';
       const local = guardarEnLocal({ n, p: r.p, s: r.s, t: Date.now() });
-      const enLocal = local ? `En este dispositivo, ${local}.º.` : 'En este dispositivo no entra en el top 10.';
+      const enLocal = local ? t('enLocal', { puesto: ordinal(local) }) : t('enLocalNo');
       if (!r.token || (mundial && !entraEnRanking(mundial, r.p))) {
-        estado.textContent = `Guardado. ${enLocal}`;
+        estado.textContent = t('guardado', { local: enLocal });
         return;
       }
-      estado.textContent = `Enviando al ranking mundial… ${enLocal}`;
+      estado.textContent = t('enviando', { local: enLocal });
       try {
         const lista = await enviarAlMundial(n, r.p, r.s, r.token);
         const puesto = lista.findIndex((f) => f.n === n && f.p === r.p) + 1;
-        estado.textContent = puesto > 0 ? `¡Guardado! En el mundial, ${puesto}.º. ${enLocal}` : `Guardado. ${enLocal}`;
+        estado.textContent = puesto > 0 ? t('guardadoMundial', { puesto: ordinal(puesto), local: enLocal }) : t('guardado', { local: enLocal });
       } catch (e) {
-        estado.textContent = `En el mundial no: ${explicarError(e)}. ${enLocal}`;
+        estado.textContent = t('mundialNo', { error: explicarError(e), local: enLocal });
       }
     };
     guardar.addEventListener('click', () => void enviar());
@@ -147,20 +148,20 @@ export function crearPantallaFin(raiz: HTMLElement, op: OpcionesFin) {
       const seg = String(Math.floor(r.segundos % 60)).padStart(2, '0');
       raiz.innerHTML = `
         <div class="fin-caja">
-          <h1>${victoria ? '¡Lo más alto!' : 'Fin de la partida'}</h1>
-          ${victoria ? '<p class="fin-record">Has llegado a la cima de Londres (Nueva York llegará pronto)</p>' : ''}
-          ${r.recordNuevo ? '<p class="fin-record">¡Récord nuevo!</p>' : ''}
+          <h1>${victoria ? t('loMasAlto') : t('finDeLaPartida')}</h1>
+          ${victoria ? `<p class="fin-record">${t('cimaDeLondres')}</p>` : ''}
+          ${r.recordNuevo ? `<p class="fin-record">${t('recordNuevo')}</p>` : ''}
           <dl>
-            <dt>Altura máxima</dt><dd>${Math.floor(r.altura)} m</dd>
-            <dt>Fragmentos</dt><dd>${r.fragmentos}</dd>
-            <dt>Tiempo</dt><dd>${min}:${seg}</dd>
-            <dt>Récord</dt><dd>${Math.floor(r.record)} m</dd>
+            <dt>${t('alturaMaxima')}</dt><dd>${Math.floor(r.altura)} m</dd>
+            <dt>${t('fragmentos')}</dt><dd>${r.fragmentos}</dd>
+            <dt>${t('tiempo')}</dt><dd>${min}:${seg}</dd>
+            <dt>${t('record')}</dt><dd>${Math.floor(r.record)} m</dd>
           </dl>
           <div class="fin-botones">
-            <button type="button" class="fin-volver">${victoria ? '▶ Seguir jugando' : '↻ Volver a jugar'}</button>
-            <button type="button" class="fin-menu">← Menú</button>
+            <button type="button" class="fin-volver">${victoria ? t('seguirJugando') : t('volverAJugar')}</button>
+            <button type="button" class="fin-menu">${t('alMenu')}</button>
           </div>
-          <p class="fin-ayuda">o pulsa Enter</p>
+          <p class="fin-ayuda">${t('oPulsaEnter')}</p>
         </div>`;
       const caja = raiz.querySelector<HTMLElement>('.fin-caja')!;
       if (r.ranking) caja.insertBefore(apartadoRanking(r.ranking), caja.querySelector('.fin-botones'));

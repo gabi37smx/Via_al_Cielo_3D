@@ -5,6 +5,8 @@
  * de las nubes en el vuelo, negro del túnel en el tren). Solo toca el DOM
  * cuando cambia algo.
  */
+import { t } from '../idiomas/idioma.ts';
+
 export interface OpcionesPantallaViaje {
   /** Lo de la banda de arriba (p. ej. «✈ Rumbo a Valencia»). */
   titulo: string;
@@ -16,9 +18,7 @@ export interface OpcionesPantallaViaje {
   claseFundido?: string;
 }
 
-const VUELO: OpcionesPantallaViaje = { titulo: '✈ Rumbo a Valencia', saltar: 'Espacio o Enter: saltar el vuelo', fundido: '#f4f8fb' };
-
-export function crearPantallaVuelo(raiz: HTMLElement, o: OpcionesPantallaViaje = VUELO) {
+export function crearPantallaVuelo(raiz: HTMLElement, o: OpcionesPantallaViaje = { titulo: t('rumboValencia'), saltar: t('saltarVuelo'), fundido: '#f4f8fb' }) {
   raiz.innerHTML = `
     <div class="vuelo-banda vuelo-arriba"><span></span></div>
     <div class="vuelo-banda vuelo-abajo"><span></span></div>

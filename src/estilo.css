@@ -437,6 +437,32 @@ body {
   cursor: not-allowed;
 }
 
+/* El idioma (decisión 072): ES · VA · EN, pequeño, arriba a la derecha de la caja (como en el 2D). */
+.menu-caja {
+  position: relative;
+}
+
+.menu-idioma {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: flex;
+  gap: 4px;
+}
+
+.menu-caja .menu-idioma button {
+  padding: 3px 7px;
+  border: 1px solid rgba(230, 237, 243, 0.25);
+  background: transparent;
+  color: #9fb0c4;
+  font-size: 12px;
+}
+
+.menu-caja .menu-idioma button[aria-pressed='true'] {
+  border-color: #f5c518;
+  color: #f5c518;
+}
+
 .menu-caja button:focus-visible,
 .menu-caja input:focus-visible {
   outline: 3px solid #f5c518;

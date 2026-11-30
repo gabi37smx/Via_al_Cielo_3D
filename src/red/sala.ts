@@ -11,6 +11,7 @@
  * La clave es la «publishable» (pública): puede ir en el navegador. La
  * secreta no se usa nunca en el juego.
  */
+import { t } from '../idiomas/idioma.ts';
 import { createClient, type RealtimeChannel } from '@supabase/supabase-js';
 import {
   MAX_JUGADORES,
@@ -121,7 +122,7 @@ export async function unirseASala(
   // (ESPERA_LISTA) para que llegue la lista de los que ya estaban: entonces
   // se sabe quién es el anfitrión y cuál es la semilla.
   const listo = new Promise<void>((resolver, rechazar) => {
-    const plazo = setTimeout(() => rechazar(new ErrorSala('No se pudo conectar con la sala (¿hay internet?)')), ESPERA_CONEXION);
+    const plazo = setTimeout(() => rechazar(new ErrorSala(t('salaSinInternet'))), ESPERA_CONEXION);
     let dentro = false;
     canal.on('presence', { event: 'sync' }, () => {
       miembros = leerPresencia(canal);
@@ -137,7 +138,7 @@ export async function unirseASala(
         void canal.track({ nombre: yo.nombre, unidoEn: yo.unidoEn, semilla: yo.semilla, aspecto: yo.aspecto });
       } else if (estado === 'CHANNEL_ERROR' || estado === 'TIMED_OUT') {
         clearTimeout(plazo);
-        rechazar(new ErrorSala('Supabase ha rechazado la conexión con la sala'));
+        rechazar(new ErrorSala(t('salaRechazada')));
       }
     });
   });
@@ -151,7 +152,7 @@ export async function unirseASala(
 
   if (!cabeEnSala(miembros, yo.id)) {
     await cliente.removeChannel(canal);
-    throw new ErrorSala(`La sala ${codigo} está llena (máximo ${MAX_JUGADORES})`);
+    throw new ErrorSala(t('salaLlena', { codigo, max: MAX_JUGADORES }));
   }
 
   // La torre es la del anfitrión. Se adopta su semilla y se publica, para que

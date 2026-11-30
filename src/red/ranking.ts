@@ -11,6 +11,7 @@
  *
  * Arriba, lo que no necesita red (con pruebas); abajo, las peticiones.
  */
+import { t, type Clave } from '../idiomas/idioma.ts';
 
 /** Una fila del ranking: iniciales, metros, pantalla (1 = la cueva) y cuándo (ms). */
 export interface FilaRanking {
@@ -150,17 +151,18 @@ export async function enviarAlMundial(n: string, p: number, s: number, tk: strin
   return r.ranking;
 }
 
-/** Un error de la API, en castellano para quien juega. */
+/** Un error de la API, en el idioma de quien juega (decisión 072). */
 export function explicarError(e: unknown): string {
   const m = e instanceof Error ? e.message : String(e);
-  const textos: Record<string, string> = {
-    puntuacion_imposible: 'la API no se lo cree: has subido más deprisa de lo posible',
-    token_caducado: 'la partida empezó hace más de 6 horas',
-    token_usado: 'esta partida ya está guardada',
-    demasiados_envios: 'demasiados envíos seguidos: espera un poco',
-    incoherente: 'los metros no cuadran con la pantalla',
-    nombre_invalido: 'las iniciales tienen que ser de 3 a 6 letras o números',
-    AbortError: 'el servidor no contesta',
+  const textos: Record<string, Clave> = {
+    puntuacion_imposible: 'errorImposible',
+    token_caducado: 'errorCaducado',
+    token_usado: 'errorUsado',
+    demasiados_envios: 'errorDemasiados',
+    incoherente: 'errorIncoherente',
+    nombre_invalido: 'errorIniciales',
+    AbortError: 'errorNoContesta',
   };
-  return textos[m] ?? (e instanceof DOMException && e.name === 'AbortError' ? textos.AbortError! : `no se ha podido (${m})`);
+  const clave = textos[m] ?? (e instanceof DOMException && e.name === 'AbortError' ? 'errorNoContesta' : null);
+  return clave ? t(clave) : t('errorOtro', { error: m });
 }
