@@ -13,7 +13,7 @@ Eres un escalador (o una escaladora) que sube **todo lo alto que puede**: empiez
 | Qué | Teclado y ratón | Mando | Móvil o tablet |
 |---|---|---|---|
 | Moverse | WASD o flechas (hacia donde mira la cámara) | stick izquierdo | **joystick** (abajo a la izquierda) |
-| Correr solo | 3 toques seguidos de W, A o D: corre hacia ese lado hasta que pulses cualquier tecla. **Solo por el suelo** (la plaza, el césped, el fondo de la cueva): trepando por los salientes no se activa, y si caes en uno, se para | — | — |
+| Correr solo | mantén pulsada W, A, S o D (o una flecha) un momento: sale corriendo hacia ese lado y **sigue aunque la sueltes**, hasta que pulses cualquier tecla. **Solo por el suelo** (la plaza, el césped, el fondo de la cueva): trepando por los salientes no se activa, y si caes en uno, se para | — | — |
 | Saltar / doble salto | Espacio (otra vez en el aire) | A | botón **⤒** (abajo a la derecha, en la esquina) |
 | Agarrarse y trepar | si te quedas corto y el borde queda a la altura de las manos, te agarras solo; Espacio o empujar hacia el borde = trepar; hacia atrás = soltarte | | |
 | Paracaídas | se abre solo al caer desde muy alto (te lo dan en lo alto del Palau); se guía con W, A, D y el ratón | stick izquierdo | joystick y el dedo |

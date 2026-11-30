@@ -32,7 +32,7 @@ function alturaDeSalto(doble: boolean): number {
   return max;
 }
 
-describe('correr solo (3 toques de avanzar)', () => {
+describe('correr solo (manteniendo la tecla por el suelo)', () => {
   const ADELANTE: Ordenes = { ...QUIETO, moverY: 1 };
   /** Sin la pared del pozo: aquí se corre lejos. */
   const sinPared = () => null;
