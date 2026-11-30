@@ -167,13 +167,14 @@ body {
   to { opacity: 0; }
 }
 
-/* ---------- Las escenas de viaje: el vuelo a Valencia (I9), el tren a Madrid (I10) y el Portal a París (055) ---------- */
+/* ---------- Las escenas de viaje: el vuelo a Valencia (I9), el tren a Madrid (I10) y los Portales (055) ---------- */
 
 #vuelo,
 #tren,
 #portal-viaje,
 #portal-londres,
-#portal-nuevayork {
+#portal-nuevayork,
+#portal-roma {
   position: fixed;
   inset: 0;
   pointer-events: none;
@@ -183,7 +184,8 @@ body {
 #tren[hidden],
 #portal-viaje[hidden],
 #portal-londres[hidden],
-#portal-nuevayork[hidden] {
+#portal-nuevayork[hidden],
+#portal-roma[hidden] {
   display: none;
 }
 
@@ -220,7 +222,8 @@ body {
 #tren.abierto .vuelo-banda,
 #portal-viaje.abierto .vuelo-banda,
 #portal-londres.abierto .vuelo-banda,
-#portal-nuevayork.abierto .vuelo-banda {
+#portal-nuevayork.abierto .vuelo-banda,
+#portal-roma.abierto .vuelo-banda {
   transform: translateY(0);
 }
 

@@ -3,7 +3,7 @@ import { PARAMETROS_ATAJO, quitarAtajos } from './atajos.ts';
 
 describe('los atajos solo valen desarrollando (decisión 062)', () => {
   it('en el juego publicado se quitan los atajos y se quedan las opciones de verdad', () => {
-    const p = new URLSearchParams('?paris=1&altura=1320&portal=1&valencia=1&madrid=1&londres=1&nuevayork=1&sala=ABCD&nombre=Ana&aspecto=escaladora&semilla=7&solo=1&panel=1');
+    const p = new URLSearchParams('?paris=1&altura=1320&portal=1&valencia=1&madrid=1&londres=1&nuevayork=1&roma=1&sala=ABCD&nombre=Ana&aspecto=escaladora&semilla=7&solo=1&panel=1');
     quitarAtajos(p, false);
     for (const a of PARAMETROS_ATAJO) expect(p.has(a), a).toBe(false);
     for (const o of ['sala', 'nombre', 'aspecto', 'semilla', 'solo', 'panel']) expect(p.has(o), o).toBe(true);

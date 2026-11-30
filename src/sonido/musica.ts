@@ -23,7 +23,7 @@
  */
 import { crearAzar, type Azar } from '../reglas/azar.ts';
 
-export const ESTILOS = ['cueva', 'grieta', 'montana', 'valencia', 'madrid', 'paris', 'londres', 'nuevayork'] as const;
+export const ESTILOS = ['cueva', 'grieta', 'montana', 'valencia', 'madrid', 'paris', 'londres', 'nuevayork', 'roma'] as const;
 export type Estilo = (typeof ESTILOS)[number];
 
 export type Instrumento =
@@ -101,7 +101,7 @@ interface Receta {
   volumenMelodia: number;
 }
 
-const RECETAS: Record<Estilo, Receta> = {
+export const RECETAS: Record<Estilo, Receta> = {
   cueva: {
     bpm: [84, 90],
     pulsosPorCompas: 4,
@@ -296,6 +296,31 @@ const RECETAS: Record<Estilo, Receta> = {
     instrumentoRelleno: 'guitarra',
     swing: 1 / 6,
     volumenMelodia: 0.4,
+  },
+  // Roma (decisión 077), de reserva: una tarantela al sol, la mandolina (punteada) muy rápida en compás de 6/8, en la menor.
+  roma: {
+    bpm: [150, 158],
+    pulsosPorCompas: 6,
+    tonica: 57, // la menor
+    escala: [0, 2, 3, 5, 7, 8, 11],
+    progresiones: [
+      [[0, 'm'], [0, 'm'], [7, '7'], [7, '7'], [0, 'm'], [5, 'm'], [7, '7'], [0, 'm']],
+      [[5, 'm'], [0, 'm'], [7, '7'], [0, 'm'], [5, 'm'], [0, 'm'], [7, '7'], [0, 'm']],
+    ],
+    melodia: 'pluck',
+    registro: 64,
+    motivos: [
+      [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 1.5, 1.5, 1, 1, 1, 3],
+      [1, 0.5, 1, 0.5, 1, 0.5, 1, 0.5, 3, 3],
+      [0.5, 0.5, 0.5, 1.5, 0.5, 0.5, 0.5, 1.5, 3, 3],
+    ],
+    bateria: 'folk68',
+    bajo: 'saltado',
+    instrumentoBajo: 'bajo',
+    relleno: 'rasgueo',
+    instrumentoRelleno: 'guitarra',
+    swing: 0,
+    volumenMelodia: 0.42,
   },
 };
 
@@ -592,6 +617,7 @@ export const ARCHIVO_MUSICA: Record<Estilo, string> = {
   paris: 'musica/paris-londres.mp3',
   londres: 'musica/paris-londres.mp3',
   nuevayork: 'musica/nuevayork-roma.mp3',
+  roma: 'musica/nuevayork-roma.mp3',
 };
 
 /** La escena de cada tramo (0 = la cueva…). */

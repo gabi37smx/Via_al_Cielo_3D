@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ARCHIVO_MUSICA, ESTILOS, PERCUSION, componer, duracionCancion, estiloDelTramo, frecuencia } from './musica.ts';
+import { ARCHIVO_MUSICA, ESTILOS, PERCUSION, RECETAS, componer, duracionCancion, estiloDelTramo, frecuencia } from './musica.ts';
 import { ESCENARIOS } from '../reglas/torre.ts';
 
 describe('la música de cada escena (decisión 057)', () => {
@@ -11,7 +11,8 @@ describe('la música de cada escena (decisión 057)', () => {
     expect(estiloDelTramo(5)).toBe('paris');
     expect(estiloDelTramo(6)).toBe('londres');
     expect(estiloDelTramo(7)).toBe('nuevayork');
-    expect(estiloDelTramo(99)).toBe('nuevayork');
+    expect(estiloDelTramo(8)).toBe('roma');
+    expect(estiloDelTramo(99)).toBe('roma');
   });
 
   it('cada estilo, con sus instrumentos y su compás: el de la ciudad', () => {
@@ -69,12 +70,13 @@ describe('la música de cada escena (decisión 057)', () => {
     }
   }, 20000);
 
-  it('la música de Gabi: un archivo por zona (cuevas, montaña, Valencia y Madrid, París y Londres, Nueva York)', () => {
+  it('la música de Gabi: un archivo por zona (cuevas, montaña, Valencia y Madrid, París y Londres, Nueva York y Roma)', () => {
     // Que existan y se decodifiquen lo comprueba `npm run sonidos` (en el navegador).
     expect(ARCHIVO_MUSICA.cueva).toBe(ARCHIVO_MUSICA.grieta);
     expect(ARCHIVO_MUSICA.valencia).toBe(ARCHIVO_MUSICA.madrid);
     expect(ARCHIVO_MUSICA.paris).toBe(ARCHIVO_MUSICA.londres);
     expect(ARCHIVO_MUSICA.nuevayork).toBe('musica/nuevayork-roma.mp3');
+    expect(ARCHIVO_MUSICA.roma).toBe(ARCHIVO_MUSICA.nuevayork);
     expect(new Set(Object.values(ARCHIVO_MUSICA)).size).toBe(5);
     for (const a of Object.values(ARCHIVO_MUSICA)) expect(a).toMatch(/^musica\/[a-z-]+\.mp3$/);
   });
@@ -83,5 +85,12 @@ describe('la música de cada escena (decisión 057)', () => {
     expect(frecuencia(69)).toBeCloseTo(440, 9);
     expect(frecuencia(81)).toBeCloseTo(880, 9);
     expect(frecuencia(60)).toBeCloseTo(261.63, 1);
+  });
+
+  it('los ritmos de cada motivo suman sus 2 compases, en todos los estilos (la tarantela de Roma, en 6/8, no los sumaba)', () => {
+    for (const estilo of ESTILOS) {
+      const r = RECETAS[estilo];
+      for (const m of r.motivos) expect(m.reduce((a, b) => a + b, 0), `${estilo}: ${m.join(' ')}`).toBeCloseTo(2 * r.pulsosPorCompas, 9);
+    }
   });
 });

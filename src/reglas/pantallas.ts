@@ -17,7 +17,8 @@
 import { BALCONES, INDICE_LONDRES, SOBRE_EL_MIRADOR, SOBRE_LA_CARA as SOBRE_LA_CARA_SHARD, aMundoLondres, caraShard, zCaraSalienteShard } from './londres.ts';
 import type { Escalador } from '../jugador/control.ts';
 import { CIMA_NUEVA_YORK, INDICE_NUEVA_YORK, TERRAZAS, aMundoNuevaYork, puntoEnTerraza, zCaraSalienteEmpire } from './nuevaYork.ts';
-import { siguienteObjetivo, siguienteObjetivoEiffel, siguienteObjetivoEmpire, siguienteObjetivoShard, siguienteObjetivoLadera, siguienteObjetivoPalau, siguienteObjetivoPuerta, type Objetivo } from '../bots/cerebro.ts';
+import { CIMA_ROMA, DESCANSOS_ROMA, INDICE_ROMA, aMundoRoma, puntoEnParada as puntoEnParadaRoma, zCaraSalienteRoma, PARADAS_ROMA } from './roma.ts';
+import { siguienteObjetivo, siguienteObjetivoColiseo, siguienteObjetivoEiffel, siguienteObjetivoEmpire, siguienteObjetivoShard, siguienteObjetivoLadera, siguienteObjetivoPalau, siguienteObjetivoPuerta, type Objetivo } from '../bots/cerebro.ts';
 import { PLATAFORMAS, SOBRE_LA_CARA, caraEiffel, zCaraSaliente } from './eiffel.ts';
 import { aMundoParis } from './paris.ts';
 import { aMundo, alturaEnSaliente, centroSaliente, dCara, ejes, type Ladera, RADIO_COLINA } from './ladera.ts';
@@ -43,7 +44,7 @@ export const NOMBRES_BLOQUES = ['Naturaleza', 'España y París', 'Europa I', 'E
 export const ESTRELLAS = { alturas: [3.2, 4.6, 6], radio: REGLAS.radioRecoger } as const;
 
 /** Cómo se pasa de una pantalla a la siguiente. */
-export type Transicion = 'ninguna' | 'avioneta' | 'tren' | 'portal' | 'portalLondres' | 'portalNuevaYork';
+export type Transicion = 'ninguna' | 'avioneta' | 'tren' | 'portal' | 'portalLondres' | 'portalNuevaYork' | 'portalRoma';
 
 export const PUNTOS_DE_CONTROL = {
   /** Cada cuántos metros hay uno (4 por pantalla). */
@@ -226,7 +227,27 @@ export function crearPantallas(m: Mundo): Pantalla[] {
         ...TERRAZAS.map((t) => ({ ...aMundoNuevaYork(0, puntoEnTerraza(t.y)), y: t.y })),
       ].sort((a, b) => a.y - b.y),
       objetivo: (es, apoyo) => siguienteObjetivoEmpire(es, m.empire, apoyo),
-      // De momento la última (Roma llegará por el Portal del mirador).
+      // A Roma, por el Portal del mirador (decisión 077).
+      transicion: 'portalRoma',
+    },
+    {
+      indice: INDICE_ROMA,
+      nombre: ESCENARIOS[INDICE_ROMA],
+      lugar: 'roma',
+      base: m.coliseo.base,
+      meta: m.coliseo.rellano,
+      // En la plaza, delante de la fachada sur del Coliseo y de su primer saliente, mirando a él (+z).
+      salida: (puesto) => ({ ...aMundoRoma(m.coliseo.salientes[0]!.u + (puesto - 1.5) * 2.4, zCaraSalienteRoma(m.coliseo.salientes[0]!) - 9), y: m.coliseo.base, orientacion: 0 }),
+      // En la plataforma de arriba del andamio, justo detrás del borde.
+      puntoDeMeta: { ...aMundoRoma(-6, puntoEnParadaRoma(PARADAS_ROMA[PARADAS_ROMA.length - 1]!)), y: CIMA_ROMA },
+      estrellas: [-12, -6, 0].map((x, i) => ({ ...aMundoRoma(x, puntoEnParadaRoma(PARADAS_ROMA[PARADAS_ROMA.length - 1]!) + 1), y: CIMA_ROMA + ESTRELLAS.alturas[i]! })),
+      // Los salientes y los descansos (las cornisas, lo alto del muro y las plataformas del andamio).
+      apoyos: [
+        ...m.coliseo.salientes.map((s) => ({ ...aMundoRoma(s.u, zCaraSalienteRoma(s) - s.fondo / 2), y: s.y })),
+        ...DESCANSOS_ROMA.map((p) => ({ ...aMundoRoma(0, puntoEnParadaRoma(p)), y: p.y })),
+      ].sort((a, b) => a.y - b.y),
+      objetivo: (es, apoyo) => siguienteObjetivoColiseo(es, m.coliseo, apoyo),
+      // De momento la última (El Cairo llegará por el Portal de lo alto del andamio).
       transicion: 'ninguna',
     },
   ];

@@ -525,9 +525,10 @@ export interface OpcionesBloques {
   /**
    * El tejado: sin él, plano con la caseta de la escalera y algún depósito
    * (Valencia, Madrid); `abuhardillado`, el de París: un tronco de pirámide de
-   * pizarra gris azulada con chimeneas de ladrillo.
+   * pizarra gris azulada con chimeneas de ladrillo; `tejas`, el de Roma
+   * (decisión 078): a cuatro aguas, bajo, de teja roja.
    */
-  tejado?: 'abuhardillado';
+  tejado?: 'abuhardillado' | 'tejas';
 }
 
 /** Los bloques de Valencia: fuera del jardín y del mar (que está detrás de la pista). */
@@ -547,18 +548,20 @@ const BLOQUES_VALENCIA: OpcionesBloques = {
 /** Los colores de los tejados de París: la pizarra (zinc) y el ladrillo de las chimeneas. */
 const PIZARRA = new THREE.Color(0x6c7a88);
 const LADRILLO = new THREE.Color(0xa0553a);
+/** La teja de los tejados de Roma (decisión 078). */
+const TEJA = new THREE.Color(0xb5532e);
 
 /**
  * Una mansarda (el tejado de París): un tronco de pirámide de `w`×`d` abajo
  * y el 60 % arriba, `alto` m, puesto encima de `h`. Sin ventanas (su textura,
  * la esquina lisa) y de color pizarra.
  */
-function mansarda(w: number, d: number, alto: number, h: number): THREE.BufferGeometry {
-  const g = new THREE.CylinderGeometry(Math.SQRT1_2 * 0.6, Math.SQRT1_2, 1, 4, 1).rotateY(Math.PI / 4).scale(w, alto, d).translate(0, h + alto / 2, 0).toNonIndexed();
+function mansarda(w: number, d: number, alto: number, h: number, arriba = 0.6, color = PIZARRA): THREE.BufferGeometry {
+  const g = new THREE.CylinderGeometry(Math.SQRT1_2 * arriba, Math.SQRT1_2, 1, 4, 1).rotateY(Math.PI / 4).scale(w, alto, d).translate(0, h + alto / 2, 0).toNonIndexed();
   const n = g.attributes.position!.count;
   const uv = new Float32Array(n * 2).fill(0.01);
   const c = new Float32Array(n * 3);
-  for (let i = 0; i < n; i++) c.set([PIZARRA.r, PIZARRA.g, PIZARRA.b], i * 3);
+  for (let i = 0; i < n; i++) c.set([color.r, color.g, color.b], i * 3);
   g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
   g.setAttribute('color', new THREE.BufferAttribute(c, 3));
   g.computeVertexNormals();
@@ -613,6 +616,10 @@ export function crearCiudad(o: OpcionesBloques = BLOQUES_VALENCIA): THREE.Mesh {
       for (let k = 0; k < 2 + Math.floor(azar() * 2); k++) {
         tejado.push(caja(1, 2.2, 1.6, LADRILLO, false).translate(w * entre(azar, -0.25, 0.25), h + 5, d * entre(azar, -0.22, 0.22)));
       }
+    } else if (o.tejado === 'tejas') {
+      // Roma: a cuatro aguas (casi en punta), bajo, de teja; a veces, una chimenea.
+      tejado.push(mansarda(w, d, Math.min(w, d) * 0.22, h, 0.08, TEJA));
+      if (azar() < 0.4) tejado.push(caja(0.8, 1.6, 0.8, LADRILLO, false).translate(w * 0.25, h + 1.6, d * 0.2));
     } else {
       // En el tejado: la caseta de la escalera y a veces un depósito gris.
       tejado.push(caja(w * 0.25, 3, d * 0.2, color, false).translate(w * entre(azar, -0.25, 0.25), h + 1.5, d * entre(azar, -0.25, 0.25)));
