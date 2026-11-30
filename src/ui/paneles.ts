@@ -124,7 +124,7 @@ export function panelCreditos(alVolver: () => void): HTMLElement {
   return panel(
     t('creditos'),
     [
-      seccion(`${t('juego')} 3D`, t('creditosJuego')),
+      seccion(`${t('juego')} 3D`, t('creditosJuego'), t('version', { v: __VERSION__ })),
       seccion(
         t('deFuera'),
         lista([

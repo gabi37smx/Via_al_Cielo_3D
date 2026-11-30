@@ -487,6 +487,13 @@ body {
   grid-column: 1 / -1;
 }
 
+/* La versión, pequeña al pie del menú (como el «v:73.0» del 2D). */
+.menu-version {
+  margin: -6px 0 0;
+  color: #6b7a8c;
+  font-size: 11px;
+}
+
 .panel-ajustes {
   display: grid;
   gap: 14px;

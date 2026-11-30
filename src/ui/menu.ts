@@ -95,6 +95,7 @@ export function mostrarMenu(raiz: HTMLElement, hayRed: boolean, error = '', extr
         <button type="button" class="menu-ajustes">${t('botonAjustes')}</button>
       </div>
       ${extras?.tactil ? '' : `<p class="menu-teclas">${t('teclasMenu')}</p>`}
+      <p class="menu-version">v${__VERSION__}</p>
     </div>`;
       raiz.hidden = false;
       const $ = <T extends HTMLElement>(sel: string) => raiz.querySelector<T>(sel)!;
