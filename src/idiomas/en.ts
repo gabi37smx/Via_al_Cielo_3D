@@ -124,6 +124,7 @@ export const EN: Textos = {
 
   creditos: 'Credits',
   creditosJuego: 'A game by Gabi (a DAM class project), programmed with the help of Claude Code. Inspired by Gabi’s 2D game Path to the Sky.',
+  version: 'Version {v}',
   deFuera: 'From others',
   creditoPersonajes: 'The climbers',
   creditoMusica: 'The music',

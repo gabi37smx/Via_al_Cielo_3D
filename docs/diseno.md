@@ -125,7 +125,7 @@ docs/          diseno.md, decisiones.md, creditos.md, sesiones/
 | 5 | Red: salas, semilla compartida, ver a los rivales (**prueba con dos navegadores el primer día**) | `sesion-05` |
 | 6 | Carrera completa: cuenta atrás, meta, reaparición, resultados, rivales del ordenador | `sesion-06` |
 | 7 | Sonido, partículas, más escenarios, ranking, móvil, ayuda y ajustes | `sesion-07` |
-| 8 | Release 1.0, publicación en el servidor del centro y defensa | `v1.0.0` |
+| 8 | Release 1.0, publicación en el servidor del centro y defensa (30-nov: la 1.0.0, hecha; falta publicarla en `titan`) | `v1.0.0` |
 
 Cada sesión deja en `docs/sesiones/` qué se hizo, qué se le pidió a la IA y qué falló.
 

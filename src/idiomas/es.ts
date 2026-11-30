@@ -131,6 +131,7 @@ export const ES = {
   // Los paneles: los créditos
   creditos: 'Créditos',
   creditosJuego: 'Un juego de Gabi (proyecto de clase de DAM), programado con la ayuda de Claude Code. Inspirado en su juego Vía al Cielo en 2D.',
+  version: 'Versión {v}',
   deFuera: 'De fuera',
   creditoPersonajes: 'El escalador y la escaladora',
   creditoMusica: 'La música',

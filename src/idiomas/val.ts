@@ -124,6 +124,7 @@ export const VAL: Textos = {
 
   creditos: 'Crèdits',
   creditosJuego: 'Un joc de Gabi (projecte de classe de DAM), programat amb l’ajuda de Claude Code. Inspirat en el seu joc Via al Cel en 2D.',
+  version: 'Versió {v}',
   deFuera: 'De fora',
   creditoPersonajes: "L'escalador i l'escaladora",
   creditoMusica: 'La música',
