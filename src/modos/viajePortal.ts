@@ -67,8 +67,16 @@ export function crearViajePortal(o: OpcionesViajePortal) {
       o.pantalla.mostrar(false);
       o.pantalla.blanco(0);
     },
-    /** Empezar ya en París (`?paris=1`). */
+    /**
+     * Ya en París (`?paris=1`, o en la carrera al empezar la etapa siguiente).
+     * Si la escena aún iba por la mitad, se acaba ya: sin quitar sus bandas,
+     * en la carrera se quedaban encima de la etapa (decisión 073).
+     */
     yaEnParis() {
+      if (estado === 'viajando') {
+        o.pantalla.mostrar(false);
+        o.pantalla.blanco(0);
+      }
       estado = 'paris';
     },
   };

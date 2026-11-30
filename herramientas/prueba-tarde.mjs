@@ -29,6 +29,21 @@ const raiz = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const LETRAS = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
 const codigo = Array.from({ length: 4 }, () => LETRAS[Math.floor(Math.random() * LETRAS.length)]).join('');
 const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
+/**
+ * La ventana, pequeña mientras se juega: SwiftShader dibuja con el procesador
+ * y con 960 × 600 iba a ~7 fotogramas por segundo, así que el juego avanzaba
+ * a poco más de la mitad del tiempo real (el bucle recupera como mucho 5
+ * pasos por fotograma) y la carrera de 8 etapas tardaba ~20 minutos. Con
+ * 480 × 300 va a ~17: a tiempo real. Para las capturas se agranda un momento.
+ */
+const VENTANA_JUEGO = { width: 480, height: 300 };
+const VENTANA_CAPTURA = { width: 960, height: 600 };
+async function capturar(pagina, ruta) {
+  await pagina.setViewportSize(VENTANA_CAPTURA);
+  await esperar(700); // que la imagen tome el tamaño nuevo y se pinte
+  await pagina.screenshot({ path: ruta });
+  await pagina.setViewportSize(VENTANA_JUEGO);
+}
 let fallos = 0;
 
 function comprobar(bien, texto) {
@@ -54,7 +69,7 @@ try {
   const url = servidor.resolvedUrls?.local[0];
   navegador = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   async function jugador(nombre) {
-    const contexto = await navegador.newContext({ locale: 'es-ES', viewport: { width: 960, height: 600 } });
+    const contexto = await navegador.newContext({ locale: 'es-ES', viewport: VENTANA_JUEGO });
     const pagina = await contexto.newPage();
     pagina.on('pageerror', (e) => console.log(`[${nombre} excepción] ${e.message}`));
     await pagina.goto(new URL(`?sala=${codigo}&nombre=${nombre}`, url).href);
@@ -80,7 +95,7 @@ try {
   comprobar(dondeBeto.mirando === 'Ana', `La cámara de Beto sigue a Ana: ${dondeBeto.mirando}`);
   await esperar(1500);
   await mkdir(resolve(raiz, 'capturas'), { recursive: true });
-  await beto.pagina.screenshot({ path: resolve(raiz, 'capturas/tarde-beto.png') });
+  await capturar(beto.pagina, resolve(raiz, 'capturas/tarde-beto.png'));
 
   // 3 · Ana llega; la etapa se acaba para los dos y, en Madrid, Beto ya juega.
   await esperarCarrera(ana.pagina, (c) => c.tiempo > 17, 60000);

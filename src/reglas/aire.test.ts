@@ -69,6 +69,8 @@ describe('el aviso de que viene un águila', () => {
 });
 
 describe('el viento', () => {
+  // Mira 40 periodos paso a paso (decenas de miles de comprobaciones): sola tarda ~0,7 s, pero con el ordenador
+  // ocupado (p. ej. con `prueba-red` en marcha) pasaba de los 5 s de límite. Más margen.
   it('sopla a ráfagas: una por periodo, que sube y baja sin tirones, a un lado o al otro', () => {
     const { periodo, duracion, fuerza } = AIRE.rafaga;
     let soplando = 0;
@@ -98,7 +100,7 @@ describe('el viento', () => {
     expect(sentidos).toEqual(new Set([1, -1]));
     // La misma semilla, las mismas ráfagas.
     expect(rafagaEn(generarLadera(5), 123.4)).toEqual(rafagaEn(l, 123.4));
-  });
+  }, 20000);
 
   it('solo al aire libre, y de lado (a lo largo de la cara)', () => {
     const t = buscarRafaga();
