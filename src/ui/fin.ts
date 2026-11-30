@@ -1,8 +1,26 @@
 /*
- * Pantalla de fin de partida: resumen, récord y volver a jugar.
- * El récord se guarda en el navegador (localStorage). El ranking mundial
- * (API de Vía al Cielo) llega en la versión 1.0.
+ * Pantalla de fin de partida: resumen, récord, el RANKING y volver a jugar.
+ * El récord se guarda en el navegador (localStorage).
+ *
+ * Como en el juego 2D (decisión 070): con tus iniciales (de 3 a 6 letras o
+ * números) guardas la altura en el RANKING MUNDIAL del juego 3D (la API de Vía
+ * al Cielo, aparte del 2D) y en el de este dispositivo. Y, además de volver a
+ * jugar, volver al MENÚ. La misma pantalla sale al llegar a lo más alto (la
+ * cima de Londres): «¡Lo más alto!», con «Seguir jugando».
  */
+import {
+  enviarAlMundial,
+  entraEnRanking,
+  explicarError,
+  guardarEnLocal,
+  guardarIniciales,
+  inicialesGuardadas,
+  limpiarIniciales,
+  puestoEnRanking,
+  rankingMundial,
+  type FilaRanking,
+} from '../red/ranking.ts';
+
 const CLAVE_RECORD = 'via-al-cielo-3d:record';
 
 export function leerRecord(): number {
@@ -30,21 +48,93 @@ export interface Resumen {
   segundos: number;
   record: number;
   recordNuevo: boolean;
+  /** Para el ranking: los metros y la pantalla (como los quiere la API) y el token de la partida (o null). */
+  ranking?: { p: number; s: number; token: string | null };
+  /** Llegando a lo más alto (no es el final de verdad): «¡Lo más alto!» y «Seguir jugando». */
+  victoria?: boolean;
 }
 
-export function crearPantallaFin(raiz: HTMLElement, alVolver: () => void) {
+export interface OpcionesFin {
+  /** Volver a jugar (o, en la victoria, seguir jugando). */
+  alVolver(victoria: boolean): void;
+  /** Volver al menú de inicio. */
+  alMenu(): void;
+}
+
+export function crearPantallaFin(raiz: HTMLElement, op: OpcionesFin) {
   raiz.hidden = true;
+  let victoria = false;
   const volver = () => {
     if (raiz.hidden) return;
     raiz.hidden = true;
-    alVolver();
+    op.alVolver(victoria);
   };
-  raiz.addEventListener('click', (e) => {
-    if ((e.target as HTMLElement).closest('button')) volver();
-  });
   window.addEventListener('keydown', (e) => {
-    if (!raiz.hidden && (e.code === 'Enter' || e.code === 'KeyR')) volver();
+    if (raiz.hidden || e.target instanceof HTMLInputElement) return;
+    if (e.code === 'Enter' || e.code === 'KeyR') volver();
   });
+
+  /** El apartado del ranking: las iniciales y «Guardar»; envía al mundial y apunta en este dispositivo. */
+  function apartadoRanking(r: NonNullable<Resumen['ranking']>): HTMLElement {
+    const div = document.createElement('div');
+    div.className = 'fin-ranking';
+    div.innerHTML = `
+      <h2>▲ Ranking</h2>
+      <p class="fin-ranking-estado">Mirando el ranking mundial…</p>
+      <div class="fin-ranking-pide">
+        <input class="fin-iniciales" maxlength="6" placeholder="INICIALES" aria-label="Tus iniciales (de 3 a 6)" autocapitalize="characters" autocomplete="off" />
+        <button type="button" class="fin-guardar">Guardar</button>
+      </div>`;
+    const estado = div.querySelector<HTMLElement>('.fin-ranking-estado')!;
+    const iniciales = div.querySelector<HTMLInputElement>('.fin-iniciales')!;
+    const guardar = div.querySelector<HTMLButtonElement>('.fin-guardar')!;
+    iniciales.value = inicialesGuardadas();
+    let mundial: FilaRanking[] | null = null;
+    rankingMundial()
+      .then((lista) => {
+        mundial = lista;
+        if (estado.dataset.hecho) return;
+        estado.textContent = entraEnRanking(lista, r.p)
+          ? `¡Entras en el top 10 mundial! Serías el ${puestoEnRanking(lista, r.p)}.º`
+          : `En el mundial, el 10.º tiene ${Math.min(...lista.map((f) => f.p))} m. Guárdala en este dispositivo.`;
+      })
+      .catch(() => {
+        if (!estado.dataset.hecho) estado.textContent = 'Sin conexión con el ranking mundial: se guardará en este dispositivo.';
+      });
+    const enviar = async () => {
+      const n = limpiarIniciales(iniciales.value);
+      if (!n) {
+        iniciales.setCustomValidity('De 3 a 6 letras o números');
+        iniciales.reportValidity();
+        return;
+      }
+      guardarIniciales(n);
+      iniciales.value = n;
+      guardar.disabled = iniciales.disabled = true;
+      estado.dataset.hecho = 'si';
+      const local = guardarEnLocal({ n, p: r.p, s: r.s, t: Date.now() });
+      const enLocal = local ? `En este dispositivo, ${local}.º.` : 'En este dispositivo no entra en el top 10.';
+      if (!r.token || (mundial && !entraEnRanking(mundial, r.p))) {
+        estado.textContent = `Guardado. ${enLocal}`;
+        return;
+      }
+      estado.textContent = `Enviando al ranking mundial… ${enLocal}`;
+      try {
+        const lista = await enviarAlMundial(n, r.p, r.s, r.token);
+        const puesto = lista.findIndex((f) => f.n === n && f.p === r.p) + 1;
+        estado.textContent = puesto > 0 ? `¡Guardado! En el mundial, ${puesto}.º. ${enLocal}` : `Guardado. ${enLocal}`;
+      } catch (e) {
+        estado.textContent = `En el mundial no: ${explicarError(e)}. ${enLocal}`;
+      }
+    };
+    guardar.addEventListener('click', () => void enviar());
+    iniciales.addEventListener('input', () => iniciales.setCustomValidity(''));
+    iniciales.addEventListener('keydown', (e) => {
+      e.stopPropagation(); // escribiendo, las teclas no mueven al escalador ni abren nada
+      if (e.key === 'Enter') void enviar();
+    });
+    return div;
+  }
 
   return {
     get visible() {
@@ -52,11 +142,13 @@ export function crearPantallaFin(raiz: HTMLElement, alVolver: () => void) {
     },
     mostrar(r: Resumen) {
       document.exitPointerLock?.();
+      victoria = r.victoria ?? false;
       const min = Math.floor(r.segundos / 60);
       const seg = String(Math.floor(r.segundos % 60)).padStart(2, '0');
       raiz.innerHTML = `
         <div class="fin-caja">
-          <h1>Fin de la partida</h1>
+          <h1>${victoria ? '¡Lo más alto!' : 'Fin de la partida'}</h1>
+          ${victoria ? '<p class="fin-record">Has llegado a la cima de Londres (Nueva York llegará pronto)</p>' : ''}
           ${r.recordNuevo ? '<p class="fin-record">¡Récord nuevo!</p>' : ''}
           <dl>
             <dt>Altura máxima</dt><dd>${Math.floor(r.altura)} m</dd>
@@ -64,11 +156,18 @@ export function crearPantallaFin(raiz: HTMLElement, alVolver: () => void) {
             <dt>Tiempo</dt><dd>${min}:${seg}</dd>
             <dt>Récord</dt><dd>${Math.floor(r.record)} m</dd>
           </dl>
-          <button type="button">Volver a jugar</button>
+          <div class="fin-botones">
+            <button type="button" class="fin-volver">${victoria ? '▶ Seguir jugando' : '↻ Volver a jugar'}</button>
+            <button type="button" class="fin-menu">← Menú</button>
+          </div>
           <p class="fin-ayuda">o pulsa Enter</p>
         </div>`;
+      const caja = raiz.querySelector<HTMLElement>('.fin-caja')!;
+      if (r.ranking) caja.insertBefore(apartadoRanking(r.ranking), caja.querySelector('.fin-botones'));
+      raiz.querySelector('.fin-volver')!.addEventListener('click', volver);
+      raiz.querySelector('.fin-menu')!.addEventListener('click', () => op.alMenu());
       raiz.hidden = false;
-      raiz.querySelector('button')?.focus();
+      raiz.querySelector<HTMLButtonElement>(r.ranking ? '.fin-iniciales' : '.fin-volver')?.focus();
     },
   };
 }

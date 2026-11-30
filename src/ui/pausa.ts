@@ -1,42 +1,40 @@
 /*
- * Menú de pausa (sesión 7, petición de Gabi): la tecla P lo abre y lo cierra.
- * Esc sigue sirviendo para soltar el ratón, como en cualquier juego de
- * navegador.
+ * Menú de pausa (sesión 7, petición de Gabi): la tecla P (o ⏸ en el móvil) lo
+ * abre y lo cierra. Esc sigue sirviendo para soltar el ratón, como en
+ * cualquier juego de navegador.
  *
  * - Jugando solo es una PAUSA de verdad: el juego se para hasta Continuar.
  * - En una carrera no se puede parar a los demás: el menú se abre igual (tu
  *   escalador se queda quieto mientras está abierto), pero la carrera sigue.
  *
- * Trae también la ayuda con los controles. Solo dibuja y avisa: quién se para
- * y cómo se sale lo decide main.ts.
+ * Como en el juego 2D (decisión 070): Continuar, CÓMO SE JUEGA, PANTALLA
+ * COMPLETA (o salir de ella), jugando solo TERMINAR Y GUARDAR EN EL RANKING,
+ * y SALIR AL MENÚ, con «¿seguro?». Solo dibuja y avisa: quién se para y cómo
+ * se sale lo decide main.ts.
  */
+import { panelAyuda } from './paneles.ts';
+import { textoPantallaCompleta, type PantallaCompleta } from './pantallaCompleta.ts';
 
 export interface OpcionesPausa {
   /** true en una sala: no se para el juego y «Salir» saca de la sala. */
   enCarrera: boolean;
+  /** ¿Se juega con los dedos? (la ayuda enseña primero los controles del móvil) */
+  tactil: boolean;
+  pantallaCompleta: PantallaCompleta;
   alAbrir(): void;
   alCerrar(): void;
   alSalir(): void;
+  /** Jugando solo: acabar la partida ya y guardar la altura en el ranking. */
+  alTerminar?(): void;
 }
 
-const CONTROLES = (enCarrera: boolean): [string, string][] => [
-  ['WASD / flechas', 'moverse'],
-  ['W, A o D × 3', 'correr solo hacia ese lado (cualquier tecla para)'],
-  ['Espacio', 'saltar (otra vez en el aire: doble salto)'],
-  ['Paracaídas', 'se abre solo al caer desde muy alto (te lo pones en lo alto del Palau)'],
-  ['Tren a Madrid', 'tócalo desde el borde del andén de Valencia; Espacio o Enter saltan el viaje'],
-  ...(enCarrera
-    ? ([
-        ['C', 'en la meta, esperando: mirar a los demás (pasa de uno a otro)'],
-        ['1 · 2 · 3 · 4', 'reacciones: 👏 😂 😱 🔥 (las ven todos)'],
-      ] as [string, string][])
-    : []),
-  ['Ratón / Q y E', 'girar la cámara (clic para capturar el ratón)'],
-  ['Esc', 'soltar el ratón'],
-  ['F', 'pantalla completa'],
-  ['M', 'silenciar o activar el sonido'],
-  ['P', enCarrera ? 'menú (la carrera no se para)' : 'pausa'],
-];
+function boton(texto: string, clase = ''): HTMLButtonElement {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.textContent = texto;
+  if (clase) b.className = clase;
+  return b;
+}
 
 export function crearMenuPausa(raiz: HTMLElement, op: OpcionesPausa) {
   raiz.hidden = true;
@@ -51,30 +49,38 @@ export function crearMenuPausa(raiz: HTMLElement, op: OpcionesPausa) {
     aviso.textContent = 'La carrera sigue: los demás continúan subiendo.';
     caja.append(aviso);
   }
-  const continuar = document.createElement('button');
-  continuar.type = 'button';
-  continuar.className = 'pausa-continuar';
-  continuar.textContent = 'Continuar';
-  const salir = document.createElement('button');
-  salir.type = 'button';
-  salir.textContent = op.enCarrera ? 'Salir de la sala' : 'Salir al menú';
-  const ayuda = document.createElement('dl');
-  ayuda.className = 'pausa-ayuda';
-  for (const [tecla, que] of CONTROLES(op.enCarrera)) {
-    const dt = document.createElement('dt');
-    dt.textContent = tecla;
-    const dd = document.createElement('dd');
-    dd.textContent = que;
-    ayuda.append(dt, dd);
-  }
-  caja.append(continuar, salir, ayuda);
+  const continuar = boton('▶ Continuar', 'pausa-continuar');
+  const ayuda = boton('? Cómo se juega');
+  const pantalla = boton('');
+  const terminar = boton('▲ Terminar y guardar en el ranking');
+  const salir = boton(op.enCarrera ? '← Salir de la sala' : '← Salir al menú');
+  pantalla.hidden = !op.pantallaCompleta.soportada;
+  terminar.hidden = op.enCarrera || !op.alTerminar;
+  const pintarPantalla = () => (pantalla.textContent = textoPantallaCompleta(op.pantallaCompleta));
+  pintarPantalla();
+  op.pantallaCompleta.alCambiar(pintarPantalla);
+  caja.append(continuar, ayuda, pantalla, terminar, salir);
   raiz.replaceChildren(caja);
+
+  // «¿Seguro?» antes de salir (como en el 2D).
+  const confirmar = document.createElement('div');
+  confirmar.className = 'pausa-caja';
+  const pregunta = document.createElement('p');
+  pregunta.textContent = op.enCarrera ? '¿Seguro que quieres salir de la sala?' : '¿Seguro que quieres salir al menú? Se pierde esta partida.';
+  const si = boton('Sí, salir', 'pausa-continuar');
+  const no = boton('No, seguir');
+  confirmar.append(pregunta, si, no);
 
   let bloqueado = false;
   const abierto = () => !raiz.hidden;
+  const volverACaja = (foco: HTMLButtonElement) => {
+    raiz.replaceChildren(caja);
+    foco.focus();
+  };
 
   function abrir() {
     if (abierto() || bloqueado) return;
+    raiz.replaceChildren(caja);
     raiz.hidden = false;
     // Soltar el ratón para poder pulsar los botones.
     if (document.pointerLockElement) document.exitPointerLock();
@@ -88,12 +94,24 @@ export function crearMenuPausa(raiz: HTMLElement, op: OpcionesPausa) {
   }
 
   continuar.addEventListener('click', cerrar);
+  ayuda.addEventListener('click', () => raiz.replaceChildren(panelAyuda(op.tactil, () => volverACaja(ayuda))));
+  pantalla.addEventListener('click', () => op.pantallaCompleta.alternar());
+  terminar.addEventListener('click', () => {
+    cerrar();
+    op.alTerminar?.();
+  });
   salir.addEventListener('click', () => {
-    salir.disabled = true;
+    raiz.replaceChildren(confirmar);
+    no.focus();
+  });
+  no.addEventListener('click', () => volverACaja(salir));
+  si.addEventListener('click', () => {
+    si.disabled = true;
     op.alSalir();
   });
   window.addEventListener('keydown', (e) => {
     if (e.code !== 'KeyP' || e.repeat) return;
+    if (e.target instanceof HTMLInputElement) return;
     if (abierto()) cerrar();
     else abrir();
   });
