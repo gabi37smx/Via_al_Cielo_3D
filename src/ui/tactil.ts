@@ -47,9 +47,43 @@ function crear<K extends keyof HTMLElementTagNameMap>(tipo: K, clase: string, te
   return e;
 }
 
+/** ¿Se puede desplazar con el dedo lo que hay bajo él? (las cajas de la sala de espera y del menú) */
+function desplazable(objetivo: EventTarget | null): boolean {
+  return objetivo instanceof Element && objetivo.closest('.carrera-caja, .menu-caja, #menu') !== null;
+}
+
+/**
+ * El iPhone (Safari) movía la página al mantener el dedo y arrastrarlo, o
+ * sacaba y escondía sus barras: el joystick, pegado abajo, se quedaba fuera de
+ * lo que se ve y «desaparecía» hasta girar el móvil (Gabi, decisión 069).
+ * Ahora: el dedo no desplaza la página (salvo en las cajas que lo necesitan),
+ * sin el menú de la pulsación larga, y los controles van siempre sobre lo que
+ * de verdad se ve (`visualViewport`), también al cambiar las barras.
+ */
+function clavarLaPagina(raiz: HTMLElement) {
+  document.addEventListener('touchmove', (e) => !desplazable(e.target) && e.preventDefault(), { passive: false });
+  document.addEventListener('contextmenu', (e) => !desplazable(e.target) && e.preventDefault());
+  document.addEventListener('gesturestart', (e) => e.preventDefault());
+  const vv = window.visualViewport;
+  if (!vv) return;
+  const colocar = () => {
+    raiz.style.left = `${vv.offsetLeft}px`;
+    raiz.style.top = `${vv.offsetTop}px`;
+    raiz.style.width = `${vv.width}px`;
+    raiz.style.height = `${vv.height}px`;
+    // Si aun así la página se ha movido, a su sitio.
+    if (window.scrollX !== 0 || window.scrollY !== 0) window.scrollTo(0, 0);
+  };
+  vv.addEventListener('resize', colocar);
+  vv.addEventListener('scroll', colocar);
+  window.addEventListener('orientationchange', () => setTimeout(colocar, 300));
+  colocar();
+}
+
 export function crearControlesTactiles(raiz: HTMLElement, op: OpcionesTactil) {
   raiz.hidden = false;
   raiz.replaceChildren();
+  clavarLaPagina(raiz);
   // Toda la pantalla para mirar (por debajo de los botones).
   const mirar = crear('div', 'tactil-mirar');
   const base = crear('div', 'tactil-joystick');
@@ -114,6 +148,10 @@ export function crearControlesTactiles(raiz: HTMLElement, op: OpcionesTactil) {
   base.addEventListener('pointermove', (e) => e.pointerId === dedoJoystick && moverPomo(e));
   base.addEventListener('pointerup', (e) => e.pointerId === dedoJoystick && soltarJoystick());
   base.addEventListener('pointercancel', (e) => e.pointerId === dedoJoystick && soltarJoystick());
+  base.addEventListener('lostpointercapture', (e) => e.pointerId === dedoJoystick && soltarJoystick());
+  // Al volver a la pestaña o al girar el móvil, el joystick suelto (si no, podía quedarse empujado).
+  document.addEventListener('visibilitychange', soltarJoystick);
+  window.addEventListener('orientationchange', soltarJoystick);
 
   // Mirar: cada dedo que arrastra por la pantalla gira la cámara lo que se mueve.
   const dedos = new Map<number, { x: number; y: number }>();

@@ -24,7 +24,7 @@ Eres un escalador (o una escaladora) que sube **todo lo alto que puede**: empiez
 | En red: mirar a los demás (ya en la meta) | C | | **👁** |
 | En red: reacciones 👏 😂 😱 🔥 | 1, 2, 3, 4 | | sus botones (abajo) |
 
-**En el móvil** (decisión 069) los controles salen solos en la pantalla, y el juego va más ligero (menos resolución, sin sombras del sol y texturas más pequeñas) para que quepa en su memoria. En el iPhone suena aunque esté puesto el interruptor de silencio (con iOS 17 o más).
+**En el móvil** (decisión 069) los controles salen solos en la pantalla, y el juego va más ligero (menos resolución, sin sombras del sol y texturas más pequeñas) para que quepa en su memoria. En el iPhone suena aunque esté puesto el interruptor de silencio (con iOS 17 o más). **Mejor como una app**: en Safari, el botón de compartir → «Añadir a pantalla de inicio»; así se abre a pantalla completa, sin las barras del navegador.
 
 ## Las pantallas
 
