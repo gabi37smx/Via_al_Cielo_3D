@@ -54,6 +54,7 @@ export function crearEntrada(lienzo: HTMLCanvasElement): Entrada {
   let joystick = { x: 0, y: 0 };
 
   window.addEventListener('keydown', (e) => {
+    if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
     if (!e.repeat) {
       // El instante en que se pulsó (e.timeStamp), no en el que llega el aviso:
       // si un fotograma tarda, los avisos llegan juntos y parecerían más separados.

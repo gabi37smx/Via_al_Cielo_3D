@@ -1,3 +1,4 @@
+import { pedirToken, puntuacion } from './red/ranking.ts';
 import * as THREE from 'three';
 import { crearControlesTactiles, esTactil } from './ui/tactil.ts';
 import { sePuedeCorrer } from './nucleo/correrSolo.ts';
@@ -120,7 +121,10 @@ const semillaPropia = Number(parametros.get('semilla')) || Math.floor(Math.rando
 const configRed = configuracionRed();
 const menu = document.querySelector<HTMLElement>('#menu')!;
 // Pantalla completa (botón y tecla F): disponible ya en el menú.
-crearPantallaCompleta(document.querySelector<HTMLButtonElement>('#pantalla-completa')!);
+const pantallaCompleta = crearPantallaCompleta(document.querySelector<HTMLButtonElement>('#pantalla-completa')!);
+// ¿Se juega con los dedos? (móvil o tablet: controles en la pantalla y todo más ligero, decisión 069)
+const tactil = esTactil();
+const extrasMenu = { pantallaCompleta, tactil };
 // Sonido (botón y tecla M): también en el menú, para que el primer clic ya lo active.
 const audio = crearAudio();
 crearBotonSonido(document.querySelector<HTMLButtonElement>('#sonido')!, audio);
@@ -130,7 +134,7 @@ let eleccion: Eleccion;
 const codigoUrl = normalizarCodigo(parametros.get('sala') ?? '');
 if (codigoUrl) eleccion = { modo: 'unirse', codigo: codigoUrl, nombre: limpiarNombre(parametros.get('nombre') ?? '') };
 else if (['semilla', 'altura', 'solo', 'valencia', 'madrid', 'portal', 'paris', 'londres'].some((p) => parametros.has(p))) eleccion = { modo: 'solo' };
-else eleccion = await mostrarMenu(menu, configRed !== null);
+else eleccion = await mostrarMenu(menu, configRed !== null, '', extrasMenu);
 
 /** Escalador o escaladora: el de la dirección (?aspecto=) o el último elegido en el menú. */
 function elegirAspecto() {
@@ -148,7 +152,7 @@ while (eleccion.modo !== 'solo') {
     menu.hidden = true;
     break;
   } catch (e) {
-    eleccion = await mostrarMenu(menu, configRed !== null, e instanceof Error ? e.message : String(e));
+    eleccion = await mostrarMenu(menu, configRed !== null, e instanceof Error ? e.message : String(e), extrasMenu);
   }
 }
 // En una sala, la torre es la del anfitrión.
@@ -158,7 +162,6 @@ const puesto = sala ? Math.max(sala.miembros().findIndex((m) => m.id === sala.yo
 
 const lienzo = document.querySelector<HTMLCanvasElement>('#lienzo')!;
 // En el móvil (pantalla táctil): la escena más ligera y los controles en la pantalla (decisión 069).
-const tactil = esTactil();
 const mundo = crearEscena(lienzo, tactil);
 const entrada = crearEntrada(lienzo);
 const controlesTactiles = tactil
@@ -170,10 +173,38 @@ const controlesTactiles = tactil
 const fps = crearContadorFps(document.querySelector<HTMLElement>('#fps')!);
 const panel = crearPanel(document.querySelector<HTMLElement>('#panel')!, mundo.renderer, parametros.has('panel'));
 const hud = crearHud(document.querySelector<HTMLElement>('#hud')!);
-const fin = crearPantallaFin(document.querySelector<HTMLElement>('#fin')!, () => {
-  pausa.bloquear(false);
-  reiniciar();
+const fin = crearPantallaFin(document.querySelector<HTMLElement>('#fin')!, {
+  // Volver a jugar (o, llegando a lo más alto, seguir jugando).
+  alVolver: (victoria) => {
+    pausa.bloquear(false);
+    if (!victoria) reiniciar();
+  },
+  alMenu: () => (location.href = location.pathname), // sin parámetros: vuelve el menú de inicio
 });
+/** El token del ranking mundial de esta partida (decisión 070): se pide al empezar a jugar solo; null si no hay. */
+let tokenRanking: string | null = null;
+let partidaDelToken = 0;
+/** Pide un token nuevo (al empezar cada partida jugando solo). */
+function pedirTokenRanking() {
+  tokenRanking = null;
+  const esta = ++partidaDelToken;
+  void pedirToken().then((t) => {
+    if (esta === partidaDelToken) tokenRanking = t;
+  });
+}
+/** Lo que se manda al ranking: los metros y la pantalla de la partida, y su token. */
+function rankingDePartida() {
+  return { ...puntuacion(jugador.partida.alturaMaxima, tramoAlcanzado), token: tokenRanking };
+}
+/** Jugando solo: acaba la partida ya (desde la pausa) y sale el fin, con el ranking. */
+function terminarPartida() {
+  const p = jugador.partida;
+  if (sala || p.terminada) return;
+  p.terminada = true;
+  pausa.bloquear(true);
+  const recordNuevo = guardarRecord(p.alturaMaxima);
+  fin.mostrar({ altura: p.alturaMaxima, fragmentos: p.recogidos.length, segundos: p.tiempo, record: leerRecord(), recordNuevo, ranking: rankingDePartida() });
+}
 entrada.alPulsar('F3', panel.alternar);
 window.addEventListener('resize', mundo.redimensionar);
 
@@ -529,6 +560,7 @@ const anterior = { x: 0, y: 0, z: 0 };
 
 /** Al principio, al «volver a jugar» (solo) y en cada salida de carrera (con su puesto). */
 function reiniciar(puestoCarrera?: number) {
+  if (!sala) pedirTokenRanking();
   jugador = crearCorredor(pantallas[0]!, puestoCarrera ?? puesto);
   const e = jugador.escalador;
   if (puestoCarrera === undefined) Object.assign(e, salida);
@@ -709,6 +741,14 @@ function portalHaciaNuevaYork(paso: number) {
   if (!carrera && !cimaShardAlcanzada && enElMirador) {
     cimaShardAlcanzada = true;
     hud.avisar(`¡Cima de The Shard! ${CIMA_LONDRES} m`, 'bueno');
+    // Lo más alto del juego (por ahora): al poco, la pantalla de «¡Lo más alto!» con el ranking (decisión 070).
+    setTimeout(() => {
+      if (carrera || jugador.partida.terminada || fin.visible) return;
+      pausa.bloquear(true);
+      const p = jugador.partida;
+      const recordNuevo = guardarRecord(p.alturaMaxima);
+      fin.mostrar({ altura: p.alturaMaxima, fragmentos: p.recogidos.length, segundos: p.tiempo, record: leerRecord(), recordNuevo, ranking: rankingDePartida(), victoria: true });
+    }, 3500);
     hud.avisar(llaves >= LLAVES_PORTAL ? '🌀 Sube por la rampa: tus 3 fragmentos de Londres abren el Portal' : `🔒 El Portal a Nueva York está cerrado: sus llaves son los 3 fragmentos de Londres (llevas ${llaves})`, 'info');
     audio.sonar('victoria');
     confeti();
@@ -904,6 +944,9 @@ function focoDeCamara(): { x: number; y: number; z: number } | null {
 //     demás siguen subiendo), pero tu escalador se queda quieto.
 const pausa = crearMenuPausa(document.querySelector<HTMLElement>('#pausa')!, {
   enCarrera: sala !== null,
+  tactil,
+  pantallaCompleta,
+  alTerminar: sala ? undefined : terminarPartida,
   // En solo la pausa baja el volumen; en carrera el juego sigue y suena igual.
   alAbrir: () => sala === null && audio.pausar(true),
   alCerrar: () => audio.pausar(false),
@@ -965,7 +1008,7 @@ function atender(j: Jugada) {
       const p = jugador.partida;
       const recordNuevo = guardarRecord(p.alturaMaxima);
       recordEnEstePaso = recordNuevo;
-      fin.mostrar({ altura: p.alturaMaxima, fragmentos: p.recogidos.length, segundos: p.tiempo, record: leerRecord(), recordNuevo });
+      fin.mostrar({ altura: p.alturaMaxima, fragmentos: p.recogidos.length, segundos: p.tiempo, record: leerRecord(), recordNuevo, ranking: rankingDePartida() });
       break;
     }
   }

@@ -1,9 +1,18 @@
 /*
  * Menú de inicio: quién sube (escalador o escaladora, idea I5) y jugar solo,
- * crear una sala o unirse con un código. Devuelve lo que ha elegido el
- * jugador; no sabe nada de la red.
+ * crear una sala o unirse con un código. Y, como en el juego 2D (decisión
+ * 070): CÓMO SE JUEGA, el RANKING, los CRÉDITOS y la PANTALLA COMPLETA (o
+ * salir de ella). Devuelve lo que ha elegido el jugador; no sabe nada de la red.
  */
 import { ASPECTOS, leerAspecto, limpiarNombre, normalizarCodigo, type Aspecto } from '../red/protocolo.ts';
+import { panelAyuda, panelCreditos, panelRanking } from './paneles.ts';
+import { textoPantallaCompleta, type PantallaCompleta } from './pantallaCompleta.ts';
+
+/** Lo que el menú necesita saber de fuera: la pantalla completa y si se juega con los dedos. */
+export interface ExtrasMenu {
+  pantallaCompleta: PantallaCompleta;
+  tactil: boolean;
+}
 
 export type Eleccion =
   | { modo: 'solo' }
@@ -52,7 +61,7 @@ function guardarNombre(n: string) {
  * (p. ej. sala llena). Lo que elige en «¿Quién sube?» se guarda al momento:
  * se lee luego con `aspectoGuardado()`.
  */
-export function mostrarMenu(raiz: HTMLElement, hayRed: boolean, error = ''): Promise<Eleccion> {
+export function mostrarMenu(raiz: HTMLElement, hayRed: boolean, error = '', extras?: ExtrasMenu): Promise<Eleccion> {
   raiz.innerHTML = `
     <div class="menu-caja">
       <h1>Vía al Cielo <span>3D</span></h1>
@@ -72,7 +81,13 @@ export function mostrarMenu(raiz: HTMLElement, hayRed: boolean, error = ''): Pro
         </div>
         ${hayRed ? '' : '<p class="menu-aviso">Carrera no disponible: falta configurar Supabase (.env)</p>'}
       </div>
-      <p class="menu-teclas">Jugando: <b>P</b> pausa · <b>Esc</b> suelta el ratón · <b>F</b> pantalla completa · <b>M</b> sonido</p>
+      <div class="menu-mas">
+        <button type="button" class="menu-ayuda">? Cómo se juega</button>
+        <button type="button" class="menu-ranking">▲ Ranking</button>
+        <button type="button" class="menu-creditos">★ Créditos</button>
+        <button type="button" class="menu-pantalla"></button>
+      </div>
+      ${extras?.tactil ? '' : '<p class="menu-teclas">Jugando: <b>P</b> pausa · <b>Esc</b> suelta el ratón · <b>F</b> pantalla completa · <b>M</b> sonido</p>'}
     </div>`;
   raiz.hidden = false;
   const $ = <T extends HTMLElement>(s: string) => raiz.querySelector<T>(s)!;
@@ -95,6 +110,30 @@ export function mostrarMenu(raiz: HTMLElement, hayRed: boolean, error = ''): Pro
   }
   for (const sel of ['.menu-crear', '.menu-entrar']) $<HTMLButtonElement>(sel).disabled = !hayRed;
   $<HTMLButtonElement>('.menu-solo').focus();
+
+  // Cómo se juega, el ranking y los créditos: en el sitio del menú, con «← Volver».
+  const caja = $('.menu-caja');
+  const abrirPanel = (crearPanel: (volver: () => void) => HTMLElement, boton: string) => {
+    raiz.replaceChildren(
+      crearPanel(() => {
+        raiz.replaceChildren(caja);
+        $<HTMLButtonElement>(boton).focus();
+      }),
+    );
+  };
+  $('.menu-ayuda').addEventListener('click', () => abrirPanel((v) => panelAyuda(extras?.tactil ?? false, v), '.menu-ayuda'));
+  $('.menu-ranking').addEventListener('click', () => abrirPanel(panelRanking, '.menu-ranking'));
+  $('.menu-creditos').addEventListener('click', () => abrirPanel(panelCreditos, '.menu-creditos'));
+  // Pantalla completa (o salir): solo si el navegador la deja (en el iPhone, no).
+  const pantalla = $<HTMLButtonElement>('.menu-pantalla');
+  const pc = extras?.pantallaCompleta;
+  pantalla.hidden = !pc?.soportada;
+  if (pc) {
+    const pintar = () => (pantalla.textContent = textoPantallaCompleta(pc));
+    pintar();
+    pc.alCambiar(pintar);
+    pantalla.addEventListener('click', () => pc.alternar());
+  }
 
   return new Promise((resolver) => {
     const terminar = (e: Eleccion) => {

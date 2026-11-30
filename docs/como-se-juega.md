@@ -56,6 +56,9 @@ Las pantallas se agrupan en **bloques de 3**: el bloque 1 es la naturaleza (cuev
 
 ### Jugando solo
 
+- **El menú** (como en el juego 2D): Jugar solo, la carrera, **? Cómo se juega**, **▲ Ranking** (el mundial del juego 3D y el de este dispositivo), **★ Créditos** y **⛶ Pantalla completa** (o salir de ella).
+- **Al acabar la partida** (o desde la pausa: «Terminar y guardar en el ranking»), con tus **iniciales** (de 3 a 6 letras o números) guardas tu altura en el **ranking mundial** del juego 3D y en el de este dispositivo. Al llegar a lo más alto (la cima de Londres) también sale, con «Seguir jugando».
+
 Subir lo más alto posible. Con la vida a 0 se acaba la partida y se guarda tu **récord**; los mejores entran en el **ranking mundial**.
 
 ### En red: la carrera (2-4 jugadores)
