@@ -8,9 +8,13 @@
  *   lado (como W, A, S, D), y lo poco o mucho que se empuja.
  * - Arrastrando el dedo por el resto de la pantalla se gira la CÁMARA (como
  *   el ratón). Con dos dedos a la vez: uno anda y el otro mira.
- * - El botón SALTAR abajo a la derecha (dos toques en el aire: doble salto).
- * - Arriba a la derecha, la PAUSA (⏸) y, en la carrera, MIRAR A LOS DEMÁS
- *   (👁, la C) y las cuatro REACCIONES (👏 😂 😱 🔥, del 1 al 4).
+ * - El botón SALTAR abajo a la derecha, en la esquina (dos toques en el aire:
+ *   doble salto).
+ * - Arriba, en fila: el SONIDO (🔊) y la pantalla completa (si el móvil la
+ *   tiene), la PAUSA (⏸) y, en la carrera, MIRAR A LOS DEMÁS (👁, la C); y
+ *   abajo las cuatro REACCIONES (👏 😂 😱 🔥, del 1 al 4). El sonido y la
+ *   pantalla completa iban abajo a la derecha, y el botón de saltar tenía que
+ *   ir por encima de ellos, tapado por lo de la carrera (Gabi, decisión 071).
  *
  * Los botones pulsan las mismas teclas que el teclado (un `keydown` y su
  * `keyup` de mentira): así todo lo demás (la pausa, la carrera…) no cambia.
@@ -80,6 +84,20 @@ function clavarLaPagina(raiz: HTMLElement) {
   colocar();
 }
 
+/**
+ * El sonido y la pantalla completa son de toda la página (salen también en el
+ * menú, abajo a la derecha, y por encima de la pausa). Mientras se juega con
+ * los dedos, el CSS (`.tactil-jugando`) los sube a la fila de arriba: entre
+ * «Salir de la sala» y la pausa, que se corre lo que ocupen (`--botones-arriba`:
+ * en el iPhone no hay pantalla completa, solo el sonido). Decisión 071.
+ */
+function subirBotonesDePagina(si: boolean) {
+  const html = document.documentElement;
+  html.classList.toggle('tactil-jugando', si);
+  const visibles = ['#sonido', '#pantalla-completa'].filter((s) => document.querySelector<HTMLElement>(s)?.hidden === false).length;
+  html.style.setProperty('--botones-arriba', String(visibles));
+}
+
 export function crearControlesTactiles(raiz: HTMLElement, op: OpcionesTactil) {
   raiz.hidden = false;
   raiz.replaceChildren();
@@ -108,6 +126,7 @@ export function crearControlesTactiles(raiz: HTMLElement, op: OpcionesTactil) {
   });
   arriba.append(pausa, ojo);
   raiz.append(mirar, base, saltar, arriba, reacciones);
+  subirBotonesDePagina(true);
   ojo.hidden = true;
   reacciones.hidden = true;
 
@@ -121,6 +140,8 @@ export function crearControlesTactiles(raiz: HTMLElement, op: OpcionesTactil) {
 
   // El joystick: el dedo que lo toca lo lleva (aunque se salga de la base) hasta que se levanta.
   let dedoJoystick: number | null = null;
+  /** El mismo dedo, como toque (Touch.identifier): para comprobar que de verdad sigue en la pantalla. */
+  let toqueJoystick: number | null = null;
   const moverPomo = (e: PointerEvent) => {
     const r = base.getBoundingClientRect();
     let dx = e.clientX - (r.left + r.width / 2);
@@ -136,6 +157,7 @@ export function crearControlesTactiles(raiz: HTMLElement, op: OpcionesTactil) {
   };
   const soltarJoystick = () => {
     dedoJoystick = null;
+    toqueJoystick = null;
     pomo.style.transform = '';
     op.mover(0, 0);
   };
@@ -149,8 +171,29 @@ export function crearControlesTactiles(raiz: HTMLElement, op: OpcionesTactil) {
   base.addEventListener('pointerup', (e) => e.pointerId === dedoJoystick && soltarJoystick());
   base.addEventListener('pointercancel', (e) => e.pointerId === dedoJoystick && soltarJoystick());
   base.addEventListener('lostpointercapture', (e) => e.pointerId === dedoJoystick && soltarJoystick());
-  // Al volver a la pestaña o al girar el móvil, el joystick suelto (si no, podía quedarse empujado).
+  // Si el dedo se levanta fuera de la base, el aviso puede llegar a la página y no a la base.
+  window.addEventListener('pointerup', (e) => e.pointerId === dedoJoystick && soltarJoystick());
+  window.addEventListener('pointercancel', (e) => e.pointerId === dedoJoystick && soltarJoystick());
+  // El joystick se quedaba «enganchado» (Gabi): empujándolo hacia la izquierda un rato, el
+  // dedo se sale por el borde de la pantalla y el iPhone a veces no avisa de que se ha
+  // levantado; el escalador seguía andando solo hasta volver a tocarlo. Ahora, con
+  // cada toque de cualquier dedo (poner, mover o levantar), se mira si el dedo del
+  // joystick sigue en la pantalla (TouchEvent.touches); si no está, se suelta.
+  base.addEventListener('touchstart', (e) => {
+    if (toqueJoystick === null && e.changedTouches.length > 0) toqueJoystick = e.changedTouches[0].identifier;
+  });
+  const comprobarToque = (e: TouchEvent) => {
+    if (dedoJoystick === null && toqueJoystick === null) return;
+    const sigue = toqueJoystick !== null && Array.from(e.touches).some((t) => t.identifier === toqueJoystick);
+    if (!sigue && (toqueJoystick !== null || e.touches.length === 0)) soltarJoystick();
+  };
+  for (const tipo of ['touchend', 'touchcancel', 'touchmove'] as const) {
+    document.addEventListener(tipo, comprobarToque, { capture: true, passive: true });
+  }
+  // Al volver a la pestaña, al girar el móvil o si la página pierde el foco (la
+  // persiana de notificaciones), el joystick suelto (si no, podía quedarse empujado).
   document.addEventListener('visibilitychange', soltarJoystick);
+  window.addEventListener('blur', soltarJoystick);
   window.addEventListener('orientationchange', soltarJoystick);
 
   // Mirar: cada dedo que arrastra por la pantalla gira la cámara lo que se mueve.
@@ -179,6 +222,7 @@ export function crearControlesTactiles(raiz: HTMLElement, op: OpcionesTactil) {
     /** Se esconden (con un menú encima) o se enseñan. */
     mostrar(si: boolean) {
       raiz.hidden = !si;
+      subirBotonesDePagina(si);
       if (!si) {
         soltarJoystick();
         dedos.clear();

@@ -138,15 +138,26 @@ export function crearEscena(lienzo: HTMLCanvasElement, ligero = false): Escena {
     );
   }
 
+  /** El tamaño (px CSS) con el que se ajustaron la imagen y la cámara la última vez. */
+  let anchoHecho = 0;
+  let altoHecho = 0;
   function redimensionar() {
     const ancho = lienzo.clientWidth;
     const alto = lienzo.clientHeight;
+    if (ancho === 0 || alto === 0) return;
+    anchoHecho = ancho;
+    altoHecho = alto;
     renderer.setSize(ancho, alto, false);
     camara.aspect = ancho / alto; // sin esto la imagen se estira al cambiar la ventana
     camara.updateProjectionMatrix();
   }
 
   function pintar(foco: THREE.Vector3Like) {
+    // Al girar el móvil, el iPhone avisa del cambio (resize) ANTES de dar el
+    // tamaño nuevo, o no avisa (abierto desde la pantalla de inicio): la
+    // cámara se quedaba con la proporción de antes y el escalador salía
+    // achatado (Gabi). Ahora se mira en cada fotograma, y si ha cambiado, se ajusta.
+    if (lienzo.clientWidth !== anchoHecho || lienzo.clientHeight !== altoHecho) redimensionar();
     colocarLuces(foco);
     renderer.render(escena, camara);
   }
