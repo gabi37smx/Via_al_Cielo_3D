@@ -29,6 +29,7 @@ import { crearPantallaCarrera } from './ui/carrera.ts';
 import { crearMenuPausa } from './ui/pausa.ts';
 import { ESCENARIOS, posicionSaliente, puntoDeSalida, tramoEnAltura } from './reglas/torre.ts';
 import { aplicarALaPagina, nombreEscenario, t } from './idiomas/idioma.ts';
+import { ajustes, alCambiarAjustes } from './nucleo/ajustes.ts';
 import { crearCamaraTerceraPersona, giroHaciaPared } from './mundo/camara.ts';
 import { crearCueva } from './mundo/cueva.ts';
 import { crearEscena, mezclaEscenario, mezclaExterior } from './mundo/escena.ts';
@@ -152,6 +153,11 @@ const extrasMenu = { pantallaCompleta, tactil };
 // Sonido (botón y tecla M): también en el menú, para que el primer clic ya lo active.
 const audio = crearAudio();
 crearBotonSonido(document.querySelector<HTMLButtonElement>('#sonido')!, audio);
+// Los ajustes (decisión 076): los volúmenes y los fps, al momento (también los guardados, al empezar).
+alCambiarAjustes((a) => {
+  audio.ponerVolumenes(a.musica, a.efectos);
+  document.querySelector<HTMLElement>('#fps')!.style.visibility = a.mostrarFps ? '' : 'hidden';
+});
 
 // 1 · ¿Solo o en una sala?
 let eleccion: Eleccion;
@@ -1240,9 +1246,11 @@ const bucle = crearBucle({
     if (tLlegadaParis >= 0) tLlegadaParis += paso;
     if (tLlegadaLondres >= 0) tLlegadaLondres += paso;
     if (tLlegadaNuevaYork >= 0) tLlegadaNuevaYork += paso;
+    // La sensibilidad de los ajustes (ratón y dedo) y, si se pide, el eje vertical al revés (decisión 076).
+    const { sensibilidad, invertirY } = ajustes();
     camara.girar(
-      -m.ratonX * CC.sensibilidadRaton - m.girarX * CC.velocidadGiro * paso,
-      m.ratonY * CC.sensibilidadRaton + m.girarY * CC.velocidadGiro * paso,
+      -m.ratonX * CC.sensibilidadRaton * sensibilidad - m.girarX * CC.velocidadGiro * paso,
+      (invertirY ? -1 : 1) * (m.ratonY * CC.sensibilidadRaton * sensibilidad + m.girarY * CC.velocidadGiro * paso),
     );
     const e0 = jugador.escalador;
     const enCiudad = lugarEn(e0.x, e0.z) !== 'montana';

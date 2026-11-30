@@ -482,6 +482,53 @@ body {
   display: none;
 }
 
+/* Los ajustes (decisión 076): en el menú, el botón ocupa la fila entera; en el panel, una fila por ajuste. */
+.menu-caja .menu-mas .menu-ajustes {
+  grid-column: 1 / -1;
+}
+
+.panel-ajustes {
+  display: grid;
+  gap: 14px;
+}
+
+.panel-ajuste {
+  display: grid;
+  grid-template-columns: minmax(9em, 1fr) 2fr 4.5em;
+  align-items: center;
+  gap: 12px;
+}
+
+.panel-ajuste input[type='range'] {
+  width: 100%;
+  accent-color: #f5c518;
+}
+
+.panel-ajuste-valor {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.panel-ajuste-casilla {
+  grid-template-columns: auto 1fr;
+}
+
+.panel-ajuste-casilla input {
+  width: 20px;
+  height: 20px;
+  accent-color: #f5c518;
+}
+
+.panel-ajustes-restablecer {
+  justify-self: start;
+  padding: 6px 14px;
+  border: 1px solid rgba(230, 237, 243, 0.3);
+  border-radius: 6px;
+  background: transparent;
+  color: #e6edf3;
+  cursor: pointer;
+}
+
 /* De pie en el móvil (estrecho): el título, un poco más abajo, para que el idioma no le tape el final («Path to the Sky 3D»). */
 @media (max-width: 480px) {
   .menu-caja h1 {
@@ -1454,5 +1501,21 @@ body,
 
   .fin-caja dl {
     margin: 6px 0;
+  }
+}
+
+/* Los ajustes con el móvil tumbado: las filas más juntas, para que quepa también «Restablecer». */
+@media (max-height: 520px) {
+  .panel-ajustes {
+    gap: 4px;
+  }
+
+  .panel-ajuste-casilla input {
+    width: 16px;
+    height: 16px;
+  }
+
+  .panel-ajustes-restablecer {
+    padding: 3px 10px;
   }
 }

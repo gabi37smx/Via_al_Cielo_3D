@@ -46,6 +46,15 @@ export function crearAudio() {
   const avisos = new Set<(silencio: boolean) => void>();
 
   const volumenMaestro = () => (silencio ? 0 : S.volumen * (enPausa ? S.enPausa : 1));
+  /** Los volúmenes de los ajustes (decisión 076): la música y los efectos (0-1). */
+  let volMusica = 1;
+  let volEfectos = 1;
+  function aplicarVolumenes() {
+    if (!ctx || !musica || !efectos || !fondo) return;
+    musica.gain.setTargetAtTime(S.musica * volMusica, ctx.currentTime, 0.05);
+    efectos.gain.setTargetAtTime(volEfectos, ctx.currentTime, 0.05);
+    fondo.gain.setTargetAtTime(S.ambiente * volEfectos, ctx.currentTime, 0.05);
+  }
 
   function ajustarVolumen() {
     if (!ctx || !maestro) return;
@@ -70,12 +79,13 @@ export function crearAudio() {
     maestro.gain.value = volumenMaestro();
     maestro.connect(compresor);
     efectos = ctx.createGain();
+    efectos.gain.value = volEfectos;
     efectos.connect(maestro);
     fondo = ctx.createGain();
-    fondo.gain.value = S.ambiente;
+    fondo.gain.value = S.ambiente * volEfectos;
     fondo.connect(maestro);
     musica = ctx.createGain();
-    musica.gain.value = S.musica;
+    musica.gain.value = S.musica * volMusica;
     musica.connect(maestro);
     if (ambienteQuerido && S.rumorDeFondo) ambiente = crearAmbienteCueva(ctx, fondo);
   }
@@ -239,6 +249,12 @@ export function crearAudio() {
       ajustarVolumen();
     },
     silenciado: () => silencio,
+    /** Los volúmenes de los ajustes (0-1): la música y los efectos (también el rumor y el motor). */
+    ponerVolumenes(deMusica: number, deEfectos: number) {
+      volMusica = deMusica;
+      volEfectos = deEfectos;
+      aplicarVolumenes();
+    },
     silenciar(si: boolean) {
       silencio = si;
       localStorage.setItem(CLAVE, si ? 'no' : 'si');

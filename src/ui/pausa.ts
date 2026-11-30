@@ -7,12 +7,12 @@
  * - En una carrera no se puede parar a los demás: el menú se abre igual (tu
  *   escalador se queda quieto mientras está abierto), pero la carrera sigue.
  *
- * Como en el juego 2D (decisión 070): Continuar, CÓMO SE JUEGA, PANTALLA
+ * Como en el juego 2D (decisión 070): Continuar, CÓMO SE JUEGA, los AJUSTES (076), PANTALLA
  * COMPLETA (o salir de ella), jugando solo TERMINAR Y GUARDAR EN EL RANKING,
  * y SALIR AL MENÚ, con «¿seguro?». Solo dibuja y avisa: quién se para y cómo
  * se sale lo decide main.ts.
  */
-import { panelAyuda } from './paneles.ts';
+import { panelAjustes, panelAyuda } from './paneles.ts';
 import { textoPantallaCompleta, type PantallaCompleta } from './pantallaCompleta.ts';
 import { t } from '../idiomas/idioma.ts';
 
@@ -52,6 +52,7 @@ export function crearMenuPausa(raiz: HTMLElement, op: OpcionesPausa) {
   }
   const continuar = boton(t('continuar'), 'pausa-continuar');
   const ayuda = boton(t('botonAyuda'));
+  const botonAjustes = boton(t('botonAjustes'));
   const pantalla = boton('');
   const terminar = boton(t('terminarYGuardar'));
   const salir = boton(op.enCarrera ? t('salirDeLaSala') : t('salirAlMenu'));
@@ -60,7 +61,7 @@ export function crearMenuPausa(raiz: HTMLElement, op: OpcionesPausa) {
   const pintarPantalla = () => (pantalla.textContent = textoPantallaCompleta(op.pantallaCompleta));
   pintarPantalla();
   op.pantallaCompleta.alCambiar(pintarPantalla);
-  caja.append(continuar, ayuda, pantalla, terminar, salir);
+  caja.append(continuar, ayuda, botonAjustes, pantalla, terminar, salir);
   raiz.replaceChildren(caja);
 
   // «¿Seguro?» antes de salir (como en el 2D).
@@ -96,6 +97,7 @@ export function crearMenuPausa(raiz: HTMLElement, op: OpcionesPausa) {
 
   continuar.addEventListener('click', cerrar);
   ayuda.addEventListener('click', () => raiz.replaceChildren(panelAyuda(op.tactil, () => volverACaja(ayuda))));
+  botonAjustes.addEventListener('click', () => raiz.replaceChildren(panelAjustes(() => volverACaja(botonAjustes))));
   pantalla.addEventListener('click', () => op.pantallaCompleta.alternar());
   terminar.addEventListener('click', () => {
     cerrar();
