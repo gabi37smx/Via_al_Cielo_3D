@@ -97,6 +97,65 @@ function melodia(ctx: Contexto, destino: AudioNode, t0: number, notas: number[],
 }
 
 /**
+ * Un MAULLIDO (decisión 078), sintetizado como la voz del «¡au!»: la cuerda es
+ * un diente de sierra con el tono del gato (`f0`, agudo) que empieza bajo,
+ * sube en la «a» y cae al final (la curva del «miau»), con un temblor; la
+ * boca, dos formantes que pasan de la «i» (cerrada) a la «a» (abierta) y a la
+ * «u» (redondeada). Empieza suave y nasal (la «m») y se apaga en la «u».
+ */
+function maullido(ctx: Contexto, destino: AudioNode, t0: number, f0: number, dur: number, fuerza: number) {
+  const cuerda = ctx.createOscillator();
+  cuerda.type = 'sawtooth';
+  cuerda.frequency.setValueAtTime(f0 * 0.82, t0);
+  cuerda.frequency.linearRampToValueAtTime(f0 * 1.28, t0 + dur * 0.35);
+  cuerda.frequency.linearRampToValueAtTime(f0 * 1.18, t0 + dur * 0.55);
+  cuerda.frequency.exponentialRampToValueAtTime(f0 * 0.7, t0 + dur);
+  const temblor = ctx.createOscillator();
+  temblor.frequency.value = 9;
+  const cuanto = ctx.createGain();
+  cuanto.gain.value = f0 * 0.02;
+  temblor.connect(cuanto).connect(cuerda.frequency);
+  // La fuerza: sube despacio (la «m»), se mantiene en la «a» y se apaga en la «u».
+  // (Con 0,5: así suena tan fuerte como los demás animales; `npm run sonidos` lo mide.)
+  const vol = 0.5 * fuerza;
+  const salida = ctx.createGain();
+  salida.gain.setValueAtTime(0, t0);
+  salida.gain.linearRampToValueAtTime(0.35 * vol, t0 + dur * 0.12);
+  salida.gain.linearRampToValueAtTime(vol, t0 + dur * 0.35);
+  salida.gain.linearRampToValueAtTime(0.8 * vol, t0 + dur * 0.7);
+  salida.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  salida.connect(destino);
+  const formantes: [number, number, number, number, number][] = [
+    // [i, a, u, Q, volumen]: los de un gato, más agudos que los de una persona (la boca es pequeña).
+    [700, 1500, 800, 7, 0.8],
+    [2600, 2200, 1500, 9, 0.45],
+  ];
+  for (const [i, a, u, q, vol] of formantes) {
+    const f = ctx.createBiquadFilter();
+    f.type = 'bandpass';
+    f.Q.value = q;
+    f.frequency.setValueAtTime(i, t0);
+    f.frequency.exponentialRampToValueAtTime(a, t0 + dur * 0.35);
+    f.frequency.setValueAtTime(a, t0 + dur * 0.5);
+    f.frequency.exponentialRampToValueAtTime(u, t0 + dur);
+    const g = ctx.createGain();
+    g.gain.value = vol;
+    cuerda.connect(f).connect(g).connect(salida);
+  }
+  // Un poco del tono sin filtrar, por debajo (el cuerpo de la voz).
+  const cuerpo = ctx.createBiquadFilter();
+  cuerpo.type = 'lowpass';
+  cuerpo.frequency.value = 1200;
+  const g = ctx.createGain();
+  g.gain.value = 0.12;
+  cuerda.connect(cuerpo).connect(g).connect(salida);
+  cuerda.start(t0);
+  temblor.start(t0);
+  cuerda.stop(t0 + dur + 0.03);
+  temblor.stop(t0 + dur + 0.03);
+}
+
+/**
  * Una voz que dice «¡au!» (sin grabaciones: sintetizada). La cuerda vocal es
  * un diente de sierra con el tono de la voz (`f0`), que sube un poco y cae
  * (queja); la boca, tres filtros (formantes) que pasan de los de la «a»
@@ -225,6 +284,7 @@ export const DURACION: Record<Sonido, number> = {
   gallo: 1.1,
   cuervo: 0.75,
   rata: 0.5,
+  gato: 1.3,
   au: 0.55,
 };
 
@@ -429,6 +489,11 @@ export function tocar(ctx: Contexto, destino: AudioNode, sonido: Sonido, t0: num
         tono(ctx, destino, { forma: 'square', desde: f * v * 0.5, hasta: f * v * 0.38, t0: t0 + d, dur: 0.22, vol: 0.07 * fuerza, ataque: 0.012 });
         soplo(ctx, destino, { filtro: 'bandpass', desde: 1400, hasta: 900, q: 2, t0: t0 + d, dur: 0.24, vol: 0.12 * fuerza, ataque: 0.01 });
       }
+      break;
+    case 'gato':
+      // «¡Miau, miau!» (decisión 078): dos maullidos, el segundo algo más grave y más largo.
+      maullido(ctx, destino, t0, 560 * v, 0.5, fuerza);
+      maullido(ctx, destino, t0 + 0.62, 500 * v, 0.6, fuerza);
       break;
     case 'rata':
       // El «¡ñiic, ñiic!» de una rata (decisión 073): dos chillidos agudos y nasales que suben y caen, con un roce.

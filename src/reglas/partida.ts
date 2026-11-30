@@ -15,6 +15,7 @@ import { AIRE, posicionAguila, type Aguila } from './aire.ts';
 import { GALLOS, posicionGallo, type Gallo } from './gallos.ts';
 import { CUERVOS, posicionCuervo, type Cuervo } from './cuervos.ts';
 import { RATAS, muerdeRata, type Rata } from './ratas.ts';
+import { GATOS, aranaGato, type Gato } from './gatos.ts';
 
 export const REGLAS = {
   vidaInicial: 100,
@@ -193,7 +194,7 @@ export interface Partida {
 export type Jugada =
   | { tipo: 'fragmento'; id: number; enTramo: number }
   | { tipo: 'vidaExtra'; cantidad: number }
-  | { tipo: 'golpe'; danio: number; animal: 'murcielago' | 'aguila' | 'oso' | 'gallo' | 'cuervo' | 'rata' }
+  | { tipo: 'golpe'; danio: number; animal: 'murcielago' | 'aguila' | 'oso' | 'gallo' | 'cuervo' | 'rata' | 'gato' }
   | { tipo: 'caida'; metros: number; danio: number }
   | { tipo: 'fin' };
 
@@ -214,6 +215,8 @@ export interface Peligros {
   cuervos?: Cuervo[];
   /** Las ratas de Nueva York (reglas/ratas.ts); sin ellas, ninguna. */
   ratas?: Rata[];
+  /** Los gatos de Roma (reglas/gatos.ts); sin ellos, ninguno. */
+  gatos?: Gato[];
 }
 
 export function crearPartida(): Partida {
@@ -347,6 +350,14 @@ export function pasoPartida(p: Partida, s: Situacion, mundo: Peligros, paso: num
     p.invulnerable = REGLAS.invulnerabilidad;
     p.golpes++;
     jugadas.push({ tipo: 'golpe', danio: RATAS.danio, animal: 'rata' });
+  }
+
+  // Gatos (decisión 077): 10, igual que las ratas (saltando, se les pasa por encima).
+  if (p.invulnerable === 0 && mundo.gatos && aranaGato(mundo.gatos, p.tiempo, s.x, s.y, s.z)) {
+    danar(p, GATOS.danio);
+    p.invulnerable = REGLAS.invulnerabilidad;
+    p.golpes++;
+    jugadas.push({ tipo: 'golpe', danio: GATOS.danio, animal: 'gato' });
   }
 
   if (p.vida <= 0) {

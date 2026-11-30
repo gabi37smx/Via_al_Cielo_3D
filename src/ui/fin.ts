@@ -5,8 +5,8 @@
  * Como en el juego 2D (decisión 070): con tus iniciales (de 3 a 6 letras o
  * números) guardas la altura en el RANKING MUNDIAL del juego 3D (la API de Vía
  * al Cielo, aparte del 2D) y en el de este dispositivo. Y, además de volver a
- * jugar, volver al MENÚ. La misma pantalla sale al llegar a lo más alto (la
- * cima de Nueva York, decisión 073): «¡Lo más alto!», con «Seguir jugando».
+ * jugar, volver al MENÚ. La misma pantalla sale al llegar a lo más alto (lo
+ * alto del Coliseo, en Roma, decisión 077): «¡Lo más alto!», con «Seguir jugando».
  */
 import {
   enviarAlMundial,
@@ -149,7 +149,7 @@ export function crearPantallaFin(raiz: HTMLElement, op: OpcionesFin) {
       raiz.innerHTML = `
         <div class="fin-caja">
           <h1>${victoria ? t('loMasAlto') : t('finDeLaPartida')}</h1>
-          ${victoria ? `<p class="fin-record">${t('cimaDeNuevaYork')}</p>` : ''}
+          ${victoria ? `<p class="fin-record">${t('cimaDeRoma')}</p>` : ''}
           ${r.recordNuevo ? `<p class="fin-record">${t('recordNuevo')}</p>` : ''}
           <dl>
             <dt>${t('alturaMaxima')}</dt><dd>${Math.floor(r.altura)} m</dd>

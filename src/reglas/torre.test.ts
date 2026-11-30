@@ -211,7 +211,7 @@ describe('generarTramo', () => {
     expect(alturaSueloTorre(tramos, 0, 0, 100)).toBe(alturaSuelo(cueva!, 0, 0, 100));
   });
 
-  it('tramoEnAltura: 0 en la cueva, 1 en la grieta, 2 en la ladera (también en la cima), 3 en Valencia, 4 en Madrid, 5 en París, 6 en Londres y 7 en Nueva York', () => {
+  it('tramoEnAltura: 0 en la cueva, 1 en la grieta, 2 en la ladera (también en la cima), 3 en Valencia, 4 en Madrid, 5 en París, 6 en Londres, 7 en Nueva York y 8 en Roma', () => {
     expect(tramoEnAltura(0)).toBe(0);
     expect(tramoEnAltura(219.9)).toBe(0);
     expect(tramoEnAltura(220)).toBe(1);
@@ -240,7 +240,11 @@ describe('generarTramo', () => {
     expect(tramoEnAltura(5000, 'londres')).toBe(6);
     expect(tramoEnAltura(1540, 'nuevayork')).toBe(7);
     expect(ESCENARIOS[7]).toBe('Nueva York');
-    expect(tramoEnAltura(5000, 'nuevayork')).toBe(ESCENARIOS.length - 1);
+    // En el mirador del Empire State (1760 m) aún es Nueva York: a Roma se va por el Portal (decisión 077).
+    expect(tramoEnAltura(5000, 'nuevayork')).toBe(7);
+    expect(tramoEnAltura(1760, 'roma')).toBe(8);
+    expect(ESCENARIOS[8]).toBe('Roma');
+    expect(tramoEnAltura(5000, 'roma')).toBe(ESCENARIOS.length - 1);
   });
 
   it('un tramo tiene entre 73 y 110 salientes: ni un paseo ni eterno', () => {

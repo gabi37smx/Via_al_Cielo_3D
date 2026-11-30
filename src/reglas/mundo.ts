@@ -20,6 +20,8 @@ import { aMundoLondres, alturaSueloLondres, enLondres, generarFragmentosShard, g
 import { generarCuervos, type Cuervo } from './cuervos.ts';
 import { aMundoNuevaYork, alturaSueloNuevaYork, enNuevaYork, generarEmpire, generarFragmentosEmpire, limiteNuevaYork, type Empire } from './nuevaYork.ts';
 import { generarRatas, type Rata } from './ratas.ts';
+import { aMundoRoma, alturaSueloRoma, enRoma, generarColiseo, generarFragmentosColiseo, limiteRoma, type Coliseo } from './roma.ts';
+import { generarGatos, type Gato } from './gatos.ts';
 import { alturaSueloTorre, generarTramo, type Tramo } from './torre.ts';
 import { aMundoValencia, alturaSueloValencia, enValencia, limiteValencia } from './valencia.ts';
 
@@ -39,12 +41,14 @@ export interface Mundo {
   shard: Shard;
   /** La subida del Empire State (Nueva York, decisión 073). */
   empire: Empire;
+  /** La subida del Coliseo y su andamio (Roma, decisión 077). */
+  coliseo: Coliseo;
   /** Dónde se pisa en (x, z) sin pasar de `techo`, en cualquier sitio del mundo (y dónde resbala: solo en el hielo de la montaña). */
   suelo: Suelo;
   /** Por dónde no se puede pasar, en cualquier sitio del mundo. */
   limite: Limite;
-  /** Fragmentos, murciélagos (en el pozo y el Palau), águilas (en la montaña), gallos (en la Torre Eiffel), cuervos (en The Shard) y ratas (en Nueva York). */
-  peligros: Peligros & { aguilas: Aguila[]; gallos: Gallo[]; cuervos: Cuervo[]; ratas: Rata[] };
+  /** Fragmentos, murciélagos (en el pozo y el Palau), águilas (en la montaña), gallos (en la Torre Eiffel), cuervos (en The Shard), ratas (en Nueva York) y gatos (en Roma). */
+  peligros: Peligros & { aguilas: Aguila[]; gallos: Gallo[]; cuervos: Cuervo[]; ratas: Rata[]; gatos: Gato[] };
 }
 
 export function crearMundo(semilla: number): Mundo {
@@ -55,6 +59,7 @@ export function crearMundo(semilla: number): Mundo {
   const eiffel = generarEiffel(semilla);
   const shard = generarShard(semilla);
   const empire = generarEmpire(semilla);
+  const coliseo = generarColiseo(semilla);
   const limiteMontana = limiteMundo(ladera);
   return {
     semilla,
@@ -65,6 +70,7 @@ export function crearMundo(semilla: number): Mundo {
     eiffel,
     shard,
     empire,
+    coliseo,
     suelo: Object.assign(
       (x: number, z: number, techo: number) =>
         enMadrid(x, z)
@@ -75,14 +81,16 @@ export function crearMundo(semilla: number): Mundo {
             ? alturaSueloLondres(shard, x, z, techo)
           : enNuevaYork(x, z)
             ? alturaSueloNuevaYork(empire, x, z, techo)
+          : enRoma(x, z)
+            ? alturaSueloRoma(coliseo, x, z, techo)
           : enValencia(x, z)
             ? alturaSueloValencia(x, z, techo, palau)
             : Math.max(alturaSueloTorre(tramos, x, z, techo), alturaSueloLadera(ladera, x, z, techo)),
       // Solo hay hielo en la montaña: en las ciudades, las cuestas (la rampa del Portal) no resbalan.
-      { resbala: (x: number, z: number) => !enMadrid(x, z) && !enValencia(x, z) && !enParis(x, z) && !enLondres(x, z) && !enNuevaYork(x, z) },
+      { resbala: (x: number, z: number) => !enMadrid(x, z) && !enValencia(x, z) && !enParis(x, z) && !enLondres(x, z) && !enNuevaYork(x, z) && !enRoma(x, z) },
     ),
     limite: (p, y) =>
-      enMadrid(p.x, p.z) ? limiteMadridConPuerta(p, y) : enParis(p.x, p.z) ? limiteEiffelMundo(p, y) ?? limiteParisConPortal(p, y) : enLondres(p.x, p.z) ? limiteLondres(p, y) : enNuevaYork(p.x, p.z) ? limiteNuevaYork(p, y) : enValencia(p.x, p.z) ? limiteValencia(p, y) : limiteMontana(p, y),
+      enMadrid(p.x, p.z) ? limiteMadridConPuerta(p, y) : enParis(p.x, p.z) ? limiteEiffelMundo(p, y) ?? limiteParisConPortal(p, y) : enLondres(p.x, p.z) ? limiteLondres(p, y) : enNuevaYork(p.x, p.z) ? limiteNuevaYork(p, y) : enRoma(p.x, p.z) ? limiteRoma(p, y) : enValencia(p.x, p.z) ? limiteValencia(p, y) : limiteMontana(p, y),
     peligros: {
       fragmentos: [
         ...tramos.flatMap((t) => generarFragmentos(semilla, t)),
@@ -92,6 +100,7 @@ export function crearMundo(semilla: number): Mundo {
         ...generarFragmentosEiffel(semilla, eiffel, REGLAS.fragmentosPorTramo).map((f) => ({ ...f, ...aMundoParis(f.x, f.z) })),
         ...generarFragmentosShard(semilla, shard, REGLAS.fragmentosPorTramo).map((f) => ({ ...f, ...aMundoLondres(f.x, f.z) })),
         ...generarFragmentosEmpire(semilla, empire, REGLAS.fragmentosPorTramo).map((f) => ({ ...f, ...aMundoNuevaYork(f.x, f.z) })),
+        ...generarFragmentosColiseo(semilla, coliseo, REGLAS.fragmentosPorTramo).map((f) => ({ ...f, ...aMundoRoma(f.x, f.z) })),
       ],
       // Los de la cueva y la grieta y, en Valencia, los rat penats entre los salientes del Palau.
       murcielagos: [...tramos.flatMap((t) => generarMurcielagos(semilla, t, murcielagosDelTramo(t.indice))), ...generarRatPenats(semilla, palau)],
@@ -103,6 +112,8 @@ export function crearMundo(semilla: number): Mundo {
       cuervos: generarCuervos(semilla, shard),
       // Y en Nueva York, las ratas (por la avenida y por las terrazas del Empire State).
       ratas: generarRatas(semilla, empire),
+      // Y en Roma, los gatos (por la plaza, las cornisas del Coliseo y el andamio).
+      gatos: generarGatos(semilla, coliseo),
     },
   };
 }

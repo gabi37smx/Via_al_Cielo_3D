@@ -30,6 +30,8 @@ export const AMBIENTES = {
   londres: { fondo: 0xaab3bc, niebla: 0.0013, cielo: 0xd3dae0, sueloLuz: 0x6c737a, relleno: 2.1, sol: 0xe6ecf2, intensidadSol: 1.3, linterna: 0 },
   /** Nueva York al atardecer dorado (decisión 073, como el 2D): sol bajo y amarillo, la bruma del horizonte dorada (más que el rosa de París). */
   nuevayork: { fondo: 0xeec48a, niebla: 0.0011, cielo: 0xffe4b4, sueloLuz: 0x7c6a54, relleno: 1.4, sol: 0xffc46e, intensidadSol: 3.3, linterna: 0 },
+  /** Roma a mediodía (decisión 077): el sol fuerte y blanco de verano, el cielo azul intenso y la piedra clara (la bruma, lejos). */
+  roma: { fondo: 0xbcd8ef, niebla: 0.0007, cielo: 0xcfe6ff, sueloLuz: 0xd8c8a4, relleno: 1.3, sol: 0xfff6e2, intensidadSol: 4, linterna: 0 },
 } as const satisfies Record<string, Ambiente>;
 
 /** Metros por debajo y por encima del rellano de los 220 m en los que la cueva se convierte en grieta. */
@@ -68,7 +70,7 @@ export interface Escena {
    * Mezcla la cueva (0) con la grieta (1), encima con el aire libre
    * (`exterior`, 0-1) y encima con Valencia (`ciudad`, 0-1): fondo, niebla y luces.
    */
-  ambientar(mezcla: number, exterior?: number, ciudad?: number, atardecer?: number, lluvia?: number, dorado?: number): void;
+  ambientar(mezcla: number, exterior?: number, ciudad?: number, atardecer?: number, lluvia?: number, dorado?: number, mediodia?: number): void;
   /** Fuera, el sol viene desde detrás de quien mira a la montaña: (nx, nz) = hacia la montaña. */
   /** `alto`: lo alto que viene el sol (m sobre el foco, a unos 17 m de lado): bajo, al atardecer. */
   orientarSol(nx: number, nz: number, alto?: number): void;
@@ -168,23 +170,24 @@ export function crearEscena(lienzo: HTMLCanvasElement, ligero = false): Escena {
   const b = new THREE.Color();
   const mezclar = (desde: number, hasta: number, t: number) => desde + (hasta - desde) * t;
   let ultima = '';
-  /** Mezcla los ambientes en fila: cueva → grieta → exterior → Valencia (las ciudades) → París (el atardecer) → Londres (la lluvia) → Nueva York (el atardecer dorado). */
-  function ambientar(mezcla: number, exterior = 0, ciudad = 0, atardecer = 0, lluvia = 0, dorado = 0) {
+  /** Mezcla los ambientes en fila: cueva → grieta → exterior → Valencia (las ciudades) → París (el atardecer) → Londres (la lluvia) → Nueva York (el atardecer dorado) → Roma (el mediodía). */
+  function ambientar(mezcla: number, exterior = 0, ciudad = 0, atardecer = 0, lluvia = 0, dorado = 0, mediodia = 0) {
     const t = Math.min(Math.max(mezcla, 0), 1);
     const x = Math.min(Math.max(exterior, 0), 1);
     const v = Math.min(Math.max(ciudad, 0), 1);
     const p = Math.min(Math.max(atardecer, 0), 1);
     const l = Math.min(Math.max(lluvia, 0), 1);
     const d = Math.min(Math.max(dorado, 0), 1);
-    const clave = `${t}|${x}|${v}|${p}|${l}|${d}`;
+    const md = Math.min(Math.max(mediodia, 0), 1);
+    const clave = `${t}|${x}|${v}|${p}|${l}|${d}|${md}`;
     if (clave === ultima) return;
     ultima = clave;
-    exteriorAhora = Math.max(x, v, p, l, d);
-    const [c, g, f, val, par, lon, ny] = [AMBIENTES.cueva, AMBIENTES.grieta, AMBIENTES.exterior, AMBIENTES.valencia, AMBIENTES.paris, AMBIENTES.londres, AMBIENTES.nuevayork];
+    exteriorAhora = Math.max(x, v, p, l, d, md);
+    const [c, g, f, val, par, lon, ny, rom] = [AMBIENTES.cueva, AMBIENTES.grieta, AMBIENTES.exterior, AMBIENTES.valencia, AMBIENTES.paris, AMBIENTES.londres, AMBIENTES.nuevayork, AMBIENTES.roma];
     const color = (prop: 'fondo' | 'cielo' | 'sueloLuz' | 'sol', destino: THREE.Color) =>
-      destino.lerpColors(a.setHex(c[prop]), b.setHex(g[prop]), t).lerp(b.setHex(f[prop]), x).lerp(b.setHex(val[prop]), v).lerp(b.setHex(par[prop]), p).lerp(b.setHex(lon[prop]), l).lerp(b.setHex(ny[prop]), d);
+      destino.lerpColors(a.setHex(c[prop]), b.setHex(g[prop]), t).lerp(b.setHex(f[prop]), x).lerp(b.setHex(val[prop]), v).lerp(b.setHex(par[prop]), p).lerp(b.setHex(lon[prop]), l).lerp(b.setHex(ny[prop]), d).lerp(b.setHex(rom[prop]), md);
     const numero = (prop: 'niebla' | 'relleno' | 'intensidadSol' | 'linterna') =>
-      mezclar(mezclar(mezclar(mezclar(mezclar(mezclar(c[prop], g[prop], t), f[prop], x), val[prop], v), par[prop], p), lon[prop], l), ny[prop], d);
+      mezclar(mezclar(mezclar(mezclar(mezclar(mezclar(mezclar(c[prop], g[prop], t), f[prop], x), val[prop], v), par[prop], p), lon[prop], l), ny[prop], d), rom[prop], md);
     color('fondo', fondo);
     niebla.color.copy(fondo);
     niebla.density = numero('niebla');
