@@ -30,6 +30,10 @@ export interface Entrada {
   permitirCorrer(si: boolean): void;
   /** Llama a `accion` una vez cada vez que se pulsa la tecla (p. ej. F3). */
   alPulsar(codigo: string, accion: () => void): void;
+  /** El joystick táctil (decisión 069): x de lado, y adelante (de −1 a 1). */
+  ponerJoystick(x: number, y: number): void;
+  /** El dedo que arrastra para mirar: como el ratón (px). */
+  mirar(dx: number, dy: number): void;
 }
 
 import { DIRECCION, crearCorrerSolo, pararCorrer, pulsarTecla } from './correrSolo.ts';
@@ -47,6 +51,7 @@ export function crearEntrada(lienzo: HTMLCanvasElement): Entrada {
   let botonSaltoAntes = false;
   const correr = crearCorrerSolo();
   let correrPermitido = true;
+  let joystick = { x: 0, y: 0 };
 
   window.addEventListener('keydown', (e) => {
     if (!e.repeat) {
@@ -77,8 +82,8 @@ export function crearEntrada(lienzo: HTMLCanvasElement): Entrada {
 
   return {
     leer() {
-      let moverX = tecla('KeyD', 'ArrowRight') - tecla('KeyA', 'ArrowLeft');
-      let moverY = tecla('KeyW', 'ArrowUp') - tecla('KeyS', 'ArrowDown');
+      let moverX = tecla('KeyD', 'ArrowRight') - tecla('KeyA', 'ArrowLeft') + joystick.x;
+      let moverY = tecla('KeyW', 'ArrowUp') - tecla('KeyS', 'ArrowDown') + joystick.y;
       let girarX = tecla('KeyE') - tecla('KeyQ');
       let girarY = 0;
       let saltar = saltoPendiente;
@@ -113,6 +118,15 @@ export function crearEntrada(lienzo: HTMLCanvasElement): Entrada {
     },
     alPulsar: (codigo, accion) => acciones.set(codigo, accion),
     pararCorrer: () => pararCorrer(correr),
+    ponerJoystick: (x, y) => {
+      joystick = { x, y };
+      // Con el joystick también se para de correr solo (como con cualquier tecla).
+      if (x !== 0 || y !== 0) pararCorrer(correr);
+    },
+    mirar: (dx, dy) => {
+      ratonX += dx;
+      ratonY += dy;
+    },
     permitirCorrer: (si) => {
       correrPermitido = si;
       if (!si) pararCorrer(correr);

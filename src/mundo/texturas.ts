@@ -10,6 +10,7 @@
  * El ruido es PERIÓDICO: el borde derecho continúa en el izquierdo, así la
  * textura se repite sobre la pared sin costuras.
  */
+import { esTactil } from '../nucleo/dispositivo.ts';
 import * as THREE from 'three';
 import { crearAzar } from '../reglas/azar.ts';
 
@@ -86,8 +87,12 @@ function textura(c: HTMLCanvasElement, color: boolean): THREE.CanvasTexture {
   return t;
 }
 
+/** ¿Se juega en un móvil? (texturas más pequeñas) */
+const MOVIL = esTactil();
+
 export function crearTexturaRoca(op: OpcionesRoca): TexturaRoca {
-  const tam = op.tam ?? 512;
+  // En el móvil, la mitad de lado (4 veces menos memoria): el iPhone tiene poca para los lienzos (decisión 069).
+  const tam = op.tam ?? (MOVIL ? 256 : 512);
   const relieve = op.relieve ?? 6;
   const h = mapaDeAlturas(tam, op.semilla ?? 1);
   const alto = (x: number, y: number) => h[((y + tam) % tam) * tam + ((x + tam) % tam)]!;

@@ -54,6 +54,10 @@ export function crearAudio() {
   }
 
   function arrancar() {
+    // En el iPhone (iOS 17 o más), sonar como la música de una app: aunque esté puesto el interruptor de silencio
+    // (Gabi lo tenía puesto y no se oía nada; decisión 069).
+    const sesion = (navigator as Navigator & { audioSession?: { type: string } }).audioSession;
+    if (sesion && sesion.type !== 'playback') sesion.type = 'playback';
     if (ctx) {
       if (ctx.state === 'suspended' && !document.hidden) void ctx.resume();
       return;
@@ -77,6 +81,9 @@ export function crearAudio() {
   }
   window.addEventListener('pointerdown', arrancar);
   window.addEventListener('keydown', arrancar);
+  // Safari (iPhone) solo deja arrancar el sonido al levantar el dedo o con un clic, no al apoyarlo.
+  window.addEventListener('touchend', arrancar);
+  window.addEventListener('click', arrancar);
   // Con la pestaña escondida no suena nada (el juego tampoco se pinta).
   document.addEventListener('visibilitychange', () => {
     if (!ctx) return;

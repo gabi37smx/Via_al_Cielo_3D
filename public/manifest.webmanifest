@@ -1,0 +1,10 @@
+{
+  "name": "Vía al Cielo 3D",
+  "short_name": "Vía al Cielo",
+  "lang": "es",
+  "start_url": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#0d1117",
+  "theme_color": "#0d1117"
+}

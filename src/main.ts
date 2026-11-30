@@ -1,3 +1,5 @@
+import * as THREE from 'three';
+import { crearControlesTactiles, esTactil } from './ui/tactil.ts';
 import { sePuedeCorrer } from './nucleo/correrSolo.ts';
 import { quitarAtajos } from './nucleo/atajos.ts';
 import './estilo.css';
@@ -155,8 +157,16 @@ const semilla = sala?.semilla ?? semillaPropia;
 const puesto = sala ? Math.max(sala.miembros().findIndex((m) => m.id === sala.yo.id), 0) : 0;
 
 const lienzo = document.querySelector<HTMLCanvasElement>('#lienzo')!;
-const mundo = crearEscena(lienzo);
+// En el móvil (pantalla táctil): la escena más ligera y los controles en la pantalla (decisión 069).
+const tactil = esTactil();
+const mundo = crearEscena(lienzo, tactil);
 const entrada = crearEntrada(lienzo);
+const controlesTactiles = tactil
+  ? crearControlesTactiles(document.querySelector<HTMLElement>('#tactil')!, {
+      mover: (x, y) => entrada.ponerJoystick(x, y),
+      mirar: (dx, dy) => entrada.mirar(dx, dy),
+    })
+  : null;
 const fps = crearContadorFps(document.querySelector<HTMLElement>('#fps')!);
 const panel = crearPanel(document.querySelector<HTMLElement>('#panel')!, mundo.renderer, parametros.has('panel'));
 const hud = crearHud(document.querySelector<HTMLElement>('#hud')!);
@@ -878,6 +888,8 @@ const carrera = sala
 
 // En la carrera: C, mirar a los demás (ya en la meta); 1-4, reacciones (👏 😂 😱 🔥).
 if (carrera) {
+  // En el móvil, también con sus botones (👁 y las reacciones).
+  controlesTactiles?.enCarrera(true);
   entrada.alPulsar('KeyC', () => carrera.mirarSiguiente(jugador));
   REACCIONES.forEach((_, i) => entrada.alPulsar(`Digit${i + 1}`, () => carrera.reaccionar(i)));
 }
@@ -1404,6 +1416,45 @@ if (import.meta.env.DEV) Object.assign(window, {
     soltar(efecto: 'confeti' | 'estrella' | 'chispa' | 'destello' | 'vida' | 'polvo' = 'confeti', cuantas?: number) {
       const e = jugador.escalador;
       particulas.soltar(efecto, e.x, e.y + (efecto === 'polvo' ? 0.05 : 1.5), e.z, cuantas, efecto === 'polvo' ? colorPolvo(e.x, e.y, e.z) : undefined);
+    },
+    /** Lo que ocupa cada parte de la escena en la tarjeta gráfica (MB de geometría; decisión 069, para el móvil). */
+    memoria() {
+      const mb: Record<string, number> = {};
+      const vistas = new Set<THREE.BufferGeometry>();
+      for (const hijo of mundo.escena.children) {
+        let bytes = 0;
+        hijo.traverse((o) => {
+          const g = (o as THREE.Mesh).geometry as THREE.BufferGeometry | undefined;
+          if (!g || vistas.has(g)) return;
+          vistas.add(g);
+          for (const a of Object.values(g.attributes)) bytes += (a as THREE.BufferAttribute).array.byteLength;
+          if (g.index) bytes += g.index.array.byteLength;
+        });
+        const nombre = hijo.name || hijo.type;
+        mb[nombre] = Math.round(((mb[nombre] ?? 0) + bytes / 1e6) * 10) / 10;
+      }
+      // Y las texturas (cada una, ancho × alto × 4 bytes, y un tercio más con sus mipmaps).
+      const texturas = new Set<THREE.Texture>();
+      mundo.escena.traverse((o) => {
+        const m = (o as THREE.Mesh).material as THREE.Material | THREE.Material[] | undefined;
+        for (const x of Array.isArray(m) ? m : m ? [m] : []) {
+          for (const v of Object.values(x)) if (v instanceof THREE.Texture) texturas.add(v);
+        }
+      });
+      let tex = 0;
+      for (const t of texturas) {
+        const img = t.image as { width?: number; height?: number } | undefined;
+        tex += (img?.width ?? 0) * (img?.height ?? 0) * 4 * 1.33;
+      }
+      mb.texturas = Math.round(tex / 1e5) / 10;
+      mb.numeroDeTexturas = texturas.size;
+      // Cuántas hay de cada tamaño (las grandes son las que pesan).
+      for (const t of texturas) {
+        const img = t.image as { width?: number; height?: number } | undefined;
+        const k = `${img?.width}x${img?.height}`;
+        mb[k] = (mb[k] ?? 0) + 1;
+      }
+      return mb;
     },
     /** Cuántas partículas hay encendidas. */
     get particulas() {
