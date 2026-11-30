@@ -10,7 +10,8 @@ describe('la música de cada escena (decisión 057)', () => {
     expect(estiloDelTramo(4)).toBe('madrid');
     expect(estiloDelTramo(5)).toBe('paris');
     expect(estiloDelTramo(6)).toBe('londres');
-    expect(estiloDelTramo(99)).toBe('londres');
+    expect(estiloDelTramo(7)).toBe('nuevayork');
+    expect(estiloDelTramo(99)).toBe('nuevayork');
   });
 
   it('cada estilo, con sus instrumentos y su compás: el de la ciudad', () => {
@@ -68,11 +69,13 @@ describe('la música de cada escena (decisión 057)', () => {
     }
   }, 20000);
 
-  it('la música de Gabi: un archivo por zona (cuevas, montaña, Valencia y Madrid, París)', () => {
+  it('la música de Gabi: un archivo por zona (cuevas, montaña, Valencia y Madrid, París y Londres, Nueva York)', () => {
     // Que existan y se decodifiquen lo comprueba `npm run sonidos` (en el navegador).
     expect(ARCHIVO_MUSICA.cueva).toBe(ARCHIVO_MUSICA.grieta);
     expect(ARCHIVO_MUSICA.valencia).toBe(ARCHIVO_MUSICA.madrid);
-    expect(new Set(Object.values(ARCHIVO_MUSICA)).size).toBe(4);
+    expect(ARCHIVO_MUSICA.paris).toBe(ARCHIVO_MUSICA.londres);
+    expect(ARCHIVO_MUSICA.nuevayork).toBe('musica/nuevayork-roma.mp3');
+    expect(new Set(Object.values(ARCHIVO_MUSICA)).size).toBe(5);
     for (const a of Object.values(ARCHIVO_MUSICA)) expect(a).toMatch(/^musica\/[a-z-]+\.mp3$/);
   });
 

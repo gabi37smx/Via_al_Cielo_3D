@@ -16,7 +16,8 @@
  */
 import { BALCONES, INDICE_LONDRES, SOBRE_EL_MIRADOR, SOBRE_LA_CARA as SOBRE_LA_CARA_SHARD, aMundoLondres, caraShard, zCaraSalienteShard } from './londres.ts';
 import type { Escalador } from '../jugador/control.ts';
-import { siguienteObjetivo, siguienteObjetivoEiffel, siguienteObjetivoShard, siguienteObjetivoLadera, siguienteObjetivoPalau, siguienteObjetivoPuerta, type Objetivo } from '../bots/cerebro.ts';
+import { CIMA_NUEVA_YORK, INDICE_NUEVA_YORK, TERRAZAS, aMundoNuevaYork, puntoEnTerraza, zCaraSalienteEmpire } from './nuevaYork.ts';
+import { siguienteObjetivo, siguienteObjetivoEiffel, siguienteObjetivoEmpire, siguienteObjetivoShard, siguienteObjetivoLadera, siguienteObjetivoPalau, siguienteObjetivoPuerta, type Objetivo } from '../bots/cerebro.ts';
 import { PLATAFORMAS, SOBRE_LA_CARA, caraEiffel, zCaraSaliente } from './eiffel.ts';
 import { aMundoParis } from './paris.ts';
 import { aMundo, alturaEnSaliente, centroSaliente, dCara, ejes, type Ladera, RADIO_COLINA } from './ladera.ts';
@@ -42,7 +43,7 @@ export const NOMBRES_BLOQUES = ['Naturaleza', 'España y París', 'Europa I', 'E
 export const ESTRELLAS = { alturas: [3.2, 4.6, 6], radio: REGLAS.radioRecoger } as const;
 
 /** Cómo se pasa de una pantalla a la siguiente. */
-export type Transicion = 'ninguna' | 'avioneta' | 'tren' | 'portal' | 'portalLondres';
+export type Transicion = 'ninguna' | 'avioneta' | 'tren' | 'portal' | 'portalLondres' | 'portalNuevaYork';
 
 export const PUNTOS_DE_CONTROL = {
   /** Cada cuántos metros hay uno (4 por pantalla). */
@@ -205,7 +206,27 @@ export function crearPantallas(m: Mundo): Pantalla[] {
         ...BALCONES.map((b) => ({ ...aMundoLondres(0, caraShard(b.y).z - SOBRE_LA_CARA_SHARD / 2), y: b.y })),
       ].sort((a, b) => a.y - b.y),
       objetivo: (es, apoyo) => siguienteObjetivoShard(es, m.shard, apoyo),
-      // De momento la última (Nueva York llegará por el Portal del mirador).
+      // A Nueva York, por el Portal del mirador (decisión 073).
+      transicion: 'portalNuevaYork',
+    },
+    {
+      indice: INDICE_NUEVA_YORK,
+      nombre: ESCENARIOS[INDICE_NUEVA_YORK],
+      lugar: 'nuevayork',
+      base: m.empire.base,
+      meta: m.empire.rellano,
+      // En la avenida, delante de la fachada sur del Empire State y de su primer saliente, mirando a la torre (+z).
+      salida: (puesto) => ({ ...aMundoNuevaYork(m.empire.salientes[0]!.u + (puesto - 1.5) * 2.4, zCaraSalienteEmpire(m.empire.salientes[0]!) - 9), y: m.empire.base, orientacion: 0 }),
+      // En el mirador, en la franja de delante de la torre de arriba.
+      puntoDeMeta: { ...aMundoNuevaYork(-4, puntoEnTerraza(CIMA_NUEVA_YORK)), y: CIMA_NUEVA_YORK },
+      estrellas: [-7, -1, 5].map((x, i) => ({ ...aMundoNuevaYork(x, puntoEnTerraza(CIMA_NUEVA_YORK)), y: CIMA_NUEVA_YORK + ESTRELLAS.alturas[i]! })),
+      // Los salientes y las cinco terrazas (por el medio de su franja).
+      apoyos: [
+        ...m.empire.salientes.map((s) => ({ ...aMundoNuevaYork(s.u, zCaraSalienteEmpire(s) - s.fondo / 2), y: s.y })),
+        ...TERRAZAS.map((t) => ({ ...aMundoNuevaYork(0, puntoEnTerraza(t.y)), y: t.y })),
+      ].sort((a, b) => a.y - b.y),
+      objetivo: (es, apoyo) => siguienteObjetivoEmpire(es, m.empire, apoyo),
+      // De momento la última (Roma llegará por el Portal del mirador).
       transicion: 'ninguna',
     },
   ];

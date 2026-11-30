@@ -9,6 +9,7 @@
  * cuando está a tiro y usar el doble salto si se queda corto.
  */
 import { BALCONES, CIMA_LONDRES, SOBRE_EL_MIRADOR, SOBRE_LA_CARA as SOBRE_LA_CARA_SHARD, aLocalLondres, aMundoLondres, caraShard, zCaraSalienteShard, type Shard } from '../reglas/londres.ts';
+import { CIMA_NUEVA_YORK, TERRAZAS, aLocalNuevaYork, aMundoNuevaYork, caraEmpire, zCaraSalienteEmpire, type Empire } from '../reglas/nuevaYork.ts';
 import type { Escalador, Ordenes } from '../jugador/control.ts';
 import { PASO } from '../nucleo/bucle.ts';
 import type { Azar } from '../reglas/azar.ts';
@@ -143,6 +144,28 @@ export function siguienteObjetivoShard(e: Escalador, t: Shard, apoyo: number): O
   const sobra = parada >= CIMA_LONDRES ? SOBRE_EL_MIRADOR : SOBRE_LA_CARA_SHARD;
   const u = Math.min(Math.max(yo.x, c.x0 + 1), c.x1 - 1);
   return { ...aMundoLondres(u, c.z - sobra / 2), y: parada };
+}
+
+/**
+ * En el Empire State (decisión 073): como en The Shard, el siguiente saliente
+ * de la fachada sur y, cuando ya no quedan en el trozo, la terraza de encima
+ * (por el medio de su franja) o, arriba, el mirador.
+ */
+export function siguienteObjetivoEmpire(e: Escalador, t: Empire, apoyo: number): Objetivo {
+  const yo = aLocalNuevaYork(e.x, e.z);
+  const s = t.salientes.find((x) => x.y > apoyo + 0.3);
+  const parada = [...TERRAZAS.map((b) => b.y), CIMA_NUEVA_YORK].find((y) => y > apoyo + 0.3)!;
+  if (s && s.y < parada) {
+    const zc = zCaraSalienteEmpire(s);
+    const margen = Math.min(0.6, s.ancho / 2 - 0.1);
+    const u = Math.min(Math.max(yo.x, s.u - s.ancho / 2 + margen), s.u + s.ancho / 2 - margen);
+    const z = Math.min(Math.max(yo.z, zc - s.fondo + Math.min(0.6, s.fondo / 2 - 0.1)), zc - 0.4);
+    return { ...aMundoNuevaYork(u, z), y: s.y };
+  }
+  // Justo detrás del borde (la fachada de abajo): el medio de la franja queda a más de lo que se salta.
+  const c = caraEmpire(parada - 1);
+  const u = Math.min(Math.max(yo.x, c.x0 + 1), c.x1 - 1);
+  return { ...aMundoNuevaYork(u, c.z + 1.2), y: parada };
 }
 
 /** Dónde ir a continuación (según dónde está y el último sitio pisado). */

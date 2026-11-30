@@ -23,7 +23,7 @@
  */
 import { crearAzar, type Azar } from '../reglas/azar.ts';
 
-export const ESTILOS = ['cueva', 'grieta', 'montana', 'valencia', 'madrid', 'paris', 'londres'] as const;
+export const ESTILOS = ['cueva', 'grieta', 'montana', 'valencia', 'madrid', 'paris', 'londres', 'nuevayork'] as const;
 export type Estilo = (typeof ESTILOS)[number];
 
 export type Instrumento =
@@ -271,6 +271,31 @@ const RECETAS: Record<Estilo, Receta> = {
     instrumentoRelleno: 'arpa',
     swing: 0,
     volumenMelodia: 0.42,
+  },
+  // Nueva York (decisión 073), de reserva: jazz de club al atardecer, con swing y el bajo andando, en si bemol.
+  nuevayork: {
+    bpm: [132, 140],
+    pulsosPorCompas: 4,
+    tonica: 46, // si bemol mayor
+    escala: [0, 2, 4, 5, 7, 9, 10],
+    progresiones: [
+      [[0, 'M'], [9, 'm7'], [2, 'm7'], [7, '7'], [0, 'M'], [9, 'm7'], [2, 'm7'], [7, '7']],
+      [[5, 'M'], [5, 'm7'], [0, 'M'], [9, '7'], [2, 'm7'], [7, '7'], [0, 'M'], [7, '7']],
+    ],
+    melodia: 'organillo',
+    registro: 62,
+    motivos: [
+      [0.5, 0.5, 1, 0.5, 0.5, 1, 1, 1, 2],
+      [1, 0.5, 0.5, 1, 1, 1.5, 0.5, 2],
+      [0.5, 0.5, 0.5, 0.5, 1, 1, 1, 1, 2],
+    ],
+    bateria: 'swing',
+    bajo: 'paseo',
+    instrumentoBajo: 'bajo',
+    relleno: 'contratiempo',
+    instrumentoRelleno: 'guitarra',
+    swing: 1 / 6,
+    volumenMelodia: 0.4,
   },
 };
 
@@ -553,8 +578,8 @@ export function frecuencia(midi: number): number {
 }
 
 /**
- * La MÚSICA DE GABI (decisión 058): cuatro canciones que generó él, una por
- * zona, en `public/musica/`. Es la que suena; la compuesta de arriba queda de
+ * La MÚSICA DE GABI (decisión 058; Nueva York, decisión 073): las canciones que
+ * generó, una por zona, en `public/musica/`. Es la que suena; la compuesta de arriba queda de
  * reserva (si un archivo no carga). Las escenas que comparten archivo siguen
  * con la misma canción al pasar de una a otra (no vuelve a empezar).
  */
@@ -566,6 +591,7 @@ export const ARCHIVO_MUSICA: Record<Estilo, string> = {
   madrid: 'musica/valencia-madrid.mp3',
   paris: 'musica/paris-londres.mp3',
   londres: 'musica/paris-londres.mp3',
+  nuevayork: 'musica/nuevayork-roma.mp3',
 };
 
 /** La escena de cada tramo (0 = la cueva…). */

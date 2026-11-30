@@ -19,11 +19,13 @@ import { generarAguilas, viento } from '../reglas/aire.ts';
 import { INDICE_LADERA, alturaSueloLadera, conCrampones, generarLadera, limiteMundo, salidaLadera, type Ladera, type Limite } from '../reglas/ladera.ts';
 import { generarFragmentosLadera } from '../reglas/partida.ts';
 import { alturaSuelo, generarTramo, puntoDeSalida } from '../reglas/torre.ts';
-import { crearCerebro, siguienteObjetivoEiffel, siguienteObjetivoShard, siguienteObjetivoLadera, siguienteObjetivoPalau, siguienteObjetivoPuerta, type Cerebro } from './cerebro.ts';
+import { crearCerebro, siguienteObjetivoEiffel, siguienteObjetivoEmpire, siguienteObjetivoShard, siguienteObjetivoLadera, siguienteObjetivoPalau, siguienteObjetivoPuerta, type Cerebro } from './cerebro.ts';
 import { INDICE_PARIS, generarFragmentosEiffel, zCaraSaliente } from '../reglas/eiffel.ts';
 import { generarGallos } from '../reglas/gallos.ts';
 import { INDICE_LONDRES, aMundoLondres, generarFragmentosShard, zCaraSalienteShard } from '../reglas/londres.ts';
 import { generarCuervos } from '../reglas/cuervos.ts';
+import { INDICE_NUEVA_YORK, aMundoNuevaYork, generarFragmentosEmpire, zCaraSalienteEmpire } from '../reglas/nuevaYork.ts';
+import { generarRatas } from '../reglas/ratas.ts';
 import { aMundoParis } from '../reglas/paris.ts';
 import { crearMundo } from '../reglas/mundo.ts';
 import { INDICE_PUERTA, Z_CARA, alturaSueloMadridConPuerta, generarFragmentosPuerta, generarPuerta, limiteMadridConPuerta } from '../reglas/puerta.ts';
@@ -73,6 +75,26 @@ interface Escenario {
 }
 
 function escenario(semilla: number, indice: number, murcielagos?: number): Escenario {
+  if (indice === INDICE_NUEVA_YORK) {
+    // El Empire State (Nueva York): se sale de la avenida, delante de la fachada sur, con el mundo entero (los
+    // Portales, la torre) y sus ratas (con `murcielagos` = 0, sin ellas).
+    const m = crearMundo(semilla);
+    const t = m.empire;
+    const s = t.salientes[0]!;
+    return {
+      base: t.base,
+      rellano: t.rellano,
+      suelo: m.suelo,
+      limite: m.limite,
+      peligros: {
+        fragmentos: generarFragmentosEmpire(semilla, t, REGLAS.fragmentosPorTramo).map((f) => ({ ...f, ...aMundoNuevaYork(f.x, f.z) })),
+        murcielagos: [],
+        ratas: murcielagos === 0 ? [] : generarRatas(semilla, t),
+      },
+      salida: aMundoNuevaYork(s.u, zCaraSalienteEmpire(s) - 9),
+      cerebro: crearCerebro((es, apoyo) => siguienteObjetivoEmpire(es, t, apoyo)),
+    };
+  }
   if (indice === INDICE_LONDRES) {
     // The Shard (Londres): se sale de la plaza, delante de la cara sur, con el mundo entero (los Portales, la torre).
     const m = crearMundo(semilla);

@@ -172,7 +172,8 @@ body {
 #vuelo,
 #tren,
 #portal-viaje,
-#portal-londres {
+#portal-londres,
+#portal-nuevayork {
   position: fixed;
   inset: 0;
   pointer-events: none;
@@ -181,7 +182,8 @@ body {
 #vuelo[hidden],
 #tren[hidden],
 #portal-viaje[hidden],
-#portal-londres[hidden] {
+#portal-londres[hidden],
+#portal-nuevayork[hidden] {
   display: none;
 }
 
@@ -217,7 +219,8 @@ body {
 #vuelo.abierto .vuelo-banda,
 #tren.abierto .vuelo-banda,
 #portal-viaje.abierto .vuelo-banda,
-#portal-londres.abierto .vuelo-banda {
+#portal-londres.abierto .vuelo-banda,
+#portal-nuevayork.abierto .vuelo-banda {
   transform: translateY(0);
 }
 
