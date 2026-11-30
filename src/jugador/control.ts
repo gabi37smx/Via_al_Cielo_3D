@@ -45,7 +45,7 @@ export interface Ordenes {
   saltar: boolean;
   /** Hacia dónde mira la cámara (rad): ver mundo/camara.ts. */
   giroCamara: number;
-  /** Corriendo solo (3 toques de avanzar): por el suelo, más rápido. */
+  /** Corriendo solo (manteniendo una tecla de moverse por el suelo): por el suelo, más rápido. */
   correrSolo?: boolean;
 }
 

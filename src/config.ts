@@ -9,18 +9,17 @@ export const CONFIG = {
     /** Velocidad máxima corriendo (m/s). */
     velocidad: 6,
     /**
-     * CORRER SOLO (Gabi, 28-nov): con 3 toques seguidos de W, A o D (o las
-     * flechas) sale corriendo hacia ese lado a esta velocidad sin mantener
-     * nada pulsado, hasta pulsar cualquier tecla. Solo por el suelo: en el
-     * aire, la velocidad de siempre.
+     * CORRER SOLO (Gabi, 28-nov; decisión 080): manteniendo pulsada W, A, S
+     * o D (o una flecha) por el suelo, sale corriendo hacia ese lado a esta
+     * velocidad y sigue aunque se suelte, hasta pulsar cualquier tecla. Solo
+     * por el suelo: en el aire, la velocidad de siempre.
      */
     velocidadCorrerSolo: 10,
-    toquesCorrer: 3,
     /**
-     * Como mucho, tiempo entre un toque y el siguiente (s). Con 0,4 a Gabi no
-     * le arrancaba: tres toques sin prisa se separan casi medio segundo.
+     * Lo que hay que mantener pulsada la tecla para que salga corriendo (s).
+     * Menos y arrancaría con cualquier paseo corto; más y se haría esperar.
      */
-    separacionToques: 0.6,
+    tiempoSujetarCorrer: 0.7,
     /** Cuánto gana velocidad al pulsar (m/s²) y cuánto la pierde al soltar. */
     aceleracion: 45,
     frenado: 60,

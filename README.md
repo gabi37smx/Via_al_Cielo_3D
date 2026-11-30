@@ -38,7 +38,7 @@ Y abrir la dirección que sale (normalmente http://localhost:5173).
 | Control | Teclado y ratón | Mando | Móvil o tablet |
 |---|---|---|---|
 | Moverse | WASD o flechas | stick izquierdo | joystick (abajo a la izquierda) |
-| Correr solo (por el suelo) | 3 toques seguidos de W, A o D | — | — |
+| Correr solo (por el suelo) | mantener pulsada W, A, S o D | — | — |
 | Saltar / doble salto | Espacio (otra vez en el aire) | A | ⤒ (abajo a la derecha) |
 | Girar la cámara | ratón (clic para capturarlo, Esc lo suelta) o Q/E | stick derecho | arrastrar el dedo |
 | Pausa | P | — | ⏸ |

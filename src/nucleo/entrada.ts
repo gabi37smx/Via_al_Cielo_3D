@@ -18,7 +18,7 @@ export interface Mando {
   ratonX: number;
   ratonY: number;
   saltar: boolean;
-  /** Corriendo solo (3 toques de W, A o D, hasta pulsar cualquier tecla): se mueve sin pulsar nada. */
+  /** Corriendo solo (manteniendo W, A, S o D por el suelo, hasta pulsar cualquier tecla): se mueve sin pulsar nada. */
   correrSolo: boolean;
 }
 
@@ -36,7 +36,7 @@ export interface Entrada {
   mirar(dx: number, dy: number): void;
 }
 
-import { DIRECCION, crearCorrerSolo, pararCorrer, pulsarTecla } from './correrSolo.ts';
+import { DIRECCION, comprobarCorrer, crearCorrerSolo, pararCorrer, pulsarTecla, soltarTecla } from './correrSolo.ts';
 
 const ZONA_MUERTA = 0.15;
 const muerta = (v: number) => (Math.abs(v) < ZONA_MUERTA ? 0 : v);
@@ -56,18 +56,24 @@ export function crearEntrada(lienzo: HTMLCanvasElement): Entrada {
   window.addEventListener('keydown', (e) => {
     if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
     if (!e.repeat) {
-      // El instante en que se pulsó (e.timeStamp), no en el que llega el aviso:
-      // si un fotograma tarda, los avisos llegan juntos y parecerían más separados.
-      pulsarTecla(correr, e.code, e.timeStamp / 1000, correrPermitido);
+      // El instante en que se pulsó (e.timeStamp, en el mismo reloj que
+      // performance.now()), no en el que llega el aviso.
+      pulsarTecla(correr, e.code, e.timeStamp / 1000);
       acciones.get(e.code)?.();
       if (e.code === 'Space') saltoPendiente = true;
     }
     pulsadas.add(e.code);
     if (acciones.has(e.code) || e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault();
   });
-  window.addEventListener('keyup', (e) => pulsadas.delete(e.code));
+  window.addEventListener('keyup', (e) => {
+    pulsadas.delete(e.code);
+    soltarTecla(correr, e.code);
+  });
   // Al cambiar de ventana no llega el keyup: se sueltan todas.
-  window.addEventListener('blur', () => pulsadas.clear());
+  window.addEventListener('blur', () => {
+    pulsadas.clear();
+    correr.sujetando = null;
+  });
 
   // Ratón: clic en el juego para capturarlo (Esc lo suelta).
   lienzo.addEventListener('click', () => {
@@ -101,7 +107,9 @@ export function crearEntrada(lienzo: HTMLCanvasElement): Entrada {
         botonSaltoAntes = boton;
       }
 
-      // Corriendo solo: hacia delante o de lado (según la cámara) sin pulsar nada.
+      // Manteniendo una tecla de moverse por el suelo, sale corriendo; y
+      // corriendo solo, va hacia ese lado (según la cámara) sin pulsar nada.
+      comprobarCorrer(correr, performance.now() / 1000, correrPermitido);
       if (correr.activo) ({ moverX, moverY } = DIRECCION[correr.activo]);
       const mando: Mando = {
         moverX: limitar(moverX),
@@ -130,7 +138,9 @@ export function crearEntrada(lienzo: HTMLCanvasElement): Entrada {
     },
     permitirCorrer: (si) => {
       correrPermitido = si;
-      if (!si) pararCorrer(correr);
+      // Fuera del suelo deja de correr, pero la tecla que se mantiene sigue
+      // contando al volver al suelo (comprobarCorrer reinicia la cuenta).
+      if (!si) correr.activo = null;
     },
   };
 }
