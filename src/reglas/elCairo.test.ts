@@ -6,13 +6,16 @@ import {
   CIMA_EL_CAIRO,
   CUSPIDE,
   ESFINGE,
+  PALMERAS_EL_CAIRO,
   PARADAS_EL_CAIRO,
   PATAS_ESFINGE,
   PIRAMIDE,
   PORTAL_TOKIO,
+  PUESTOS_EL_CAIRO,
   SUELO_EL_CAIRO,
   TERRAZAS,
   alturaRampaTokio,
+  alturaSueloElCairo,
   alturaSueloElCairoLocal,
   aMundoElCairo,
   caraPiramide,
@@ -194,5 +197,32 @@ describe('los camellos de El Cairo (decisión 079)', () => {
     const jugadas = pasoPartida(partida, { x: p.x, y: c.y, z: p.z, aterrizaje: 0 }, { fragmentos: [], murcielagos: [], camellos }, 0);
     expect(jugadas).toContainEqual({ tipo: 'golpe', danio: 20, animal: 'camello' });
     expect(partida.vida).toBe(80);
+  });
+});
+
+describe('lo de junto a la llegada choca (decisión 083)', () => {
+  const t = generarPiramide(1);
+  const suelo = (x: number, z: number, techo: number) => alturaSueloElCairo(t, x, z, techo);
+  function andar(x: number, z: number, giroCamara: number, pasos: number, saltoEn = -1, pararEn = Infinity) {
+    const p = aMundoElCairo(x, z);
+    const e = crearEscalador(p.x, SUELO_EL_CAIRO, p.z);
+    for (let i = 0; i < pasos; i++) pasoEscalador(e, { moverX: 0, moverY: i < pararEn ? 1 : 0, saltar: i === saltoEn, giroCamara }, suelo, PASO, limiteElCairo);
+    return { ...aLocalElCairo(e.x, e.z), y: e.y - SUELO_EL_CAIRO, enSuelo: e.enSuelo };
+  }
+  const NORTE = Math.PI;
+  const ESTE = -Math.PI / 2;
+
+  it('las palmeras no se atraviesan', () => {
+    const [x, z] = PALMERAS_EL_CAIRO[0]!;
+    expect(andar(x - 4, z, ESTE, 120).x).toBeLessThan(x);
+  });
+
+  it('la mesa de un puesto tampoco, pero de un salto se sube a ella', () => {
+    const [x, z] = PUESTOS_EL_CAIRO[0]!;
+    // Por el hueco entre los postes de delante, hacia la mesa.
+    expect(andar(x, z - 5, NORTE, 120).z).toBeLessThan(z - 1.4);
+    const encima = andar(x, z - 2.5, NORTE, 150, 1, 20);
+    expect(encima.enSuelo).toBe(true);
+    expect(encima.y).toBeCloseTo(0.95);
   });
 });

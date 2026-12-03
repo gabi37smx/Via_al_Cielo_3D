@@ -27,6 +27,7 @@ import type { Limite } from './ladera.ts';
 import { CIMA_PUERTA, PORTAL, RAMPA, alturaRampaPortal, barandillaPortal } from './puerta.ts';
 import { trozoEnCara, type SalienteCara } from './subidaCara.ts';
 import { fueraDeRectangulo, type Rectangulo } from './valencia.ts';
+import { cajaDeEsquinas, fueraDeObstaculos, sueloObstaculos, type Obstaculos } from './obstaculos.ts';
 
 /** El tramo de El Cairo es el décimo (índice 9). */
 export const INDICE_EL_CAIRO = 9;
@@ -149,6 +150,21 @@ export const PATAS_ESFINGE = { x0: ESFINGE.x0 - 17, x1: ESFINGE.x0 + 12, z0: (ES
 /** Hasta dónde se puede andar (m): el desierto alrededor de la pirámide. */
 export const BORDES_EL_CAIRO: Rectangulo = { x0: -260, x1: 260, z0: -430, z1: 260 };
 
+/* ---------- Lo que hay junto al Portal de llegada (decisión 083): se dibuja aquí mismo y choca ---------- */
+
+/** Las palmeras y los puestos de los vendedores (su centro). */
+export const PALMERAS_EL_CAIRO: readonly (readonly [number, number])[] = [[-60, PORTAL_LLEGADA_EL_CAIRO.z - 40], [-75, PORTAL_LLEGADA_EL_CAIRO.z - 15], [60, PORTAL_LLEGADA_EL_CAIRO.z - 45], [80, PORTAL_LLEGADA_EL_CAIRO.z - 20], [120, PORTAL_LLEGADA_EL_CAIRO.z + 30], [-130, PORTAL_LLEGADA_EL_CAIRO.z + 40], [200, PORTAL_LLEGADA_EL_CAIRO.z - 80], [-210, PORTAL_LLEGADA_EL_CAIRO.z - 70]];
+export const PUESTOS_EL_CAIRO: readonly (readonly [number, number])[] = [[-40, PORTAL_LLEGADA_EL_CAIRO.z + 10], [-28, PORTAL_LLEGADA_EL_CAIRO.z + 10], [34, PORTAL_LLEGADA_EL_CAIRO.z + 6], [46, PORTAL_LLEGADA_EL_CAIRO.z + 6]];
+
+/** Todo lo que choca junto a la llegada: el tronco de las palmeras y, en cada puesto, la mesa (se puede subir), los postes y la alfombra colgada. */
+export const OBSTACULOS_EL_CAIRO: Obstaculos = {
+  cajas: PUESTOS_EL_CAIRO.flatMap(([x, z]) => [cajaDeEsquinas(x - 2, x + 2, z - 1.4, z + 1.4, 0.95, { pisable: true }), cajaDeEsquinas(x - 2, x + 2, z + 2.02, z + 2.13, 2.8, { y0: 0.6 })]),
+  postes: [
+    ...PALMERAS_EL_CAIRO.map(([x, z]) => ({ x, z, r: 0.32, y1: 11 })),
+    ...PUESTOS_EL_CAIRO.flatMap(([x, z]) => ([[-2.5, -2], [2.5, -2], [-2.5, 2], [2.5, 2]] as const).map(([dx, dz]) => ({ x: x + dx, z: z + dz, r: 0.06, y1: 3 }))),
+  ],
+};
+
 /* ---------- La subida ---------- */
 
 export type SalientePiramide = SalienteCara;
@@ -195,6 +211,9 @@ export function alturaSueloElCairoLocal(t: Piramide, x: number, z: number, techo
   const ml = aMarcoDeLlegada(x, z);
   tomar(alturaRampaPortal(ml.x, ml.z) + LLEGADA_SOBRE_MADRID);
   if (dentro(ESFINGE, x, z)) tomar(SUELO_EL_CAIRO + ESFINGE.alto);
+  // Encima de la mesa de un puesto (decisión 083).
+  const mesa = sueloObstaculos(OBSTACULOS_EL_CAIRO, x, z, techo - SUELO_EL_CAIRO);
+  if (mesa > -Infinity) tomar(SUELO_EL_CAIRO + mesa);
   if (dentro(PATAS_ESFINGE, x, z)) tomar(SUELO_EL_CAIRO + PATAS_ESFINGE.alto);
   for (const tz of TERRAZAS) if (dentro(tz.rect, x, z)) tomar(tz.y);
   if (dentro(CUSPIDE, x, z)) {
@@ -218,6 +237,8 @@ export function limiteElCairoLocal(p: { x: number; z: number }, y: number): { nx
     const w = medioLadoPiramide(Math.max(h, 0));
     choque = fueraDeRectangulo(p, { x0: -w, x1: w, z0: -w, z1: w }) ?? choque;
   }
+  // Las palmeras y los puestos (decisión 083).
+  if (h < 8) choque = fueraDeObstaculos(OBSTACULOS_EL_CAIRO, p, h) ?? choque;
   if (h >= -1 && h < ESFINGE.alto - CONFIG.escalador.escalon) choque = fueraDeRectangulo(p, ESFINGE) ?? choque;
   if (h >= -1 && h < PATAS_ESFINGE.alto - CONFIG.escalador.escalon) choque = fueraDeRectangulo(p, PATAS_ESFINGE) ?? choque;
   // El pretil de la cúspide.

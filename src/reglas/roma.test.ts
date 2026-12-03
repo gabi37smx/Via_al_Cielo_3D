@@ -26,6 +26,10 @@ import {
   llegadaPortalRoma,
   puntoEnParada,
   zCaraSalienteRoma,
+  ARCO_CONSTANTINO,
+  HUECOS_ARCO,
+  PINOS_ROMA,
+  alturaSueloRoma,
 } from './roma.ts';
 import { GATOS, aranaGato, gatoCerca, generarGatos, posicionGato } from './gatos.ts';
 import { aLocalRoma } from './romaMarco.ts';
@@ -274,5 +278,34 @@ describe('los gatos de Roma (decisión 077)', () => {
     const jugadas = pasoPartida(partida, { x: p.x, y: g.y, z: p.z, aterrizaje: 0 }, { fragmentos: [], murcielagos: [], gatos }, 0);
     expect(jugadas).toContainEqual({ tipo: 'golpe', danio: 10, animal: 'gato' });
     expect(partida.vida).toBe(90);
+  });
+});
+
+describe('lo de la plaza choca (decisión 083)', () => {
+  const t = generarColiseo(1);
+  const suelo = (x: number, z: number, techo: number) => alturaSueloRoma(t, x, z, techo);
+  function andar(x: number, z: number, giroCamara: number, pasos: number) {
+    const p = aMundoRoma(x, z);
+    const e = crearEscalador(p.x, SUELO_ROMA, p.z);
+    for (let i = 0; i < pasos; i++) pasoEscalador(e, { moverX: 0, moverY: 1, saltar: false, giroCamara }, suelo, PASO, limiteRoma);
+    return { ...aLocalRoma(e.x, e.z), y: e.y - SUELO_ROMA };
+  }
+  const NORTE = Math.PI;
+  const ESTE = -Math.PI / 2;
+
+  it('los pinos no se atraviesan', () => {
+    const [x, z] = PINOS_ROMA[0]!;
+    expect(andar(x - 4, z, ESTE, 120).x).toBeLessThan(x);
+  });
+
+  it('el Arco de Constantino: por sus tres arcos se pasa', () => {
+    const A = ARCO_CONSTANTINO;
+    for (const [dx] of HUECOS_ARCO) expect(andar(A.x + dx * A.escala, A.z - 12, NORTE, 300).z).toBeGreaterThan(A.z + 6);
+  });
+
+  it('pero contra un machón (entre dos arcos) se para delante', () => {
+    const A = ARCO_CONSTANTINO;
+    // Entre el hueco del medio (hasta 4,55 m) y el de un lado (desde 9,66 m), sin tocar las columnas.
+    expect(andar(A.x + 7.1, A.z - 12, NORTE, 300).z).toBeLessThan(A.z - 3.7 * A.escala);
   });
 });

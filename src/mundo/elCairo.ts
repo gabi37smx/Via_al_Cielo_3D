@@ -18,7 +18,7 @@
  */
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { BORDES_EL_CAIRO, CENTRO_EL_CAIRO, CUSPIDE, ESFINGE, PIRAMIDE, PORTAL_LLEGADA_EL_CAIRO, PORTAL_TOKIO, SUELO_EL_CAIRO, TERRAZAS, medioLadoPiramide, zCaraSalientePiramide, type Piramide } from '../reglas/elCairo.ts';
+import { BORDES_EL_CAIRO, CENTRO_EL_CAIRO, CUSPIDE, ESFINGE, PALMERAS_EL_CAIRO, PIRAMIDE, PUESTOS_EL_CAIRO, PORTAL_LLEGADA_EL_CAIRO, PORTAL_TOKIO, SUELO_EL_CAIRO, TERRAZAS, medioLadoPiramide, zCaraSalientePiramide, type Piramide } from '../reglas/elCairo.ts';
 import { PORTAL, type FaseApertura } from '../reglas/puerta.ts';
 import { TORRES } from '../reglas/madrid.ts';
 import { crearPortal } from './puerta.ts';
@@ -272,15 +272,13 @@ function crearSuelo(): THREE.Group {
   return grupo;
 }
 
-/** Junto al Portal de llegada: palmeras y los puestos de los vendedores (toldos de colores, alfombras y vasijas). De adorno: no chocan. */
+/** Junto al Portal de llegada: palmeras y los puestos de los vendedores (toldos de colores, alfombras y vasijas). Chocan: dónde están viene de las reglas (decisión 083). */
 function crearPuestos(): THREE.Group {
   const grupo = new THREE.Group();
   grupo.name = 'puestos-el-cairo';
-  const P = PORTAL_LLEGADA_EL_CAIRO;
   const troncos: THREE.BufferGeometry[] = [];
   const hojas: THREE.BufferGeometry[] = [];
-  const palmeras: [number, number][] = [[-60, P.z - 40], [-75, P.z - 15], [60, P.z - 45], [80, P.z - 20], [120, P.z + 30], [-130, P.z + 40], [200, P.z - 80], [-210, P.z - 70]];
-  palmeras.forEach(([x, z], i) => {
+  PALMERAS_EL_CAIRO.forEach(([x, z], i) => {
     const inclina = ((i % 3) - 1) * 0.8;
     const alto = 11 + (i % 3) * 2;
     troncos.push(barra([x, 0, z], [x + inclina, alto, z], 0.32));
@@ -295,7 +293,7 @@ function crearPuestos(): THREE.Group {
   const toldos: THREE.BufferGeometry[][] = [[], [], []];
   const barro: THREE.BufferGeometry[] = [];
   const alfombras: THREE.BufferGeometry[][] = [[], []];
-  [[-40, P.z + 10], [-28, P.z + 10], [34, P.z + 6], [46, P.z + 6]].forEach(([x, z], i) => {
+  PUESTOS_EL_CAIRO.forEach(([x, z], i) => {
     for (const [dx, dz] of [[-2.5, -2], [2.5, -2], [-2.5, 2], [2.5, 2]] as const) postes.push(barra([x! + dx, 0, z! + dz], [x! + dx, 3, z! + dz], 0.06));
     toldos[i % 3]!.push(new THREE.CylinderGeometry(3.8, 3.8, 0.2, 4, 1).rotateY(Math.PI / 4).scale(1, 1, 0.75).translate(x!, 3.1, z!));
     postes.push(caja(x! - 2, x! + 2, 0.8, 0.95, z! - 1.4, z! + 1.4));
