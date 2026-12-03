@@ -13,7 +13,9 @@
  * los rivales del ordenador.
  */
 import { crearAzar, derivarSemilla, entre } from './azar.ts';
-import { PORTAL_LLEGADA_EL_CAIRO, SOBRE_LA_CARA, TERRAZAS, aMundoElCairo, medioLadoPiramide, type Piramide } from './elCairo.ts';
+import { PORTAL_LLEGADA_EL_CAIRO, SOBRE_LA_CARA, TERRAZAS, aMundoElCairo, alturaSueloElCairoLocal, limiteElCairoLocal, medioLadoPiramide, type Piramide } from './elCairo.ts';
+import { grosorPiramide } from './grosores.ts';
+import { rectaQueCabe, trozoLibre, type Cuerpo, type Entorno } from './caminos.ts';
 import { SUELO_EL_CAIRO } from './elCairoMarco.ts';
 
 export const CAMELLOS = {
@@ -60,22 +62,43 @@ export function generarCamellos(semilla: number, t: Piramide): Camello[] {
   const nuevo = (y: number, desde: { x: number; z: number }, hasta: { x: number; z: number }) =>
     camellos.push({ id: t.indice * 100 + camellos.length, y, desde, hasta, rapidez: entre(azar, CAMELLOS.rapidez[0], CAMELLOS.rapidez[1]), fase: azar() });
   const D = DESIERTO;
+  // Las rectas, sin cruzar nada que choque: las palmeras, los puestos, la Esfinge… (decisión 086).
+  const en = entornoElCairo(t);
+  const c = CUERPO_CAMELLO;
   for (let i = 0; i < CAMELLOS.enElDesierto; i++) {
-    const largo = entre(azar, 25, 50);
-    const angulo = azar() * Math.PI;
-    const dx = (Math.cos(angulo) * largo) / 2;
-    const dz = (Math.sin(angulo) * largo) / 2;
-    const cx = entre(azar, D.x0 + Math.abs(dx), D.x1 - Math.abs(dx));
-    const cz = entre(azar, D.z0 + Math.abs(dz), D.z1 - Math.abs(dz));
-    nuevo(SUELO_EL_CAIRO, { x: cx - dx, z: cz - dz }, { x: cx + dx, z: cz + dz });
+    const r = rectaQueCabe(en, SUELO_EL_CAIRO, c, () => {
+      const largo = entre(azar, 25, 50);
+      const angulo = azar() * Math.PI;
+      const dx = (Math.cos(angulo) * largo) / 2;
+      const dz = (Math.sin(angulo) * largo) / 2;
+      const cx = entre(azar, D.x0 + Math.abs(dx), D.x1 - Math.abs(dx));
+      const cz = entre(azar, D.z0 + Math.abs(dz), D.z1 - Math.abs(dz));
+      return { desde: { x: cx - dx, z: cz - dz }, hasta: { x: cx + dx, z: cz + dz } };
+    });
+    if (r) nuevo(SUELO_EL_CAIRO, r.desde, r.hasta);
   }
   for (const tz of TERRAZAS) {
     // Por el medio de la franja (algo hacia fuera), de lado a lado de lo que queda cerca de la subida: pegado a la
-    // cara o en el borde de fuera pasan sin tocar (a 1,7 m y a 1,6 m, y alcanzan 1,4).
+    // cara o en el borde de fuera pasan sin tocar (a 1,7 m y a 1,6 m, y alcanzan 1,4). Por lo libre.
     const z = tz.rect.z1 - SOBRE_LA_CARA / 2 - 0.3;
-    nuevo(tz.y, { x: -CAMELLOS.enTerraza, z }, { x: CAMELLOS.enTerraza, z });
+    const r = trozoLibre(en, { x: -CAMELLOS.enTerraza, z }, { x: CAMELLOS.enTerraza, z }, tz.y, c, 6);
+    if (r) nuevo(tz.y, r.desde, r.hasta);
   }
   return camellos;
+}
+
+/** Lo que ocupa un camello (m), para no cruzar nada (decisión 086): largo, con la cabeza alta. */
+export const CUERPO_CAMELLO: Cuerpo = { radio: 0.9, alto: 2.4 };
+
+/** El suelo y los límites de El Cairo, en su marco (para las rectas). */
+export function entornoElCairo(t: Piramide): Entorno {
+  const suelo = Object.assign((x: number, z: number, techo: number) => alturaSueloElCairoLocal(t, x, z, techo), {
+    grosor: (x: number, z: number, arriba: number) => {
+      const w = aMundoElCairo(x, z);
+      return grosorPiramide(t, w.x, w.z, arriba);
+    },
+  });
+  return { suelo, limite: limiteElCairoLocal };
 }
 
 /** Dónde está el camello en `tiempo` (s): va y viene por su recta sin parar. */

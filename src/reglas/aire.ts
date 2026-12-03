@@ -15,6 +15,7 @@
  */
 import { crearAzar, derivarSemilla, entre } from './azar.ts';
 import { ANCHO_ZIGZAG, RADIO_COLINA, dCara, type Ladera } from './ladera.ts';
+import { perfilEsquiva, zEsquiva, type Perfil } from './esquivar.ts';
 
 export const AIRE = {
   /**
@@ -27,6 +28,8 @@ export const AIRE = {
   danioAguila: 15,
   /** Distancia (m) del águila al centro del cuerpo para que golpee: es más grande que un murciélago. */
   radioGolpeAguila: 1,
+  /** Lo que ocupa con las alas abiertas (m): de ahí lo que se aparta de los salientes (decisión 086). */
+  radioAguila: 0.8,
   /** Van de −RECORRIDO a +RECORRIDO de lado: todo el zigzag y un poco más. */
   recorrido: ANCHO_ZIGZAG + 8,
   /** Cada cuántos segundos hay una ráfaga, cuánto dura y con qué fuerza empuja (m/s). */
@@ -47,6 +50,8 @@ export interface Aguila {
   vaiven: number;
   /** Ángulo del pasillo (el marco de la ladera): así se coloca sin la ladera. */
   angulo: number;
+  /** Para rodear los salientes por delante (decisión 086; d, lo lejos del pasillo); sin él, nada que esquivar. */
+  esquiva?: Perfil;
 }
 
 /** Dónde está el águila y hacia qué lado vuela (+1 hacia +u, −1 hacia −u). */
@@ -64,15 +69,22 @@ export function generarAguilas(semilla: number, l: Ladera, cantidad: number = AI
   const azar = crearAzar(derivarSemilla(semilla, 3000 + l.indice));
   const desde = l.base + 14; // la explanada y los primeros saltos, tranquilos
   const hasta = l.rellano - 6;
-  return Array.from({ length: cantidad }, (_, i) => ({
-    id: l.indice * 100 + i,
-    y: desde + ((hasta - desde) * (i + azar())) / cantidad,
-    separacion: entre(azar, 0.8, 3),
-    rapidez: entre(azar, 3, 5),
-    fase: azar(),
-    vaiven: entre(azar, 0.3, 0.8),
-    angulo: l.angulo,
-  }));
+  // Lo que sale de la cara: los salientes (su cara de arriba baja un poco hacia la pared: con margen).
+  const estorbos = l.salientes.map((s) => ({ u0: s.u - s.ancho / 2, u1: s.u + s.ancho / 2, y0: s.y - s.grosor - 0.2, y1: s.y + 0.2, fuera: dCara(s.y) - s.fondo }));
+  const r = AIRE.radioAguila;
+  return Array.from({ length: cantidad }, (_, i) => {
+    const a: Aguila = {
+      id: l.indice * 100 + i,
+      y: desde + ((hasta - desde) * (i + azar())) / cantidad,
+      separacion: entre(azar, 0.8, 3),
+      rapidez: entre(azar, 3, 5),
+      fase: azar(),
+      vaiven: entre(azar, 0.3, 0.8),
+      angulo: l.angulo,
+    };
+    a.esquiva = perfilEsquiva(estorbos, -AIRE.recorrido, AIRE.recorrido, () => [a.y - a.vaiven - r, a.y + a.vaiven + r], r);
+    return a;
+  });
 }
 
 export function posicionAguila(a: Aguila, tiempo: number): PosicionAguila {
@@ -83,7 +95,8 @@ export function posicionAguila(a: Aguila, tiempo: number): PosicionAguila {
   const ida = p < 2 * R;
   const u = ida ? -R + p : R - (p - 2 * R);
   const y = a.y + Math.sin(tiempo * 1.3 + a.fase * Math.PI * 2) * a.vaiven;
-  const d = dCara(y) - a.separacion;
+  // A su distancia de la cara o, si hay un saliente que sale más, rodeándolo por delante (decisión 086).
+  const d = Math.min(dCara(y) - a.separacion, zEsquiva(a.esquiva, u));
   const nx = Math.cos(a.angulo);
   const nz = Math.sin(a.angulo);
   return { x: nx * d - nz * u, y, z: nz * d + nx * u, u, sentido: ida ? 1 : -1 };

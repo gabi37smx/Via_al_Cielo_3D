@@ -12,7 +12,8 @@
  * ordenador.
  */
 import { crearAzar, derivarSemilla, entre } from './azar.ts';
-import { BALCONES, CIMA_LONDRES, aMundoLondres, caraShard, centroZigzagShard, type Shard } from './londres.ts';
+import { BALCONES, CIMA_LONDRES, aMundoLondres, caraShard, centroZigzagShard, zCaraSalienteShard, type Shard } from './londres.ts';
+import { perfilEsquiva, zEsquiva, type Estorbo, type Perfil } from './esquivar.ts';
 
 export const CUERVOS = {
   /** Cuántos hay en la torre. */
@@ -23,6 +24,8 @@ export const CUERVOS = {
   radioGolpe: 0.9,
   /** Lo que se pasan del zigzag a cada lado (m). */
   margen: 6,
+  /** Lo que ocupa uno con las alas (m): de ahí lo que se aparta de salientes y balcones (decisión 086). */
+  radio: 0.5,
 } as const;
 
 export interface Cuervo {
@@ -37,6 +40,8 @@ export interface Cuervo {
   fase: number;
   /** Lo que baja en el picado (m). */
   picado: number;
+  /** Para rodear los salientes y los balcones por delante (decisión 086); sin él, nada que esquivar. */
+  esquiva?: Perfil;
 }
 
 /** Dónde está el cuervo (en el mundo), hacia qué lado vuela y si va en picado (0-1). */
@@ -58,9 +63,31 @@ export function generarCuervos(semilla: number, t: Shard, cantidad: number = CUE
   for (let i = 0; i < cantidad; i++) {
     let y = desde + ((hasta - desde) * (i + azar())) / cantidad;
     for (const b of BALCONES) if (y > b.y - 1 && y < b.y + 5) y = b.y + 5;
-    cuervos.push({ id: t.indice * 100 + i, y, separacion: entre(azar, 2.5, 4.5), rapidez: entre(azar, 3, 5), fase: azar(), picado: entre(azar, 2, 3.5) });
+    const c: Cuervo = { id: t.indice * 100 + i, y, separacion: entre(azar, 2.5, 4.5), rapidez: entre(azar, 3, 5), fase: azar(), picado: entre(azar, 2, 3.5) };
+    const { u, ancho } = centroZigzagShard(y);
+    const R = ancho + CUERVOS.margen;
+    const r = CUERVOS.radio;
+    // En el picado baja: a cada punto, a su altura de ese punto.
+    c.esquiva = perfilEsquiva(estorbosShard(t), u - R, u + R, (uu) => {
+      const yy = c.y - c.picado * hondura((uu - u + R) / (2 * R));
+      return [yy - r, yy + r];
+    }, r);
+    cuervos.push(c);
   }
   return cuervos;
+}
+
+/** Lo hondo del picado (0-1) en cada punto de la pasada (0 en un extremo, 1 en el otro): lo más hondo, en el medio. */
+function hondura(s: number): number {
+  return Math.sin(Math.PI * s) ** 2;
+}
+
+/** Lo que sale de la cara de la torre: los salientes y los balcones (decisión 086). */
+function estorbosShard(t: Shard): Estorbo[] {
+  return [
+    ...t.salientes.map((s) => ({ u0: s.u - s.ancho / 2, u1: s.u + s.ancho / 2, y0: s.y - s.grosor, y1: s.y, fuera: zCaraSalienteShard(s) - s.fondo })),
+    ...BALCONES.map((b) => ({ u0: b.rect.x0, u1: b.rect.x1, y0: b.y - 1, y1: b.y + 0.1, fuera: b.rect.z0 })),
+  ];
 }
 
 export function posicionCuervo(c: Cuervo, tiempo: number): PosicionCuervo {
@@ -71,10 +98,10 @@ export function posicionCuervo(c: Cuervo, tiempo: number): PosicionCuervo {
   const ida = p < 2 * R;
   const desplazado = ida ? -R + p : R - (p - 2 * R);
   // En el medio de cada pasada, el picado: baja y se acerca a la cara (lo más hondo, en el centro).
-  const s = (desplazado + R) / (2 * R);
-  const hondo = Math.sin(Math.PI * s) ** 2;
+  const hondo = hondura((desplazado + R) / (2 * R));
   const y = c.y - c.picado * hondo;
-  const w = aMundoLondres(u + desplazado, caraShard(y).z - c.separacion * (1 - 0.55 * hondo));
+  // A su distancia de la cara o, si hay algo que sale más, rodeándolo por delante (decisión 086).
+  const w = aMundoLondres(u + desplazado, Math.min(caraShard(y).z - c.separacion * (1 - 0.55 * hondo), zEsquiva(c.esquiva, u + desplazado)));
   return { x: w.x, y, z: w.z, sentido: ida ? 1 : -1, picado: hondo };
 }
 

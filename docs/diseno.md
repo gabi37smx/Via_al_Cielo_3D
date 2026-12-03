@@ -244,6 +244,13 @@ Cada una en **su propia rama**: se prueba y, si no convence, no se fusiona y `ma
   - Medido con `npm run simular`: 50 de 50 en las 10 pantallas, con sus animales. Antes de estos cambios, con el cabezazo, 0 de 20 en 7 pantallas.
   - Las **plataformas, balcones y terrazas** (las paradas) siguen sin grosor: desde abajo aún se pasan, porque el último saliente de cada trozo queda debajo de ellas. Hacerlas sólidas exige que ese último saliente sobresalga más que la parada.
 
+- **086** · **Los animales esquivan: no atraviesan nada** (Gabi, 4-dic: «que los animales no los atraviesen sino que los esquiven, para que quede real, en todos los países… y revisar que las ratas no tienen patas, como les pasaba a los gatos de Roma»). Siguen saliendo solo de la semilla y del tiempo (en una sala todos los ven igual, sin mensajes):
+  - **Los que vuelan** (las águilas, los gallos, los cuervos y los murciélagos de la cueva): al crearlos se calcula su **perfil** (`reglas/esquivar.ts`): lo más cerca de la cara que pueden ir en cada punto de su recorrido, para quedar por delante de todo lo que sale a su altura (salientes, plataformas y balcones) con su tamaño y un margen. Se abren poco a poco (0,7 m por metro, sin latigazos) y vuelven; en el picado de los cuervos, a la altura de cada punto; en el pozo, el perfil da la vuelta. Los **rat penats** de Valencia ya esquivaban (decisión 054). Prueba: se sigue a todos 2 minutos en 3 semillas y ninguno se mete en un saliente (con el perfil apagado, sí).
+  - **Los que andan** (las ratas, los gatos y los camellos): su recta se comprueba al crearlos con el **mismo suelo y los mismos límites que el jugador** (`reglas/caminos.ts`): en su suelo, fuera de lo que choca (con su tamaño) y sin nada más bajo que ellos encima. Si cruza algo se busca otra o, en las terrazas y cornisas, se acorta por lo libre. Antes, en 30 semillas, 16 rectas de ratas y 12 de gatos cruzaban algo (taxis, farolas, Vespas…); ahora ninguna. Los **osos** de Madrid ya no atravesaban (usan el límite de Madrid).
+  - **Las ratas tienen patas**: cuatro patas cortas al trote (las de una diagonal a la vez), con el cuerpo un poco levantado.
+  - Para las capturas, `juego.irJuntoA('rata' | 'gato' | 'camello', i)` (solo con `npm run dev`).
+  - Crear el mundo pasa de 2 a 26 ms (una vez, al cargar). Con los animales esquivando, el escalador del ordenador recibe menos golpes en la cueva, la grieta y la montaña, y sigue llegando 20 de 20 en las 10 pantallas.
+
 ## Pendiente
 
 - **Rúbrica de la sesión 8** (release y defensa): aún no está publicada. La semana que viene el profesor publicará una guía y la rúbrica irá saliendo poco a poco, como en los otros proyectos.
