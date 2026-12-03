@@ -26,6 +26,7 @@ import { aMundoElCairo, alturaSueloElCairo, enElCairo, generarFragmentosPiramide
 import { generarCamellos, type Camello } from './camellos.ts';
 import { alturaSueloTorre, generarTramo, type Tramo } from './torre.ts';
 import { aMundoValencia, alturaSueloValencia, enValencia, limiteValencia } from './valencia.ts';
+import { grosorColiseo, grosorEiffel, grosorEmpire, grosorLadera, grosorPalau, grosorPiramide, grosorPuerta, grosorShard, grosorTorre } from './grosores.ts';
 
 export interface Mundo {
   semilla: number;
@@ -95,7 +96,26 @@ export function crearMundo(semilla: number): Mundo {
             ? alturaSueloValencia(x, z, techo, palau)
             : Math.max(alturaSueloTorre(tramos, x, z, techo), alturaSueloLadera(ladera, x, z, techo)),
       // Solo hay hielo en la montaña: en las ciudades, las cuestas (la rampa del Portal) no resbalan.
-      { resbala: (x: number, z: number) => !enMadrid(x, z) && !enValencia(x, z) && !enParis(x, z) && !enLondres(x, z) && !enNuevaYork(x, z) && !enRoma(x, z) && !enElCairo(x, z) },
+      {
+        resbala: (x: number, z: number) => !enMadrid(x, z) && !enValencia(x, z) && !enParis(x, z) && !enLondres(x, z) && !enNuevaYork(x, z) && !enRoma(x, z) && !enElCairo(x, z),
+        // Lo grueso de cada saliente (decisión 084): su canto choca y, saltando por debajo, la cabeza.
+        grosor: (x: number, z: number, arriba: number) =>
+          enMadrid(x, z)
+            ? grosorPuerta(puerta, x, z, arriba)
+            : enParis(x, z)
+              ? grosorEiffel(eiffel, x, z, arriba)
+              : enLondres(x, z)
+                ? grosorShard(shard, x, z, arriba)
+                : enNuevaYork(x, z)
+                  ? grosorEmpire(empire, x, z, arriba)
+                  : enRoma(x, z)
+                    ? grosorColiseo(coliseo, x, z, arriba)
+                    : enElCairo(x, z)
+                      ? grosorPiramide(piramide, x, z, arriba)
+                      : enValencia(x, z)
+                        ? grosorPalau(palau, x, z, arriba)
+                        : grosorTorre(tramos, x, z, arriba) || grosorLadera(ladera, x, z, arriba),
+      },
     ),
     limite: (p, y) =>
       enMadrid(p.x, p.z) ? limiteMadridConPuerta(p, y) : enParis(p.x, p.z) ? limiteEiffelMundo(p, y) ?? limiteParisConPortal(p, y) : enLondres(p.x, p.z) ? limiteLondres(p, y) : enNuevaYork(p.x, p.z) ? limiteNuevaYork(p, y) : enRoma(p.x, p.z) ? limiteRoma(p, y) : enElCairo(p.x, p.z) ? limiteElCairo(p, y) : enValencia(p.x, p.z) ? limiteValencia(p, y) : limiteMontana(p, y),

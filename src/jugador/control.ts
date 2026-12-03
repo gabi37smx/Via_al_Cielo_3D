@@ -34,7 +34,18 @@ export type Postura = 'quieto' | 'corriendo' | 'subiendo' | 'cayendo' | 'dobleSa
  * Si trae `resbala`, solo resbalan las cuestas donde diga (el hielo de la
  * montaña); sin él, todas. Así la rampa del Portal no es de hielo (decisión 050).
  */
-export type Suelo = ((x: number, z: number, techo: number) => number) & { resbala?: (x: number, z: number) => boolean };
+export type Suelo = ((x: number, z: number, techo: number) => number) & {
+  resbala?: (x: number, z: number) => boolean;
+  /**
+   * Lo grueso (m) de lo que tiene la cara de arriba en `arriba` bajo (x, z):
+   * el de su saliente, o 0 si no se sabe (decisión 084, reglas/grosores.ts).
+   * Sin él, todo se trata solo por su cara de arriba (como antes).
+   */
+  grosor?: (x: number, z: number, arriba: number) => number;
+};
+
+/** Lo más grueso que puede ser un saliente (m): hasta aquí por encima de la cabeza se busca su canto. */
+const GROSOR_MAX = 1;
 
 /** El paracaídas (decisión 046): sin él, puesto (plegado a la espalda) o abierto. */
 export type Paracaidas = 'sin' | 'puesto' | 'abierto';
@@ -282,7 +293,12 @@ export function pasoEscalador(
       e.enSuelo = false;
     }
   } else {
-    e.y = yNueva;
+    // Subiendo: con la cabeza contra la cara de abajo de un saliente, se para ahí (decisión 084).
+    const techo = techoAlSubir(suelo, e.x, e.z, e.y, yNueva);
+    if (techo !== null) {
+      e.y = techo - C.alto;
+      e.vy = 0;
+    } else e.y = yNueva;
     e.enSuelo = false;
   }
   if (!e.enSuelo) e.alturaMaxima = Math.max(e.alturaMaxima, e.y);
@@ -314,13 +330,59 @@ export function pasoEscalador(
 const CONTORNO: readonly (readonly [number, number])[] = [[0, 0], ...Array.from({ length: 8 }, (_, k) => [Math.cos((k * Math.PI) / 4) * C.radio * 0.95, Math.sin((k * Math.PI) / 4) * C.radio * 0.95] as const)];
 
 /**
- * ¿Hay algo con la cara de arriba entre un escalón y lo alto del cuerpo, con
- * los pies en `y`, en algún punto del cuerpo (centrado en x, z)? Con el
- * contorno, y no solo el centro: si no, medio cuerpo se metía en el bordillo.
+ * ¿Hay algo que ocupe el cuerpo (centrado en x, z) con los pies en `y`, en
+ * algún punto de su contorno (no solo el centro: si no, medio cuerpo se metía
+ * en el bordillo)? Lo que tenga la cara de arriba entre un escalón y lo alto
+ * del cuerpo (decisión 082) o, si es un saliente, su canto: la cara de arriba
+ * por encima de la cabeza pero la de abajo por debajo de ella (decisión 084).
  */
 export function hayPared(suelo: Suelo, x: number, z: number, y: number): boolean {
-  for (const [dx, dz] of CONTORNO) if (suelo(x + dx, z + dz, y + C.alto) > y + C.escalon + 1e-6) return true;
+  for (const [dx, dz] of CONTORNO) {
+    if (suelo(x + dx, z + dz, y + C.alto) > y + C.escalon + 1e-6) return true;
+    if (suelo.grosor && cantoEncima(suelo, x + dx, z + dz, y + C.alto, y + C.alto + GROSOR_MAX) !== null) return true;
+  }
   return false;
+}
+
+/**
+ * La cara de abajo más baja de un saliente que tenga la cara de arriba entre
+ * `desde` y `hasta` en (x, z) y la de abajo por debajo de `hasta`… pero que
+ * se meta por debajo de `desde` (null si no hay). Se buscan varios, por si hay
+ * uno encima de otro.
+ */
+function cantoEncima(suelo: Suelo, x: number, z: number, desde: number, hasta: number): number | null {
+  let techo = hasta;
+  let canto: number | null = null;
+  for (let k = 0; k < 4; k++) {
+    const arriba = suelo(x, z, techo);
+    if (arriba <= desde) break;
+    const abajo = arriba - (suelo.grosor?.(x, z, arriba) ?? 0);
+    if (abajo < desde - 1e-6 && arriba > desde) canto = canto === null ? abajo : Math.min(canto, abajo);
+    techo = arriba - 1e-3;
+  }
+  return canto;
+}
+
+/**
+ * La cara de abajo del saliente más bajo con el que se da la cabeza al subir
+ * de `y0` a `y1` (pies) en (x, z), o null (decisión 084). Solo lo que estaba
+ * entero por encima de la cabeza al empezar el paso: si ya estaba dentro, no.
+ */
+function techoAlSubir(suelo: Suelo, x: number, z: number, y0: number, y1: number): number | null {
+  if (!suelo.grosor || !C.chocarCabeza) return null;
+  const cabeza0 = y0 + C.alto;
+  const cabeza1 = y1 + C.alto;
+  let techo = cabeza1 + GROSOR_MAX;
+  let mejor: number | null = null;
+  for (let k = 0; k < 4; k++) {
+    const arriba = suelo(x, z, techo);
+    if (arriba <= cabeza0) break;
+    const g = suelo.grosor(x, z, arriba);
+    const abajo = arriba - g;
+    if (g > 0 && abajo >= cabeza0 - 1e-6 && abajo < cabeza1) mejor = mejor === null ? abajo : Math.min(mejor, abajo);
+    techo = arriba - 1e-3;
+  }
+  return mejor;
 }
 
 /**

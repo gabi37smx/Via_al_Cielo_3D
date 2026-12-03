@@ -58,6 +58,17 @@ export const CONFIG = {
      * pies es una PARED: no se atraviesa andando ni en el aire (decisión 082).
      */
     alto: 1.5,
+    /**
+     * Los salientes tienen su grosor (decisión 084): su canto choca de lado
+     * aunque su cara de arriba quede por encima de la cabeza y, con
+     * `chocarCabeza`, saltando por debajo uno se da con la cabeza (como en la
+     * vida real: Gabi, «que respetemos las leyes de la física»). Sin él, se
+     * atraviesan desde abajo (los salientes «de un sentido» de antes).
+     * APAGADO: con él, en 7 de las 10 pantallas el escalador del ordenador no
+     * llega (0 de 20): en las subidas en zigzag el saliente de arriba tapa el
+     * salto. Encenderlo exige recolocar los salientes de esas pantallas.
+     */
+    chocarCabeza: false,
     /*
      * Agarrarse al borde y trepar (idea I3). Si en el aire el borde de un
      * saliente queda delante y a la altura de las manos, se agarra.
