@@ -17,7 +17,7 @@
  */
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { ANDAMIO, BORDES_ROMA, CENTRO_ROMA, COLISEO, D_ARENA, ESCENARIO, GRADAS, HIPOGEO, PORTAL_EL_CAIRO, PORTAL_LLEGADA_ROMA, PUERTAS_COLISEO, SUELO_ROMA, zCaraSalienteRoma, type Coliseo } from '../reglas/roma.ts';
+import { ANDAMIO, ANFORAS_ROMA, ARCO_CONSTANTINO, BORDES_ROMA, CENTRO_ROMA, CIPRESES_ROMA, COLISEO, COLUMNAS_ARCO, CUADRIGA_ROMA, D_ARENA, ESCENARIO, FIAT_ROMA, GLADIADORES_ROMA, GRADAS, GRUA_ROMA, HIPOGEO, HUECOS_ARCO, PEANA_GLADIADOR, PINOS_ROMA, PORTAL_EL_CAIRO, PORTAL_LLEGADA_ROMA, PUERTAS_COLISEO, VESPAS_ROMA, SUELO_ROMA, zCaraSalienteRoma, type Coliseo } from '../reglas/roma.ts';
 import { PORTAL, type FaseApertura } from '../reglas/puerta.ts';
 import { TORRES } from '../reglas/madrid.ts';
 import { crearPortal } from './puerta.ts';
@@ -379,7 +379,7 @@ function gladiador(x: number, y: number, z: number, giro: number, e = 1.7): THRE
  * Lo de la arena (decisión 078): en el escenario, dos gladiadores de bronce en
  * su peana, lanzas y escudos de legionario; por la arena, una cuadriga (sin
  * caballos), escudos redondos y lanzas tirados, ánforas; y los estandartes
- * rojos con «SPQR» colgados del podio. De adorno: no chocan.
+ * rojos con «SPQR» colgados del podio. Chocan (decisión 083): dónde están viene de reglas/roma.ts.
  */
 function crearCosasDeLaArena(): THREE.Group {
   const grupo = new THREE.Group();
@@ -392,8 +392,8 @@ function crearCosasDeLaArena(): THREE.Group {
   const rojo: THREE.BufferGeometry[] = [];
   const barro: THREE.BufferGeometry[] = [];
   // Los dos gladiadores, en el escenario, mirándose, cada uno en su peana.
-  const PEANA = 1.4;
-  for (const [x, z, giro] of [[85, 20, Math.PI], [85, -20, 0]] as const) {
+  const PEANA = PEANA_GLADIADOR;
+  for (const [x, z, giro] of GLADIADORES_ROMA) {
     marmol.push(caja(x - 1.2, x + 1.2, E.alto, E.alto + PEANA, z - 1.2, z + 1.2));
     bronce.push(...gladiador(x, E.alto + PEANA, z, giro));
   }
@@ -406,8 +406,8 @@ function crearCosasDeLaArena(): THREE.Group {
   madera.push(caja(119.9, 120.9, E.alto + 2.2, E.alto + 2.35, -7, 7));
   for (let k = 0; k < 3; k++) rojo.push(caja(123, 123.15, E.alto, E.alto + 1.8, -4 + k * 3, -2.9 + k * 3));
   // La cuadriga, en la arena del lado este (−x): la caja abierta por detrás, dos ruedas y la lanza.
-  const cx = -178;
-  const cz = 30;
+  const cx = CUADRIGA_ROMA.x;
+  const cz = CUADRIGA_ROMA.z;
   rojo.push(caja(cx - 0.9, cx + 0.9, 0.9, 2, cz + 0.2, cz + 0.35), caja(cx - 0.9, cx - 0.75, 0.9, 2, cz - 1.1, cz + 0.35), caja(cx + 0.75, cx + 0.9, 0.9, 2, cz - 1.1, cz + 0.35));
   madera.push(caja(cx - 0.9, cx + 0.9, 0.8, 0.95, cz - 1.1, cz + 0.35), barra([cx, 0.9, cz + 0.3], [cx, 1.1, cz + 4.5], 0.08), caja(cx - 1.2, cx + 1.2, 1.05, 1.15, cz + 4.4, cz + 4.6));
   for (const s of [-1, 1]) {
@@ -422,7 +422,7 @@ function crearCosasDeLaArena(): THREE.Group {
     bronce.push(new THREE.CylinderGeometry(0.6, 0.6, 0.08, 16).rotateX(1.2).translate(x, 0.55, z));
     madera.push(barra([x + 1, 0.05, z - 1.5], [x + 2.2, 0.2, z + 1.6], 0.04));
   }
-  for (const [x, z, y0] of [[-185, 55, 0], [-160, -70, 0], [195, 20, 0], [168, -75, 0], [110, 60, E.alto]] as const) {
+  for (const [x, z, y0] of ANFORAS_ROMA) {
     for (let k = 0; k < 4; k++) {
       const ax = x + (k % 2) * 0.9;
       const az = z + Math.floor(k / 2) * 0.9;
@@ -585,11 +585,11 @@ function crearAndamio(): THREE.Group {
     juntar([caja(A.x0 - 0.05, A.x0 + 0.05, y0 + 4, A.cima - 2, A.z0, A.z1), caja(A.x1 - 0.05, A.x1 + 0.05, y0 + 4, A.cima - 2, A.z0, A.z1)]),
     new THREE.MeshStandardMaterial({ color: 0x3f8a4a, roughness: 0.9, transparent: true, opacity: 0.55 }),
   );
-  // Una grúa torre amarilla junto al Coliseo (de adorno): el mástil, la pluma y el contrapeso.
+  // Una grúa torre amarilla junto al Coliseo (su mástil choca): el mástil, la pluma y el contrapeso.
   const grua: THREE.BufferGeometry[] = [];
-  const gx = 60;
-  const gz = -COLISEO.b - 40;
-  const alto = 250;
+  const gx = GRUA_ROMA.x;
+  const gz = GRUA_ROMA.z;
+  const alto = GRUA_ROMA.alto;
   for (const [dx, dz] of [[-1.2, -1.2], [1.2, -1.2], [1.2, 1.2], [-1.2, 1.2]] as const) grua.push(barra([gx + dx, 0, gz + dz], [gx + dx, alto, gz + dz], 0.18));
   for (let y = 0; y < alto; y += 6) grua.push(barra([gx - 1.2, y, gz - 1.2], [gx + 1.2, y + 6, gz + 1.2], 0.08), barra([gx + 1.2, y, gz - 1.2], [gx - 1.2, y + 6, gz + 1.2], 0.08));
   grua.push(caja(gx - 70, gx + 18, alto, alto + 2.4, gz - 1, gz + 1), barra([gx, alto + 10, gz], [gx - 68, alto + 2.4, gz], 0.12), barra([gx, alto + 10, gz], [gx + 16, alto + 2.4, gz], 0.12), caja(gx - 1.5, gx + 1.5, alto, alto + 10, gz - 1.5, gz + 1.5));
@@ -648,28 +648,28 @@ function crearSuelo(): THREE.Group {
   return grupo;
 }
 
-/** En la plaza: el Arco de Constantino, pinos piñoneros, cipreses, Vespas y un Fiat 500 (todo de adorno: no choca). */
+/** En la plaza: el Arco de Constantino, pinos piñoneros, cipreses, Vespas y un Fiat 500 (chocan: dónde están viene de las reglas, decisión 083). */
 function crearPlaza(): THREE.Group {
   const grupo = new THREE.Group();
   grupo.name = 'plaza-roma';
   const marmol: THREE.BufferGeometry[] = [];
   const sombra: THREE.BufferGeometry[] = [];
   // EL ARCO DE CONSTANTINO: tres arcos (el del medio, grande), las columnas de delante, el ático con la inscripción y las estatuas.
-  const ax = -55;
-  const az = PORTAL_LLEGADA_ROMA.z + 35;
-  const e = 1.4; // algo más grande que el de verdad
+  const ax = ARCO_CONSTANTINO.x;
+  const az = ARCO_CONSTANTINO.z;
+  const e = ARCO_CONSTANTINO.escala; // algo más grande que el de verdad
   const ancho = 26 * e;
   const fondo = 7.4 * e;
   const alto = 21 * e;
   marmol.push(caja(ax - ancho / 2, ax + ancho / 2, 0, alto * 0.72, az - fondo / 2, az + fondo / 2), caja(ax - ancho / 2 - 0.3, ax + ancho / 2 + 0.3, alto * 0.72, alto, az - fondo / 2 - 0.3, az + fondo / 2 + 0.3));
   // Los huecos de los arcos (en sombra, de lado a lado).
-  for (const [dx, w, h] of [[0, 6.5 * e, 11.5 * e], [-8.6 * e, 3.4 * e, 7.4 * e], [8.6 * e, 3.4 * e, 7.4 * e]] as const) {
+  for (const [dx, w, h] of HUECOS_ARCO.map(([dx, w, h]) => [dx * e, w * e, h * e] as const)) {
     sombra.push(caja(ax + dx - w / 2, ax + dx + w / 2, 0, h - w / 2, az - fondo / 2 - 0.05, az + fondo / 2 + 0.05));
     sombra.push(new THREE.CylinderGeometry(w / 2, w / 2, fondo + 0.1, 16, 1, false, 0, Math.PI).rotateX(Math.PI / 2).rotateZ(Math.PI / 2).translate(ax + dx, h - w / 2, az));
   }
   // Las cuatro columnas de cada cara y las estatuas de encima.
   for (const dz of [-fondo / 2 - 0.8, fondo / 2 + 0.8]) {
-    for (const dx of [-11, -4.2, 4.2, 11]) {
+    for (const dx of COLUMNAS_ARCO) {
       marmol.push(new THREE.CylinderGeometry(0.55 * e, 0.6 * e, alto * 0.62, 12).translate(ax + dx * e, alto * 0.31 + 0.6, az + dz));
       marmol.push(caja(ax + dx * e - 0.8, ax + dx * e + 0.8, alto * 0.72, alto * 0.72 + 1.2, az + dz - 0.8, az + dz + 0.8));
       sombra.push(new THREE.CylinderGeometry(0.45, 0.55, 3.2, 8).translate(ax + dx * e, alto + 1.6, az + dz * 0.6));
@@ -679,24 +679,22 @@ function crearPlaza(): THREE.Group {
   const troncos: THREE.BufferGeometry[] = [];
   const copas: THREE.BufferGeometry[] = [];
   const cipreses: THREE.BufferGeometry[] = [];
-  const pinos: [number, number][] = [[-120, -330], [-150, -280], [-95, -230], [110, -330], [145, -265], [95, -225], [-200, -150], [200, -140], [-230, 40], [230, 60], [-180, 180], [170, 190]];
-  pinos.forEach(([x, z], i) => {
+  PINOS_ROMA.forEach(([x, z], i) => {
     const inclina = ((i % 3) - 1) * 1.2;
     troncos.push(barra([x, 0, z], [x + inclina, 13, z], 0.45));
     copas.push(new THREE.SphereGeometry(1, 12, 8).scale(7, 2.4, 7).translate(x + inclina, 14.5, z));
   });
-  for (const [x, z] of [[-30, -350], [30, -350], [-30, -380], [30, -380], [-250, -300], [250, -300]] as const) cipreses.push(new THREE.ConeGeometry(1.6, 15, 8).translate(x, 7.5, z));
+  for (const [x, z] of CIPRESES_ROMA) cipreses.push(new THREE.ConeGeometry(1.6, 15, 8).translate(x, 7.5, z));
   // Vespas (de colores) y un Fiat 500, aparcados al borde de la plaza.
   const colores: THREE.BufferGeometry[][] = [[], [], []];
   const negro: THREE.BufferGeometry[] = [];
-  const vespas: [number, number][] = [[40, -330], [43, -330], [46, -331], [-70, -345], [-67, -346]];
-  vespas.forEach(([x, z], i) => {
+  VESPAS_ROMA.forEach(([x, z], i) => {
     const c = colores[i % 3]!;
     c.push(caja(x - 0.3, x + 0.3, 0.3, 0.9, z - 0.8, z + 0.6), caja(x - 0.28, x + 0.28, 0.9, 1.05, z - 0.5, z + 0.3), barra([x, 0.6, z + 0.6], [x, 1.25, z + 0.75], 0.05));
     for (const dz of [-0.75, 0.6]) negro.push(new THREE.CylinderGeometry(0.28, 0.28, 0.12, 10).rotateZ(Math.PI / 2).translate(x, 0.28, z + dz));
   });
-  const fx = 70;
-  const fz = -350;
+  const fx = FIAT_ROMA.x;
+  const fz = FIAT_ROMA.z;
   colores[1]!.push(caja(fx - 0.75, fx + 0.75, 0.3, 0.95, fz - 1.5, fz + 1.5), new THREE.SphereGeometry(1, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2).scale(0.72, 0.62, 1.15).translate(fx, 0.95, fz - 0.1));
   for (const dz of [-1, 1]) for (const s of [-1, 1]) negro.push(new THREE.CylinderGeometry(0.3, 0.3, 0.2, 10).rotateZ(Math.PI / 2).translate(fx + s * 0.72, 0.3, fz + dz));
   grupo.add(

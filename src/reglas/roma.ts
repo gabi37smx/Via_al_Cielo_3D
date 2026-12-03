@@ -28,6 +28,7 @@ import type { Limite } from './ladera.ts';
 import { CIMA_PUERTA, PORTAL, RAMPA, alturaRampaPortal, barandillaPortal } from './puerta.ts';
 import { trozoEnCara, type SalienteCara } from './subidaCara.ts';
 import { fueraDeRectangulo, type Rectangulo } from './valencia.ts';
+import { cajaDeEsquinas, fueraDeObstaculos, sueloObstaculos, type Caja, type Obstaculos, type Poste } from './obstaculos.ts';
 
 /** El tramo de Roma es el noveno (índice 8). */
 export const INDICE_ROMA = 8;
@@ -316,6 +317,68 @@ export function llegadaPortalRoma(): { x: number; y: number; z: number; orientac
 /** Hasta dónde se puede andar (m): la plaza alrededor del Coliseo (y su arena, dentro). */
 export const BORDES_ROMA: Rectangulo = { x0: -290, x1: 290, z0: -400, z1: 250 };
 
+/* ---------- Lo que hay por la plaza y la arena (decisión 083): se dibuja aquí mismo y choca ---------- */
+
+/** El Arco de Constantino (algo más grande que el de verdad): centro, escala y medidas. */
+export const ARCO_CONSTANTINO = { x: -55, z: PORTAL_LLEGADA_ROMA.z + 35, escala: 1.4 } as const;
+/** Sus tres huecos: [desplazamiento en x, ancho, alto hasta lo alto del arco] (sin escalar). Por ellos se pasa. */
+export const HUECOS_ARCO: readonly (readonly [number, number, number])[] = [[0, 6.5, 11.5], [-8.6, 3.4, 7.4], [8.6, 3.4, 7.4]];
+/** Las columnas de cada cara (su x, sin escalar). */
+export const COLUMNAS_ARCO: readonly number[] = [-11, -4.2, 4.2, 11];
+/** Los pinos piñoneros, los cipreses, las Vespas y el Fiat 500. */
+export const PINOS_ROMA: readonly (readonly [number, number])[] = [[-120, -330], [-150, -280], [-95, -230], [110, -330], [145, -265], [95, -225], [-200, -150], [200, -140], [-230, 40], [230, 60], [-180, 180], [170, 190]];
+export const CIPRESES_ROMA: readonly (readonly [number, number])[] = [[-30, -350], [30, -350], [-30, -380], [30, -380], [-250, -300], [250, -300]];
+export const VESPAS_ROMA: readonly (readonly [number, number])[] = [[40, -330], [43, -330], [46, -331], [-70, -345], [-67, -346]];
+export const FIAT_ROMA = { x: 70, z: -350 } as const;
+/** La grúa torre amarilla (su mástil) y lo alto de su pluma. */
+export const GRUA_ROMA = { x: 60, z: -COLISEO.b - 40, alto: 250 } as const;
+/** En la arena: los gladiadores en su peana (en el escenario), la cuadriga y los grupos de ánforas [x, z, sobre el suelo]. */
+export const GLADIADORES_ROMA: readonly (readonly [number, number, number])[] = [[85, 20, Math.PI], [85, -20, 0]];
+export const PEANA_GLADIADOR = 1.4;
+export const CUADRIGA_ROMA = { x: -178, z: 30 } as const;
+export const ANFORAS_ROMA: readonly (readonly [number, number, number])[] = [[-185, 55, 0], [-160, -70, 0], [195, 20, 0], [168, -75, 0], [110, 60, ESCENARIO.alto]];
+
+/** Todo lo que choca por la plaza y por la arena (en el marco de Roma, con las alturas sobre la plaza). */
+export const OBSTACULOS_ROMA: Obstaculos = (() => {
+  const A = ARCO_CONSTANTINO;
+  const e = A.escala;
+  const ancho = 26 * e;
+  const fondo = 7.4 * e;
+  const alto = 21 * e;
+  const cuerpo = alto * 0.72;
+  const cajas: Caja[] = [];
+  // El arco: los machones entre los huecos, lo de encima de cada hueco y el ático (en lo alto se puede estar).
+  const huecos = HUECOS_ARCO.map(([dx, w, h]) => ({ x0: dx * e - (w * e) / 2, x1: dx * e + (w * e) / 2, techo: h * e - (w * e) / 2 })).sort((a, b) => a.x0 - b.x0);
+  let desde = -ancho / 2;
+  for (const h of huecos) {
+    cajas.push(cajaDeEsquinas(A.x + desde, A.x + h.x0, A.z - fondo / 2, A.z + fondo / 2, cuerpo));
+    cajas.push(cajaDeEsquinas(A.x + h.x0, A.x + h.x1, A.z - fondo / 2, A.z + fondo / 2, cuerpo, { y0: h.techo }));
+    desde = h.x1;
+  }
+  cajas.push(cajaDeEsquinas(A.x + desde, A.x + ancho / 2, A.z - fondo / 2, A.z + fondo / 2, cuerpo));
+  cajas.push(cajaDeEsquinas(A.x - ancho / 2 - 0.3, A.x + ancho / 2 + 0.3, A.z - fondo / 2 - 0.3, A.z + fondo / 2 + 0.3, alto, { y0: cuerpo, pisable: true }));
+  const postes: Poste[] = [];
+  for (const dz of [-fondo / 2 - 0.8, fondo / 2 + 0.8]) for (const dx of COLUMNAS_ARCO) postes.push({ x: A.x + dx * e, z: A.z + dz, r: 0.6 * e, y1: cuerpo + 1.2 });
+  // Los árboles (el tronco del pino; el ciprés entero, que es estrecho) y los vehículos (encima se puede estar).
+  postes.push(...PINOS_ROMA.map(([x, z]) => ({ x, z, r: 0.45, y1: 13 })), ...CIPRESES_ROMA.map(([x, z]) => ({ x, z, r: 1.2, y1: 15 })));
+  cajas.push(...VESPAS_ROMA.map(([x, z]) => cajaDeEsquinas(x - 0.3, x + 0.3, z - 0.8, z + 0.88, 1.05, { pisable: true })));
+  cajas.push(cajaDeEsquinas(FIAT_ROMA.x - 0.75, FIAT_ROMA.x + 0.75, FIAT_ROMA.z - 1.5, FIAT_ROMA.z + 1.5, 1.5, { pisable: true }));
+  cajas.push(cajaDeEsquinas(GRUA_ROMA.x - 1.4, GRUA_ROMA.x + 1.4, GRUA_ROMA.z - 1.4, GRUA_ROMA.z + 1.4, GRUA_ROMA.alto));
+  // En el escenario: las peanas (se puede subir) con su gladiador, el travesaño con las lanzas y los escudos.
+  const E = ESCENARIO;
+  for (const [x, z] of GLADIADORES_ROMA) {
+    cajas.push(cajaDeEsquinas(x - 1.2, x + 1.2, z - 1.2, z + 1.2, E.alto + PEANA_GLADIADOR, { y0: E.alto, pisable: true }));
+    postes.push({ x, z, r: 0.6, y0: E.alto + PEANA_GLADIADOR, y1: E.alto + PEANA_GLADIADOR + 2.2 });
+  }
+  cajas.push(cajaDeEsquinas(119.9, 120.9, -7, 7, E.alto + 3.4, { y0: E.alto }));
+  for (let k = 0; k < 3; k++) cajas.push(cajaDeEsquinas(123, 123.15, -4 + k * 3, -2.9 + k * 3, E.alto + 1.8, { y0: E.alto }));
+  // La cuadriga (la caja con sus ruedas, la lanza y el yugo) y los grupos de ánforas.
+  const Q = CUADRIGA_ROMA;
+  cajas.push(cajaDeEsquinas(Q.x - 1.15, Q.x + 1.15, Q.z - 1.2, Q.z + 0.4, 2), cajaDeEsquinas(Q.x - 0.1, Q.x + 0.1, Q.z + 0.4, Q.z + 4.4, 1.15, { y0: 0.8 }), cajaDeEsquinas(Q.x - 1.2, Q.x + 1.2, Q.z + 4.4, Q.z + 4.6, 1.15, { y0: 0.8 }));
+  cajas.push(...ANFORAS_ROMA.map(([x, z, y0]) => cajaDeEsquinas(x - 0.35, x + 1.25, z - 0.35, z + 1.25, y0 + 1.45, { y0 })));
+  return { cajas, postes };
+})();
+
 /* ---------- La subida ---------- */
 
 export type SalienteRoma = SalienteCara;
@@ -357,6 +420,8 @@ export function sobreSalienteRoma(s: SalienteRoma, x: number, z: number, margen 
  */
 export function alturaSueloRomaLocal(t: Coliseo, x: number, z: number, techo: number): number {
   let mejor = techo >= SUELO_ROMA ? SUELO_ROMA : -Infinity;
+  // Encima del Arco, de las Vespas, del Fiat o de una peana (decisión 083).
+  mejor = Math.max(mejor, SUELO_ROMA + sueloObstaculos(OBSTACULOS_ROMA, x, z, techo - SUELO_ROMA));
   const ml = aMarcoDeLlegada(x, z);
   const rampaLlegada = alturaRampaPortal(ml.x, ml.z) + LLEGADA_SOBRE_MADRID;
   if (rampaLlegada <= techo && rampaLlegada > mejor) mejor = rampaLlegada;
@@ -392,6 +457,8 @@ export function alturaSueloRomaLocal(t: Coliseo, x: number, z: number, techo: nu
 export function limiteRomaLocal(p: { x: number; z: number }, y: number): { nx: number; nz: number } | null {
   const h = y - SUELO_ROMA;
   let choque: { nx: number; nz: number } | null = null;
+  // El Arco de Constantino, los árboles, los vehículos, la grúa y lo de la arena (decisión 083).
+  if (h < 35) choque = fueraDeObstaculos(OBSTACULOS_ROMA, p, h) ?? choque;
   if (h >= -1 && h < COLISEO.atico) {
     const d = distanciaElipse(p.x, p.z);
     const R = RADIO_CUERPO;
