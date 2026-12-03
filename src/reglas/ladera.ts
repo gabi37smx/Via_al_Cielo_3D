@@ -398,10 +398,15 @@ export function salidaLadera(l: Ladera): { x: number; z: number } {
  * nieve (o si ya está fuera), y se los quita si vuelve a la roca del pozo.
  * Entre el pozo y el soporte se queda como estaba (`antes`): así no se los
  * pone y se los quita una y otra vez si se para justo delante.
+ * Lejos de la montaña (en las ciudades, que están a miles de metros y a más
+ * altura que la cima) no se llevan nunca: si no, los rivales y los otros
+ * jugadores, que se dibujan con esta regla, irían con ellos por Valencia o
+ * por París (decisión 081).
  */
 export function conCrampones(l: Ladera, x: number, y: number, z: number, antes: boolean): boolean {
   if (y < l.base - 1) return false;
   const r = Math.hypot(x, z);
+  if (r > RADIO_MUNDO + 1) return false;
   if (r >= RADIO_COLINA || y >= ALTO_COLINA - 0.5) return true;
   const { d, u } = aLocal(l, x, z);
   if (enPasillo(d, u) && d >= CRAMPONES.d) return true;
