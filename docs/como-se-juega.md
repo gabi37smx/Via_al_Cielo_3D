@@ -53,6 +53,7 @@ Las pantallas se agrupan en **bloques de 3**: el bloque 1 es la naturaleza (cuev
 ## Las reglas
 
 - **Salientes de un sentido:** se atraviesan desde abajo al saltar y frenan al caer encima.
+- **Lo que es más alto que un escalón no se atraviesa:** andando subes solo los peldaños (hasta medio metro); lo más alto (un andén, el zócalo del Palau, el lado de un saliente, un bloque) es como una pared: te paras delante o te deslizas a lo largo, y para subirte **hay que saltar**. Lo que queda por encima de tu cabeza no estorba: por debajo de un saliente alto se pasa.
 - **Los osos de Madrid** andan de pie por la plaza. Si te ven en el suelo (a unos 24 m), gruñen y van a por ti, pero van más despacio que tú: andando o corriendo (3 toques) los dejas atrás, y saltando por encima no te tocan. Si te alcanzan, −20, y el oso se aparta un momento. Cuando subes a la torre, se van todos a dar vueltas a la fuente del obelisco. En la carrera, cada uno tiene sus osos.
 - **Vida:** empiezas con el 100 %. Un animal que te toca quita vida y te deja 1,5 s sin que te vuelvan a dar. **Una caída de más de 90 m quita el 30 %.** La vida no se recupera sola.
 - **Los cuervos de Londres** vuelan delante de la cara de The Shard y, justo en el medio (por donde se sube), **bajan en picado** y se acercan al cristal: hay que esperar a que remonten o saltar cuando ya han pasado. Si te tocan, −10.

@@ -15,6 +15,9 @@
  *   de lado; de pie no se nota.
  * - Andando sube solo los peldaños de una escalera (decisión 047): lo que
  *   esté hasta `escalon` m por encima de los pies. Más alto, se salta.
+ * - Y lo que es más alto que un escalón (hasta lo alto del cuerpo) no se
+ *   atraviesa: un andén, un bordillo alto, un bloque, el lado de un saliente
+ *   (decisión 082). Se desliza a lo largo.
  */
 import { CONFIG } from '../config.ts';
 import { limitePozo, type Limite } from '../reglas/ladera.ts';
@@ -236,6 +239,11 @@ export function pasoEscalador(
   if (conParacaidas && e.vy < -C.paracaidasCaida) e.vy = Math.min(e.vy + (C.paracaidasFreno + C.gravedad) * paso, -C.paracaidasCaida);
 
   // 6 · Moverse en horizontal sin meterse en la roca.
+  //     (La velocidad de antes de chocar, para saber hacia qué borde se iba al agarrarse.)
+  const vxAntes = e.vx;
+  const vzAntes = e.vz;
+  const xAntes = e.x;
+  const zAntes = e.z;
   e.x += e.vx * paso;
   e.z += e.vz * paso;
   const choque = limite(e, e.y);
@@ -247,6 +255,8 @@ export function pasoEscalador(
       e.vz -= contra * choque.nz;
     }
   }
+  // 6b · Ni meterse en lo que es más alto que un escalón (decisión 082).
+  noMeterseEnLoAlto(e, xAntes, zAntes, suelo);
 
   // 7 · Moverse en vertical. Al bajar, el suelo que cuenta es el que estaba
   //     por debajo de los pies ANTES de moverse: así no se cuela ni cayendo rápido.
@@ -287,7 +297,7 @@ export function pasoEscalador(
   if (e.paracaidas === 'abierto') e.alturaMaxima = e.y;
 
   // 9 · ¿Se queda corto? Agarrarse al borde que tenga delante.
-  if (!e.enSuelo && e.paracaidas !== 'abierto' && intentarAgarre(e, yAntes, suelo, limite)) {
+  if (!e.enSuelo && e.paracaidas !== 'abierto' && intentarAgarre(e, yAntes, suelo, limite, vxAntes, vzAntes)) {
     sucesos.agarre = true;
     return sucesos;
   }
@@ -298,6 +308,34 @@ export function pasoEscalador(
     : e.voltereta > 0 ? 'dobleSalto' : e.vy > 0 ? 'subiendo' : 'cayendo';
 
   return sucesos;
+}
+
+/** ¿Hay en (x, z) algo con la cara de arriba entre un escalón y lo alto del cuerpo, con los pies en `y`? */
+export function hayPared(suelo: Suelo, x: number, z: number, y: number): boolean {
+  return suelo(x, z, y + C.alto) > y + C.escalon + 1e-6;
+}
+
+/**
+ * Lo que es más alto que un escalón no se atraviesa (decisión 082). Si al
+ * moverse se ha metido en algo así, se desliza a lo largo (prueba a moverse
+ * solo en x o solo en z) y, si tampoco, vuelve a donde estaba. Si YA estaba
+ * dentro (subiendo a través de un saliente, o al aparecer encima de algo),
+ * no se le frena: así nunca se queda atrapado.
+ */
+function noMeterseEnLoAlto(e: Escalador, xAntes: number, zAntes: number, suelo: Suelo): void {
+  if (!hayPared(suelo, e.x, e.z, e.y) || hayPared(suelo, xAntes, zAntes, e.y)) return;
+  if (!hayPared(suelo, e.x, zAntes, e.y)) {
+    e.z = zAntes;
+    e.vz = 0;
+  } else if (!hayPared(suelo, xAntes, e.z, e.y)) {
+    e.x = xAntes;
+    e.vx = 0;
+  } else {
+    e.x = xAntes;
+    e.z = zAntes;
+    e.vx = 0;
+    e.vz = 0;
+  }
 }
 
 /**
@@ -344,12 +382,13 @@ function suave(t: number): number {
  * primer trocito con un saliente a la altura de las manos. Si ya hay saliente
  * por detrás del cuerpo es que está DEBAJO de él, no en su borde: nada.
  */
-function intentarAgarre(e: Escalador, yAntes: number, suelo: Suelo, limite: Limite): boolean {
+function intentarAgarre(e: Escalador, yAntes: number, suelo: Suelo, limite: Limite, vx = e.vx, vz = e.vz): boolean {
   if (e.sinAgarre > 0 || e.vy > C.agarreSubiendo || e.vy < -C.agarreCayendo) return false;
 
-  const rapidez = Math.hypot(e.vx, e.vz);
-  const dx = rapidez > 0.5 ? e.vx / rapidez : Math.sin(e.orientacion);
-  const dz = rapidez > 0.5 ? e.vz / rapidez : Math.cos(e.orientacion);
+  // Hacia donde iba antes de chocar con el lado del saliente (si no, al pararse contra él no sabría cuál coger).
+  const rapidez = Math.hypot(vx, vz);
+  const dx = rapidez > 0.5 ? vx / rapidez : Math.sin(e.orientacion);
+  const dz = rapidez > 0.5 ? vz / rapidez : Math.cos(e.orientacion);
   // Las alturas por las que han pasado los pies en este paso (de yAntes a
   // e.y): así no se salta un borde aunque baje rápido.
   const bajo = Math.min(yAntes, e.y);

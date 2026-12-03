@@ -52,6 +52,12 @@ export const CONFIG = {
     pegarseAlSuelo: 0.12,
     /** Andando, se sube solo a lo que esté hasta esto por encima de los pies (m): los peldaños de una escalera (decisión 047). */
     escalon: 0.45,
+    /**
+     * Lo alto del cuerpo (m; el modelo es cabezón: con la cabeza, ~1,5).
+     * Lo que tenga su cara de arriba entre `escalon` y esto por encima de los
+     * pies es una PARED: no se atraviesa andando ni en el aire (decisión 082).
+     */
+    alto: 1.5,
     /*
      * Agarrarse al borde y trepar (idea I3). Si en el aire el borde de un
      * saliente queda delante y a la altura de las manos, se agarra.
