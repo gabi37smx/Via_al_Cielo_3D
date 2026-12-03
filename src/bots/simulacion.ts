@@ -5,7 +5,7 @@
  * murciélagos?» en milisegundos.
  */
 import { generarRatPenats } from '../reglas/ratpenat.ts';
-import { crearEscalador, pasoEscalador, type Suelo } from '../jugador/control.ts';
+import { crearEscalador, pasoEscalador, type Escalador, type Suelo } from '../jugador/control.ts';
 import { PASO } from '../nucleo/bucle.ts';
 import {
   crearPartida,
@@ -64,6 +64,8 @@ export interface OpcionesSimulacion {
   murcielagos?: number;
   /** Corta si tarda más (s). */
   limite?: number;
+  /** Se llama en cada paso con el escalador (para seguirlo: el lobo probador, depurar). */
+  traza?: (e: Escalador, t: number) => void;
 }
 
 /** Lo que necesita la simulación de un tramo: dónde se pisa, por dónde no se pasa, peligros, salida y cerebro. */
@@ -252,8 +254,9 @@ export function simularSubida(semilla: number, op: OpcionesSimulacion = {}): Res
   const tope = op.limite ?? 300;
   for (let t = 0; t < tope; t += PASO) {
     const aire = ladera ? viento(ladera, e.x, e.y, e.z, partida.tiempo) : undefined;
-    const sucesos = pasoEscalador(e, cerebro.pensar(e), suelo, PASO, limite, aire);
+    const sucesos = pasoEscalador(e, cerebro.pensar(e, PASO, suelo, limite), suelo, PASO, limite, aire);
     if (ladera) e.crampones = conCrampones(ladera, e.x, e.y, e.z, e.crampones);
+    op.traza?.(e, t);
     if (sucesos.salto) r.saltos++;
     if (sucesos.dobleSalto) r.doblesSaltos++;
     if (sucesos.agarre) r.agarres++;

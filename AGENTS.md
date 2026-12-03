@@ -74,6 +74,7 @@ Parámetros de la dirección del juego (los atajos —`altura`, `valencia`, `mad
 - Cada sesión deja `docs/sesiones/sesion-0N.md`: qué se hizo, qué se le pidió a la IA y qué falló.
 - **`docs/como-se-juega.md`** explica las reglas para jugadores (para la presentación y el vídeo): **cada cambio que se note jugando lo actualiza** (y su tabla de escenas, si hay una forma nueva de llegar a algo).
 - Todo modelo, textura o sonido de fuera se apunta en `docs/creditos.md` con su origen y licencia.
+- **Pantallas nuevas (decisión 085): nada se atraviesa.** Lo más alto que un escalón es pared y los salientes chocan de lado y con la cabeza. Al diseñar una subida: tras cada giro del zigzag, el saliente siguiente va **al lado** del descansillo (nunca encima) y ningún saliente puede quedar encima de otro tapando el salto. Se añade la pantalla a `reglas/subidas.ts` y tiene que pasar la prueba «REGLA DE DISEÑO» de `reglas/techos.test.ts`, y `npm run simular` con 20 de 20.
 
 ## Lo que no se toca
 

@@ -12,7 +12,9 @@ import { BALCONES, CIMA_LONDRES, SOBRE_EL_MIRADOR, SOBRE_LA_CARA as SOBRE_LA_CAR
 import { CIMA_NUEVA_YORK, TERRAZAS, aLocalNuevaYork, aMundoNuevaYork, caraEmpire, zCaraSalienteEmpire, type Empire } from '../reglas/nuevaYork.ts';
 import { CIMA_ROMA, PARADAS_ROMA, aLocalRoma, aMundoRoma, caraRoma, puntoEnParada, zCaraSalienteRoma, type Coliseo } from '../reglas/roma.ts';
 import { CIMA_EL_CAIRO, PARADAS_EL_CAIRO, aLocalElCairo, aMundoElCairo, puntoEnParada as puntoEnParadaElCairo, zCaraSalientePiramide, type Piramide } from '../reglas/elCairo.ts';
-import type { Escalador, Ordenes } from '../jugador/control.ts';
+import { hayPared, type Escalador, type Ordenes, type Suelo } from '../jugador/control.ts';
+import type { Limite } from '../reglas/ladera.ts';
+import { CONFIG } from '../config.ts';
 import { PASO } from '../nucleo/bucle.ts';
 import type { Azar } from '../reglas/azar.ts';
 import { ANCHO_CIMA, aLocal, aMundo, dCara, type Ladera } from '../reglas/ladera.ts';
@@ -32,6 +34,69 @@ const DISTANCIA_SALTO = 2.6;
  * el lado de un saliente; decisión 082) y saltando se sube.
  */
 const ATASCADO_SALTA = 0.25;
+
+const C = CONFIG.escalador;
+
+/** El centro y dos anillos de 8 puntos alrededor (m). */
+const ALREDEDOR: readonly (readonly [number, number])[] = [
+  [0, 0],
+  ...[C.radio, C.radio + 0.35].flatMap((r) => Array.from({ length: 8 }, (_, k) => [Math.cos((k * Math.PI) / 4) * r, Math.sin((k * Math.PI) / 4) * r] as const)),
+];
+
+/**
+ * ¿Hay encima de (x, z) un saliente que no deja saltar desde los pies en `y`
+ * hasta `hasta` (decisión 085)? Su cara de abajo, por encima de la cabeza
+ * pero a menos de lo que hay que subir (y un margen): saltando ahí, uno se da
+ * con la cabeza. Mira el centro y dos anillos de 8 puntos, hasta algo más
+ * allá del cuerpo (para saltar desde ahí sin meterse debajo al arrancar; con
+ * solo 4 puntos se escapaban las esquinas, en diagonal).
+ */
+export function techoBajo(suelo: Suelo, x: number, z: number, y: number, hasta: number): boolean {
+  if (!suelo.grosor) return false;
+  const cabeza = y + C.alto;
+  const falta = Math.max(hasta - y, 0) + 0.3;
+  for (const [dx, dz] of ALREDEDOR) {
+    let techo = cabeza + falta + 1;
+    for (let k = 0; k < 4; k++) {
+      const arriba = suelo(x + dx, z + dz, techo);
+      if (arriba <= cabeza) break;
+      const g = suelo.grosor(x + dx, z + dz, arriba);
+      if (g > 0 && arriba - g >= cabeza - 1e-6 && arriba - g < cabeza + falta) return true;
+      techo = arriba - 1e-3;
+    }
+  }
+  return false;
+}
+
+/**
+ * Debajo de un saliente que no deja saltar: el sitio más cercano al objetivo,
+ * en el mismo suelo, sin nada encima y fuera de las paredes (`limite`), desde
+ * donde sí se puede (o null).
+ */
+export function sitioParaSaltar(suelo: Suelo, e: Escalador, o: Objetivo, limite?: Limite): { x: number; z: number } | null {
+  let mejor: { x: number; z: number } | null = null;
+  let dMejor = Infinity;
+  // Hasta 6 m alrededor (en un balcón estrecho, el sitio libre puede quedar al otro lado del saliente).
+  for (let d = 0.8; d <= 6; d += 0.4) {
+    for (let k = 0; k < 24; k++) {
+      const a = (k * Math.PI) / 12;
+      const x = e.x + Math.cos(a) * d;
+      const z = e.z + Math.sin(a) * d;
+      // El mismo suelo por todo el camino y allí (sin bajar ni subir), sin paredes ni nada que choque.
+      const llano = [0.25, 0.5, 0.75, 1].every((f) => {
+        const p = { x: e.x + (x - e.x) * f, z: e.z + (z - e.z) * f };
+        return Math.abs(suelo(p.x, p.z, e.y + 0.3) - e.y) < 0.05 && !limite?.(p, e.y) && !hayPared(suelo, p.x, p.z, e.y);
+      });
+      if (!llano || techoBajo(suelo, x, z, e.y, o.y)) continue;
+      const dObjetivo = Math.hypot(o.x - x, o.z - z);
+      if (dObjetivo < dMejor) {
+        dMejor = dObjetivo;
+        mejor = { x, z };
+      }
+    }
+  }
+  return mejor;
+}
 
 export interface Objetivo {
   x: number;
@@ -221,8 +286,13 @@ export function siguienteObjetivoPiramide(e: Escalador, t: Piramide, apoyo: numb
 export type Rumbo = (e: Escalador, apoyo: number) => Objetivo;
 
 export interface Cerebro {
-  /** Las órdenes de este paso (`paso` = lo que dura el paso, para las pausas). */
-  pensar(e: Escalador, paso?: number): Ordenes;
+  /**
+   * Las órdenes de este paso (`paso` = lo que dura el paso, para las pausas).
+   * Con `suelo`, mira si tiene un saliente encima antes de saltar y, si no le
+   * deja, se aparta primero (como haría una persona; decisión 085). Con
+   * `limite`, no busca dónde apartarse dentro de las paredes.
+   */
+  pensar(e: Escalador, paso?: number, suelo?: Suelo, limite?: Limite): Ordenes;
 }
 
 export interface OpcionesCerebro {
@@ -245,8 +315,10 @@ export function crearCerebro(donde: Tramo | Rumbo, opciones: OpcionesCerebro = {
   let apoyo = -Infinity;
   let espera = 0;
   let atascado = 0;
+  /** Adónde se aparta para saltar (null: no hace falta). */
+  let aparte: { x: number; z: number } | null = null;
   return {
-    pensar(e, paso = PASO) {
+    pensar(e, paso = PASO, suelo, limite) {
       if (e.enSuelo) {
         // Acaba de aterrizar en otro sitio: pausa antes de seguir.
         if (Math.abs(e.y - apoyo) > 0.3 && azar && pausaMax > 0) espera = azar() * pausaMax;
@@ -256,7 +328,25 @@ export function crearCerebro(donde: Tramo | Rumbo, opciones: OpcionesCerebro = {
         espera -= paso;
         return QUIETO;
       }
-      const o = decidir(e, rumbo(e, apoyo));
+      const objetivo = rumbo(e, apoyo);
+      // Con un saliente encima que no deja saltar: primero, apartarse (decisión 085).
+      if (suelo && e.enSuelo && e.postura !== 'colgado') {
+        if (!aparte && techoBajo(suelo, e.x, e.z, e.y, objetivo.y)) aparte = sitioParaSaltar(suelo, e, objetivo, limite);
+        if (aparte && Math.hypot(aparte.x - e.x, aparte.z - e.z) < 0.15) {
+          // Ya está fuera: salta desde aquí, hacia el objetivo (si anduviera hacia él, se volvería a meter debajo).
+          aparte = null;
+          return { ...decidir(e, objetivo), saltar: true };
+        }
+        if (aparte) {
+          // Si no avanza hacia allí (algo se lo impide), lo deja y sigue como siempre.
+          atascado = Math.hypot(e.vx, e.vz) < 0.5 ? atascado + paso : 0;
+          if (atascado < ATASCADO_SALTA) return { ...decidir(e, { ...aparte, y: e.y }), saltar: false };
+          aparte = null;
+          atascado = 0;
+          return { ...decidir(e, objetivo), saltar: true };
+        }
+      } else if (!e.enSuelo) aparte = null;
+      const o = decidir(e, objetivo);
       // Quiere avanzar por el suelo y no avanza: algo le corta el paso. Salta.
       const quiere = Math.hypot(o.moverX, o.moverY) > 0.5;
       atascado = e.enSuelo && quiere && Math.hypot(e.vx, e.vz) < 0.5 ? atascado + paso : 0;

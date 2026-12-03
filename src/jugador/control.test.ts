@@ -261,6 +261,21 @@ describe('el canto de los salientes (decisión 084)', () => {
     expect(e.x).toBeGreaterThan(5);
   });
 
+  it('saltando debajo de uno, se da con la cabeza: no lo atraviesa y vuelve a caer (decisión 085)', () => {
+    // Encima: de x = −1 a 1, con la cara de arriba a 2,6 m y 0,5 de grueso (la de abajo, a 2,1).
+    const techo = ((x: number, _z: number, t: number) => (Math.abs(x) < 1 && t >= 2.6 ? 2.6 : t >= 0 ? 0 : -Infinity)) as Suelo;
+    techo.grosor = (x, _z, a) => (Math.abs(x) < 1 && a === 2.6 ? 0.5 : 0);
+    const e = crearEscalador(0, 0, 0);
+    let maxima = 0;
+    for (let i = 0; i < 120; i++) {
+      pasoEscalador(e, { ...QUIETO, saltar: i === 0 }, techo, PASO, sinPared);
+      maxima = Math.max(maxima, e.y);
+    }
+    expect(maxima).toBeCloseTo(2.1 - C.alto, 5);
+    expect(e.y).toBe(0);
+    expect(e.enSuelo).toBe(true);
+  });
+
   it('sin saber su grosor, como antes: solo cuenta la cara de arriba', () => {
     const e = andar(saliente(2, 0.6, false));
     expect(e.x).toBeGreaterThan(5);

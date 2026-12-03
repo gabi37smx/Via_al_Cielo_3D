@@ -57,7 +57,7 @@ export function cerebroDeEtapa(semilla: number, ronda: number, etapa: number, pa
 /** Un paso de todos los rivales del ordenador, con las mismas reglas que el jugador. Devuelve lo que le ha pasado a cada uno. */
 export function pasoRivalesOrdenador(rivales: RivalOrdenador[], pantalla: Pantalla, mundo: Mundo, tiempo: number, paso: number): PasoCorredor[] {
   return rivales.map((r) =>
-    pasoCorredor(r.corredor, r.cerebro.pensar(r.corredor.escalador, paso), pantalla, mundo.suelo, mundo.peligros, tiempo, paso, {
+    pasoCorredor(r.corredor, r.cerebro.pensar(r.corredor.escalador, paso, mundo.suelo, mundo.limite), pantalla, mundo.suelo, mundo.peligros, tiempo, paso, {
       limite: mundo.limite,
       ladera: pantalla.ladera,
       rescate: true,

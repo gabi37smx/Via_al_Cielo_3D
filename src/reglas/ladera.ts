@@ -23,7 +23,7 @@
  */
 import { CONFIG } from '../config.ts';
 import { crearAzar, derivarSemilla, entre, type Azar } from './azar.ts';
-import { METROS_POR_TRAMO, RADIO_PARED, TIPOS, type TipoSaliente } from './torre.ts';
+import { METROS_POR_TRAMO, RADIO_PARED, TIPOS, type TipoSaliente, HUECO_GIRO, LIBRE_SOBRE_GIRO, SUBIDA_TRAS_GIRO } from './torre.ts';
 
 /** El tramo de la ladera es el tercero (índice 2): de 440 a 660 m. */
 export const INDICE_LADERA = 2;
@@ -185,7 +185,8 @@ export function generarLadera(semilla: number): Ladera {
     } else if (resto <= 8) {
       tipo = 'normal';
     } else {
-      tipo = anterior ? elegirTipo(azar, anterior.tipo) : 'normal';
+      // Tras el giro, uno normal: uno bajo quedaría encima del de antes del descansillo (decisión 085).
+      tipo = anterior && anterior.tipo !== 'descansillo' ? elegirTipo(azar, anterior.tipo) : 'normal';
     }
     if (anterior?.tipo === 'descansillo') girar = true;
 
@@ -204,21 +205,27 @@ export function generarLadera(semilla: number): Ladera {
     }
 
     const m = TIPOS[tipo];
+    // El descansillo deja sitio hasta arriba para que el siguiente, el del
+    // giro, suba lo suyo (si no, quedaría encima del de antes; decisión 085).
+    if (tipo === 'descansillo' && resto - NMIN - SUBIDA_TRAS_GIRO >= min) max = Math.min(max, resto - NMIN - SUBIDA_TRAS_GIRO);
+    // Tras el giro, más alto: no tapa el salto del de antes al descansillo (decisión 085).
+    if (girar) min = Math.min(Math.max(min, SUBIDA_TRAS_GIRO), max);
     const subida = entre(azar, min, max);
     y += subida;
     const ancho = tipo === 'descansillo' ? entre(azar, 3, 3.8) : entre(azar, m.ancho[0], m.ancho[1]);
     // Sale lo que se ha alejado la cara desde el anterior: su borde de fuera
     // queda casi encima del de abajo y un salto de lado cae encima.
     const fondo = Math.min(Math.min(entre(azar, m.fondo[0], m.fondo[1]), 2.6) + subida * PENDIENTE, FONDO_MAX);
-    const grosor = entre(azar, m.grosor[0], m.grosor[1]);
+    // Tras el giro, su cara de abajo a más de un cuerpo del descansillo: si no sube bastante, más fino (decisión 085).
+    const grosor = Math.min(entre(azar, m.grosor[0], m.grosor[1]), girar && anterior ? Math.max(y - anterior.y - LIBRE_SOBRE_GIRO, 0.2) : Infinity);
 
     let u: number;
     if (!anterior) {
       u = entre(azar, -1.5, 1.5);
     } else if (girar) {
-      // Después del descansillo se vuelve: el siguiente arranca desde su borde de dentro.
+      // Después del descansillo se vuelve: el siguiente, AL LADO de él y no encima (decisión 085).
       sentido = -sentido;
-      u = anterior.u + sentido * (anterior.ancho / 2 + entre(azar, 0.2, 0.9) + ancho / 2) - sentido * anterior.ancho * 0.5;
+      u = anterior.u + sentido * (anterior.ancho / 2 + entre(azar, HUECO_GIRO[0], HUECO_GIRO[1]) + ancho / 2);
     } else {
       const hueco = entre(azar, m.hueco[0], m.hueco[1]);
       u = anterior.u + sentido * (anterior.ancho / 2 + hueco + ancho / 2);

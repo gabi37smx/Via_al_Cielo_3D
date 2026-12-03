@@ -96,10 +96,30 @@ interface Medidas {
 export const TIPOS: Record<TipoSaliente, Medidas> = {
   normal: { subida: [2, 3], hueco: [0.3, 1.4], ancho: [1.4, 2.4], fondo: [1.5, 2.4], grosor: [0.35, 0.6] },
   bajo: { subida: [1, 1.6], hueco: [0.5, 2], ancho: [1.6, 2.6], fondo: [1.6, 2.6], grosor: [0.3, 0.5] },
-  alto: { subida: [3.3, 4.2], hueco: [-0.2, 0.7], ancho: [1.6, 2.4], fondo: [1.6, 2.4], grosor: [0.5, 0.9] },
+  alto: { subida: [3.3, 4.2], hueco: [0.1, 0.7], ancho: [1.6, 2.4], fondo: [1.6, 2.4], grosor: [0.5, 0.9] },
   cornisa: { subida: [2, 2.6], hueco: [0.3, 1.2], ancho: [4.5, 6.5], fondo: [1.3, 1.8], grosor: [0.3, 0.45] },
   descansillo: { subida: [1.5, 2.5], hueco: [0.3, 1.2], ancho: [3.2, 4], fondo: [2.6, 3], grosor: [0.6, 0.9] },
 };
+
+/**
+ * EL GIRO DEL ZIGZAG (decisión 085): tras un descansillo la subida vuelve
+ * hacia atrás y el siguiente saliente va AL LADO del descansillo, con este
+ * hueco (m), nunca encima de él: desde donde se aterriza no se puede saltar
+ * con un saliente encima de la cabeza (los salientes chocan con la cabeza).
+ */
+export const HUECO_GIRO = [0.3, 0.9] as const;
+/**
+ * …y sube al menos esto (m) sobre el descansillo: queda encima del saliente
+ * de antes del descansillo y su cara de abajo no puede tapar el salto de
+ * aquél al descansillo (con 0,6 de grosor, queda a 1,9 m de la cabeza).
+ */
+export const SUBIDA_TRAS_GIRO = 2.5;
+/**
+ * Y si no cabe subirlo tanto (cerca de una parada), se hace más fino: su
+ * cara de abajo queda al menos tanto (m) por encima del descansillo, un
+ * cuerpo y un margen.
+ */
+export const LIBRE_SOBRE_GIRO = 1.85;
 
 /** Cada cuántos metros, como mucho, hay un descansillo. */
 export const METROS_ENTRE_DESCANSILLOS = 40;

@@ -64,11 +64,10 @@ export const CONFIG = {
      * `chocarCabeza`, saltando por debajo uno se da con la cabeza (como en la
      * vida real: Gabi, «que respetemos las leyes de la física»). Sin él, se
      * atraviesan desde abajo (los salientes «de un sentido» de antes).
-     * APAGADO: con él, en 7 de las 10 pantallas el escalador del ordenador no
-     * llega (0 de 20): en las subidas en zigzag el saliente de arriba tapa el
-     * salto. Encenderlo exige recolocar los salientes de esas pantallas.
+     * Encendido desde la decisión 085: los salientes se colocan para que
+     * ninguno tape el salto de otro (reglas/techos.ts lo revisa).
      */
-    chocarCabeza: false,
+    chocarCabeza: true,
     /*
      * Agarrarse al borde y trepar (idea I3). Si en el aire el borde de un
      * saliente queda delante y a la altura de las manos, se agarra.
