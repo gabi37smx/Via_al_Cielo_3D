@@ -232,7 +232,7 @@ export function pasoCorredor(
     const tenia = e.crampones;
     e.crampones = conCrampones(ladera, e.x, e.y, e.z, tenia);
     r.crampones = e.crampones && !tenia;
-  }
+  } else e.crampones = false; // fuera de la montaña (en las ciudades), sin crampones
   r.jugadas = pasoPartida(c.partida, { x: e.x, y: e.y, z: e.z, aterrizaje: r.sucesos.aterrizaje }, peligros, paso);
   // Los osos de Madrid: persiguen a este corredor por la plaza y, si le alcanzan, le quitan 20.
   if (op.osos) {

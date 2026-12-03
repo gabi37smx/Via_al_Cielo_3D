@@ -230,6 +230,13 @@ describe('los crampones', () => {
     expect(en(5, 0, BASE_LADERA, true)).toBe(false);
     expect(en(11, 0, 300, true)).toBe(false);
   });
+
+  it('en las ciudades (lejos de la montaña y más altas que la cima) nunca, aunque los llevara (decisión 081)', () => {
+    for (const [x, z, y] of [[6000, 0, CIMA], [6010, 15, CIMA + 120], [18000, 0, 1100], [-4000, 3000, 2000]]) {
+      expect(conCrampones(l, x, y, z, true)).toBe(false);
+      expect(conCrampones(l, x, y, z, false)).toBe(false);
+    }
+  });
 });
 
 describe('la cámara fuera no se mete en la roca', () => {
