@@ -310,9 +310,17 @@ export function pasoEscalador(
   return sucesos;
 }
 
-/** ¿Hay en (x, z) algo con la cara de arriba entre un escalón y lo alto del cuerpo, con los pies en `y`? */
+/** El contorno del cuerpo: el centro y 8 puntos alrededor, casi a su radio (decisión 082). */
+const CONTORNO: readonly (readonly [number, number])[] = [[0, 0], ...Array.from({ length: 8 }, (_, k) => [Math.cos((k * Math.PI) / 4) * C.radio * 0.95, Math.sin((k * Math.PI) / 4) * C.radio * 0.95] as const)];
+
+/**
+ * ¿Hay algo con la cara de arriba entre un escalón y lo alto del cuerpo, con
+ * los pies en `y`, en algún punto del cuerpo (centrado en x, z)? Con el
+ * contorno, y no solo el centro: si no, medio cuerpo se metía en el bordillo.
+ */
 export function hayPared(suelo: Suelo, x: number, z: number, y: number): boolean {
-  return suelo(x, z, y + C.alto) > y + C.escalon + 1e-6;
+  for (const [dx, dz] of CONTORNO) if (suelo(x + dx, z + dz, y + C.alto) > y + C.escalon + 1e-6) return true;
+  return false;
 }
 
 /**

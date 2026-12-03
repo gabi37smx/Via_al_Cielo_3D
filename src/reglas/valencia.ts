@@ -50,6 +50,19 @@ export const ESTANQUES: readonly Rectangulo[] = [
   { x0: -78, x1: -16, z0: -66, z1: -9 },
   { x0: -78, x1: -16, z0: 9, z1: 66 },
 ];
+/**
+ * Su bordillo blanco (decisión 083): de `BORDILLO.ancho` m, centrado en el
+ * borde del estanque, y `BORDILLO.alto` m (más que un escalón: se sube de un
+ * salto). Encima se puede estar; en el agua (por dentro del bordillo), no.
+ */
+export const BORDILLO = { ancho: 0.7, alto: 0.55 } as const;
+/** El agua de cada estanque: por dentro del bordillo. */
+const AGUA_ESTANQUES: readonly Rectangulo[] = ESTANQUES.map((e) => ({ x0: e.x0 + BORDILLO.ancho / 2, x1: e.x1 - BORDILLO.ancho / 2, z0: e.z0 + BORDILLO.ancho / 2, z1: e.z1 - BORDILLO.ancho / 2 }));
+/** ¿(x, z) del marco de Valencia cae encima del bordillo de un estanque? */
+function sobreBordillo(x: number, z: number): boolean {
+  const m = BORDILLO.ancho / 2;
+  return ESTANQUES.some((e) => x >= e.x0 - m && x <= e.x1 + m && z >= e.z0 - m && z <= e.z1 + m && !(x > e.x0 + m && x < e.x1 - m && z > e.z0 + m && z < e.z1 - m));
+}
 
 /** El Hemisfèric, dentro del estanque de la izquierda (centro y medidas, m). */
 export const HEMISFERIC = { x: -47, z: -37, largo: 50, ancho: 24, alto: 15 } as const;
@@ -180,7 +193,8 @@ export function alturaSueloValencia(x: number, z: number, techo: number, palau?:
   if (techo < SUELO_VALENCIA || !enValencia(x, z)) return -Infinity;
   const l = aLocalValencia(x, z);
   const anden = SUELO_VALENCIA + ESTACION.altoAnden;
-  const base = techo >= anden && dentro(ESTACION.anden, l.x, l.z) ? anden : SUELO_VALENCIA;
+  const bordillo = SUELO_VALENCIA + BORDILLO.alto;
+  const base = techo >= anden && dentro(ESTACION.anden, l.x, l.z) ? anden : techo >= bordillo && sobreBordillo(l.x, l.z) ? bordillo : SUELO_VALENCIA;
   if (!palau) return base;
   return Math.max(base, alturaSueloPalau(palau, l.x, l.z, techo));
 }
@@ -229,7 +243,7 @@ export interface Obstaculo extends Rectangulo {
  * en la estación, el tren y las columnas de la marquesina.
  */
 export const OBSTACULOS_VALENCIA: readonly Obstaculo[] = [
-  ...ESTANQUES.map((r) => ({ ...r, alto: 6 })),
+  ...AGUA_ESTANQUES.map((r) => ({ ...r, alto: 6 })),
   { ...MUSEU, alto: 44 },
   { ...AVIONETA_VALENCIA, alto: 3 },
   { ...ESTACION.tren, alto: ESTACION.altoTren },

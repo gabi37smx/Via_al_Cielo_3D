@@ -25,6 +25,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { crearAzar, entre } from '../reglas/azar.ts';
 import {
+  BORDILLO,
   BORDES_VALENCIA,
   CENTRO_VALENCIA,
   ESTANQUES,
@@ -228,8 +229,9 @@ function crearSuelo(): THREE.Group {
 function crearEstanques(): THREE.Group {
   const grupo = new THREE.Group();
   grupo.name = 'estanques';
-  const BORDE = 0.7;
-  const ALTO = 0.55;
+  // Las medidas del bordillo, de las reglas: encima se puede estar y no se atraviesa (decisión 083).
+  const BORDE = BORDILLO.ancho;
+  const ALTO = BORDILLO.alto;
   const bordillos: THREE.BufferGeometry[] = [];
   const aguas: THREE.BufferGeometry[] = [];
   for (const e of ESTANQUES) {

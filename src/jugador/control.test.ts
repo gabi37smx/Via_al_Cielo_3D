@@ -187,8 +187,9 @@ describe('suelo y salientes', () => {
       for (const correrSolo of [false, true]) {
         const e = crearEscalador(0, 0, 0);
         for (let i = 0; i < 120; i++) pasoEscalador(e, { ...HACIA_X, correrSolo }, bordillo, PASO, sinPared);
-        expect(e.x).toBeLessThanOrEqual(3);
-        expect(e.x).toBeGreaterThan(2.8);
+        // El centro, a casi un radio del bordillo: el cuerpo entero queda fuera.
+        expect(e.x).toBeLessThanOrEqual(3 - C.radio * 0.9);
+        expect(e.x).toBeGreaterThan(3 - C.radio * 1.2);
         expect(e.y).toBe(0);
       }
     });

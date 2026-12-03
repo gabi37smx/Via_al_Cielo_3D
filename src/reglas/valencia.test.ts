@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { generarLadera, limiteMundo, RADIO_MUNDO } from './ladera.ts';
 import {
   AVIONETA_VALENCIA,
+  BORDILLO,
   BORDES_VALENCIA,
   CENTRO_VALENCIA,
   COLUMNAS_ESTACION,
@@ -241,5 +242,33 @@ describe('lo de Valencia no se atraviesa (decisiones 082 y 083)', () => {
     const uz = UMBRACLE.z + UMBRACLE.radio;
     expect(andar(ux - 4, uz, ESTE, 120).x).toBeLessThan(ux);
     expect(andar(SENYERA.x, SENYERA.z - 4, NORTE, 120).z).toBeLessThan(SENYERA.z);
+  });
+});
+
+describe('el bordillo de los estanques (decisión 083)', () => {
+  const p = generarPalau(1);
+  const suelo = (x: number, z: number, techo: number) => alturaSueloValencia(x, z, techo, p);
+  const OESTE = Math.PI / 2; // adelante = −(sen g, cos g): hacia −x
+  const e = ESTANQUES[0]!;
+  const z = (e.z0 + e.z1) / 2;
+  function andar(saltoEn: number, pararEn: number) {
+    const m = aMundoValencia(e.x1 + 4, z);
+    const c = crearEscalador(m.x, SUELO_VALENCIA, m.z);
+    for (let i = 0; i < 200; i++) pasoEscalador(c, { moverX: 0, moverY: i < pararEn ? 1 : 0, saltar: i === saltoEn, giroCamara: OESTE }, suelo, PASO, limiteValencia);
+    return { ...aLocalValencia(c.x, c.z), y: c.y - SUELO_VALENCIA, enSuelo: c.enSuelo };
+  }
+
+  it('andando, se para delante del bordillo (no se mete medio cuerpo dentro)', () => {
+    const fin = andar(-1, 200);
+    // El centro, a un radio del bordillo: el cuerpo entero fuera.
+    expect(fin.x).toBeGreaterThan(e.x1 + BORDILLO.ancho / 2 + 0.3);
+    expect(fin.y).toBe(0);
+  });
+
+  it('de un salto se sube al bordillo y se queda de pie encima, sin caer al agua', () => {
+    const fin = andar(30, 200);
+    expect(fin.enSuelo).toBe(true);
+    expect(fin.y).toBeCloseTo(BORDILLO.alto);
+    expect(fin.x).toBeGreaterThan(e.x1 - BORDILLO.ancho / 2);
   });
 });
