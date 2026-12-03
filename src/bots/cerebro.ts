@@ -26,6 +26,12 @@ import { aLocalParis, aMundoParis } from '../reglas/paris.ts';
 
 /** Distancia horizontal (m) a la que salta hacia el siguiente saliente. */
 const DISTANCIA_SALTO = 2.6;
+/**
+ * Si por el suelo quiere avanzar y no avanza durante este tiempo (s), salta:
+ * ha chocado con algo más alto que un escalón (un zócalo, un bordillo alto,
+ * el lado de un saliente; decisión 082) y saltando se sube.
+ */
+const ATASCADO_SALTA = 0.25;
 
 export interface Objetivo {
   x: number;
@@ -238,6 +244,7 @@ export function crearCerebro(donde: Tramo | Rumbo, opciones: OpcionesCerebro = {
   const rumbo: Rumbo = typeof donde === 'function' ? donde : (e, apoyo) => siguienteObjetivo(e, donde, apoyo);
   let apoyo = -Infinity;
   let espera = 0;
+  let atascado = 0;
   return {
     pensar(e, paso = PASO) {
       if (e.enSuelo) {
@@ -249,7 +256,15 @@ export function crearCerebro(donde: Tramo | Rumbo, opciones: OpcionesCerebro = {
         espera -= paso;
         return QUIETO;
       }
-      return decidir(e, rumbo(e, apoyo));
+      const o = decidir(e, rumbo(e, apoyo));
+      // Quiere avanzar por el suelo y no avanza: algo le corta el paso. Salta.
+      const quiere = Math.hypot(o.moverX, o.moverY) > 0.5;
+      atascado = e.enSuelo && quiere && Math.hypot(e.vx, e.vz) < 0.5 ? atascado + paso : 0;
+      if (atascado >= ATASCADO_SALTA) {
+        atascado = 0;
+        return { ...o, saltar: true };
+      }
+      return o;
     },
   };
 }

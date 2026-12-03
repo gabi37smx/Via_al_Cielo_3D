@@ -183,6 +183,47 @@ describe('suelo y salientes', () => {
       expect(e.y).toBe(0);
     });
 
+    it('y tampoco se atraviesa: se queda delante, sin meterse dentro (decisión 082)', () => {
+      for (const correrSolo of [false, true]) {
+        const e = crearEscalador(0, 0, 0);
+        for (let i = 0; i < 120; i++) pasoEscalador(e, { ...HACIA_X, correrSolo }, bordillo, PASO, sinPared);
+        expect(e.x).toBeLessThanOrEqual(3);
+        expect(e.x).toBeGreaterThan(2.8);
+        expect(e.y).toBe(0);
+      }
+    });
+
+    it('contra él en diagonal, se desliza a lo largo', () => {
+      const e = crearEscalador(0, 0, 0);
+      // Hacia +x y +z a la vez: el bordillo para la x, la z sigue.
+      const DIAGONAL: Ordenes = { ...QUIETO, moverY: 1, giroCamara: -Math.PI * 0.75 };
+      for (let i = 0; i < 120; i++) pasoEscalador(e, DIAGONAL, bordillo, PASO, sinPared);
+      expect(e.x).toBeLessThanOrEqual(3);
+      expect(e.z).toBeGreaterThan(3);
+    });
+
+    it('saltando sí se sube encima', () => {
+      const e = crearEscalador(2, 0, 0);
+      pasoEscalador(e, { ...HACIA_X, saltar: true }, bordillo, PASO, sinPared);
+      for (let i = 0; i < 120; i++) pasoEscalador(e, HACIA_X, bordillo, PASO, sinPared);
+      expect(e.x).toBeGreaterThan(3);
+      expect(e.y).toBe(1);
+    });
+
+    it('lo que queda por encima de la cabeza no estorba: se pasa por debajo de un saliente alto', () => {
+      const alto: Suelo = (x, _z, techo) => (x > 3 && x < 5 && techo >= 2.5 ? 2.5 : techo >= 0 ? 0 : -Infinity);
+      const e = crearEscalador(0, 0, 0);
+      for (let i = 0; i < 120; i++) pasoEscalador(e, HACIA_X, alto, PASO, sinPared);
+      expect(e.x).toBeGreaterThan(5);
+    });
+
+    it('si ya estaba dentro (p. ej. al aparecer), puede salir: nunca se queda atrapado', () => {
+      const e = crearEscalador(4, 0, 0);
+      const HACIA_MENOS_X: Ordenes = { ...QUIETO, moverY: 1, giroCamara: Math.PI / 2 };
+      for (let i = 0; i < 120; i++) pasoEscalador(e, HACIA_MENOS_X, bordillo, PASO, sinPared);
+      expect(e.x).toBeLessThan(3);
+    });
+
     it('en el aire no se sube al peldaño: aterriza como siempre', () => {
       const e = crearEscalador(2, 0.3, 0);
       e.enSuelo = false;
