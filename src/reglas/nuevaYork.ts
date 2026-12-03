@@ -27,6 +27,7 @@ import type { Limite } from './ladera.ts';
 import { CIMA_PUERTA, PORTAL, RAMPA, alturaRampaPortal, barandillaPortal } from './puerta.ts';
 import { trozoEnCara, type SalienteCara } from './subidaCara.ts';
 import { fueraDeRectangulo, type Rectangulo } from './valencia.ts';
+import { cajaDeEsquinas, colocar, fueraDeObstaculos, sueloObstaculos, type Caja, type Obstaculos, type Poste } from './obstaculos.ts';
 
 /** El tramo de Nueva York es el octavo (índice 7). */
 export const INDICE_NUEVA_YORK = 7;
@@ -156,6 +157,52 @@ export function llegadaPortalNuevaYork(): { x: number; y: number; z: number; ori
   return { x: p.x, y: SUELO_NUEVA_YORK, z: p.z, orientacion: 0 };
 }
 
+/* ---------- Lo que hay por la avenida (decisión 083): se dibuja aquí mismo y choca ---------- */
+
+/** Los taxis amarillos: [x, z, giro]; aparcados a lo largo de la acera de la torre y por la avenida. */
+export const TAXIS_NUEVA_YORK: readonly (readonly [number, number, number])[] = [[-40, -42, 0], [-28, -42, 0], [32, -42, 0], [-95, -150, 0], [80, -175, 0], [-60, -205, 0], [110, -120, Math.PI / 2], [-120, -90, Math.PI / 2]];
+/** Un taxi en el marco del coche: la carrocería (con las ruedas) y la cabina (se puede subir encima). */
+const PIEZAS_TAXI: readonly Caja[] = [cajaDeEsquinas(-2.3, 2.3, -0.95, 0.95, 1.2, { pisable: true }), cajaDeEsquinas(-1.2, 1.1, -0.85, 0.85, 1.85, { pisable: true })];
+/** El toro de Wall Street: junto al Portal de llegada, embistiendo hacia la avenida, sobre su peana. */
+export const TORO_NUEVA_YORK = { x: 13, z: PORTAL_LLEGADA_NUEVA_YORK.z + 24, giro: Math.PI * 0.85, escala: 1.25 } as const;
+export const PEANA_TORO = { x0: 9, x1: 17, z0: PORTAL_LLEGADA_NUEVA_YORK.z + 21, z1: PORTAL_LLEGADA_NUEVA_YORK.z + 27, alto: 0.25 } as const;
+/** El toro en el marco del toro (sin escalar): el cuerpo con el lomo y la cola, y la cabeza con los cuernos. */
+const PIEZAS_TORO: readonly Caja[] = [cajaDeEsquinas(-2.6, 2.6, -1.05, 1.05, 3.05, { pisable: true }), cajaDeEsquinas(2.6, 3.7, -0.95, 0.95, 2.35, { pisable: true })];
+/** El carrito de perritos (su centro) y el autobús escolar (el centro de su caja grande). */
+export const CARRITO_NUEVA_YORK = { x: -24, z: -44 } as const;
+export const AUTOBUS_NUEVA_YORK = { x: 70, z: -47 } as const;
+/** Los semáforos (en las esquinas de los pasos de cebra), las bocas de incendio y las farolas de la acera. */
+export const SEMAFOROS_NUEVA_YORK: readonly (readonly [number, number])[] = [-76, 76].flatMap((x) => [-48, -230].map((z) => [x, z] as const));
+export const BOCAS_NUEVA_YORK: readonly (readonly [number, number])[] = [[-50, -40], [50, -40], [-90, -40], [90, -40]];
+export const FAROLAS_NUEVA_YORK: readonly (readonly [number, number])[] = Array.from({ length: 11 }, (_, i) => -140 + i * 28).filter((x) => Math.abs(x) >= 10).map((x) => [x, -40] as const);
+
+function escalarCaja(c: Caja, k: number): Caja {
+  return { ...c, x: c.x * k, z: c.z * k, mx: c.mx * k, mz: c.mz * k, y1: c.y1 * k };
+}
+
+/** Todo lo que choca por la avenida (en el marco de Nueva York, con las alturas sobre la avenida). */
+export const OBSTACULOS_NUEVA_YORK: Obstaculos = (() => {
+  const C = CARRITO_NUEVA_YORK;
+  const B = AUTOBUS_NUEVA_YORK;
+  const T = TORO_NUEVA_YORK;
+  const P = PEANA_TORO;
+  const cajas: Caja[] = [
+    ...TAXIS_NUEVA_YORK.flatMap(([x, z, giro]) => PIEZAS_TAXI.map((c) => colocar(c, x, z, giro))),
+    cajaDeEsquinas(P.x0, P.x1, P.z0, P.z1, P.alto, { pisable: true }),
+    ...PIEZAS_TORO.map((c) => colocar(escalarCaja(c, T.escala), T.x, T.z, T.giro)),
+    cajaDeEsquinas(C.x - 1.1, C.x + 1.1, C.z - 0.65, C.z + 0.75, 1.45, { pisable: true }),
+    cajaDeEsquinas(B.x - 5.75, B.x + 4.2, B.z - 1.28, B.z + 1.28, 3.2, { pisable: true }),
+    cajaDeEsquinas(B.x + 4.2, B.x + 6.15, B.z - 1.2, B.z + 1.2, 1.9, { pisable: true }),
+  ];
+  const postes: Poste[] = [
+    { x: C.x, z: C.z, r: 0.05, y0: 1.45, y1: 3.6 }, // el palo de la sombrilla
+    ...SEMAFOROS_NUEVA_YORK.map(([x, z]) => ({ x, z, r: 0.15, y1: 5.2 })),
+    ...BOCAS_NUEVA_YORK.map(([x, z]) => ({ x, z, r: 0.24, y1: 0.9 })),
+    ...FAROLAS_NUEVA_YORK.map(([x, z]) => ({ x, z, r: 0.14, y1: 6.5 })),
+  ];
+  return { cajas, postes };
+})();
+
 /** Hasta dónde se puede andar (m): la avenida de delante de la torre y alrededor de ella. */
 export const BORDES_NUEVA_YORK: Rectangulo = { x0: -110, x1: 110, z0: -235, z1: 70 };
 
@@ -199,6 +246,8 @@ export function sobreSalienteEmpire(s: SalienteEmpire, x: number, z: number, mar
  */
 export function alturaSueloNuevaYorkLocal(t: Empire, x: number, z: number, techo: number): number {
   let mejor = techo >= SUELO_NUEVA_YORK ? SUELO_NUEVA_YORK : -Infinity;
+  // Encima de un taxi, del autobús, del carrito o del toro (decisión 083).
+  mejor = Math.max(mejor, SUELO_NUEVA_YORK + sueloObstaculos(OBSTACULOS_NUEVA_YORK, x, z, techo - SUELO_NUEVA_YORK));
   const ml = aMarcoDeLlegada(x, z);
   const rampaLlegada = alturaRampaPortal(ml.x, ml.z) + LLEGADA_SOBRE_MADRID;
   if (rampaLlegada <= techo && rampaLlegada > mejor) mejor = rampaLlegada;
@@ -233,6 +282,8 @@ export function limiteNuevaYorkLocal(p: { x: number; z: number }, y: number): { 
     const r = EMPIRE.antena.radio;
     choque = fueraDeRectangulo(p, { x0: -r, x1: r, z0: -r, z1: r }) ?? choque;
   }
+  // Los taxis, el autobús, el carrito, el toro, los semáforos, las bocas de incendio y las farolas (decisión 083).
+  if (h < 8) choque = fueraDeObstaculos(OBSTACULOS_NUEVA_YORK, p, h) ?? choque;
   // El pretil del mirador (por los lados y por detrás).
   const M = MIRADOR_NUEVA_YORK;
   if (y >= CIMA_NUEVA_YORK - 0.3 && y <= CIMA_NUEVA_YORK + 1.1 && dentro(M, p.x, p.z, 1)) {

@@ -26,6 +26,7 @@ import type { Limite } from './ladera.ts';
 import { CIMA_PUERTA, PORTAL, RAMPA, alturaRampaPortal, barandillaPortal } from './puerta.ts';
 import { trozoEnCara, type SalienteCara } from './subidaCara.ts';
 import { fueraDeRectangulo, type Rectangulo } from './valencia.ts';
+import { cajaDeEsquinas, fueraDeObstaculos, sueloObstaculos, type Obstaculos } from './obstaculos.ts';
 
 /** El tramo de Londres es el séptimo (índice 6). */
 export const INDICE_LONDRES = 6;
@@ -134,6 +135,37 @@ export function llegadaPortalLondres(): { x: number; y: number; z: number; orien
 /** Hasta dónde se puede andar (m): la plaza de delante de la torre y alrededor de ella. */
 export const BORDES_LONDRES: Rectangulo = { x0: -110, x1: 110, z0: -230, z1: 70 };
 
+/* ---------- Lo que hay por la plaza (decisión 083): se dibuja aquí mismo y choca ---------- */
+
+/** Las cabinas rojas: a los lados del Portal de llegada y, en fila de tres, a cada lado de la plaza. */
+export const CABINAS_LONDRES: readonly (readonly [number, number])[] = [
+  [-14, PORTAL_LLEGADA_LONDRES.z - 8],
+  [14, PORTAL_LLEGADA_LONDRES.z - 8],
+  ...[-34, 34].flatMap((x) => [-1.4, 0, 1.4].map((dx) => [x + dx, -70] as const)),
+];
+/** Los buzones rojos. */
+export const BUZONES_LONDRES: readonly (readonly [number, number])[] = [[-24, -150], [24, -150], [-50, -40], [50, -40]];
+/** El autobús de dos pisos (parado en el lado oeste, a lo largo de z) y el taxi negro, detrás. */
+export const AUTOBUS_LONDRES = { x: BORDES_LONDRES.x0 - 12, z: -60 } as const;
+export const TAXI_LONDRES = { x: AUTOBUS_LONDRES.x, z: AUTOBUS_LONDRES.z + 12 } as const;
+/** Las farolas, a los dos lados de la plaza. */
+export const FAROLAS_LONDRES: readonly (readonly [number, number])[] = [-40, 40].flatMap((x) => Array.from({ length: 7 }, (_, k) => [x, -250 + k * 30] as const));
+
+/** Todo lo que choca por la plaza (en el marco de Londres, con las alturas sobre la plaza). */
+export const OBSTACULOS_LONDRES: Obstaculos = (() => {
+  const B = AUTOBUS_LONDRES;
+  const T = TAXI_LONDRES;
+  return {
+    cajas: [
+      ...CABINAS_LONDRES.map(([x, z]) => cajaDeEsquinas(x - 0.6, x + 0.6, z - 0.6, z + 0.6, 2.75, { pisable: true })),
+      cajaDeEsquinas(B.x - 1.27, B.x + 1.27, B.z - 5.5, B.z + 5.5, 4.4, { pisable: true }),
+      cajaDeEsquinas(T.x - 0.9, T.x + 0.9, T.z - 2.2, T.z + 2.2, 1.2, { pisable: true }),
+      cajaDeEsquinas(T.x - 0.8, T.x + 0.8, T.z - 1.2, T.z + 1, 1.9, { pisable: true }),
+    ],
+    postes: [...BUZONES_LONDRES.map(([x, z]) => ({ x, z, r: 0.36, y1: 1.52 })), ...FAROLAS_LONDRES.map(([x, z]) => ({ x, z, r: 0.14, y1: 5 }))],
+  };
+})();
+
 /* ---------- La subida ---------- */
 
 export type SalienteShard = SalienteCara;
@@ -174,6 +206,8 @@ export function sobreSalienteShard(s: SalienteShard, x: number, z: number, marge
  */
 export function alturaSueloLondresLocal(t: Shard, x: number, z: number, techo: number): number {
   let mejor = techo >= SUELO_LONDRES ? SUELO_LONDRES : -Infinity;
+  // Encima de una cabina, del autobús o del taxi (decisión 083).
+  mejor = Math.max(mejor, SUELO_LONDRES + sueloObstaculos(OBSTACULOS_LONDRES, x, z, techo - SUELO_LONDRES));
   const ml = aMarcoDeLlegada(x, z);
   const rampaLlegada = alturaRampaPortal(ml.x, ml.z) + LLEGADA_SOBRE_MADRID;
   if (rampaLlegada <= techo && rampaLlegada > mejor) mejor = rampaLlegada;
@@ -201,6 +235,8 @@ export function limiteLondresLocal(p: { x: number; z: number }, y: number): { nx
     const w = medioAnchoShard(Math.max(h, 0));
     choque = fueraDeRectangulo(p, { x0: -w, x1: w, z0: -w, z1: w }) ?? choque;
   }
+  // Las cabinas, los buzones, el autobús, el taxi y las farolas (decisión 083).
+  if (h < 8) choque = fueraDeObstaculos(OBSTACULOS_LONDRES, p, h) ?? choque;
   const pretil = (r: Rectangulo, alto: number, conNorte: boolean) => {
     if (y < alto - 0.3 || y > alto + 1.1 || !dentro(r, p.x, p.z, 1)) return;
     if (p.x < r.x0 + RADIO_CUERPO) [p.x, choque] = [r.x0 + RADIO_CUERPO, { nx: -1, nz: 0 }];
