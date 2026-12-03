@@ -5,13 +5,17 @@ import { CIMA_LONDRES } from './londres.ts';
 import {
   CIMA_NUEVA_YORK,
   EMPIRE,
+  FAROLAS_NUEVA_YORK,
   MIRADOR_NUEVA_YORK,
+  TAXIS_NUEVA_YORK,
+  TORO_NUEVA_YORK,
   PORTAL_ROMA,
   SUELO_NUEVA_YORK,
   TERRAZAS,
   alturaRampaRoma,
   alturaSueloNuevaYorkLocal,
   aMundoNuevaYork,
+  alturaSueloNuevaYork,
   caraEmpire,
   cuerpoEmpire,
   generarEmpire,
@@ -207,5 +211,53 @@ describe('las ratas de Nueva York (decisión 073)', () => {
     const jugadas = pasoPartida(partida, { x: p.x, y: r.y, z: p.z, aterrizaje: 0 }, { fragmentos: [], murcielagos: [], ratas }, 0);
     expect(jugadas).toContainEqual({ tipo: 'golpe', danio: 10, animal: 'rata' });
     expect(partida.vida).toBe(90);
+  });
+});
+
+describe('lo de la avenida choca (decisión 083)', () => {
+  const t = generarEmpire(1);
+  const suelo = (x: number, z: number, techo: number) => alturaSueloNuevaYork(t, x, z, techo);
+  /** Anda (o salta y anda) desde (x, z) del marco de Nueva York hacia el giro de cámara dado; devuelve dónde acaba, en el marco. */
+  function andar(x: number, z: number, giroCamara: number, pasos: number, saltar = false, pararEn = Infinity) {
+    const p = aMundoNuevaYork(x, z);
+    const e = crearEscalador(p.x, SUELO_NUEVA_YORK, p.z);
+    const o: Ordenes = { moverX: 0, moverY: 1, saltar: false, giroCamara };
+    for (let i = 0; i < pasos; i++) pasoEscalador(e, { ...o, moverY: i < pararEn ? 1 : 0, saltar: saltar && i === 20 }, suelo, PASO, limiteNuevaYork);
+    const c = aMundoNuevaYork(0, 0);
+    return { x: e.x - c.x, y: e.y - SUELO_NUEVA_YORK, z: e.z - c.z, enSuelo: e.enSuelo };
+  }
+  // Adelante es −(sen g, cos g): con g = π, hacia +z (el norte); con g = −π/2, hacia +x.
+  const NORTE = Math.PI;
+  const ESTE = -Math.PI / 2;
+
+  it('un taxi aparcado no se atraviesa: se para delante', () => {
+    const [x, z] = TAXIS_NUEVA_YORK[0]!;
+    const fin = andar(x, z - 5, NORTE, 120);
+    expect(fin.z).toBeLessThan(z - 0.95);
+    expect(fin.z).toBeGreaterThan(z - 0.95 - 0.5);
+  });
+
+  it('pero de un salto se sube encima (y se queda de pie en el techo)', () => {
+    const [x, z] = TAXIS_NUEVA_YORK[0]!;
+    const fin = andar(x, z - 2.5, NORTE, 150, true, 45);
+    expect(fin.enSuelo).toBe(true);
+    expect(fin.y).toBeCloseTo(1.85);
+  });
+
+  it('las farolas tampoco se atraviesan', () => {
+    const [x, z] = FAROLAS_NUEVA_YORK[3]!;
+    const fin = andar(x - 4, z, ESTE, 120);
+    expect(fin.x).toBeLessThan(x);
+  });
+
+  it('ni el toro de Wall Street: llegando de frente a su costado, se para a su lado', () => {
+    const T = TORO_NUEVA_YORK;
+    // Su costado mira hacia (sen g, cos g) en el marco (su largo va a lo largo de (cos g, −sen g)).
+    const nx = Math.sin(T.giro);
+    const nz = Math.cos(T.giro);
+    const fin = andar(T.x + nx * 7, T.z + nz * 7, Math.atan2(nx, nz), 150);
+    const distancia = (fin.x - T.x) * nx + (fin.z - T.z) * nz;
+    expect(distancia).toBeGreaterThan(1.3);
+    expect(distancia).toBeLessThan(2.2);
   });
 });

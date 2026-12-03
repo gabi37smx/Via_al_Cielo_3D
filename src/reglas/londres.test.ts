@@ -5,13 +5,16 @@ import { CUERVOS, cuervoCerca, generarCuervos, posicionCuervo } from './cuervos.
 import { CIMA_PARIS } from './eiffel.ts';
 import {
   BALCONES,
+  CABINAS_LONDRES,
   CIMA_LONDRES,
+  FAROLAS_LONDRES,
   MIRADOR,
   PORTAL_NUEVA_YORK,
   SHARD,
   SOBRE_EL_MIRADOR,
   SUELO_LONDRES,
   alturaRampaNuevaYork,
+  alturaSueloLondres,
   alturaSueloLondresLocal,
   aLocalLondres,
   aMundoLondres,
@@ -182,5 +185,41 @@ describe('los cuervos de The Shard (decisión 065)', () => {
     const p = posicionCuervo(c[3]!, 12);
     expect(cuervoCerca(c, 12, p.x + 1, p.y, p.z, 6)).toBe(true);
     expect(cuervoCerca(c, 12, p.x + 200, p.y, p.z, 6)).toBe(false);
+  });
+});
+
+describe('lo de la plaza choca (decisión 083)', () => {
+  const t = generarShard(1);
+  const suelo = (x: number, z: number, techo: number) => alturaSueloLondres(t, x, z, techo);
+  function andar(x: number, z: number, giroCamara: number, pasos: number, saltoEn = -1, pararEn = Infinity) {
+    const p = aMundoLondres(x, z);
+    const e = crearEscalador(p.x, SUELO_LONDRES, p.z);
+    for (let i = 0; i < pasos; i++) pasoEscalador(e, { moverX: 0, moverY: i < pararEn ? 1 : 0, saltar: i === saltoEn, giroCamara }, suelo, PASO, limiteLondres);
+    const l = aLocalLondres(e.x, e.z);
+    return { ...l, y: e.y - SUELO_LONDRES, enSuelo: e.enSuelo };
+  }
+  const NORTE = Math.PI;
+  const ESTE = -Math.PI / 2;
+
+  it('una cabina roja no se atraviesa', () => {
+    const [x, z] = CABINAS_LONDRES[0]!;
+    const fin = andar(x, z - 5, NORTE, 120);
+    expect(fin.z).toBeLessThan(z - 0.6);
+    expect(fin.z).toBeGreaterThan(z - 1.3);
+  });
+
+  it('pero de un salto se sube encima (y se queda de pie en el techo)', () => {
+    const [x, z] = CABINAS_LONDRES[0]!;
+    const p = aMundoLondres(x, z - 2);
+    const e = crearEscalador(p.x, SUELO_LONDRES, p.z);
+    for (let i = 0; i < 150; i++) pasoEscalador(e, { moverX: 0, moverY: i < 24 ? 1 : 0, saltar: i === 1, giroCamara: NORTE }, suelo, PASO, limiteLondres);
+    expect(e.enSuelo).toBe(true);
+    expect(e.y - SUELO_LONDRES).toBeCloseTo(2.75);
+  });
+
+  it('las farolas tampoco', () => {
+    const [x, z] = FAROLAS_LONDRES[2]!;
+    const fin = andar(x - 4, z, ESTE, 120);
+    expect(fin.x).toBeLessThan(x);
   });
 });

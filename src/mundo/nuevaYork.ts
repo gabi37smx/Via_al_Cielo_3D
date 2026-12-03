@@ -17,8 +17,16 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import {
+  AUTOBUS_NUEVA_YORK,
+  BOCAS_NUEVA_YORK,
   BORDES_NUEVA_YORK,
+  CARRITO_NUEVA_YORK,
   CENTRO_NUEVA_YORK,
+  FAROLAS_NUEVA_YORK,
+  PEANA_TORO,
+  SEMAFOROS_NUEVA_YORK,
+  TAXIS_NUEVA_YORK,
+  TORO_NUEVA_YORK,
   EMPIRE,
   MIRADOR_NUEVA_YORK,
   PORTAL_LLEGADA_NUEVA_YORK,
@@ -243,7 +251,7 @@ function crearSuelo(): THREE.Group {
  * Street» y «el carrito y el autobús»): el TORO de bronce embistiendo, junto
  * al Portal de llegada; un CARRITO DE PERRITOS CALIENTES con su sombrilla, en
  * la acera de la torre; y un AUTOBÚS ESCOLAR amarillo aparcado. De diseño
- * propio y de adorno: no chocan.
+ * propio. Chocan (decisión 083): dónde están viene de reglas/nuevaYork.ts.
  */
 function crearCosasTipicas(): THREE.Group {
   const grupo = new THREE.Group();
@@ -270,14 +278,16 @@ function crearCosasTipicas(): THREE.Group {
   }
   toro.push(barra([-2.2, 2.4, 0], [-2.85, 3.2, 0], 0.1), barra([-2.85, 3.2, 0], [-2.5, 3.65, 0], 0.08)); // la cola, en alto
   // Junto al Portal de llegada, a la izquierda de quien sale, embistiendo hacia la avenida (y un poco más grande que el de verdad).
-  const enSuSitio = new THREE.Matrix4().makeTranslation(13, 0, PORTAL_LLEGADA_NUEVA_YORK.z + 24).multiply(new THREE.Matrix4().makeRotationY(Math.PI * 0.85)).multiply(new THREE.Matrix4().makeScale(1.25, 1.25, 1.25));
+  // Dónde y cuánto, de las reglas: así choca justo donde se ve (decisión 083).
+  const T = TORO_NUEVA_YORK;
+  const enSuSitio = new THREE.Matrix4().makeTranslation(T.x, PEANA_TORO.alto, T.z).multiply(new THREE.Matrix4().makeRotationY(T.giro)).multiply(new THREE.Matrix4().makeScale(T.escala, T.escala, T.escala));
   bronce.push(...toro.map((g) => g.applyMatrix4(enSuSitio)));
   // Su peana de granito (baja).
-  metal.push(caja(9, 17, 0, 0.25, PORTAL_LLEGADA_NUEVA_YORK.z + 21, PORTAL_LLEGADA_NUEVA_YORK.z + 27));
+  metal.push(caja(PEANA_TORO.x0, PEANA_TORO.x1, 0, PEANA_TORO.alto, PEANA_TORO.z0, PEANA_TORO.z1));
 
   // EL CARRITO DE PERRITOS: de acero, con sus dos ruedas, el letrero rojo y la sombrilla de rayas azules y amarillas.
-  const cx = -24;
-  const cz = -44;
+  const cx = CARRITO_NUEVA_YORK.x;
+  const cz = CARRITO_NUEVA_YORK.z;
   metal.push(caja(cx - 1.1, cx + 1.1, 0.5, 1.45, cz - 0.6, cz + 0.6), new THREE.CylinderGeometry(0.035, 0.035, 2.4, 6).translate(cx, 2.45, cz));
   for (const dx of [-0.75, 0.75]) negro.push(new THREE.CylinderGeometry(0.42, 0.42, 0.12, 12).rotateX(Math.PI / 2).translate(cx + dx, 0.42, cz + 0.65));
   rojo.push(caja(cx - 1.0, cx + 1.0, 1.0, 1.35, cz - 0.62, cz - 0.6));
@@ -288,8 +298,8 @@ function crearCosasTipicas(): THREE.Group {
   }
 
   // EL AUTOBÚS ESCOLAR: amarillo, con el morro delante, las franjas negras, las ventanillas y las ruedas; aparcado de lado.
-  const bx = 70;
-  const bz = -47;
+  const bx = AUTOBUS_NUEVA_YORK.x;
+  const bz = AUTOBUS_NUEVA_YORK.z;
   amarillo.push(caja(bx - 5.5, bx + 4.2, 0.55, 3.2, bz - 1.25, bz + 1.25), caja(bx + 4.2, bx + 6, 0.55, 1.9, bz - 1.15, bz + 1.15));
   for (const y of [1.35, 1.85]) negro.push(caja(bx - 5.55, bx + 4.2, y, y + 0.1, bz - 1.28, bz + 1.28));
   for (let x = bx - 5; x < bx + 3.6; x += 1.05) cristal.push(caja(x, x + 0.8, 2.15, 2.85, bz - 1.27, bz + 1.27));
@@ -310,7 +320,7 @@ function crearCosasTipicas(): THREE.Group {
   return grupo;
 }
 
-/** En la avenida: taxis amarillos, semáforos, bocas de incendio rojas y farolas (todo de adorno: no choca). */
+/** En la avenida: taxis amarillos, semáforos, bocas de incendio rojas y farolas (chocan: dónde están viene de las reglas, decisión 083). */
 function crearAvenida(): THREE.Group {
   const grupo = new THREE.Group();
   grupo.name = 'avenida-nueva-york';
@@ -320,8 +330,7 @@ function crearAvenida(): THREE.Group {
   const rojo: THREE.BufferGeometry[] = [];
   const luces: THREE.BufferGeometry[] = [];
   // Los taxis: aparcados a lo largo de la acera de la torre y por la avenida (de lado: a lo largo de x).
-  const taxis: [number, number, number][] = [[-40, -42, 0], [-28, -42, 0], [32, -42, 0], [-95, -150, 0], [80, -175, 0], [-60, -205, 0], [110, -120, Math.PI / 2], [-120, -90, Math.PI / 2]];
-  for (const [x, z, giro] of taxis) {
+  for (const [x, z, giro] of TAXIS_NUEVA_YORK) {
     const piezas = [caja(-2.3, 2.3, 0.35, 1.2, -0.95, 0.95), caja(-1.2, 1.1, 1.2, 1.85, -0.85, 0.85)];
     const ruedas = [-1.5, 1.5].flatMap((dx) => [-0.9, 0.9].map((dz) => new THREE.CylinderGeometry(0.38, 0.38, 0.25, 10).rotateX(Math.PI / 2).translate(dx, 0.38, dz)));
     const ventanillas = [caja(-1.15, 1.05, 1.25, 1.8, -0.87, 0.87)];
@@ -334,23 +343,18 @@ function crearAvenida(): THREE.Group {
     luces.push(...cartel.map((g) => g.applyMatrix4(m)));
   }
   // Los semáforos (poste negro con la caja y una luz) en las esquinas de los pasos de cebra.
-  for (const x of [-76, 76]) {
-    for (const z of [-48, -230]) {
-      negro.push(new THREE.CylinderGeometry(0.12, 0.15, 5, 6).translate(x, 2.5, z), caja(x - 0.3, x + 0.3, 4, 5.2, z - 0.3, z + 0.3));
-      luces.push(new THREE.SphereGeometry(0.16, 8, 6).translate(x, 4.4, z - 0.32));
-    }
+  for (const [x, z] of SEMAFOROS_NUEVA_YORK) {
+    negro.push(new THREE.CylinderGeometry(0.12, 0.15, 5, 6).translate(x, 2.5, z), caja(x - 0.3, x + 0.3, 4, 5.2, z - 0.3, z + 0.3));
+    luces.push(new THREE.SphereGeometry(0.16, 8, 6).translate(x, 4.4, z - 0.32));
   }
   // Las bocas de incendio rojas.
-  for (const [x, z] of [[-50, -40], [50, -40], [-90, -40], [90, -40]] as const) {
+  for (const [x, z] of BOCAS_NUEVA_YORK) {
     rojo.push(new THREE.CylinderGeometry(0.2, 0.24, 0.7, 10).translate(x, 0.35, z), new THREE.SphereGeometry(0.2, 8, 6).translate(x, 0.7, z));
   }
   // Las farolas: poste negro y farol encendido (ya atardece).
-  for (const z of [-40]) {
-    for (let x = -140; x <= 140; x += 28) {
-      if (Math.abs(x) < 10) continue;
-      negro.push(new THREE.CylinderGeometry(0.1, 0.14, 6, 6).translate(x, 3, z));
-      luces.push(new THREE.SphereGeometry(0.3, 8, 6).translate(x, 6.2, z));
-    }
+  for (const [x, z] of FAROLAS_NUEVA_YORK) {
+    negro.push(new THREE.CylinderGeometry(0.1, 0.14, 6, 6).translate(x, 3, z));
+    luces.push(new THREE.SphereGeometry(0.3, 8, 6).translate(x, 6.2, z));
   }
   grupo.add(
     new THREE.Mesh(juntar(amarillo), mate(AMARILLO_TAXI, { roughness: 0.35, metalness: 0.2 })),

@@ -12,7 +12,7 @@
  * Marco de Londres: y = 0 el suelo (1320 m), +z al norte (el río).
  */
 import * as THREE from 'three';
-import { BALCONES, BORDES_LONDRES, CENTRO_LONDRES, MIRADOR, PORTAL_LLEGADA_LONDRES, PORTAL_NUEVA_YORK, SHARD, SUELO_LONDRES, medioAnchoShard, zCaraSalienteShard, type Shard } from '../reglas/londres.ts';
+import { AUTOBUS_LONDRES, BALCONES, BUZONES_LONDRES, CABINAS_LONDRES, CENTRO_LONDRES, FAROLAS_LONDRES, TAXI_LONDRES, MIRADOR, PORTAL_LLEGADA_LONDRES, PORTAL_NUEVA_YORK, SHARD, SUELO_LONDRES, medioAnchoShard, zCaraSalienteShard, type Shard } from '../reglas/londres.ts';
 import type { Rectangulo } from '../reglas/valencia.ts';
 import { PORTAL, type FaseApertura } from '../reglas/puerta.ts';
 import { TORRES } from '../reglas/madrid.ts';
@@ -225,7 +225,7 @@ function crearSuelo(): THREE.Group {
   return grupo;
 }
 
-/** En la plaza: cabinas rojas, un autobús de dos pisos, un taxi negro y farolas (todo de adorno: no choca). */
+/** En la plaza: cabinas rojas, un autobús de dos pisos, un taxi negro y farolas (chocan: dónde están viene de las reglas, decisión 083). */
 function crearPlaza(): THREE.Group {
   const grupo = new THREE.Group();
   grupo.name = 'plaza-londres';
@@ -234,10 +234,8 @@ function crearPlaza(): THREE.Group {
   const cristal: THREE.BufferGeometry[] = [];
   // Las cabinas rojas (con el techo abombado, la franja de arriba y los cristales en cuadrícula): a los lados del Portal
   // de llegada y, en fila de tres, a cada lado de la plaza, camino de la torre.
-  const cabinas: [number, number][] = [[-14, PORTAL_LLEGADA_LONDRES.z - 8], [14, PORTAL_LLEGADA_LONDRES.z - 8]];
-  for (const x of [-34, 34]) for (const dx of [-1.4, 0, 1.4]) cabinas.push([x + dx, -70]);
   const blanco: THREE.BufferGeometry[] = [];
-  for (const [x, z] of cabinas) {
+  for (const [x, z] of CABINAS_LONDRES) {
     rojo.push(caja(x - 0.55, x + 0.55, 0, 2.4, z - 0.55, z + 0.55), caja(x - 0.6, x + 0.6, 2.4, 2.75, z - 0.6, z + 0.6));
     rojo.push(new THREE.CylinderGeometry(0.62, 0.62, 1.2, 12, 1, false, 0, Math.PI).rotateZ(Math.PI / 2).scale(1, 0.25, 1).translate(x, 2.75, z));
     for (let k = 0; k < 3; k++) cristal.push(caja(x - 0.57, x + 0.57, 0.9 + k * 0.48, 1.3 + k * 0.48, z - 0.42, z + 0.42), caja(x - 0.42, x + 0.42, 0.9 + k * 0.48, 1.3 + k * 0.48, z - 0.57, z + 0.57));
@@ -246,27 +244,25 @@ function crearPlaza(): THREE.Group {
   }
   // Los buzones rojos (columnas con la tapa redonda y la ranura negra).
   const negroBuzon: THREE.BufferGeometry[] = [];
-  for (const [x, z] of [[-24, -150], [24, -150], [-50, -40], [50, -40]] as const) {
+  for (const [x, z] of BUZONES_LONDRES) {
     rojo.push(new THREE.CylinderGeometry(0.32, 0.36, 1.3, 14).translate(x, 0.65, z), cupula(x, 1.3, z, 0.34, 0.22, 12));
     negroBuzon.push(caja(x - 0.16, x + 0.16, 1.05, 1.12, z - 0.37, z - 0.3));
   }
   // El autobús de dos pisos, parado en el lado oeste de la plaza (a lo largo de z).
-  const bx = BORDES_LONDRES.x0 - 12;
-  const bz = -60;
+  const bx = AUTOBUS_LONDRES.x;
+  const bz = AUTOBUS_LONDRES.z;
   rojo.push(caja(bx - 1.25, bx + 1.25, 0.5, 4.4, bz - 5.5, bz + 5.5));
   cristal.push(caja(bx - 1.27, bx + 1.27, 1.6, 2.4, bz - 5, bz + 5), caja(bx - 1.27, bx + 1.27, 3.2, 4, bz - 5, bz + 5));
   for (const dz of [-3.8, 3.4]) for (const s of [-1, 1]) negro.push(new THREE.CylinderGeometry(0.5, 0.5, 0.3, 12).rotateZ(Math.PI / 2).translate(bx + s * 1.15, 0.5, bz + dz));
   // El taxi negro, detrás del autobús.
-  const tz = bz + 12;
+  const tz = TAXI_LONDRES.z;
   negro.push(caja(bx - 0.9, bx + 0.9, 0.3, 1.2, tz - 2.2, tz + 2.2), caja(bx - 0.8, bx + 0.8, 1.2, 1.9, tz - 1.2, tz + 1));
   cristal.push(caja(bx - 0.82, bx + 0.82, 1.25, 1.8, tz - 1.1, tz + 0.9));
   // Las farolas: poste negro y farol encendido (es de día, pero gris).
   const luces: THREE.BufferGeometry[] = [];
-  for (const x of [-40, 40]) {
-    for (let z = PLAZA.z0 + 30; z < -40; z += 30) {
-      negro.push(new THREE.CylinderGeometry(0.1, 0.14, 4.5, 6).translate(x, 2.25, z));
-      luces.push(new THREE.SphereGeometry(0.28, 8, 6).translate(x, 4.7, z));
-    }
+  for (const [x, z] of FAROLAS_LONDRES) {
+    negro.push(new THREE.CylinderGeometry(0.1, 0.14, 4.5, 6).translate(x, 2.25, z));
+    luces.push(new THREE.SphereGeometry(0.28, 8, 6).translate(x, 4.7, z));
   }
   negro.push(...negroBuzon);
   grupo.add(
