@@ -21,7 +21,8 @@
  */
 import { CIMA, type Limite } from './ladera.ts';
 import { CONFIG } from '../config.ts';
-import { PALAU, PIE_PALAU, alturaSueloPalau, fueraDeElipse, fueraDelPalau, type Palau } from './palau.ts';
+import { PALAU, PIE_PALAU, Z_MIRADOR, alturaSueloPalau, fueraDeElipse, fueraDelPalau, type Palau } from './palau.ts';
+import { fueraDeObstaculos, type Obstaculos } from './obstaculos.ts';
 
 // Las medidas del Palau y su subida están en palau.ts.
 export { PALAU, PIE_PALAU, fueraDeElipse };
@@ -75,7 +76,7 @@ const Z_VIA_VALENCIA = -206 - 0.25 - TREN.ancho / 2;
  * vías van a lo largo de X; el andén, entre la explanada y el tren.
  */
 export const ESTACION = {
-  /** El andén: se sube de un paso (como un bordillo alto). */
+  /** El andén: 1 m, como un bordillo alto; se sube de un salto (andando no: decisión 082). */
   anden: { x0: 120, x1: 320, z0: -206, z1: -198 } as Rectangulo,
   altoAnden: 1,
   /** La vía (el centro) y el tren parado en ella, junto al andén (no se atraviesa; se sube tocándolo). */
@@ -103,6 +104,7 @@ export const COLUMNAS_ESTACION: readonly { x: number; z: number }[] = (() => {
 /** Hasta dónde se puede andar (m): el jardín no es infinito (por −z llega hasta pasada la estación). */
 export const BORDES_VALENCIA: Rectangulo = { x0: -380, x1: 440, z0: -236, z1: 130 };
 
+
 /** ¿Está en la estación (el andén o la explanada de delante)? Marco de Valencia. */
 export function enEstacion(x: number, z: number): boolean {
   const a = ESTACION.anden;
@@ -111,6 +113,33 @@ export function enEstacion(x: number, z: number): boolean {
 
 /** La senyera, en un mástil en la plaza delante del Palau. */
 export const SENYERA = { x: -8, z: -13 } as const;
+
+/* ---------- Lo que hay por los jardines (decisión 083): se dibuja aquí mismo y choca ---------- */
+
+/** Las palmeras: a los dos lados de la pista, bajo el Umbracle y en la plaza del Palau. */
+export const PALMERAS_VALENCIA: readonly (readonly [number, number])[] = (() => {
+  const P = PISTA_VALENCIA;
+  const sitios: [number, number][] = [];
+  for (let x = P.desde + 10; x < P.parada - 20; x += 22) sitios.push([x, -P.ancho / 2 - 9], [x + 11, P.ancho / 2 + 9]);
+  for (let x = P.desde + 34; x < P.desde + 34 + 31 * 8; x += 16) sitios.push([x, BORDES_VALENCIA.z0 + 9]);
+  for (const z of [-26, -40, -54, 26, 40, 54, 70, -70]) sitios.push([-6, z]);
+  return sitios;
+})();
+/** El Umbracle: 32 arcos blancos (cada uno cruza de lado, en z, con una pata a cada lado), uno cada 8 m. */
+export const UMBRACLE = { desde: PISTA_VALENCIA.desde + 30, separacion: 8, arcos: 32, z: BORDES_VALENCIA.z0 + 9, radio: 7, grosor: 0.35, alto: 15.4 } as const;
+/** Lo alto del mástil de una senyera (m). */
+export const MASTIL_SENYERA = 14;
+
+/** Todo lo que choca por los jardines: troncos de palmera, patas del Umbracle y los mástiles de las senyeras (la del paseo y la del mirador del Palau). */
+export const ADORNOS_VALENCIA: Obstaculos = {
+  cajas: [],
+  postes: [
+    ...PALMERAS_VALENCIA.map(([x, z]) => ({ x, z, r: 0.32, y1: 9 })),
+    ...Array.from({ length: UMBRACLE.arcos }, (_, i) => UMBRACLE.desde + i * UMBRACLE.separacion).flatMap((x) => [-1, 1].map((s) => ({ x, z: UMBRACLE.z + s * UMBRACLE.radio, r: UMBRACLE.grosor, y1: UMBRACLE.alto * 0.8 }))),
+    { x: SENYERA.x, z: SENYERA.z, r: 0.14, y1: MASTIL_SENYERA },
+    { x: PALAU.x, z: Z_MIRADOR - 1.5, r: 0.14, y0: PALAU.alto, y1: PALAU.alto + MASTIL_SENYERA },
+  ],
+};
 
 /* ---------- El marco de Valencia ---------- */
 
@@ -218,6 +247,8 @@ export const limiteValencia: Limite = (p, y) => {
   let choque: { nx: number; nz: number } | null = null;
   for (const r of OBSTACULOS_VALENCIA) if (y < SUELO_VALENCIA + r.alto) choque = fueraDeRectangulo(local, r) ?? choque;
   choque = fueraDelPalau(local, y) ?? choque;
+  // Las palmeras, el Umbracle y las senyeras (decisión 083).
+  choque = fueraDeObstaculos(ADORNOS_VALENCIA, local, y - SUELO_VALENCIA) ?? choque;
   // Los bordes del jardín: el obstáculo queda por fuera.
   const b = BORDES_VALENCIA;
   if (local.x < b.x0) [local.x, choque] = [b.x0, { nx: -1, nz: 0 }];

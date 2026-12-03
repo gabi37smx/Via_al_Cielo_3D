@@ -29,11 +29,14 @@ import {
   CENTRO_VALENCIA,
   ESTANQUES,
   HEMISFERIC,
+  MASTIL_SENYERA,
   MUSEU,
   PALAU,
+  PALMERAS_VALENCIA,
   PISTA_VALENCIA,
   SENYERA,
   SUELO_VALENCIA,
+  UMBRACLE,
   type Rectangulo,
 } from '../reglas/valencia.ts';
 import { crearTexturaRoca, crearTexturaTrencadis, materialRoca } from './texturas.ts';
@@ -335,13 +338,15 @@ function crearMuseu(): THREE.Group {
 
 /** El Umbracle: dos filas de arcos blancos altos (un paseo con sombra) a la izquierda de la pista. */
 function crearUmbracle(): THREE.InstancedMesh {
-  const arco = new THREE.TorusGeometry(7, 0.35, 6, 20, Math.PI);
+  const arco = new THREE.TorusGeometry(UMBRACLE.radio, UMBRACLE.grosor, 6, 20, Math.PI);
   arco.rotateY(Math.PI / 2); // el arco cruza de lado (en z)
   arco.scale(1, 2.2, 1);
-  const N = 32;
+  // Dónde, de las reglas: sus patas chocan (decisión 083).
+  const U = UMBRACLE;
+  const N = U.arcos;
   const arcos = new THREE.InstancedMesh(arco, new THREE.MeshStandardMaterial({ color: 0xf4f4f0, roughness: 0.5 }), N);
   const m = new THREE.Matrix4();
-  for (let i = 0; i < N; i++) arcos.setMatrixAt(i, m.makeTranslation(PISTA_VALENCIA.desde + 30 + i * 8, 0, BORDES_VALENCIA.z0 + 9));
+  for (let i = 0; i < N; i++) arcos.setMatrixAt(i, m.makeTranslation(U.desde + i * U.separacion, 0, U.z));
   arcos.instanceMatrix.needsUpdate = true;
   arcos.computeBoundingSphere();
   arcos.castShadow = true;
@@ -353,14 +358,8 @@ function crearUmbracle(): THREE.InstancedMesh {
 
 function crearPalmeras(): THREE.Group {
   const azar = crearAzar(4402);
-  const sitios: { x: number; z: number }[] = [];
-  const P = PISTA_VALENCIA;
-  // A los dos lados de la pista, bajo el Umbracle y en la plaza del Palau.
-  for (let x = P.desde + 10; x < P.parada - 20; x += 22) {
-    sitios.push({ x, z: -P.ancho / 2 - 9 }, { x: x + 11, z: P.ancho / 2 + 9 });
-  }
-  for (let x = P.desde + 34; x < P.desde + 34 + 31 * 8; x += 16) sitios.push({ x, z: BORDES_VALENCIA.z0 + 9 });
-  for (const z of [-26, -40, -54, 26, 40, 54, 70, -70]) sitios.push({ x: -6, z });
+  // A los dos lados de la pista, bajo el Umbracle y en la plaza del Palau: dónde, de las reglas (sus troncos chocan, decisión 083).
+  const sitios = PALMERAS_VALENCIA.map(([x, z]) => ({ x, z }));
   const N = sitios.length;
   // Tronco algo curvado (un cilindro torcido) y la copa: hojas largas que cuelgan.
   const tronco = new THREE.CylinderGeometry(0.22, 0.32, 9, 7, 6).translate(0, 4.5, 0);
@@ -480,7 +479,7 @@ export function crearSenyera(x: number = SENYERA.x, y = 0, z: number = SENYERA.z
   const grupo = new THREE.Group();
   grupo.name = 'senyera';
   grupo.position.set(x, y, z);
-  const ALTO = 14;
+  const ALTO = MASTIL_SENYERA;
   const mastil = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.14, ALTO, 8).translate(0, ALTO / 2, 0), new THREE.MeshStandardMaterial({ color: 0xd0d4d8, metalness: 0.6, roughness: 0.35 }));
   mastil.castShadow = true;
   const ANCHO = 4.5;
