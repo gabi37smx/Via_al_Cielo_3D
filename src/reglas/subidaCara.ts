@@ -7,7 +7,7 @@
  * 2,5 y 3 m por debajo de la plataforma siguiente (no se mete la cabeza).
  */
 import { entre, type Azar } from './azar.ts';
-import { TIPOS, type TipoSaliente } from './torre.ts';
+import { TIPOS, type TipoSaliente, HUECO_GIRO, LIBRE_SOBRE_GIRO, SUBIDA_TRAS_GIRO } from './torre.ts';
 
 export interface SalienteCara {
   tipo: TipoSaliente;
@@ -56,7 +56,8 @@ export function trozoEnCara(azar: Azar, desde: number, hasta: number, cara: (y: 
     } else if (resto <= 9) {
       tipo = 'normal';
     } else {
-      tipo = anterior ? elegirTipo(azar, anterior.tipo) : 'normal';
+      // Tras el giro, uno normal: uno bajo quedaría encima del de antes del descansillo (decisión 085).
+      tipo = anterior && anterior.tipo !== 'descansillo' ? elegirTipo(azar, anterior.tipo) : 'normal';
     }
     const girar = anterior?.tipo === 'descansillo';
     let [min, max] = TIPOS[tipo].subida;
@@ -76,15 +77,21 @@ export function trozoEnCara(azar: Azar, desde: number, hasta: number, cara: (y: 
     }
     if (max < min) break;
     const m = TIPOS[tipo];
+    // El descansillo deja sitio hasta la plataforma para que el siguiente, el
+    // del giro, suba lo suyo (si no, quedaría encima del de antes; decisión 085).
+    if (tipo === 'descansillo' && resto - HUECO_FINAL[0] - SUBIDA_TRAS_GIRO >= min) max = Math.min(max, resto - HUECO_FINAL[0] - SUBIDA_TRAS_GIRO);
+    // Tras el giro, más alto: no tapa el salto del de antes al descansillo (decisión 085).
+    if (girar) min = Math.min(Math.max(min, SUBIDA_TRAS_GIRO), max);
     y += entre(azar, min, max);
     const ancho = tipo === 'descansillo' ? entre(azar, 3, 3.8) : entre(azar, m.ancho[0], m.ancho[1]);
-    const grosor = entre(azar, m.grosor[0], m.grosor[1]);
+    // Tras el giro, su cara de abajo a más de un cuerpo del descansillo: si no sube bastante, más fino (decisión 085).
+    const grosor = Math.min(entre(azar, m.grosor[0], m.grosor[1]), girar && anterior ? Math.max(y - anterior.y - LIBRE_SOBRE_GIRO, 0.2) : Infinity);
     let u: number;
     if (!anterior) {
       u = zigzag(y).u + entre(azar, -1.5, 1.5);
     } else if (girar) {
       sentido = -sentido;
-      u = anterior.u + sentido * (anterior.ancho / 2 + entre(azar, 0.2, 0.9) + ancho / 2) - sentido * anterior.ancho * 0.5;
+      u = anterior.u + sentido * (anterior.ancho / 2 + entre(azar, HUECO_GIRO[0], HUECO_GIRO[1]) + ancho / 2);
     } else {
       const hueco = entre(azar, m.hueco[0], m.hueco[1]);
       u = anterior.u + sentido * (anterior.ancho / 2 + hueco + ancho / 2);

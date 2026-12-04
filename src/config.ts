@@ -58,6 +58,16 @@ export const CONFIG = {
      * pies es una PARED: no se atraviesa andando ni en el aire (decisión 082).
      */
     alto: 1.5,
+    /**
+     * Los salientes tienen su grosor (decisión 084): su canto choca de lado
+     * aunque su cara de arriba quede por encima de la cabeza y, con
+     * `chocarCabeza`, saltando por debajo uno se da con la cabeza (como en la
+     * vida real: Gabi, «que respetemos las leyes de la física»). Sin él, se
+     * atraviesan desde abajo (los salientes «de un sentido» de antes).
+     * Encendido desde la decisión 085: los salientes se colocan para que
+     * ninguno tape el salto de otro (reglas/techos.ts lo revisa).
+     */
+    chocarCabeza: true,
     /*
      * Agarrarse al borde y trepar (idea I3). Si en el aire el borde de un
      * saliente queda delante y a la altura de las manos, se agarra.

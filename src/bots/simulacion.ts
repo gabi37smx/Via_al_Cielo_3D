@@ -5,7 +5,7 @@
  * murciélagos?» en milisegundos.
  */
 import { generarRatPenats } from '../reglas/ratpenat.ts';
-import { crearEscalador, pasoEscalador } from '../jugador/control.ts';
+import { crearEscalador, pasoEscalador, type Escalador, type Suelo } from '../jugador/control.ts';
 import { PASO } from '../nucleo/bucle.ts';
 import {
   crearPartida,
@@ -16,6 +16,7 @@ import {
   type Peligros,
 } from '../reglas/partida.ts';
 import { generarAguilas, viento } from '../reglas/aire.ts';
+import { grosorLadera, grosorPalau, grosorPuerta, grosorTorre } from '../reglas/grosores.ts';
 import { INDICE_LADERA, alturaSueloLadera, conCrampones, generarLadera, limiteMundo, salidaLadera, type Ladera, type Limite } from '../reglas/ladera.ts';
 import { generarFragmentosLadera } from '../reglas/partida.ts';
 import { alturaSuelo, generarTramo, puntoDeSalida } from '../reglas/torre.ts';
@@ -63,13 +64,15 @@ export interface OpcionesSimulacion {
   murcielagos?: number;
   /** Corta si tarda más (s). */
   limite?: number;
+  /** Se llama en cada paso con el escalador (para seguirlo: el lobo probador, depurar). */
+  traza?: (e: Escalador, t: number) => void;
 }
 
 /** Lo que necesita la simulación de un tramo: dónde se pisa, por dónde no se pasa, peligros, salida y cerebro. */
 interface Escenario {
   base: number;
   rellano: number;
-  suelo: (x: number, z: number, techo: number) => number;
+  suelo: Suelo;
   limite?: Limite;
   peligros: Peligros;
   salida: { x: number; z: number };
@@ -184,7 +187,7 @@ function escenario(semilla: number, indice: number, murcielagos?: number): Escen
     return {
       base: p.base,
       rellano: p.rellano,
-      suelo: (x, z, techo) => alturaSueloMadridConPuerta(p, x, z, techo),
+      suelo: Object.assign((x: number, z: number, techo: number) => alturaSueloMadridConPuerta(p, x, z, techo), { grosor: (x: number, z: number, arriba: number) => grosorPuerta(p, x, z, arriba) }),
       limite: limiteMadridConPuerta,
       peligros: {
         fragmentos: generarFragmentosPuerta(semilla, p, REGLAS.fragmentosPorTramo).map((f) => ({ ...f, ...aMundoMadrid(f.x, f.z) })),
@@ -201,7 +204,7 @@ function escenario(semilla: number, indice: number, murcielagos?: number): Escen
     return {
       base: SUELO_PALAU,
       rellano: p.rellano,
-      suelo: (x, z, techo) => alturaSueloValencia(x, z, techo, p),
+      suelo: Object.assign((x: number, z: number, techo: number) => alturaSueloValencia(x, z, techo, p), { grosor: (x: number, z: number, arriba: number) => grosorPalau(p, x, z, arriba) }),
       limite: limiteValencia,
       peligros: {
         fragmentos: generarFragmentosPalau(semilla, p, REGLAS.fragmentosPorTramo).map((f) => ({ ...f, ...aMundoValencia(f.x, f.z) })),
@@ -216,7 +219,7 @@ function escenario(semilla: number, indice: number, murcielagos?: number): Escen
     return {
       base: l.base,
       rellano: l.rellano,
-      suelo: (x, z, techo) => alturaSueloLadera(l, x, z, techo),
+      suelo: Object.assign((x: number, z: number, techo: number) => alturaSueloLadera(l, x, z, techo), { grosor: (x: number, z: number, arriba: number) => grosorLadera(l, x, z, arriba) }),
       limite: limiteMundo(l),
       peligros: { fragmentos: generarFragmentosLadera(semilla, l), murcielagos: [], aguilas: generarAguilas(semilla, l, murcielagos) },
       salida: salidaLadera(l),
@@ -228,7 +231,7 @@ function escenario(semilla: number, indice: number, murcielagos?: number): Escen
   return {
     base: tramo.base,
     rellano: tramo.rellano,
-    suelo: (x, z, techo) => alturaSuelo(tramo, x, z, techo),
+    suelo: Object.assign((x: number, z: number, techo: number) => alturaSuelo(tramo, x, z, techo), { grosor: (x: number, z: number, arriba: number) => grosorTorre([tramo], x, z, arriba) }),
     peligros: {
       fragmentos: generarFragmentos(semilla, tramo),
       murcielagos: generarMurcielagos(semilla, tramo, murcielagos ?? murcielagosDelTramo(tramo.indice)),
@@ -251,8 +254,9 @@ export function simularSubida(semilla: number, op: OpcionesSimulacion = {}): Res
   const tope = op.limite ?? 300;
   for (let t = 0; t < tope; t += PASO) {
     const aire = ladera ? viento(ladera, e.x, e.y, e.z, partida.tiempo) : undefined;
-    const sucesos = pasoEscalador(e, cerebro.pensar(e), suelo, PASO, limite, aire);
+    const sucesos = pasoEscalador(e, cerebro.pensar(e, PASO, suelo, limite), suelo, PASO, limite, aire);
     if (ladera) e.crampones = conCrampones(ladera, e.x, e.y, e.z, e.crampones);
+    op.traza?.(e, t);
     if (sucesos.salto) r.saltos++;
     if (sucesos.dobleSalto) r.doblesSaltos++;
     if (sucesos.agarre) r.agarres++;

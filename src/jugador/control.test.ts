@@ -235,6 +235,53 @@ describe('suelo y salientes', () => {
   });
 });
 
+describe('el canto de los salientes (decisión 084)', () => {
+  const sinPared = () => null;
+  const HACIA_X: Ordenes = { ...QUIETO, moverY: 1, giroCamara: -Math.PI / 2 };
+  /** Un saliente desde x = 3 hasta x = 5, con la cara de arriba en `arriba` y su grosor. */
+  const saliente = (arriba: number, grosor: number, conGrosor = true): Suelo => {
+    const f = ((x: number, _z: number, techo: number) => (x > 3 && x < 5 && techo >= arriba ? arriba : techo >= 0 ? 0 : -Infinity)) as Suelo;
+    if (conGrosor) f.grosor = (x, _z, a) => (x > 3 && x < 5 && a === arriba ? grosor : 0);
+    return f;
+  };
+  const andar = (suelo: Suelo) => {
+    const e = crearEscalador(0, 0, 0);
+    for (let i = 0; i < 150; i++) pasoEscalador(e, HACIA_X, suelo, PASO, sinPared);
+    return e;
+  };
+
+  it('con la cara de arriba por encima de la cabeza pero el canto a su altura, choca', () => {
+    // Arriba a 2 m (por encima de la cabeza, 1,5) y 0,6 de grueso: abajo a 1,4, a la altura de la cabeza.
+    const e = andar(saliente(2, 0.6));
+    expect(e.x).toBeLessThanOrEqual(3);
+  });
+
+  it('si queda entero por encima de la cabeza, se pasa por debajo', () => {
+    const e = andar(saliente(2.3, 0.5));
+    expect(e.x).toBeGreaterThan(5);
+  });
+
+  it('saltando debajo de uno, se da con la cabeza: no lo atraviesa y vuelve a caer (decisión 085)', () => {
+    // Encima: de x = −1 a 1, con la cara de arriba a 2,6 m y 0,5 de grueso (la de abajo, a 2,1).
+    const techo = ((x: number, _z: number, t: number) => (Math.abs(x) < 1 && t >= 2.6 ? 2.6 : t >= 0 ? 0 : -Infinity)) as Suelo;
+    techo.grosor = (x, _z, a) => (Math.abs(x) < 1 && a === 2.6 ? 0.5 : 0);
+    const e = crearEscalador(0, 0, 0);
+    let maxima = 0;
+    for (let i = 0; i < 120; i++) {
+      pasoEscalador(e, { ...QUIETO, saltar: i === 0 }, techo, PASO, sinPared);
+      maxima = Math.max(maxima, e.y);
+    }
+    expect(maxima).toBeCloseTo(2.1 - C.alto, 5);
+    expect(e.y).toBe(0);
+    expect(e.enSuelo).toBe(true);
+  });
+
+  it('sin saber su grosor, como antes: solo cuenta la cara de arriba', () => {
+    const e = andar(saliente(2, 0.6, false));
+    expect(e.x).toBeGreaterThan(5);
+  });
+});
+
 describe('carrera', () => {
   it('en diagonal corre igual de rápido que en recto', () => {
     const recto = nuevo();

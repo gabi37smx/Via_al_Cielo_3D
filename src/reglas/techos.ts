@@ -1,0 +1,68 @@
+/*
+ * LOS TECHOS DE LA SUBIDA (decisión 085). Los salientes chocan con la
+ * cabeza (decisión 084): un saliente encima de otro, demasiado cerca, tapa
+ * el salto y deja al escalador atascado. Esto revisa una subida entera, en
+ * planta (cada saliente como un rectángulo con su cara de arriba y su
+ * grosor), y dice qué salientes tapan el salto de cuál. Sirve para las
+ * pruebas de cada pantalla y para diseñar las nuevas: una subida está bien
+ * si `techosQueTapan` no devuelve nada. LÓGICA PURA.
+ */
+import { CONFIG } from '../config.ts';
+
+const C = CONFIG.escalador;
+
+/** Un saliente visto desde arriba: su rectángulo en planta (en el marco que sea) y sus alturas. */
+export interface Losa {
+  u0: number;
+  u1: number;
+  z0: number;
+  z1: number;
+  /** La cara de arriba (donde se pisa). */
+  y: number;
+  grosor: number;
+}
+
+/** Un saliente (`techo`) que tapa el salto desde otro (`desde`): cuánto queda libre y cuánto haría falta (m). */
+export interface Tapon {
+  desde: number;
+  techo: number;
+  libre: number;
+  falta: number;
+}
+
+/**
+ * Lo que tiene que quedar libre por encima de un saliente para saltar desde
+ * él a uno que está `subida` m más arriba: el cuerpo entero, la subida y un
+ * margen (los pies tienen que pasar por encima del borde del siguiente).
+ */
+export function libreParaSaltar(subida: number): number {
+  return C.alto + Math.max(subida, 0) + 0.3;
+}
+
+/** ¿Se solapan en planta, con `m` de margen? (`vuelta`: en el pozo, u da la vuelta cada tantos metros) */
+function solapan(a: Losa, b: Losa, m: number, vuelta?: number): boolean {
+  if (!(a.z0 < b.z1 + m && b.z0 < a.z1 + m)) return false;
+  const desplazamientos = vuelta ? [-vuelta, 0, vuelta] : [0];
+  return desplazamientos.some((d) => a.u0 < b.u1 + d + m && b.u0 + d < a.u1 + m);
+}
+
+/**
+ * Los salientes que tapan el salto de otro, en una subida en orden (de abajo
+ * arriba; desde cada uno se salta al siguiente; desde el último, `subidaFinal`
+ * m hasta la parada de encima). Vacío: se sube sin darse con la cabeza.
+ */
+export function techosQueTapan(losas: readonly Losa[], subidaFinal = 3, vuelta?: number): Tapon[] {
+  const tapones: Tapon[] = [];
+  losas.forEach((a, i) => {
+    const subida = i + 1 < losas.length ? losas[i + 1]!.y - a.y : subidaFinal;
+    const falta = libreParaSaltar(subida);
+    losas.forEach((b, k) => {
+      // El siguiente (al que se salta) solo si está encima de verdad: a su lado, su canto frena y se sube igual.
+      // Los demás, con el cuerpo de margen (el borde del cuerpo también se da con ellos).
+      if (k === i || b.y <= a.y || !solapan(a, b, k === i + 1 ? -0.01 : C.radio, vuelta)) return;
+      const libre = b.y - b.grosor - a.y;
+      if (libre < falta) tapones.push({ desde: i, techo: k, libre, falta });
+    });
+  });
+  return tapones;
+}
