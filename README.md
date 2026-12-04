@@ -76,6 +76,7 @@ Los demás abren `http://<la IP del ordenador>:4173` (la del cable de clase; las
 | `npm run build` | Comprobar tipos y generar `dist/` para publicar |
 | `npm run captura` | Guardar una captura del juego en `capturas/captura.png` (la primera vez: `npx playwright install chromium`) |
 | `npm run simular` | Simular subidas con el escalador del ordenador (para el equilibrio) |
+| `npm run lobo` | El lobo probador: sube y pasea por las 10 pantallas y escribe en `informes/lobo.md` lo que falla |
 | `npm run prueba-red` | La carrera de 8 etapas con dos navegadores automáticos (~12 min) |
 | `npm run prueba-tarde` | Entrar con la carrera ya empezada |
 | `npm run prueba-movil` | El juego en un iPhone simulado (Chromium y WebKit) |

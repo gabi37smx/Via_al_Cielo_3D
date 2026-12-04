@@ -17,17 +17,15 @@
 import * as THREE from 'three';
 import { CONFIG } from '../config.ts';
 import { RADIO_PARED } from '../reglas/torre.ts';
+import { giroHaciaPared } from '../reglas/vistaCamara.ts';
 
 const C = CONFIG.camara;
 
 /**
  * El giro que pone la cámara entre el centro del pozo y el punto (x, z),
- * mirando hacia la pared. La cámara está en (sin giro, cos giro) respecto al
- * escalador, así que esa dirección tiene que apuntar al centro. Pura.
+ * mirando hacia la pared (en reglas/vistaCamara.ts, con los de cada sitio).
  */
-export function giroHaciaPared(x: number, z: number): number {
-  return Math.atan2(-x, -z);
-}
+export { giroHaciaPared };
 
 /**
  * La cámara tiene que quedarse dentro del pozo (un círculo de `radio` en el

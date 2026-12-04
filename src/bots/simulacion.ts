@@ -37,6 +37,7 @@ import { INDICE_PUERTA, Z_CARA, alturaSueloMadridConPuerta, generarFragmentosPue
 import { aMundoMadrid } from '../reglas/madrid.ts';
 import { INDICE_PALAU, SUELO_PALAU, generarFragmentosPalau, generarPalau, zInterior } from '../reglas/palau.ts';
 import { REGLAS } from '../reglas/partida.ts';
+import { crearAzar, entre } from '../reglas/azar.ts';
 import { aMundoValencia, alturaSueloValencia, limiteValencia } from '../reglas/valencia.ts';
 
 export interface ResultadoSimulacion {
@@ -64,8 +65,16 @@ export interface OpcionesSimulacion {
   murcielagos?: number;
   /** Corta si tarda más (s). */
   limite?: number;
-  /** Se llama en cada paso con el escalador (para seguirlo: el lobo probador, depurar). */
-  traza?: (e: Escalador, t: number) => void;
+  /** Se llama en cada paso con el escalador y el sitio (para seguirlo: el lobo probador, depurar). */
+  traza?: (e: Escalador, t: number, sitio: SitioSimulado) => void;
+}
+
+/** Lo que se le cuenta a la traza del sitio donde se sube. */
+export interface SitioSimulado {
+  suelo: Suelo;
+  limite?: Limite;
+  base: number;
+  rellano: number;
 }
 
 /** Lo que necesita la simulación de un tramo: dónde se pisa, por dónde no se pasa, peligros, salida y cerebro. */
@@ -256,7 +265,7 @@ export function simularSubida(semilla: number, op: OpcionesSimulacion = {}): Res
     const aire = ladera ? viento(ladera, e.x, e.y, e.z, partida.tiempo) : undefined;
     const sucesos = pasoEscalador(e, cerebro.pensar(e, PASO, suelo, limite), suelo, PASO, limite, aire);
     if (ladera) e.crampones = conCrampones(ladera, e.x, e.y, e.z, e.crampones);
-    op.traza?.(e, t);
+    op.traza?.(e, t, { suelo, limite, base, rellano });
     if (sucesos.salto) r.saltos++;
     if (sucesos.dobleSalto) r.doblesSaltos++;
     if (sucesos.agarre) r.agarres++;
@@ -276,4 +285,42 @@ export function simularSubida(semilla: number, op: OpcionesSimulacion = {}): Res
   r.fragmentos = partida.recogidos.length;
   r.vida = partida.vida;
   return r;
+}
+
+/**
+ * EL PASEO DEL LOBO (decisión 092): en vez de subir, da vueltas por el suelo
+ * de la pantalla, desde la salida, como quien explora: cada poco cambia de
+ * dirección, a veces corre, salta o hace el doble salto, y si se queda
+ * parado contra algo, se gira. Es lo que encuentra lo que se atraviesa
+ * (Gabi lo encontró así: el toro, el Portal). Con la misma física que el juego.
+ */
+export function pasearPantalla(semilla: number, tramo: number, segundos: number, traza: (e: Escalador, t: number, sitio: SitioSimulado) => void): void {
+  // Desde la salida de la pantalla, pero con el mundo ENTERO (lo de alrededor también: si no, al salir de la
+  // grieta o del pie de la montaña se caería al vacío, y eso en el juego no pasa).
+  const { base, rellano, salida } = escenario(semilla, tramo, 0);
+  const { suelo, limite } = crearMundo(semilla);
+  const e = crearEscalador(salida.x, base, salida.z);
+  const azar = crearAzar(semilla * 7919 + tramo * 104729);
+  let giro = azar() * Math.PI * 2;
+  let cambio = 0;
+  let corre = false;
+  let quieto = 0;
+  let antes = { x: e.x, z: e.z };
+  const sitio = { suelo, limite, base, rellano };
+  for (let t = 0; t < segundos; t += PASO) {
+    cambio -= PASO;
+    // Parado contra algo (casi no avanza): se gira.
+    quieto = Math.hypot(e.x - antes.x, e.z - antes.z) < 0.02 ? quieto + PASO : 0;
+    antes = { x: e.x, z: e.z };
+    if (cambio <= 0 || quieto > 0.8) {
+      giro = quieto > 0.8 ? giro + Math.PI * entre(azar, 0.5, 1.5) : giro + entre(azar, -1.4, 1.4);
+      corre = azar() < 0.4;
+      cambio = entre(azar, 1.5, 4);
+      quieto = 0;
+    }
+    // Salta de vez en cuando (y, en el aire, a veces el doble).
+    const saltar = e.enSuelo ? azar() < 0.012 : azar() < 0.01;
+    pasoEscalador(e, { moverX: 0, moverY: 1, saltar, giroCamara: giro, correrSolo: corre && e.enSuelo }, suelo, PASO, limite);
+    traza(e, t, sitio);
+  }
 }
