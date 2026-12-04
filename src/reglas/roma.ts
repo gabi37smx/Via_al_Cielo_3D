@@ -486,7 +486,7 @@ export function alturaSueloRomaLocal(t: Coliseo, x: number, z: number, techo: nu
  * andamio, el pretil de la plataforma de arriba (menos por el sur, el de la
  * subida), las barandillas de los dos Portales y los bordes de la plaza.
  */
-export function limiteRomaLocal(p: { x: number; z: number }, y: number): { nx: number; nz: number } | null {
+export function limiteRomaLocal(p: { x: number; z: number }, y: number, salidaAbierta = false): { nx: number; nz: number } | null {
   const h = y - SUELO_ROMA;
   let choque: { nx: number; nz: number } | null = null;
   // El Arco de Constantino, los árboles, los vehículos, la grúa y lo de la arena (decisión 083).
@@ -528,7 +528,8 @@ export function limiteRomaLocal(p: { x: number; z: number }, y: number): { nx: n
   ];
   for (const [ida, vuelta, sobre, signo] of portales) {
     const m = ida(p.x, p.z);
-    const c = barandillaPortal(m, y - sobre);
+    // El ojo del Portal de salida, solo abierto se pasa; el de llegada queda cerrado (decisión 089).
+    const c = barandillaPortal(m, y - sobre, !(signo === 1 && salidaAbierta));
     if (!c) continue;
     const v = vuelta(m.x, m.z);
     p.x = v.x;
@@ -553,9 +554,9 @@ export function alturaSueloRoma(t: Coliseo, x: number, z: number, techo: number)
 }
 
 /** El límite de Roma en el mundo. */
-export const limiteRoma: Limite = (p, y) => {
+export const limiteRoma: Limite = (p, y, abiertos) => {
   const l = aLocalRoma(p.x, p.z);
-  const choque = limiteRomaLocal(l, y);
+  const choque = limiteRomaLocal(l, y, abiertos?.roma);
   if (!choque) return null;
   const v = aMundoRoma(l.x, l.z);
   p.x = v.x;

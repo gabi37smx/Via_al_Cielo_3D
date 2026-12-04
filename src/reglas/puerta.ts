@@ -333,9 +333,11 @@ const RAMPA_MACIZA = 2.2;
  *   zapatas de los soportes.
  * Devuelve hacia dónde queda lo que choca, o null.
  */
-export function barandillaPortal(p: { x: number; z: number }, y: number): { nx: number; nz: number } | null {
-  if (y < CIMA_PUERTA - 0.3 || y > ALTURA_PASARELA + BARANDILLA_PORTAL + 0.5) return null;
-  let choque: { nx: number; nz: number } | null = null;
+export function barandillaPortal(p: { x: number; z: number }, y: number, ojoCerrado = true): { nx: number; nz: number } | null {
+  // El aro (y, cerrado, el ojo) llega más alto que las barandillas (decisión 089).
+  const aro = fueraDelAro(p, y, ojoCerrado);
+  if (y < CIMA_PUERTA - 0.3 || y > ALTURA_PASARELA + BARANDILLA_PORTAL + 0.5) return aro;
+  let choque: { nx: number; nz: number } | null = aro;
   const r = RADIO_CUERPO;
   const P = PASARELA;
   const zDentro = Math.min(Math.max(p.z, RAMPA.z0), P.z1);
@@ -346,6 +348,10 @@ export function barandillaPortal(p: { x: number; z: number }, y: number): { nx: 
     if (p.x < P.x0 + r) [p.x, choque] = [P.x0 + r, { nx: -1, nz: 0 }];
     if (p.x > P.x1 - r) [p.x, choque] = [P.x1 - r, { nx: 1, nz: 0 }];
     if (p.z > P.z1 - r) [p.z, choque] = [P.z1 - r, { nx: 0, nz: 1 }];
+  } else if (y < s + BARANDILLA_PORTAL && y + CONFIG.escalador.alto > s && tocaBarandillaPorFuera(p)) {
+    // Por fuera, a su altura (decisión 089): las barandillas son paredes finas y no se atraviesan
+    // tampoco desde fuera (antes, al llegar por detrás o de lado, se le metía dentro).
+    choque = fueraDeLasBarandillas(p);
   } else if (y < s - 0.05 && y < CIMA_PUERTA + RAMPA_MACIZA) {
     // Por fuera: la parte baja de la rampa, maciza; se sale por el lado más cercano en x.
     const zMaciza = RAMPA.z0 + (RAMPA_MACIZA / PORTAL.pasarela.alto) * PORTAL.rampa.largo;
@@ -356,6 +362,53 @@ export function barandillaPortal(p: { x: number; z: number }, y: number): { nx: 
   }
   if (y < CIMA_PUERTA + 1.5) for (const z of SOPORTES_PORTAL) choque = fueraDeRectangulo(p, z) ?? choque;
   return choque;
+}
+
+/** ¿Está, desde fuera, a menos de su radio de las barandillas de los lados o de la del fondo? */
+function tocaBarandillaPorFuera(p: { x: number; z: number }): boolean {
+  const q = { ...p };
+  return fueraDeLasBarandillas(q) !== null;
+}
+
+/** Desde fuera, contra las barandillas de los lados y la del fondo del balcón: le saca hacia fuera (o null si no las toca). */
+function fueraDeLasBarandillas(p: { x: number; z: number }): { nx: number; nz: number } | null {
+  const r = RADIO_CUERPO;
+  const P = PASARELA;
+  let choque: { nx: number; nz: number } | null = null;
+  const alLado = p.z > RAMPA.z0 && p.z < P.z1 + r;
+  if (alLado && p.x > P.x0 - r && p.x < P.x0) [p.x, choque] = [P.x0 - r, { nx: 1, nz: 0 }];
+  if (alLado && p.x < P.x1 + r && p.x > P.x1) [p.x, choque] = [P.x1 + r, { nx: -1, nz: 0 }];
+  if (p.x > P.x0 - r && p.x < P.x1 + r && p.z > P.z1 && p.z < P.z1 + r) [p.z, choque] = [P.z1 + r, { nx: 0, nz: -1 }];
+  return choque;
+}
+
+/**
+ * EL ARO Y EL OJO (decisión 089; Gabi: «atravieso el ojo cerrado, el círculo y
+ * las barandas de atrás del Portal»). El aro, de pie en el plano x-y, no se
+ * atraviesa nunca: si el cuerpo (de un escalón sobre los pies a lo alto de
+ * él, y su radio a cada lado) toca la arandela, se le saca por delante o por
+ * detrás. Con el ojo CERRADO (el diafragma de láminas), tampoco el disco de
+ * dentro; abierto, se pasa por el medio (y así se entra en el Portal).
+ */
+function fueraDelAro(p: { x: number; z: number }, y: number, conOjo: boolean): { nx: number; nz: number } | null {
+  const r = RADIO_CUERPO;
+  const medio = PORTAL.grueso / 2 + r;
+  const dz = p.z - PORTAL.z;
+  if (Math.abs(dz) >= medio) return null;
+  // El cuerpo visto de frente (en el plano del aro), desde el centro del anillo.
+  const centro = CIMA_PUERTA + CENTRO_ANILLO;
+  const x0 = p.x - r - PORTAL.x;
+  const x1 = p.x + r - PORTAL.x;
+  const y0 = y + CONFIG.escalador.escalon - centro;
+  const y1 = y + CONFIG.escalador.alto - centro;
+  const cerca = Math.hypot(Math.min(Math.max(0, x0), x1), Math.min(Math.max(0, y0), y1));
+  const lejos = Math.hypot(Math.max(Math.abs(x0), Math.abs(x1)), Math.max(Math.abs(y0), Math.abs(y1)));
+  const fuera = PORTAL.radio + PORTAL.aro;
+  if (cerca >= fuera || (!conOjo && lejos <= PORTAL.radio)) return null;
+  // Por delante o por detrás, por donde esté más cerca.
+  const s = dz >= 0 ? 1 : -1;
+  p.z = PORTAL.z + s * medio;
+  return { nx: 0, nz: -s };
 }
 
 /* ---------- La llave y la apertura del Portal ---------- */
@@ -445,10 +498,10 @@ export function alturaSueloMadridConPuerta(p: Puerta, x: number, z: number, tech
 }
 
 /** El límite de Madrid con el pretil de la azotea y las barandillas y soportes del Portal. */
-export const limiteMadridConPuerta: Limite = (p, y) => {
+export const limiteMadridConPuerta: Limite = (p, y, abiertos) => {
   const choque = limiteMadrid(p, y);
   const l = aLocalMadrid(p.x, p.z);
-  const pretil = barandillaPortal(l, y) ?? pretilAzotea(l, y);
+  const pretil = barandillaPortal(l, y, !abiertos?.madrid) ?? pretilAzotea(l, y);
   if (!pretil) return choque;
   const vuelta = aMundoMadrid(l.x, l.z);
   p.x = vuelta.x;

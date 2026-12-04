@@ -473,6 +473,9 @@ function intentarAgarre(e: Escalador, yAntes: number, suelo: Suelo, limite: Limi
 
     const bordeX = e.x + dx * t;
     const bordeZ = e.z + dz * t;
+    // Si en el canto, a la altura de lo que se pisa, hay una pared (una barandilla, un pretil),
+    // no se trepa a través de ella (decisión 089).
+    if (limite({ x: bordeX - dx * 0.1, z: bordeZ - dz * 0.1 }, h + 0.01) !== null) return false;
     // Donde acaba de pie: lo más adentro del saliente que siga siendo saliente.
     let arribaX = bordeX;
     let arribaZ = bordeZ;

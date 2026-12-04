@@ -241,7 +241,7 @@ export function alturaSueloElCairoLocal(t: Piramide, x: number, z: number, techo
  * los lados y por detrás: el sur, el de la subida, queda abierto), las
  * barandillas de los dos Portales y los bordes del desierto.
  */
-export function limiteElCairoLocal(p: { x: number; z: number }, y: number): { nx: number; nz: number } | null {
+export function limiteElCairoLocal(p: { x: number; z: number }, y: number, salidaAbierta = false): { nx: number; nz: number } | null {
   const h = y - SUELO_EL_CAIRO;
   let choque: { nx: number; nz: number } | null = null;
   if (h >= -1 && h < PIRAMIDE.alto) {
@@ -266,7 +266,8 @@ export function limiteElCairoLocal(p: { x: number; z: number }, y: number): { nx
   ];
   for (const [ida, vuelta, sobre, signo] of portales) {
     const m = ida(p.x, p.z);
-    const c = barandillaPortal(m, y - sobre);
+    // El ojo del Portal de salida, solo abierto se pasa; el de llegada queda cerrado (decisión 089).
+    const c = barandillaPortal(m, y - sobre, !(signo === 1 && salidaAbierta));
     if (!c) continue;
     const v = vuelta(m.x, m.z);
     p.x = v.x;
@@ -291,9 +292,9 @@ export function alturaSueloElCairo(t: Piramide, x: number, z: number, techo: num
 }
 
 /** El límite de El Cairo en el mundo. */
-export const limiteElCairo: Limite = (p, y) => {
+export const limiteElCairo: Limite = (p, y, abiertos) => {
   const l = aLocalElCairo(p.x, p.z);
-  const choque = limiteElCairoLocal(l, y);
+  const choque = limiteElCairoLocal(l, y, abiertos?.elCairo);
   if (!choque) return null;
   const v = aMundoElCairo(l.x, l.z);
   p.x = v.x;

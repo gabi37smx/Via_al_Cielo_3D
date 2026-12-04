@@ -19,7 +19,7 @@ import { crearOido, sonidosDelPaso } from './sonido/sucesos.ts';
 import { crearBucle } from './nucleo/bucle.ts';
 import { crearEntrada } from './nucleo/entrada.ts';
 import { REGLAS, murcielagoCerca, type Jugada } from './reglas/partida.ts';
-import { BASE_LADERA, CIMA, RADIO_COLINA, TUNEL, aLocal, aMundo, acortarFuera, alturaEnSaliente, centroSaliente, conCrampones, dCara, ejes, salidaLadera } from './reglas/ladera.ts';
+import { BASE_LADERA, CIMA, RADIO_COLINA, TUNEL, aLocal, aMundo, acortarFuera, alturaEnSaliente, centroSaliente, conCrampones, dCara, ejes, salidaLadera, type Limite } from './reglas/ladera.ts';
 import { crearCorredor, pasoCorredor, ponerEnEtapa, type Corredor } from './reglas/carrera.ts';
 import { crearMundo } from './reglas/mundo.ts';
 import { crearPantallas, tiposDePartida, type Pantalla, type Transicion } from './reglas/pantallas.ts';
@@ -553,6 +553,17 @@ const viajeElCairo = crearViajePortal({
 });
 /** Segundos desde que se llegó a El Cairo por el Portal (−1: aún no): su Portal se cierra al poco. */
 let tLlegadaElCairo = -1;
+/** El límite del mundo sabiendo qué Portales de salida están abiertos: cerrado, su ojo no se atraviesa (decisión 089). */
+const limiteConPortales: Limite = (p, y) =>
+  limite(p, y, {
+    madrid: faseApertura(tPortal).abierto,
+    paris: faseApertura(tPortalLondres).abierto,
+    londres: faseApertura(tPortalNuevaYork).abierto,
+    nuevaYork: faseApertura(tPortalRoma).abierto,
+    roma: faseApertura(tPortalElCairo).abierto,
+    elCairo: faseApertura(tPortalTokio).abierto,
+  });
+
 /** El Portal hacia Tokio (decisión 079), en la cúspide de la Gran Pirámide: como el de Madrid. */
 let tPortalTokio = -1;
 let enRampaTokio = false;
@@ -1627,7 +1638,7 @@ const bucle = crearBucle({
     // En Valencia no hay viento de montaña ni crampones (sin la ladera).
     // En la carrera, con las reglas de la etapa (su meta y sus puntos de control, con rescate).
     const pantallaJugador = carrera ? carrera.pantallaActual() : pantallas[0]!;
-    const r = pasoCorredor(jugador, ordenes, pantallaJugador, suelo, peligros, tiempo, paso, { limite, ladera: enCiudad ? undefined : ladera, rescate: carrera !== null, osos: manada });
+    const r = pasoCorredor(jugador, ordenes, pantallaJugador, suelo, peligros, tiempo, paso, { limite: limiteConPortales, ladera: enCiudad ? undefined : ladera, rescate: carrera !== null, osos: manada });
     if (r.osoCaza && !avisoOso) {
       avisoOso = true;
       hud.avisar(t('osoTePersigue'), 'malo');

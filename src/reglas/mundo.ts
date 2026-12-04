@@ -136,8 +136,8 @@ export function crearMundo(semilla: number): Mundo {
                         : grosorTorre(tramos, x, z, arriba) || grosorLadera(ladera, x, z, arriba) || grosorAvioneta(x, z, arriba),
       },
     ),
-    limite: (p, y) =>
-      enMadrid(p.x, p.z) ? limiteMadridConPuerta(p, y) : enParis(p.x, p.z) ? limiteEiffelMundo(p, y) ?? limiteParisConPortal(p, y) : enLondres(p.x, p.z) ? limiteLondres(p, y) : enNuevaYork(p.x, p.z) ? limiteNuevaYork(p, y) : enRoma(p.x, p.z) ? limiteRoma(p, y) : enElCairo(p.x, p.z) ? limiteElCairo(p, y) : enValencia(p.x, p.z) ? limiteValencia(p, y) : limiteMontana(p, y),
+    limite: (p, y, a) =>
+      enMadrid(p.x, p.z) ? limiteMadridConPuerta(p, y, a) : enParis(p.x, p.z) ? limiteEiffelMundo(p, y, a) ?? limiteParisConPortal(p, y) : enLondres(p.x, p.z) ? limiteLondres(p, y, a) : enNuevaYork(p.x, p.z) ? limiteNuevaYork(p, y, a) : enRoma(p.x, p.z) ? limiteRoma(p, y, a) : enElCairo(p.x, p.z) ? limiteElCairo(p, y, a) : enValencia(p.x, p.z) ? limiteValencia(p, y) : limiteMontana(p, y),
     peligros: {
       fragmentos: [
         ...tramos.flatMap((t) => generarFragmentos(semilla, t)),

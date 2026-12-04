@@ -276,7 +276,22 @@ export function alturaSueloLadera(l: Ladera, x: number, z: number, techo: number
  * se mete en la roca) y a qué altura. Devuelve hacia dónde empuja la roca
  * (para quitar esa parte de la velocidad y que se deslice) o null si nada.
  */
-export type Limite = (p: { x: number; z: number }, y: number) => { nx: number; nz: number } | null;
+/**
+ * Qué Portales de salida están abiertos ahora mismo (decisión 089), por la
+ * ciudad donde están (el de Madrid, el de la terraza de la Eiffel…). Cerrado
+ * o sin decir, su ojo (el diafragma) no se atraviesa.
+ */
+export interface PortalesAbiertos {
+  madrid?: boolean;
+  paris?: boolean;
+  londres?: boolean;
+  nuevaYork?: boolean;
+  roma?: boolean;
+  elCairo?: boolean;
+}
+
+/** Por dónde no se pasa: saca el punto (con los pies a `y`) de lo que choca y dice hacia dónde quedaba, o null. */
+export type Limite = (p: { x: number; z: number }, y: number, abiertos?: PortalesAbiertos) => { nx: number; nz: number } | null;
 
 const RADIO_CUERPO = CONFIG.escalador.radio;
 

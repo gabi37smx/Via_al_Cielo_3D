@@ -239,7 +239,7 @@ export function alturaSueloLondresLocal(t: Shard, x: number, z: number, techo: n
  * la subida, queda abierto), las barandillas de los dos Portales y los
  * bordes de la plaza.
  */
-export function limiteLondresLocal(p: { x: number; z: number }, y: number): { nx: number; nz: number } | null {
+export function limiteLondresLocal(p: { x: number; z: number }, y: number, salidaAbierta = false): { nx: number; nz: number } | null {
   const h = y - SUELO_LONDRES;
   let choque: { nx: number; nz: number } | null = null;
   if (h >= -1 && h < SHARD.punta) {
@@ -263,7 +263,8 @@ export function limiteLondresLocal(p: { x: number; z: number }, y: number): { nx
   ];
   for (const [ida, vuelta, sobre, signo] of portales) {
     const m = ida(p.x, p.z);
-    const c = barandillaPortal(m, y - sobre);
+    // El ojo del Portal de salida, solo abierto se pasa; el de llegada queda cerrado (decisión 089).
+    const c = barandillaPortal(m, y - sobre, !(signo === 1 && salidaAbierta));
     if (!c) continue;
     const v = vuelta(m.x, m.z);
     p.x = v.x;
@@ -296,9 +297,9 @@ export function alturaSueloLondres(t: Shard, x: number, z: number, techo: number
 }
 
 /** El límite de Londres en el mundo. */
-export const limiteLondres: Limite = (p, y) => {
+export const limiteLondres: Limite = (p, y, abiertos) => {
   const l = aLocalLondres(p.x, p.z);
-  const choque = limiteLondresLocal(l, y);
+  const choque = limiteLondresLocal(l, y, abiertos?.londres);
   if (!choque) return null;
   const v = aMundoLondres(l.x, l.z);
   p.x = v.x;

@@ -97,7 +97,7 @@ export function entornoNuevaYork(t: Empire): Entorno {
       return grosorEmpire(t, w.x, w.z, arriba);
     },
   });
-  return { suelo, limite: limiteNuevaYorkLocal };
+  return { suelo, limite: (p, y) => limiteNuevaYorkLocal(p, y) };
 }
 
 /** Dónde está la rata en `tiempo` (s): va y vuelve por su recta sin parar. */

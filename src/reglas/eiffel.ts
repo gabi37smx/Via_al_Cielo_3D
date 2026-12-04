@@ -202,7 +202,7 @@ export function alturaSueloEiffel(e: Eiffel, x: number, z: number, techo: number
  * de las plataformas y de la terraza (por los lados norte, este y oeste: el
  * sur, el de la subida, queda abierto) y las barandillas del Portal.
  */
-export function limiteEiffel(p: { x: number; z: number }, y: number): { nx: number; nz: number } | null {
+export function limiteEiffel(p: { x: number; z: number }, y: number, salidaAbierta = false): { nx: number; nz: number } | null {
   const h = y - SUELO_PARIS;
   let choque: { nx: number; nz: number } | null = null;
   if (h >= -1 && h < EIFFEL.tercera - 0.3) {
@@ -240,7 +240,7 @@ export function limiteEiffel(p: { x: number; z: number }, y: number): { nx: numb
   }
   // Las barandillas y zapatas del Portal hacia Londres.
   const m = aMarcoDeLondres(p.x, p.z);
-  const delPortal = barandillaPortal(m, y - SOBRE_MADRID);
+  const delPortal = barandillaPortal(m, y - SOBRE_MADRID, !salidaAbierta);
   if (delPortal) {
     const v = deMarcoDeLondres(m.x, m.z);
     p.x = v.x;
@@ -267,9 +267,9 @@ export function alturaSueloEiffelMundo(e: Eiffel, x: number, z: number, techo: n
 }
 
 /** El límite de la torre en el mundo. */
-export const limiteEiffelMundo: Limite = (p, y) => {
+export const limiteEiffelMundo: Limite = (p, y, abiertos) => {
   const l = aLocalParis(p.x, p.z);
-  const choque = limiteEiffel(l, y);
+  const choque = limiteEiffel(l, y, abiertos?.paris);
   if (!choque) return null;
   const v = aMundoParis(l.x, l.z);
   p.x = v.x;

@@ -98,7 +98,7 @@ export function entornoElCairo(t: Piramide): Entorno {
       return grosorPiramide(t, w.x, w.z, arriba);
     },
   });
-  return { suelo, limite: limiteElCairoLocal };
+  return { suelo, limite: (p, y) => limiteElCairoLocal(p, y) };
 }
 
 /** Dónde está el camello en `tiempo` (s): va y viene por su recta sin parar. */
