@@ -9,7 +9,7 @@
  *   npm run simular -- 20 - 4          20 subidas del Palau de les Arts (tramo 4, Valencia, con sus 16 rat penats)
  *   npm run simular -- 20 - 5          20 subidas de la Puerta de Europa (tramo 5, Madrid: sin animales)
  *   npm run simular -- 20 - 6          20 subidas de la Torre Eiffel (tramo 6, París)
- *   npm run simular -- 20 - 7          20 subidas de The Shard (tramo 7, Londres, con sus 16 cuervos)
+ *   npm run simular -- 20 - 7          20 subidas de The Shard (tramo 7, Londres, con sus 9 cuervos)
  *   npm run simular -- 20 - 8          20 subidas del Empire State (tramo 8, Nueva York, con sus ratas; `-- 20 0 8`: sin ellas)
  *   npm run simular -- 20 - 9          20 subidas del Coliseo y su andamio (tramo 9, Roma, con sus gatos; `-- 20 0 9`: sin ellos)
  *   npm run simular -- 20 - 10         20 subidas de la Gran Pirámide (tramo 10, El Cairo, con sus camellos; `-- 20 0 10`: sin ellos)

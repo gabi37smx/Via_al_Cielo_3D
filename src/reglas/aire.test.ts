@@ -11,20 +11,20 @@ const l = generarLadera(5);
 describe('las águilas', () => {
   const aguilas = generarAguilas(5, l);
 
-  it('son las mismas con la misma semilla, 22 como en el 2D, repartidas por la ladera', () => {
+  it('son las mismas con la misma semilla, 12 (decisión 099), repartidas por la ladera', () => {
     expect(generarAguilas(5, l)).toEqual(aguilas);
-    expect(aguilas).toHaveLength(22);
+    expect(aguilas).toHaveLength(AIRE.aguilas);
     for (const a of aguilas) {
       expect(a.y).toBeGreaterThan(BASE_LADERA + 10);
       expect(a.y).toBeLessThan(CIMA);
     }
-    // Repartidas: ninguna franja de 40 m se queda sin águila.
-    for (let y = BASE_LADERA + 20; y < CIMA - 40; y += 40) {
-      expect(aguilas.some((a) => a.y >= y && a.y < y + 40)).toBe(true);
+    // Repartidas: ninguna franja de 50 m se queda sin águila.
+    for (let y = BASE_LADERA + 20; y < CIMA - 50; y += 50) {
+      expect(aguilas.some((a) => a.y >= y && a.y < y + 50)).toBe(true);
     }
   });
 
-  it('van y vuelven de lado delante de la cara, por donde se sube', () => {
+  it('van y vuelven de lado por la cara, por donde se sube', () => {
     for (const a of aguilas.slice(0, 5)) {
       let sentidos = new Set<number>();
       for (let t = 0; t < 40; t += 0.25) {
@@ -32,10 +32,9 @@ describe('las águilas', () => {
         const { d, u } = aLocal(l, p.x, p.z);
         expect(u).toBeCloseTo(p.u, 6);
         expect(Math.abs(u)).toBeLessThanOrEqual(AIRE.recorrido + 1e-9);
-        // Delante de la cara, entre 0,8 y 3 m (donde están los salientes) o, rodeando uno que sale más
-        // (decisión 086), algo más fuera: nunca más que lo que sale el más grande y lo que ocupa ella.
-        expect(dCara(p.y) - d).toBeGreaterThanOrEqual(0.8 - 1e-6);
-        expect(dCara(p.y) - d).toBeLessThanOrEqual(Math.max(3, ...l.salientes.map((s) => s.fondo + dCara(p.y) - dCara(s.y))) + AIRE.radioAguila + 0.15 + 1e-6);
+        // Por delante de la cara (con sus alas), sobre los salientes: nunca más fuera que el más grande (decisión 099).
+        expect(dCara(p.y) - d).toBeGreaterThanOrEqual(AIRE.radioAguila - 1e-6);
+        expect(dCara(p.y) - d).toBeLessThanOrEqual(Math.max(...l.salientes.map((s) => s.fondo + dCara(p.y) - dCara(s.y))) + 1e-6);
         expect(Math.abs(p.y - a.y)).toBeLessThanOrEqual(a.vaiven + 1e-9);
         sentidos.add(p.sentido);
       }

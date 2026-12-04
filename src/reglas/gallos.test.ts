@@ -16,18 +16,18 @@ describe('los gallos voladores de la Torre Eiffel (decisión 059)', () => {
     for (const g of gallos) for (const p of PLATAFORMAS) expect(Math.abs(g.y - p.y)).toBeGreaterThanOrEqual(3 - 1e-9);
   });
 
-  it('vuelan por delante de la cara que se sube (no dentro de la torre), de lado a lado', () => {
+  it('vuelan por la cara que se sube (no dentro de la torre), de lado a lado', () => {
     for (const g of gallos) {
       let minX = Infinity;
       let maxX = -Infinity;
       for (let t = 0; t < 60; t += 0.25) {
         const p = posicionGallo(g, t);
         const l = aLocalParis(p.x, p.z);
-        expect(l.z).toBeLessThan(caraEiffel(p.y).z - 0.9);
+        expect(l.z).toBeLessThan(caraEiffel(p.y).z - GALLOS.radio);
         minX = Math.min(minX, l.x);
         maxX = Math.max(maxX, l.x);
       }
-      expect(maxX - minX).toBeGreaterThan(8);
+      expect(maxX - minX).toBeGreaterThanOrEqual(6 - 1e-9);
     }
   });
 
