@@ -33,6 +33,7 @@ export const ES = {
   ajFps: 'Enseñar los fps',
   ajLobo: 'Lobo compañero (jugando solo)',
   loboHuele: '🐺 Tu lobo huele un fragmento cerca',
+  ascensorSube: '🛗 Ascensor de prueba: sube a la segunda plataforma',
   ajRestablecer: 'Restablecer',
   teclasMenu: 'Jugando: <b>P</b> pausa · <b>Esc</b> suelta el ratón · <b>F</b> pantalla completa · <b>M</b> sonido',
   conectando: 'Conectando con la sala {codigo}…',

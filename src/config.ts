@@ -132,6 +132,15 @@ export const CONFIG = {
     olfato: 18,
     olfatear: 1.8,
   },
+  /** El ASCENSOR DE PRUEBA de la Torre Eiffel (decisión 095): para decidir entre ascensor o recortar metros. */
+  ascensor: {
+    /** Lo que tarda en subir (o bajar) los 92 m (s): de media 8,4 m/s, como mucho 12,5 (la API acepta < 14). */
+    viaje: 11,
+    /** Lo que tardan las puertas en cerrarse o abrirse (s). */
+    puertas: 1,
+    /** Lo que espera con alguien dentro antes de cerrar (s). */
+    espera: 1,
+  },
   camara: {
     distancia: 7,
     /** Inclinación inicial y límites (rad; 0 = horizontal, positivo = desde arriba). */
