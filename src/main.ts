@@ -138,6 +138,8 @@ import { crearBanderines } from './mundo/controles.ts';
 import { crearOsosVista } from './mundo/osos.ts';
 import { crearLoboVista } from './mundo/loboCompanero.ts';
 import { crearCompanero, pasoCompanero } from './bots/companero.ts';
+import { crearAscensorVista } from './mundo/ascensor.ts';
+import { ASCENSOR, alturaCabina, crearAscensor, dentroDeCabina, limiteAscensor, llevarEnAscensor, pasoAscensor, sueloAscensor } from './reglas/ascensor.ts';
 import { OSOS, crearOsos, osoPersiguiendoCerca } from './reglas/osos.ts';
 import { crearEstrellasDeCima } from './mundo/estrellas.ts';
 import { REACCIONES, crearBocadillos } from './mundo/reacciones.ts';
@@ -286,7 +288,13 @@ window.addEventListener('resize', mundo.redimensionar);
 // que están lejos. Lo que se pisa, lo que choca y los peligros son los mismos
 // para el jugador y para los rivales del ordenador.
 const reglasMundo = crearMundo(semilla);
-const { tramos, ladera, palau, suelo, limite, peligros } = reglasMundo;
+const { tramos, ladera, palau, suelo: sueloMundo, limite, peligros } = reglasMundo;
+/** El ascensor de prueba de la Torre Eiffel (decisión 095): su cabina se mueve, así que se pisa y choca aparte del mundo. */
+let ascensor = crearAscensor();
+const suelo = Object.assign((x: number, z: number, techo: number) => Math.max(sueloMundo(x, z, techo), sueloAscensor(ascensor, x, z, techo)), {
+  resbala: sueloMundo.resbala,
+  grosor: sueloMundo.grosor,
+});
 const tramo = tramos[0]!;
 /** Las pantallas de la carrera (decisión 048): cada una, una etapa. */
 const pantallas = crearPantallas(reglasMundo);
@@ -335,6 +343,8 @@ const valencia = crearValencia(palau);
 const madrid = crearMadrid(reglasMundo.puerta);
 // París (decisión 055): al otro lado del Portal de Madrid.
 const paris = crearParis(reglasMundo.eiffel);
+const ascensorVista = crearAscensorVista();
+paris.grupo.add(ascensorVista.grupo);
 // Los gallos voladores de la Torre Eiffel (decisión 059): solo se ven en París.
 const gallos = crearGallos(peligros.gallos);
 // Londres (decisión 065): The Shard, sus cuervos y la llovizna (solo se ven allí).
@@ -533,7 +543,11 @@ const viajeElCairo = crearViajePortal({
 /** Segundos desde que se llegó a El Cairo por el Portal (−1: aún no): su Portal se cierra al poco. */
 let tLlegadaElCairo = -1;
 /** El límite del mundo sabiendo qué Portales de salida están abiertos: cerrado, su ojo no se atraviesa (decisión 089). */
-const limiteConPortales: Limite = (p, y) =>
+const limiteConPortales: Limite = (p, y) => {
+  const choque = limiteMundoConPortales(p, y);
+  return limiteAscensor(ascensor, p, y) ?? choque;
+};
+const limiteMundoConPortales: Limite = (p, y) =>
   limite(p, y, {
     madrid: faseApertura(tPortal).abierto,
     paris: faseApertura(tPortalLondres).abierto,
@@ -775,6 +789,7 @@ function reiniciar(puestoCarrera?: number) {
   manada = crearOsos(semilla);
   avisoOso = false;
   companero = crearCompanero(e.x - Math.sin(e.orientacion) * CONFIG.companero.detras, e.y, e.z - Math.cos(e.orientacion) * CONFIG.companero.detras, e.orientacion);
+  ascensor = crearAscensor();
   tPortal = -1;
   enRampa = false;
   portalQuieto = false;
@@ -1617,6 +1632,25 @@ const bucle = crearBucle({
     // En Valencia no hay viento de montaña ni crampones (sin la ladera).
     // En la carrera, con las reglas de la etapa (su meta y sus puntos de control, con rescate).
     const pantallaJugador = carrera ? carrera.pantallaActual() : pantallas[0]!;
+    // El ascensor de prueba (solo jugando solo): se mueve y lleva lo que hay dentro, antes del paso del jugador.
+    ascensor.activo = !carrera;
+    const enAscensor = pasoAscensor(ascensor, paso, [jugador.escalador]);
+    llevarEnAscensor(ascensor, jugador.escalador, enAscensor.sube);
+    if (conLobo()) {
+      // El lobo sube contigo: al cerrarse las puertas contigo dentro, entra de un salto; dentro, la cabina lo lleva.
+      const l = companero.cuerpo;
+      const yo = jugador.escalador;
+      if (enAscensor.sucesos.cierra && dentroDeCabina(ascensor, yo.x, yo.y, yo.z) && !dentroDeCabina(ascensor, l.x, l.y, l.z) && Math.hypot(l.x - yo.x, l.z - yo.z) < CONFIG.companero.saltarDesde) {
+        const sitio = aMundoParis(ASCENSOR.x + (aLocalParis(yo.x, yo.z).x > ASCENSOR.x ? -0.7 : 0.7), ASCENSOR.z);
+        Object.assign(l, { x: sitio.x, y: alturaCabina(ascensor), z: sitio.z, vx: 0, vy: 0, vz: 0, enSuelo: true, orientacion: yo.orientacion });
+        companero.antes = { x: l.x, y: l.y, z: l.z };
+        companero.salto = null;
+        companero.estado = 'sentado';
+      }
+      llevarEnAscensor(ascensor, l, enAscensor.sube);
+    }
+    if (enAscensor.sucesos.cierra || enAscensor.sucesos.llega) audio.sonar('puerta', 0.5);
+    if (enAscensor.sucesos.sale && ascensor.parada === 0) hud.avisar(t('ascensorSube'), 'info');
     const r = pasoCorredor(jugador, ordenes, pantallaJugador, suelo, peligros, tiempo, paso, { limite: limiteConPortales, ladera: enCiudad ? undefined : ladera, rescate: carrera !== null, osos: manada });
     if (r.osoCaza && !avisoOso) {
       avisoOso = true;
@@ -1819,6 +1853,7 @@ const bucle = crearBucle({
   },
   pintar(alfa, dtReal) {
     if (madrid.grupo.visible) ososVista.pintar(manada, alfa, dtReal);
+    if (paris.grupo.visible) ascensorVista.pintar(ascensor);
     const e = jugador.escalador;
     const partida = jugador.partida;
     // Posición mezclada entre el paso anterior y el actual (movimiento suave).

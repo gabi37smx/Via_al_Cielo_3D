@@ -33,6 +33,7 @@ export const VAL: Textos = {
   ajFps: 'Mostrar els fps',
   ajLobo: 'Llop company (jugant a soles)',
   loboHuele: '🐺 El teu llop olora un fragment a prop',
+  ascensorSube: '🛗 Ascensor de prova: puja a la segona plataforma',
   ajRestablecer: 'Restablir',
   teclasMenu: 'Jugant: <b>P</b> pausa · <b>Esc</b> deixa el ratolí · <b>F</b> pantalla completa · <b>M</b> so',
   conectando: 'Connectant amb la sala {codigo}…',

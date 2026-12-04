@@ -33,6 +33,7 @@ export const EN: Textos = {
   ajFps: 'Show fps',
   ajLobo: 'Wolf companion (solo play)',
   loboHuele: '🐺 Your wolf smells a fragment nearby',
+  ascensorSube: '🛗 Test lift: going up to the second platform',
   ajRestablecer: 'Reset',
   teclasMenu: 'While playing: <b>P</b> pause · <b>Esc</b> releases the mouse · <b>F</b> fullscreen · <b>M</b> sound',
   conectando: 'Connecting to room {codigo}…',
