@@ -50,18 +50,18 @@ export interface CuerpoEmpire {
  * Los cuerpos, de abajo arriba: el zócalo, los tres retranqueos de abajo, el
  * fuste (la parte larga), dos retranqueos más hasta la planta 86 (cuya
  * azotea es el mirador) y la torre de arriba. Encima, la antena. Las
- * medidas de verdad, a escala para que el mirador quede a 220 m.
+ * medidas de verdad, a escala para que el mirador quede a 150 m (decisión 097).
  */
 const CUERPOS: readonly CuerpoEmpire[] = [
-  { hasta: 15, mx: 44, zs: -30, zn: 26 },
-  { hasta: 55, mx: 34, zs: -25, zn: 22 },
-  { hasta: 80, mx: 30, zs: -21, zn: 19 },
-  { hasta: 175, mx: 26, zs: -17, zn: 17 },
-  { hasta: 200, mx: 22, zs: -13.5, zn: 14 },
-  { hasta: 220, mx: 20, zs: -10, zn: 12 },
-  { hasta: 256, mx: 7, zs: -4, zn: 4 },
+  { hasta: 10, mx: 44, zs: -30, zn: 26 },
+  { hasta: 37, mx: 34, zs: -25, zn: 22 },
+  { hasta: 55, mx: 30, zs: -21, zn: 19 },
+  { hasta: 119, mx: 26, zs: -17, zn: 17 },
+  { hasta: 136, mx: 22, zs: -13.5, zn: 14 },
+  { hasta: 150, mx: 20, zs: -10, zn: 12 },
+  { hasta: 175, mx: 7, zs: -4, zn: 4 },
 ];
-export const EMPIRE = { cuerpos: CUERPOS, mirador: 220, antena: { hasta: 300, radio: 1.2 } } as const;
+export const EMPIRE = { cuerpos: CUERPOS, mirador: 150, antena: { hasta: 205, radio: 1.2 } } as const;
 
 export const BASE_NUEVA_YORK = SUELO_NUEVA_YORK;
 export const CIMA_NUEVA_YORK = SUELO_NUEVA_YORK + EMPIRE.mirador;
