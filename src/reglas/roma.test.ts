@@ -36,15 +36,15 @@ import { aLocalRoma } from './romaMarco.ts';
 import { lugarEn } from './madrid.ts';
 import { crearMundo } from './mundo.ts';
 import { crearPartida, pasoPartida } from './partida.ts';
-import { ALTURA_PASARELA, PORTAL } from './puerta.ts';
+import { ALTURA_PASARELA, PORTAL, CIMA_PUERTA } from './puerta.ts';
 
 const SEMILLAS = [1, 7, 42, 777, 2026];
 const paradas = [SUELO_ROMA, ...PARADAS_ROMA.map((p) => p.y)];
 
 describe('Roma y la subida del Coliseo y su andamio (decisión 077)', () => {
-  it('Roma empieza donde acaba Nueva York (1760 m) y es otro sitio del mundo', () => {
+  it('Roma empieza donde acaba Nueva York (1410 m) y es otro sitio del mundo', () => {
     expect(SUELO_ROMA).toBe(CIMA_NUEVA_YORK);
-    expect(CIMA_ROMA - SUELO_ROMA).toBe(220);
+    expect(CIMA_ROMA - SUELO_ROMA).toBe(150);
     expect(lugarEn(aMundoRoma(0, 0).x, aMundoRoma(0, 0).z)).toBe('roma');
   });
 
@@ -58,22 +58,22 @@ describe('Roma y la subida del Coliseo y su andamio (decisión 077)', () => {
 
   it('las paradas: tres cornisas, lo alto del muro, dos plataformas del andamio y la de arriba', () => {
     expect(PARADAS_ROMA.map((p) => [p.y - SUELO_ROMA, p.tipo])).toEqual([
-      [26, 'cornisa'],
-      [56, 'cornisa'],
-      [85, 'cornisa'],
-      [120, 'muro'],
-      [155, 'plataforma'],
-      [190, 'plataforma'],
-      [220, 'arriba'],
+      [18, 'cornisa'],
+      [38, 'cornisa'],
+      [58, 'cornisa'],
+      [82, 'muro'],
+      [106, 'plataforma'],
+      [129, 'plataforma'],
+      [150, 'arriba'],
     ]);
   });
 
-  it('va de la plaza (1760 m) a lo alto del andamio (1980 m) en siete trozos, con saltos que se pueden dar', () => {
+  it('va de la plaza (1410 m) a lo alto del andamio (1560 m) en siete trozos, con saltos que se pueden dar', () => {
     for (const semilla of SEMILLAS) {
       const t = generarColiseo(semilla);
       expect(t.base).toBe(SUELO_ROMA);
       expect(t.rellano).toBe(CIMA_ROMA);
-      expect(t.salientes.length).toBeGreaterThan(55);
+      expect(t.salientes.length).toBeGreaterThan(38);
       for (let k = 0; k < paradas.length - 1; k++) {
         const deEste = t.salientes.filter((s) => s.y > paradas[k]! && s.y < paradas[k + 1]!);
         expect(deEste.length, `trozo ${k}`).toBeGreaterThan(3);
@@ -143,16 +143,16 @@ describe('Roma y la subida del Coliseo y su andamio (decisión 077)', () => {
     expect(limiteRomaLocal({ x: 5, z: 6 }, SUELO_ROMA)).toBeNull();
     expect(limiteRomaLocal({ x: 0, z: -COLISEO.b - 10 }, SUELO_ROMA)).toBeNull();
     // El andamio, por encima del ático.
-    expect(limiteRomaLocal({ x: 0, z: (ANDAMIO.z0 + ANDAMIO.z1) / 2 }, SUELO_ROMA + 150)).not.toBeNull();
+    expect(limiteRomaLocal({ x: 0, z: (ANDAMIO.z0 + ANDAMIO.z1) / 2 }, SUELO_ROMA + 100)).not.toBeNull();
     // Arriba: por detrás, el pretil; en la franja de la subida, libre.
     expect(limiteRomaLocal({ x: -6, z: ANDAMIO.arriba.z1 + 0.3 }, CIMA_ROMA)).not.toBeNull();
     expect(limiteRomaLocal({ x: -6, z: ANDAMIO.arriba.z0 + 2.5 }, CIMA_ROMA)).toBeNull();
   });
 
-  it('arriba, el Portal hacia El Cairo: el de Madrid 880 m más alto, dentro de la plataforma', () => {
+  it('arriba, el Portal hacia El Cairo: el de Madrid 600 m más alto, dentro de la plataforma', () => {
     const pie = PORTAL_EL_CAIRO.z - PORTAL.grueso / 2 - PORTAL.rampa.largo + 0.1;
     expect(alturaRampaElCairo(PORTAL_EL_CAIRO.x, pie)).toBeCloseTo(CIMA_ROMA, 1);
-    expect(alturaRampaElCairo(PORTAL_EL_CAIRO.x, PORTAL_EL_CAIRO.z)).toBeCloseTo(ALTURA_PASARELA + CIMA_ROMA - 1100, 9);
+    expect(alturaRampaElCairo(PORTAL_EL_CAIRO.x, PORTAL_EL_CAIRO.z)).toBeCloseTo(ALTURA_PASARELA + CIMA_ROMA - CIMA_PUERTA, 9);
     const A = ANDAMIO.arriba;
     expect(pie).toBeGreaterThan(A.z0);
     expect(PORTAL_EL_CAIRO.z + PORTAL.grueso / 2 + PORTAL.pasarela.detras).toBeLessThan(A.z1);
@@ -174,8 +174,8 @@ describe('Roma y la subida del Coliseo y su andamio (decisión 077)', () => {
     const f = generarFragmentosColiseo(7, t, 3);
     expect(f.map((x) => x.id)).toEqual([80, 81, 82]);
     for (let i = 0; i < 3; i++) {
-      expect(f[i]!.y).toBeGreaterThan(SUELO_ROMA + (220 * i) / 3);
-      expect(f[i]!.y).toBeLessThan(SUELO_ROMA + (220 * (i + 1)) / 3 + 2);
+      expect(f[i]!.y).toBeGreaterThan(SUELO_ROMA + (150 * i) / 3);
+      expect(f[i]!.y).toBeLessThan(SUELO_ROMA + (150 * (i + 1)) / 3 + 2);
     }
   });
 });
