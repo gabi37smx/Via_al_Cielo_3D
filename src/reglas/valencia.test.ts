@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { generarLadera, limiteMundo, RADIO_MUNDO } from './ladera.ts';
 import {
   AVIONETA_VALENCIA,
+  BORDILLO,
   BORDES_VALENCIA,
   CENTRO_VALENCIA,
   COLUMNAS_ESTACION,
@@ -10,10 +11,12 @@ import {
   HEMISFERIC,
   MUSEU,
   PALAU,
+  PALMERAS_VALENCIA,
   PIE_PALAU,
   PISTA_VALENCIA,
   SENYERA,
   SUELO_VALENCIA,
+  UMBRACLE,
   aLocalValencia,
   aMundoValencia,
   alturaSueloValencia,
@@ -124,8 +127,11 @@ describe('Valencia', () => {
     expect(HEMISFERIC.x + HEMISFERIC.largo / 2).toBeLessThan(e.x1);
     expect(HEMISFERIC.z - HEMISFERIC.ancho / 2).toBeGreaterThan(e.z0);
     expect(HEMISFERIC.z + HEMISFERIC.ancho / 2).toBeLessThan(e.z1);
+    // La senyera, en la plaza libre: su mástil choca (decisión 083), pero a un metro ya no hay nada.
     const s = mundo(SENYERA.x, SENYERA.z);
-    expect(libreEnValencia(s.x, s.z)).toBe(true);
+    expect(libreEnValencia(s.x, s.z)).toBe(false);
+    const cerca = mundo(SENYERA.x + 1, SENYERA.z);
+    expect(libreEnValencia(cerca.x, cerca.z)).toBe(true);
   });
 
   it('el límite de la montaña no lo estorba: Valencia tiene el suyo', () => {
@@ -198,5 +204,71 @@ describe('la estación y el paracaídas (decisión 046)', () => {
 
   it('planeando no se pasa de la velocidad que valida el ranking (< 14 m/s)', () => {
     expect(Math.hypot(CONFIG.escalador.paracaidasVelocidad, CONFIG.escalador.paracaidasCaida)).toBeLessThan(14);
+  });
+});
+
+describe('lo de Valencia no se atraviesa (decisiones 082 y 083)', () => {
+  const p = generarPalau(1);
+  const suelo = (x: number, z: number, techo: number) => alturaSueloValencia(x, z, techo, p);
+  /** Anda desde (x, z) del marco de Valencia con ese giro de cámara; devuelve dónde acaba, en el marco. */
+  function andar(x: number, z: number, giroCamara: number, pasos: number) {
+    const m = aMundoValencia(x, z);
+    const e = crearEscalador(m.x, SUELO_VALENCIA, m.z);
+    for (let i = 0; i < pasos; i++) pasoEscalador(e, { moverX: 0, moverY: 1, saltar: false, giroCamara }, suelo, PASO, limiteValencia);
+    return { ...aLocalValencia(e.x, e.z), y: e.y - SUELO_VALENCIA };
+  }
+  const NORTE = Math.PI;
+  const SUR = 0;
+  const ESTE = -Math.PI / 2;
+
+  it('el andén del tren: andando se queda delante, al pie', () => {
+    const A = ESTACION.anden;
+    const x = (A.x0 + A.x1) / 2;
+    const fin = andar(x, A.z1 + 5, SUR, 150);
+    expect(fin.z).toBeGreaterThan(A.z1);
+    expect(fin.y).toBe(0);
+  });
+
+  it('el zócalo del Palau (la acera de alrededor): andando se queda al pie', () => {
+    const fin = andar(PIE_PALAU.x - 8, 0, ESTE, 200);
+    expect(fin.y).toBe(0);
+    expect(fin.x).toBeLessThan(PIE_PALAU.x + 1.5);
+  });
+
+  it('las palmeras, las patas del Umbracle y el mástil de la senyera no se atraviesan', () => {
+    const [px, pz] = PALMERAS_VALENCIA[0]!;
+    expect(andar(px - 4, pz, ESTE, 120).x).toBeLessThan(px);
+    const ux = UMBRACLE.desde + 5 * UMBRACLE.separacion;
+    const uz = UMBRACLE.z + UMBRACLE.radio;
+    expect(andar(ux - 4, uz, ESTE, 120).x).toBeLessThan(ux);
+    expect(andar(SENYERA.x, SENYERA.z - 4, NORTE, 120).z).toBeLessThan(SENYERA.z);
+  });
+});
+
+describe('el bordillo de los estanques (decisión 083)', () => {
+  const p = generarPalau(1);
+  const suelo = (x: number, z: number, techo: number) => alturaSueloValencia(x, z, techo, p);
+  const OESTE = Math.PI / 2; // adelante = −(sen g, cos g): hacia −x
+  const e = ESTANQUES[0]!;
+  const z = (e.z0 + e.z1) / 2;
+  function andar(saltoEn: number, pararEn: number) {
+    const m = aMundoValencia(e.x1 + 4, z);
+    const c = crearEscalador(m.x, SUELO_VALENCIA, m.z);
+    for (let i = 0; i < 200; i++) pasoEscalador(c, { moverX: 0, moverY: i < pararEn ? 1 : 0, saltar: i === saltoEn, giroCamara: OESTE }, suelo, PASO, limiteValencia);
+    return { ...aLocalValencia(c.x, c.z), y: c.y - SUELO_VALENCIA, enSuelo: c.enSuelo };
+  }
+
+  it('andando, se para delante del bordillo (no se mete medio cuerpo dentro)', () => {
+    const fin = andar(-1, 200);
+    // El centro, a un radio del bordillo: el cuerpo entero fuera.
+    expect(fin.x).toBeGreaterThan(e.x1 + BORDILLO.ancho / 2 + 0.3);
+    expect(fin.y).toBe(0);
+  });
+
+  it('de un salto se sube al bordillo y se queda de pie encima, sin caer al agua', () => {
+    const fin = andar(30, 200);
+    expect(fin.enSuelo).toBe(true);
+    expect(fin.y).toBeCloseTo(BORDILLO.alto);
+    expect(fin.x).toBeGreaterThan(e.x1 - BORDILLO.ancho / 2);
   });
 });
