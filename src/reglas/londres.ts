@@ -39,7 +39,7 @@ const RADIO_CUERPO = CONFIG.escalador.radio;
 /* ---------- La forma de The Shard ---------- */
 
 /** La torre (m sobre el suelo de Londres): el medio lado abajo, los balcones, el mirador (la meta) y la punta. */
-export const SHARD = { base: 32, balcones: [75, 150], mirador: 220, punta: 300 } as const;
+export const SHARD = { base: 32, balcones: [51, 102], mirador: 150, punta: 205 } as const;
 export const BASE_LONDRES = SUELO_LONDRES;
 export const CIMA_LONDRES = SUELO_LONDRES + SHARD.mirador;
 
@@ -70,7 +70,7 @@ export interface Balcon {
   rect: Rectangulo;
 }
 
-/** Los dos balcones de en medio (a 75 y 150 m): una franja delante de la cara sur, de lado a lado. */
+/** Los dos balcones de en medio (a 51 y 102 m; decisión 097): una franja delante de la cara sur, de lado a lado. */
 export const BALCONES: readonly Balcon[] = SHARD.balcones.map((h) => {
   const w = medioAnchoShard(h);
   return { y: SUELO_LONDRES + h, rect: { x0: -w - 1, x1: w + 1, z0: -w - SOBRE_LA_CARA, z1: -w } };
@@ -86,7 +86,7 @@ export const PORTAL_NUEVA_YORK = (() => {
   return { x: 17, z: borde + 6 + PORTAL.rampa.largo + PORTAL.grueso / 2 };
 })();
 
-/** El mirador de 220 m: vuela alrededor de la aguja, 4 m por delante de la cara y, hacia +x, hasta detrás del Portal. */
+/** El mirador de 150 m (decisión 097): vuela alrededor de la aguja, 4 m por delante de la cara y, hacia +x, hasta detrás del Portal. */
 export const MIRADOR: Rectangulo = (() => {
   const w = medioAnchoShard(SHARD.mirador);
   return { x0: -w - 4, x1: PORTAL_NUEVA_YORK.x + 7, z0: -w - SOBRE_EL_MIRADOR, z1: PORTAL_NUEVA_YORK.z + PORTAL.grueso / 2 + PORTAL.pasarela.detras + 1.5 };
