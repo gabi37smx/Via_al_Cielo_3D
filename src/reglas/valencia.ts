@@ -22,7 +22,8 @@
 import { CIMA, type Limite } from './ladera.ts';
 import { CONFIG } from '../config.ts';
 import { PALAU, PIE_PALAU, Z_MIRADOR, alturaSueloPalau, fueraDeElipse, fueraDelPalau, type Palau } from './palau.ts';
-import { fueraDeObstaculos, type Obstaculos } from './obstaculos.ts';
+import { fueraDeObstaculos, grosorObstaculos, sueloObstaculos, type Obstaculos } from './obstaculos.ts';
+import { AVIONETA, obstaculosAvioneta } from './avioneta.ts';
 
 // Las medidas del Palau y su subida están en palau.ts.
 export { PALAU, PIE_PALAU, fueraDeElipse };
@@ -70,8 +71,10 @@ export const HEMISFERIC = { x: -47, z: -37, largo: 50, ancho: 24, alto: 15 } as 
 /** El Museu de les Ciències: un edificio largo a la derecha de la pista. */
 export const MUSEU: Rectangulo = { x0: -340, x1: -40, z0: 76, z1: 116 };
 
-/** La avioneta aparcada al final de la pista (su fuselaje, para no atravesarlo). */
-export const AVIONETA_VALENCIA: Rectangulo = { x0: PISTA_VALENCIA.parada - 4.6, x1: PISTA_VALENCIA.parada + 3.9, z0: -0.8, z1: 0.8 };
+/** La avioneta aparcada al final de la pista: lo que ocupa su fuselaje (el morro hacia +x). */
+export const AVIONETA_VALENCIA: Rectangulo = { x0: PISTA_VALENCIA.parada - AVIONETA.cola, x1: PISTA_VALENCIA.parada + AVIONETA.morro, z0: -0.8, z1: 0.8 };
+/** Lo que choca de ella, pieza a pieza (decisión 087): el fuselaje, el ala (debajo se anda; encima se puede estar) y la cola. */
+export const PIEZAS_AVIONETA_VALENCIA = obstaculosAvioneta(PISTA_VALENCIA.parada, 0, Math.PI / 2);
 
 /**
  * El tren a Madrid (decisión 047): cuatro coches, de punta a punta `largo`
@@ -194,9 +197,18 @@ export function alturaSueloValencia(x: number, z: number, techo: number, palau?:
   const l = aLocalValencia(x, z);
   const anden = SUELO_VALENCIA + ESTACION.altoAnden;
   const bordillo = SUELO_VALENCIA + BORDILLO.alto;
-  const base = techo >= anden && dentro(ESTACION.anden, l.x, l.z) ? anden : techo >= bordillo && sobreBordillo(l.x, l.z) ? bordillo : SUELO_VALENCIA;
+  const suelo = techo >= anden && dentro(ESTACION.anden, l.x, l.z) ? anden : techo >= bordillo && sobreBordillo(l.x, l.z) ? bordillo : SUELO_VALENCIA;
+  // Encima de la avioneta (el fuselaje, el ala o la cola) también se está de pie.
+  const base = Math.max(suelo, SUELO_VALENCIA + sueloObstaculos(PIEZAS_AVIONETA_VALENCIA, l.x, l.z, techo - SUELO_VALENCIA));
   if (!palau) return base;
   return Math.max(base, alturaSueloPalau(palau, l.x, l.z, techo));
+}
+
+/** Lo grueso de la pieza de la avioneta que se pisa a `arriba` (decisión 087): el ala, saltando por debajo, da en la cabeza. */
+export function grosorAvionetaValencia(x: number, z: number, arriba: number): number {
+  if (!enValencia(x, z)) return 0;
+  const l = aLocalValencia(x, z);
+  return grosorObstaculos(PIEZAS_AVIONETA_VALENCIA, l.x, l.z, arriba - SUELO_VALENCIA);
 }
 
 /* ---------- Por dónde no se puede pasar ---------- */
@@ -239,13 +251,13 @@ export interface Obstaculo extends Rectangulo {
 
 /**
  * Lo que no se atraviesa en Valencia: los estanques (su bordillo, más alto
- * que el doble salto: no se entra en el agua), los edificios, la avioneta y,
- * en la estación, el tren y las columnas de la marquesina.
+ * que el doble salto: no se entra en el agua), los edificios y, en la
+ * estación, el tren y las columnas de la marquesina. (La avioneta, pieza a
+ * pieza: `PIEZAS_AVIONETA_VALENCIA`.)
  */
 export const OBSTACULOS_VALENCIA: readonly Obstaculo[] = [
   ...AGUA_ESTANQUES.map((r) => ({ ...r, alto: 6 })),
   { ...MUSEU, alto: 44 },
-  { ...AVIONETA_VALENCIA, alto: 3 },
   { ...ESTACION.tren, alto: ESTACION.altoTren },
   { ...ESTACION.edificio, alto: ESTACION.altoEdificio },
   ...COLUMNAS_ESTACION.map((c) => ({ x0: c.x - COLUMNA, x1: c.x + COLUMNA, z0: c.z - COLUMNA, z1: c.z + COLUMNA, alto: ESTACION.altoMarquesina })),
@@ -263,6 +275,8 @@ export const limiteValencia: Limite = (p, y) => {
   choque = fueraDelPalau(local, y) ?? choque;
   // Las palmeras, el Umbracle y las senyeras (decisión 083).
   choque = fueraDeObstaculos(ADORNOS_VALENCIA, local, y - SUELO_VALENCIA) ?? choque;
+  // La avioneta, pieza a pieza (decisión 087).
+  choque = fueraDeObstaculos(PIEZAS_AVIONETA_VALENCIA, local, y - SUELO_VALENCIA) ?? choque;
   // Los bordes del jardín: el obstáculo queda por fuera.
   const b = BORDES_VALENCIA;
   if (local.x < b.x0) [local.x, choque] = [b.x0, { nx: -1, nz: 0 }];

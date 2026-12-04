@@ -26,7 +26,7 @@ function juntar(piezas: THREE.BufferGeometry[]): THREE.BufferGeometry {
 }
 
 /** Altura del eje del fuselaje sobre el suelo (m): lo que miden las ruedas y las patas. */
-const EJE = 1.25;
+const EJE = AVIONETA.eje;
 
 /** El fuselaje: un huso alrededor del eje z (radio según dónde), algo más alto que ancho. */
 function fuselaje(): THREE.BufferGeometry {
@@ -68,9 +68,10 @@ export function crearAvioneta(): Avioneta {
   const metal = new THREE.MeshStandardMaterial({ color: 0xb8bdc2, roughness: 0.35, metalness: 0.7 });
 
   // 1 · Lo blanco: fuselaje, ala, tirantes, cola y las patas.
-  const ALA_Y = 2.12;
-  const ala = new THREE.BoxGeometry(AVIONETA.envergadura, 0.16, 1.55);
-  ala.translate(0, ALA_Y, 0.55);
+  // El ala, con las mismas medidas que lo que choca (reglas/avioneta.ts, decisión 087).
+  const ALA_Y = AVIONETA.ala.y;
+  const ala = new THREE.BoxGeometry(AVIONETA.envergadura, AVIONETA.ala.grueso, AVIONETA.ala.fondo);
+  ala.translate(0, ALA_Y, AVIONETA.ala.z);
   const blancas: THREE.BufferGeometry[] = [fuselaje(), ala];
   // Encima de la cabina, el ala se apoya en un «lomo».
   blancas.push(new THREE.BoxGeometry(1.1, 0.4, 1.9).translate(0, ALA_Y - 0.25, 0.7));

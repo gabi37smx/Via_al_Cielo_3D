@@ -251,6 +251,12 @@ Cada una en **su propia rama**: se prueba y, si no convence, no se fusiona y `ma
   - Para las capturas, `juego.irJuntoA('rata' | 'gato' | 'camello', i)` (solo con `npm run dev`).
   - Crear el mundo pasa de 2 a 26 ms (una vez, al cargar). Con los animales esquivando, el escalador del ordenador recibe menos golpes en la cueva, la grieta y la montaña, y sigue llegando 20 de 20 en las 10 pantallas.
 
+- **087** · **La avioneta choca pieza a pieza** (Gabi, 4-dic: «las alas del avión en Valencia, y supongo que en la montaña también, se atraviesan, y no se puede subir encima»). Antes, en Valencia solo chocaba el fuselaje (un rectángulo de 3 m de alto) y en la cima no chocaba nada.
+  - Ahora las dos son las mismas piezas (`reglas/avioneta.ts`, con las medidas del dibujo, que `mundo/avioneta.ts` usa): el **fuselaje** desde el suelo, más alto por delante (2 m) que por la cola (1,7 m) y pisable; el **ala** de punta a punta (11 m) entre 2,04 y 2,20 m: debajo se anda de pie, saltando debajo la cabeza se da con ella (con su grosor, como los salientes de la decisión 084), de lado su canto frena y **encima se puede estar**; el **estabilizador** de la cola (pisable) y la **deriva** (choca). Los tirantes y la hélice, finos, no chocan.
+  - `obstaculos.ts` gana `grosorObstaculos` (lo grueso de una caja pisable, para el cabezazo), y una caja ya no choca de lado con la cabeza justo debajo (el cabezazo la deja ahí: antes le sacaba de lado).
+  - En la cima, de pie en el ala **no despega**: `tocaAvioneta` solo vale con los pies por debajo del ala.
+  - Pruebas en `avioneta.test.ts`, en Valencia y en la cima: andar bajo el ala hasta el fuselaje, saltar debajo y darse con la cabeza, subirse desde la punta y no despegar de pie en el ala.
+
 ## Pendiente
 
 - **Rúbrica de la sesión 8** (release y defensa): aún no está publicada. La semana que viene el profesor publicará una guía y la rúbrica irá saliendo poco a poco, como en los otros proyectos.

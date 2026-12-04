@@ -22,14 +22,13 @@
  */
 import { CIMA, FONDO_CIMA, aLocal, aMundo, dCara, ejes, type Ladera } from './ladera.ts';
 import { PISTA_VALENCIA, SUELO_VALENCIA, aMundoValencia } from './valencia.ts';
+import { AVIONETA, obstaculosAvioneta } from './avioneta.ts';
+import type { Obstaculos } from './obstaculos.ts';
 
 /* ---------- La avioneta y el aeródromo de la cima ---------- */
 
-/**
- * Medidas de la avioneta (m), desde su centro (bajo el ala): el morro queda
- * `morro` por delante y la cola `cola` por detrás; `ancho` del fuselaje.
- */
-export const AVIONETA = { morro: 3.9, cola: 4.6, ancho: 1.4, envergadura: 11 } as const;
+/** Las medidas de la avioneta están con lo que choca de ella (reglas/avioneta.ts). */
+export { AVIONETA };
 
 /**
  * Dónde está aparcada en la cima, en el marco de la ladera: `fondo` m por
@@ -47,6 +46,12 @@ export function dPista(l: Ladera): number {
   return dCara(l.rellano) - FONDO_CIMA + AERODROMO.fondo;
 }
 
+/** Lo que choca de la avioneta de la cima (decisión 087), con las alturas sobre la cima. */
+export function obstaculosCima(l: Ladera): Obstaculos {
+  const a = avionetaEnCima(l);
+  return obstaculosAvioneta(a.x, a.z, a.rumbo);
+}
+
 /** La avioneta aparcada en la cima: dónde y hacia dónde mira (0 = +z). */
 export function avionetaEnCima(l: Ladera): { x: number; z: number; rumbo: number } {
   const p = aMundo(l, dPista(l), AERODROMO.u);
@@ -56,10 +61,11 @@ export function avionetaEnCima(l: Ladera): { x: number; z: number; rumbo: number
 
 /**
  * ¿El escalador toca la avioneta de la cima? (se sube). Vale andando o
- * saltando, pero no desde abajo de la cima ni desde muy arriba.
+ * saltando, pero no desde abajo de la cima ni con los pies a la altura del
+ * ala o más arriba: de pie en el ala no se sube (decisión 087).
  */
 export function tocaAvioneta(l: Ladera, x: number, y: number, z: number): boolean {
-  if (y < CIMA - 0.5 || y > CIMA + 2.5) return false;
+  if (y < CIMA - 0.5 || y > CIMA + AVIONETA.ala.y - AVIONETA.ala.grueso) return false;
   const { d, u } = aLocal(l, x, z);
   const du = u - AERODROMO.u;
   return du >= -AVIONETA.cola - ALCANCE_PUERTA && du <= AVIONETA.morro + ALCANCE_PUERTA && Math.abs(d - dPista(l)) <= AVIONETA.ancho / 2 + ALCANCE_PUERTA;
