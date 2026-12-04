@@ -21,7 +21,7 @@
  */
 import { CIMA, type Limite } from './ladera.ts';
 import { CONFIG } from '../config.ts';
-import { PALAU, PIE_PALAU, Z_MIRADOR, alturaSueloPalau, fueraDeElipse, fueraDelPalau, type Palau } from './palau.ts';
+import { PALAU, PIE_PALAU, Z_MIRADOR, alturaSueloPalau, dentroDelPalau, fueraDeElipse, fueraDelPalau, type Palau } from './palau.ts';
 import { fueraDeObstaculos, grosorObstaculos, sueloObstaculos, type Obstaculos } from './obstaculos.ts';
 import { AVIONETA, obstaculosAvioneta } from './avioneta.ts';
 
@@ -156,6 +156,29 @@ export const ADORNOS_VALENCIA: Obstaculos = {
     { x: PALAU.x, z: Z_MIRADOR - 1.5, r: 0.14, y0: PALAU.alto, y1: PALAU.alto + MASTIL_SENYERA },
   ],
 };
+
+/* ---------- La cámara ---------- */
+
+/**
+ * Qué fracción (0-1) del segmento mira → cámara se puede usar sin que la
+ * cámara se meta en el Palau (decisión 091; Gabi: «con el paracaídas, al
+ * girar, la cámara se mete dentro del edificio y no se ve lo de fuera»).
+ * Se recorre a trocitos desde la mira: el primero dentro, y se para antes.
+ */
+export function acortarValencia(m: { x: number; y: number; z: number }, c: { x: number; y: number; z: number }, margen = 1.5): number {
+  const a = aLocalValencia(m.x, m.z);
+  const b = aLocalValencia(c.x, c.z);
+  const N = 32;
+  const dentro = (t: number) => dentroDelPalau(a.x + (b.x - a.x) * t, m.y + (c.y - m.y) * t - SUELO_VALENCIA, a.z + (b.z - a.z) * t, margen);
+  // Solo cuenta ENTRAR: pegado a la cáscara (subiendo), la mira ya está cerca y no se le acerca la cámara por eso.
+  let antes = dentro(0);
+  for (let i = 1; i <= N; i++) {
+    const ahora = dentro(i / N);
+    if (ahora && !antes) return (i - 1) / N;
+    antes = ahora;
+  }
+  return 1;
+}
 
 /* ---------- El marco de Valencia ---------- */
 

@@ -12,7 +12,7 @@
  * Marco de Londres: y = 0 el suelo (1320 m), +z al norte (el río).
  */
 import * as THREE from 'three';
-import { AUTOBUS_LONDRES, BALCONES, BUZONES_LONDRES, CABINAS_LONDRES, CENTRO_LONDRES, FAROLAS_LONDRES, TAXI_LONDRES, MIRADOR, PORTAL_LLEGADA_LONDRES, PORTAL_NUEVA_YORK, SHARD, SUELO_LONDRES, medioAnchoShard, zCaraSalienteShard, type Shard } from '../reglas/londres.ts';
+import { AUTOBUS_LONDRES, BALCONES, GROSOR_BALCON, GROSOR_MIRADOR, BUZONES_LONDRES, CABINAS_LONDRES, CENTRO_LONDRES, FAROLAS_LONDRES, TAXI_LONDRES, MIRADOR, PORTAL_LLEGADA_LONDRES, PORTAL_NUEVA_YORK, SHARD, SUELO_LONDRES, medioAnchoShard, zCaraSalienteShard, type Shard } from '../reglas/londres.ts';
 import type { Rectangulo } from '../reglas/valencia.ts';
 import { PORTAL, type FaseApertura } from '../reglas/puerta.ts';
 import { TORRES } from '../reglas/madrid.ts';
@@ -165,13 +165,13 @@ function crearShard(t: Shard): THREE.Group {
   };
   for (const b of BALCONES) {
     const y = b.y - SUELO_LONDRES;
-    losas.push(caja(b.rect.x0, b.rect.x1, y - 0.5, y, b.rect.z0, b.rect.z1 + 0.3));
+    losas.push(caja(b.rect.x0, b.rect.x1, y - GROSOR_BALCON, y, b.rect.z0, b.rect.z1 + 0.3));
     lado(b.rect.x0, b.rect.z0, b.rect.z1, y);
     lado(b.rect.x1, b.rect.z0, b.rect.z1, y);
   }
   const M = MIRADOR;
   const ym = S.mirador;
-  losas.push(caja(M.x0, M.x1, ym - 0.8, ym, M.z0, M.z1));
+  losas.push(caja(M.x0, M.x1, ym - GROSOR_MIRADOR, ym, M.z0, M.z1));
   lado(M.x0, M.z0, M.z1, ym);
   lado(M.x1, M.z0, M.z1, ym);
   barandas.push(caja(M.x0, M.x1, ym, ym + alto, M.z1 - 0.04, M.z1 + 0.04));

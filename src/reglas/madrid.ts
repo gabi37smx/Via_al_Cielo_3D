@@ -34,6 +34,8 @@ import { CIMA_PALAU } from './palau.ts';
 import type { Lugar } from './torre.ts';
 import { enParis } from './paris.ts';
 import { TREN, enValencia, fueraDeRectangulo, type Rectangulo } from './valencia.ts';
+import { crearAzar, entre } from './azar.ts';
+import { fueraDeObstaculos, type Obstaculos } from './obstaculos.ts';
 
 /** Dónde está el origen de Madrid en el mundo (m). Lejos de la montaña y de Valencia. */
 export const CENTRO_MADRID = { x: 12000, z: 0 } as const;
@@ -139,6 +141,44 @@ export const OBELISCO = { x: 0, z: -112, alto: 170, radioPie: 2.6, radioFuente: 
  * escalera (mirando al norte, la derecha es −x), para verla nada más llegar.
  */
 export const OSO = { x: -15, z: -164, lado: 4, altoPedestal: 2.2 } as const;
+
+/** Un árbol de la Castellana: dónde, lo alto del tronco, el radio de la copa y lo que se ladea la copa (m). */
+export interface ArbolMadrid {
+  x: number;
+  z: number;
+  alto: number;
+  copa: number;
+  ladeo: number;
+}
+
+/** El radio del tronco de los árboles de la Castellana, abajo (m). */
+export const RADIO_TRONCO_MADRID = 0.25;
+
+/**
+ * Los árboles a los dos lados de la Castellana (decisión 088), de la glorieta
+ * del obelisco hacia el norte, uno cada 11 m (donde están las torres, no: sus
+ * pies llegan hasta la acera). Se dibujan aquí mismo y su tronco choca.
+ */
+export const ARBOLES_MADRID: readonly ArbolMadrid[] = (() => {
+  const azar = crearAzar(7301);
+  const arboles: ArbolMadrid[] = [];
+  const desde = OBELISCO.z + OBELISCO.radioFuente + 16;
+  for (const x of [-32, 32]) {
+    for (let z = desde; z < 520; z += 11) {
+      if (Math.abs(z) < TORRES.fondo / 2 + 6) continue;
+      const alto = entre(azar, 4, 6);
+      const copa = entre(azar, 2.2, 3);
+      arboles.push({ x, z, alto, copa, ladeo: entre(azar, -0.4, 0.4) });
+    }
+  }
+  return arboles;
+})();
+
+/** Lo que choca por la plaza y la Castellana: el tronco de los árboles, hasta donde empieza la copa. */
+export const OBSTACULOS_MADRID: Obstaculos = {
+  cajas: [],
+  postes: ARBOLES_MADRID.map((a) => ({ x: a.x, z: a.z, r: RADIO_TRONCO_MADRID, y1: a.alto })),
+};
 
 /** Hasta dónde se puede andar (m): la plaza no es infinita. */
 export const BORDES_MADRID: Rectangulo = { x0: -230, x1: 230, z0: -222, z1: 140 };
@@ -290,7 +330,7 @@ export function acortarMadrid(m: { x: number; y: number; z: number }, c: { x: nu
 /**
  * El límite de Madrid, en el mundo: en la trinchera, sus paredes y el tren;
  * en la plaza, las barandillas (se pueden saltar), las torres, la fuente del
- * obelisco, el oso y los bordes.
+ * obelisco, el oso, el tronco de los árboles y los bordes.
  */
 export const limiteMadrid: Limite = (p, y) => {
   const l = aLocalMadrid(p.x, p.z);
@@ -303,6 +343,8 @@ export const limiteMadrid: Limite = (p, y) => {
     if (y < SUELO_MADRID + ALTO_BARANDILLA) for (const r of BARANDILLAS) choque = fueraDeRectangulo(l, r) ?? choque;
     choque = fueraDeCirculo(l, OBELISCO.x, OBELISCO.z, OBELISCO.radioFuente) ?? choque;
     choque = fueraDeTorres(l, y) ?? choque;
+    // Los árboles de la Castellana (decisión 088).
+    if (y < SUELO_MADRID + 6) choque = fueraDeObstaculos(OBSTACULOS_MADRID, l, y - SUELO_MADRID) ?? choque;
   }
   const b = BORDES_MADRID;
   if (l.x < b.x0) [l.x, choque] = [b.x0, { nx: -1, nz: 0 }];

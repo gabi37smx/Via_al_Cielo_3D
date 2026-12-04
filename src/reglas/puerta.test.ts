@@ -39,6 +39,7 @@ import {
   sobreSalientePuerta,
   tocaPortal,
 } from './puerta.ts';
+import type { Limite } from './ladera.ts';
 import { crearMundo } from './mundo.ts';
 import { generarPalau } from './palau.ts';
 
@@ -245,8 +246,9 @@ describe('la subida de la Puerta de Europa (decisión 049)', () => {
     expect(despues).toEqual({ iris: 1, remolino: 1, estallido: 0, abierto: true });
   });
 
-  it('andando desde la azotea se sube por la rampa (no resbala: no es hielo), se cruza el anillo y no se cae de la pasarela', () => {
+  it('andando desde la azotea se sube por la rampa (no resbala: no es hielo), se cruza el anillo ABIERTO y no se cae de la pasarela', () => {
     const suelo = crearMundo(7).suelo;
+    const abierto: Limite = (p, y) => limiteMadridConPuerta(p, y, { madrid: true });
     const w = aMundoMadrid(PORTAL.x, RAMPA.z0 - 3);
     const e: Escalador = crearEscalador(w.x, CIMA_PUERTA, w.z);
     e.enSuelo = true;
@@ -254,17 +256,56 @@ describe('la subida de la Puerta de Europa (decisión 049)', () => {
     const o: Ordenes = { moverX: 0, moverY: 1, saltar: false, giroCamara: Math.PI };
     let cruza = false;
     for (let i = 0; i < 60 * 8 && !cruza; i++) {
-      pasoEscalador(e, o, suelo, PASO, limiteMadridConPuerta);
+      pasoEscalador(e, o, suelo, PASO, abierto);
       const l = aLocalMadrid(e.x, e.z);
       cruza = tocaPortal(l.x, e.y, l.z);
       expect(e.enSuelo, `paso ${i}`).toBe(true);
     }
     expect(cruza, JSON.stringify({ ...aLocalMadrid(e.x, e.z), y: e.y - CIMA_PUERTA })).toBe(true);
     // Y sigue andando un poco: ya está en la pasarela, detrás del anillo, sin caerse.
-    for (let i = 0; i < 24; i++) pasoEscalador(e, o, suelo, PASO, limiteMadridConPuerta);
+    for (let i = 0; i < 24; i++) pasoEscalador(e, o, suelo, PASO, abierto);
     expect(aLocalMadrid(e.x, e.z).z).toBeGreaterThan(PORTAL.z + PORTAL.grueso / 2);
     expect(e.enSuelo).toBe(true);
     expect(e.y).toBeCloseTo(ALTURA_PASARELA, 5);
+  });
+
+  // Gabi (4-dic): «atravieso el ojo cerrado, el círculo y las barandas de atrás del Portal» (decisión 089).
+  describe('el aro, el ojo y las barandillas no se atraviesan (decisión 089)', () => {
+    const suelo = crearMundo(7).suelo;
+    function andar(x: number, y: number, z: number, giro: number, pasos: number, abierto = false, saltarEn = -1) {
+      const w = aMundoMadrid(x, z);
+      const e: Escalador = crearEscalador(w.x, y, w.z);
+      e.enSuelo = true;
+      for (let i = 0; i < pasos; i++) pasoEscalador(e, { moverX: 0, moverY: 1, saltar: i === saltarEn, giroCamara: giro }, suelo, PASO, (p, yy) => limiteMadridConPuerta(p, yy, { madrid: abierto }));
+      return { ...aLocalMadrid(e.x, e.z), y: e.y };
+    }
+    const NORTE = Math.PI;
+    const SUR = 0;
+    it('con el ojo cerrado, por la pasarela se para delante del anillo (y por detrás, también)', () => {
+      const delante = andar(PORTAL.x, ALTURA_PASARELA, PORTAL.z - 2.5, NORTE, 120);
+      expect(delante.z).toBeLessThan(PORTAL.z - PORTAL.grueso / 2);
+      const detras = andar(PORTAL.x, ALTURA_PASARELA, PASARELA.z1 - 0.5, SUR, 120);
+      expect(detras.z).toBeGreaterThan(PORTAL.z + PORTAL.grueso / 2);
+    });
+    it('abierto, se pasa por el medio; pero el aro no (desde la azotea), y cerrado, tampoco saltando junto a la pasarela', () => {
+      expect(andar(PORTAL.x, ALTURA_PASARELA, PORTAL.z - 2.5, NORTE, 120, true).z).toBeGreaterThan(PORTAL.z + PORTAL.grueso / 2);
+      // Por la azotea, por un lado, entre la pasarela y el soporte: el aro llega hasta abajo.
+      const x = PORTAL.x + PORTAL.pasarela.ancho / 2 + 0.8;
+      expect(andar(x, CIMA_PUERTA, PORTAL.z - 4, NORTE, 200, true).z).toBeLessThan(PORTAL.z - PORTAL.grueso / 2);
+      expect(andar(x, CIMA_PUERTA, PORTAL.z + 4, SUR, 200, false, 30).z).toBeGreaterThan(PORTAL.z + PORTAL.grueso / 2);
+    });
+    it('desde fuera, a su altura, la barandilla del fondo del balcón para (antes se le metía dentro)', () => {
+      // Saltando desde la azotea, por detrás del balcón y hacia él: no se mete por la barandilla.
+      const w = aMundoMadrid(PORTAL.x, PASARELA.z1 + 1.5);
+      const e: Escalador = crearEscalador(w.x, CIMA_PUERTA, w.z);
+      e.enSuelo = true;
+      let enElBalcon = false;
+      for (let i = 0; i < 90; i++) {
+        pasoEscalador(e, { moverX: 0, moverY: 1, saltar: i === 0, giroCamara: SUR }, suelo, PASO, limiteMadridConPuerta);
+        if (aLocalMadrid(e.x, e.z).z < PASARELA.z1 && e.y > ALTURA_PASARELA - 0.1) enElBalcon = true;
+      }
+      expect(enElBalcon).toBe(false);
+    });
   });
 
   it('las barandillas: en la pasarela no se cae por los lados ni por el fondo; desde fuera, la rampa baja y los soportes no se atraviesan', () => {

@@ -16,6 +16,7 @@
 import { CONFIG } from '../config.ts';
 import type { Limite } from './ladera.ts';
 import { fueraDeRectangulo, type Rectangulo } from './valencia.ts';
+import { fueraDeObstaculos, type Obstaculos } from './obstaculos.ts';
 
 /** Dónde está el origen de París en el mundo (m). Lejos de la montaña, de Valencia y de Madrid. */
 export const CENTRO_PARIS = { x: 18000, z: 0 } as const;
@@ -83,6 +84,20 @@ export const PORTAL_PARIS = { x: 0, z: -175 } as const;
 /** Hasta dónde se puede andar (m): el Campo de Marte y alrededor de la torre (al norte, el Sena). */
 export const BORDES_PARIS: Rectangulo = { x0: -140, x1: 140, z0: -420, z1: 95 };
 
+/**
+ * Las filas de árboles a los lados del Campo de Marte (decisión 088): cuatro
+ * filas, un árbol cada 12 m. Se dibujan aquí mismo y su tronco choca.
+ */
+export const ARBOLES_PARIS: readonly (readonly [number, number])[] = [-62, -74, 62, 74].flatMap((x) => Array.from({ length: 27 }, (_, i) => [x, -400 + i * 12] as const));
+/** El tronco de cada árbol (m): su radio abajo y hasta dónde llega antes de la copa. */
+export const TRONCO_PARIS = { radio: 0.5, alto: 4 } as const;
+
+/** Lo que choca por el Campo de Marte: el tronco de los árboles (la copa queda por encima de la cabeza). */
+export const OBSTACULOS_PARIS: Obstaculos = {
+  cajas: [],
+  postes: ARBOLES_PARIS.map(([x, z]) => ({ x, z, r: TRONCO_PARIS.radio, y1: TRONCO_PARIS.alto })),
+};
+
 /** Dónde empieza la subida (el suelo) y dónde acaba (la tercera plataforma). */
 export const BASE_PARIS = SUELO_PARIS;
 export const CIMA_PARIS = SUELO_PARIS + EIFFEL.tercera;
@@ -95,12 +110,14 @@ export function alturaSueloParis(x: number, z: number, techo: number): number {
   return techo >= SUELO_PARIS ? SUELO_PARIS : -Infinity;
 }
 
-/** Por dónde no se pasa en París: las patas de la torre y los bordes. */
+/** Por dónde no se pasa en París: las patas de la torre, el tronco de los árboles y los bordes. */
 export const limiteParis: Limite = (p, y) => {
   const l = aLocalParis(p.x, p.z);
   let choque: { nx: number; nz: number } | null = null;
   // Las patas en el suelo (subiendo, las de cada altura las pone reglas/eiffel.ts: la torre se estrecha).
   if (y < SUELO_PARIS + 0.5) for (const r of PATAS_EIFFEL) choque = fueraDeRectangulo(l, r) ?? choque;
+  // Los árboles del Campo de Marte (decisión 088).
+  if (y < SUELO_PARIS + TRONCO_PARIS.alto) choque = fueraDeObstaculos(OBSTACULOS_PARIS, l, y - SUELO_PARIS) ?? choque;
   const b = BORDES_PARIS;
   if (l.x < b.x0 + RADIO_CUERPO) [l.x, choque] = [b.x0 + RADIO_CUERPO, { nx: -1, nz: 0 }];
   if (l.x > b.x1 - RADIO_CUERPO) [l.x, choque] = [b.x1 - RADIO_CUERPO, { nx: 1, nz: 0 }];

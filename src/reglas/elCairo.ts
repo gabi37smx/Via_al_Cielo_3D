@@ -26,6 +26,7 @@ import { SUELO_EL_CAIRO, aLocalElCairo, aMundoElCairo, enElCairo } from './elCai
 import type { Limite } from './ladera.ts';
 import { CIMA_PUERTA, PORTAL, RAMPA, alturaRampaPortal, barandillaPortal } from './puerta.ts';
 import { trozoEnCara, type SalienteCara } from './subidaCara.ts';
+import { paradaEnPlanta, type Losa } from './techos.ts';
 import { fueraDeRectangulo, type Rectangulo } from './valencia.ts';
 import { cajaDeEsquinas, fueraDeObstaculos, sueloObstaculos, type Obstaculos } from './obstaculos.ts';
 
@@ -182,12 +183,22 @@ export function zCaraSalientePiramide(s: SalientePiramide): number {
   return caraPiramide(s.y).z;
 }
 
+/** Lo grueso de las terrazas y de la losa de la cúspide (m), como se dibujan: no se atraviesan desde abajo (decisión 088). */
+export const GROSOR_TERRAZA = 0.8;
+export const GROSOR_CUSPIDE = 1;
+/** Las paradas con su grosor (decisión 088): las tres terrazas y la cúspide. Marco de El Cairo. */
+export const PARADAS_PIRAMIDE: readonly Losa[] = [...TERRAZAS.map((t) => paradaEnPlanta(t.rect, t.y, GROSOR_TERRAZA)), paradaEnPlanta(CUSPIDE, CIMA_EL_CAIRO, GROSOR_CUSPIDE)];
+
 /** La subida para una semilla (la misma para todos los de una sala): los cuatro trozos. */
 export function generarPiramide(semilla: number): Piramide {
   const azar: Azar = crearAzar(derivarSemilla(semilla, INDICE_EL_CAIRO));
   const paradas = [BASE_EL_CAIRO, ...PARADAS_EL_CAIRO];
   const salientes: SalientePiramide[] = [];
-  for (let i = 0; i < paradas.length - 1; i++) salientes.push(...trozoEnCara(azar, paradas[i]!, paradas[i + 1]!, caraPiramide, centroZigzagPiramide));
+  const borde = (y: number) => {
+    const p = PARADAS_PIRAMIDE.find((q) => Math.abs(q.y - y) < 1e-6);
+    return p && { borde: p.z0, grosor: p.grosor };
+  };
+  for (let i = 0; i < paradas.length - 1; i++) salientes.push(...trozoEnCara(azar, paradas[i]!, paradas[i + 1]!, caraPiramide, centroZigzagPiramide, borde(paradas[i + 1]!)));
   return { indice: INDICE_EL_CAIRO, base: BASE_EL_CAIRO, rellano: CIMA_EL_CAIRO, salientes };
 }
 
@@ -230,7 +241,7 @@ export function alturaSueloElCairoLocal(t: Piramide, x: number, z: number, techo
  * los lados y por detrás: el sur, el de la subida, queda abierto), las
  * barandillas de los dos Portales y los bordes del desierto.
  */
-export function limiteElCairoLocal(p: { x: number; z: number }, y: number): { nx: number; nz: number } | null {
+export function limiteElCairoLocal(p: { x: number; z: number }, y: number, salidaAbierta = false): { nx: number; nz: number } | null {
   const h = y - SUELO_EL_CAIRO;
   let choque: { nx: number; nz: number } | null = null;
   if (h >= -1 && h < PIRAMIDE.alto) {
@@ -255,7 +266,8 @@ export function limiteElCairoLocal(p: { x: number; z: number }, y: number): { nx
   ];
   for (const [ida, vuelta, sobre, signo] of portales) {
     const m = ida(p.x, p.z);
-    const c = barandillaPortal(m, y - sobre);
+    // El ojo del Portal de salida, solo abierto se pasa; el de llegada queda cerrado (decisión 089).
+    const c = barandillaPortal(m, y - sobre, !(signo === 1 && salidaAbierta));
     if (!c) continue;
     const v = vuelta(m.x, m.z);
     p.x = v.x;
@@ -280,9 +292,9 @@ export function alturaSueloElCairo(t: Piramide, x: number, z: number, techo: num
 }
 
 /** El límite de El Cairo en el mundo. */
-export const limiteElCairo: Limite = (p, y) => {
+export const limiteElCairo: Limite = (p, y, abiertos) => {
   const l = aLocalElCairo(p.x, p.z);
-  const choque = limiteElCairoLocal(l, y);
+  const choque = limiteElCairoLocal(l, y, abiertos?.elCairo);
   if (!choque) return null;
   const v = aMundoElCairo(l.x, l.z);
   p.x = v.x;

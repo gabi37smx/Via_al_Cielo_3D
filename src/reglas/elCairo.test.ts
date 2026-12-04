@@ -68,7 +68,7 @@ describe('El Cairo y la subida de la Gran Pirámide (decisión 079)', () => {
         }
         const hueco = paradas[k + 1]! - antes;
         expect(hueco, `trozo ${k}`).toBeGreaterThanOrEqual(2.5 - 1e-9);
-        expect(hueco, `trozo ${k}`).toBeLessThanOrEqual(3 + 1e-9);
+        expect(hueco, `trozo ${k}`).toBeLessThanOrEqual(3.4 + 1e-9); // bajo una parada gruesa, algo más (decisión 088)
       }
     }
   });
@@ -98,7 +98,7 @@ describe('El Cairo y la subida de la Gran Pirámide (decisión 079)', () => {
     for (let k = 0; k < paradas.length - 1; k++) {
       const deEste = m.piramide.salientes.filter((s) => s.y > paradas[k]! && s.y < paradas[k + 1]!);
       const s = deEste[deEste.length - 1]!;
-      const w = aMundoElCairo(s.u, zCaraSalientePiramide(s) - 0.5);
+      const w = aMundoElCairo(s.u, zCaraSalientePiramide(s) - s.fondo + 0.4);
       const esc: Escalador = crearEscalador(w.x, s.y, w.z);
       esc.enSuelo = true;
       const o: Ordenes = { moverX: 0, moverY: 1, saltar: false, giroCamara: Math.PI };

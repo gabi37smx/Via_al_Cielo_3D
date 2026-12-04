@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import * as valencia from './valencia.ts';
 import { generarLadera, limiteMundo, RADIO_MUNDO } from './ladera.ts';
 import {
   AVIONETA_VALENCIA,
@@ -270,5 +271,22 @@ describe('el bordillo de los estanques (decisión 083)', () => {
     expect(fin.enSuelo).toBe(true);
     expect(fin.y).toBeCloseTo(BORDILLO.alto);
     expect(fin.x).toBeGreaterThan(e.x1 - BORDILLO.ancho / 2);
+  });
+});
+
+// Gabi (4-dic): «con el paracaídas, al girar, la cámara se mete dentro del edificio» (decisión 091).
+describe('la cámara no se mete en el Palau', () => {
+  const { acortarValencia, aMundoValencia, SUELO_VALENCIA, PALAU } = valencia;
+  const punto = (x: number, h: number, z: number) => ({ ...aMundoValencia(x, z), y: SUELO_VALENCIA + h }) as { x: number; y: number; z: number };
+  it('si la cámara quedaría dentro, se para antes de la piel', () => {
+    const t = acortarValencia(punto(PALAU.x - 260, 60, 0), punto(PALAU.x - 150, 60, 0));
+    expect(t).toBeGreaterThan(0.2);
+    expect(t).toBeLessThan(1);
+  });
+  it('fuera, o pegado a la cáscara mirando hacia fuera, no se acerca', () => {
+    expect(acortarValencia(punto(PALAU.x - 300, 60, 0), punto(PALAU.x - 280, 60, 0))).toBe(1);
+    expect(acortarValencia(punto(PALAU.x, 400, 0), punto(PALAU.x, 410, 10))).toBe(1);
+    // Desde casi dentro (subiendo por la fachada), hacia fuera: entera.
+    expect(acortarValencia(punto(PALAU.x - 210, 30, 0), punto(PALAU.x - 230, 35, 0))).toBe(1);
   });
 });

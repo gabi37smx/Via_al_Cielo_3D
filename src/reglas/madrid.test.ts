@@ -4,6 +4,7 @@ import { crearEscalador, pasoEscalador, type Escalador, type Ordenes } from '../
 import { PASO } from '../nucleo/bucle.ts';
 import { RADIO_MUNDO } from './ladera.ts';
 import {
+  ARBOLES_MADRID,
   ALTO_PELDANO,
   acortarMadrid,
   BORDES_MADRID,
@@ -190,5 +191,23 @@ describe('Madrid (decisión 047)', () => {
     const borde = enPie(150, 0);
     andar(borde, { ...QUIETO, moverY: 1, giroCamara: -Math.PI / 2 }, 900);
     expect(aLocalMadrid(borde.x, borde.z).x).toBeLessThanOrEqual(BORDES_MADRID.x1);
+  });
+});
+
+describe('los árboles de la Castellana no se atraviesan (decisión 088)', () => {
+  it('los que quedan dentro de la plaza: andando hacia el tronco, se queda delante', () => {
+    const dentro = ARBOLES_MADRID.filter((a) => a.z < BORDES_MADRID.z1 - 5);
+    expect(dentro.length).toBeGreaterThan(5);
+    for (const a of dentro.slice(0, 4)) {
+      const e = enPie(a.x, a.z - 4);
+      andar(e, AL_NORTE, 120);
+      expect(aLocalMadrid(e.x, e.z).z).toBeLessThan(a.z - 0.4);
+    }
+  });
+
+  it('el tronco va del suelo hasta la copa: más arriba no estorba', () => {
+    const a = ARBOLES_MADRID[0]!;
+    expect(limiteMadrid(mundo(a.x, a.z - 0.3), SUELO_MADRID)).not.toBeNull();
+    expect(limiteMadrid(mundo(a.x, a.z - 0.3), SUELO_MADRID + a.alto + 0.1)).toBeNull();
   });
 });

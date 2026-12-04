@@ -18,7 +18,7 @@
  */
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { BORDES_EL_CAIRO, CENTRO_EL_CAIRO, CUSPIDE, ESFINGE, PALMERAS_EL_CAIRO, PIRAMIDE, PUESTOS_EL_CAIRO, PORTAL_LLEGADA_EL_CAIRO, PORTAL_TOKIO, SUELO_EL_CAIRO, TERRAZAS, medioLadoPiramide, zCaraSalientePiramide, type Piramide } from '../reglas/elCairo.ts';
+import { BORDES_EL_CAIRO, CENTRO_EL_CAIRO, CUSPIDE, GROSOR_CUSPIDE, GROSOR_TERRAZA, ESFINGE, PALMERAS_EL_CAIRO, PIRAMIDE, PUESTOS_EL_CAIRO, PORTAL_LLEGADA_EL_CAIRO, PORTAL_TOKIO, SUELO_EL_CAIRO, TERRAZAS, medioLadoPiramide, zCaraSalientePiramide, type Piramide } from '../reglas/elCairo.ts';
 import { PORTAL, type FaseApertura } from '../reglas/puerta.ts';
 import { TORRES } from '../reglas/madrid.ts';
 import { crearPortal } from './puerta.ts';
@@ -119,13 +119,13 @@ function crearGranPiramide(): THREE.Group {
   // La cúspide: la losa (que vuela un poco por delante y por los lados) y el pretil bajo de piedra (menos por el sur).
   const C = CUSPIDE;
   const H = PIRAMIDE.alto;
-  losas.push(caja(C.x0, C.x1, H - 1, H, C.z0, C.z1));
+  losas.push(caja(C.x0, C.x1, H - GROSOR_CUSPIDE, H, C.z0, C.z1));
   cantos.push(caja(C.x0, C.x0 + 0.5, H, H + 1, C.z0, C.z1), caja(C.x1 - 0.5, C.x1, H, H + 1, C.z0, C.z1), caja(C.x0, C.x1, H, H + 1, C.z1 - 0.5, C.z1));
   // Las terrazas: una losa delante de la cara, con su canto.
   for (const t of TERRAZAS) {
     const h = t.y - SUELO_EL_CAIRO;
     const r = t.rect;
-    losas.push(caja(r.x0, r.x1, h - 0.8, h, r.z0, r.z1 + 0.6));
+    losas.push(caja(r.x0, r.x1, h - GROSOR_TERRAZA, h, r.z0, r.z1 + 0.6));
     cantos.push(caja(r.x0, r.x1, h - 0.9, h - 0.7, r.z0 - 0.1, r.z0 + 0.1));
   }
   // El trípode de hierro de la cúspide (marca la altura que tenía la punta).

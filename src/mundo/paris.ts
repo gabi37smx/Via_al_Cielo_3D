@@ -15,8 +15,8 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { crearAzar, entre } from '../reglas/azar.ts';
-import { BORDES_PARIS, CENTRO_PARIS, EIFFEL, PORTAL_PARIS, SUELO_PARIS, medioAnchoEiffel } from '../reglas/paris.ts';
-import { LINTERNA, PLATAFORMAS, PORTAL_LONDRES, TERRAZA, ladoPata, zCaraSaliente, type Eiffel } from '../reglas/eiffel.ts';
+import { ARBOLES_PARIS, BORDES_PARIS, CENTRO_PARIS, EIFFEL, PORTAL_PARIS, SUELO_PARIS, TRONCO_PARIS, medioAnchoEiffel } from '../reglas/paris.ts';
+import { GROSOR_PLATAFORMA, LINTERNA, PLATAFORMAS, PORTAL_LONDRES, TERRAZA, ladoPata, zCaraSaliente, type Eiffel } from '../reglas/eiffel.ts';
 import type { Rectangulo } from '../reglas/valencia.ts';
 import { PORTAL, type FaseApertura } from '../reglas/puerta.ts';
 import { TORRES } from '../reglas/madrid.ts';
@@ -220,9 +220,10 @@ function crearEiffel(e: Eiffel): THREE.Group {
   // por dentro de la torre, su friso más grueso. La terraza de arriba, con unas ménsulas debajo.
   const losas: { r: Rectangulo; y: number }[] = [...PLATAFORMAS.map((p) => ({ r: p.rect, y: p.y - SUELO_PARIS })), { r: TERRAZA, y: EIFFEL.tercera }];
   for (const { r, y } of losas) {
-    piezas.push(caja(r.x0, r.x1, y - 0.6, y, r.z0, r.z1));
+    // Su grosor, el de las reglas: no se atraviesan desde abajo (decisión 088).
+    piezas.push(caja(r.x0, r.x1, y - GROSOR_PLATAFORMA, y, r.z0, r.z1));
     const w = medioAnchoEiffel(y);
-    piezas.push(caja(-w, w, y - 3.5, y - 0.6, -w, w));
+    piezas.push(caja(-w, w, y - 3.5, y - GROSOR_PLATAFORMA, -w, w));
   }
   const wT = medioAnchoEiffel(EIFFEL.tercera);
   for (const x of [TERRAZA.x0 + 1, 0, TERRAZA.x1 - 1]) {
@@ -286,9 +287,10 @@ function crearCampoDeMarte(): THREE.Group {
 function crearArbolesParis(): THREE.Group {
   const grupo = new THREE.Group();
   grupo.name = 'arboles-paris';
-  const sitios: [number, number][] = [];
-  for (const x of [-62, -74, 62, 74]) for (let z = -400; z <= -80; z += 12) sitios.push([x, z]);
-  const tronco = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.35, 0.5, 4, 6).translate(0, 2, 0), new THREE.MeshStandardMaterial({ color: 0x5a3f2a }), sitios.length);
+  // Dónde, de las reglas: su tronco choca (decisión 088).
+  const sitios = ARBOLES_PARIS;
+  const T = TRONCO_PARIS;
+  const tronco = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.35, T.radio, T.alto, 6).translate(0, T.alto / 2, 0), new THREE.MeshStandardMaterial({ color: 0x5a3f2a }), sitios.length);
   const copa = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(3.6, 1).scale(1, 0.85, 1).translate(0, 6.5, 0), new THREE.MeshStandardMaterial({ color: 0x4e7a36, roughness: 0.9, flatShading: true }), sitios.length);
   const m = new THREE.Matrix4();
   sitios.forEach(([x, z], i) => {

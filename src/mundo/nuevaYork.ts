@@ -24,9 +24,11 @@ import {
   CENTRO_NUEVA_YORK,
   FAROLAS_NUEVA_YORK,
   PEANA_TORO,
+  SECCIONES_TORO,
   SEMAFOROS_NUEVA_YORK,
   TAXIS_NUEVA_YORK,
   TORO_NUEVA_YORK,
+  seccionToro,
   EMPIRE,
   MIRADOR_NUEVA_YORK,
   PORTAL_LLEGADA_NUEVA_YORK,
@@ -40,7 +42,7 @@ import { PORTAL, type FaseApertura } from '../reglas/puerta.ts';
 import { TORRES } from '../reglas/madrid.ts';
 import { crearPortal } from './puerta.ts';
 import { crearCielo, crearCiudad } from './valencia.ts';
-import { barra, caja, juntar, mate, plano } from './formas.ts';
+import { caja, juntar, mate, plano } from './formas.ts';
 import { crearVistasNuevaYork, ocupadoPorVistasNuevaYork } from './nuevaYorkLejos.ts';
 
 /** La avenida de delante de la torre (asfalto) y lo que ocupa la manzana del Empire State. */
@@ -246,6 +248,58 @@ function crearSuelo(): THREE.Group {
   return grupo;
 }
 
+/** Un hueso redondo (cilindro de 12 lados que se afila de `r0` a `r1`) de `a` a `b`, con una bola en cada punta: patas, cuernos, la cola. */
+function hueso(a: readonly [number, number, number], b: readonly [number, number, number], r0: number, r1: number): THREE.BufferGeometry {
+  const desde = new THREE.Vector3(...a);
+  const dir = new THREE.Vector3(...b).sub(desde);
+  const largo = dir.length();
+  const g = new THREE.CylinderGeometry(r1, r0, largo, 12, 1, true).translate(0, largo / 2, 0);
+  g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize())).translate(...a);
+  const puntas = [new THREE.SphereGeometry(r0, 10, 8).translate(...a), new THREE.SphereGeometry(r1, 10, 8).translate(...b)];
+  return juntar([g, ...puntas]);
+}
+
+/**
+ * El cuerpo del toro (decisión 089): un tubo de elipses que siguen las
+ * secciones de las reglas (`seccionToro`), de la grupa al cuello, cerrado
+ * por atrás. El lomo y la tripa quedan donde dicen las reglas: lo que se pisa.
+ */
+function cuerpoToro(): THREE.BufferGeometry {
+  const S = SECCIONES_TORO;
+  const x0 = S[0]!.x;
+  const x1 = S[S.length - 1]!.x;
+  const ANILLOS = 44;
+  const LADOS = 20;
+  const posiciones: number[] = [];
+  const indices: number[] = [];
+  for (let i = 0; i <= ANILLOS; i++) {
+    const x = x0 + ((x1 - x0) * i) / ANILLOS;
+    const s = seccionToro(x)!;
+    for (let j = 0; j < LADOS; j++) {
+      const a = (j / LADOS) * Math.PI * 2;
+      // La tripa, algo más plana que el lomo.
+      const abajo = Math.sin(a) < 0 ? 0.85 : 1;
+      posiciones.push(x, s.y + Math.sin(a) * s.alto * abajo, Math.cos(a) * s.ancho);
+    }
+  }
+  for (let i = 0; i < ANILLOS; i++) {
+    for (let j = 0; j < LADOS; j++) {
+      const a = i * LADOS + j;
+      const b = i * LADOS + ((j + 1) % LADOS);
+      indices.push(a, a + LADOS, b, b, a + LADOS, b + LADOS);
+    }
+  }
+  // La tapa de atrás (un abanico desde el centro del primer anillo).
+  const c = posiciones.length / 3;
+  posiciones.push(x0, S[0]!.y, 0);
+  for (let j = 0; j < LADOS; j++) indices.push(c, j, (j + 1) % LADOS);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(posiciones, 3));
+  g.setIndex(indices);
+  g.computeVertexNormals();
+  return g;
+}
+
 /**
  * Lo más típico a pie de calle (decisión 075; Gabi eligió «el toro de Wall
  * Street» y «el carrito y el autobús»): el TORO de bronce embistiendo, junto
@@ -265,18 +319,37 @@ function crearCosasTipicas(): THREE.Group {
   const rojo: THREE.BufferGeometry[] = [];
   const bola = (x: number, y: number, z: number, sx: number, sy: number, sz: number) => new THREE.SphereGeometry(1, 14, 10).scale(sx, sy, sz).translate(x, y, z);
 
-  // EL TORO: embistiendo hacia +x (la cabeza baja, los cuernos hacia delante, las patas estiradas y la cola en alto).
-  const toro: THREE.BufferGeometry[] = [
-    bola(0, 2.0, 0, 2.3, 1.05, 1.0), // el cuerpo
-    bola(1.3, 2.3, 0, 1.25, 1.2, 1.05), // el lomo, abultado
-    bola(2.75, 1.45, 0, 0.75, 0.62, 0.58), // la cabeza, baja
-    bola(3.35, 1.2, 0, 0.35, 0.3, 0.38), // el morro
-  ];
+  // EL TORO (decisión 089, como el de la foto de Gabi): embistiendo hacia +x, la cabeza agachada y los cuernos
+  // hacia delante, el lomo abultado en los hombros, las patas de delante adelantadas y las de atrás empujando,
+  // y la cola en látigo hacia arriba. El cuerpo, de las secciones de las reglas (lo que se pisa).
+  const toro: THREE.BufferGeometry[] = [cuerpoToro()];
+  // La cabeza: el cráneo largo, el morro ancho y la testuz.
+  toro.push(bola(2.95, 1.17, 0, 0.62, 0.42, 0.44), bola(3.45, 0.87, 0, 0.34, 0.3, 0.36), bola(2.7, 1.47, 0, 0.42, 0.32, 0.46));
   for (const s of [-1, 1]) {
-    toro.push(barra([2.75, 1.85, s * 0.42], [3.2, 2.35, s * 0.95], 0.13), barra([3.2, 2.35, s * 0.95], [3.65, 2.3, s * 0.7], 0.09)); // los cuernos
-    toro.push(barra([1.7, 1.5, s * 0.45], [2.6, 0, s * 0.55], 0.24), barra([-1.6, 1.5, s * 0.45], [-2.5, 0, s * 0.45], 0.26)); // las patas
+    // Los cuernos: salen de lo alto de la cabeza hacia fuera y se curvan hacia delante y arriba, afilándose.
+    toro.push(
+      hueso([2.72, 1.63, s * 0.3], [2.85, 1.71, s * 0.72], 0.12, 0.1),
+      hueso([2.85, 1.71, s * 0.72], [3.2, 1.93, s * 0.92], 0.1, 0.07),
+      hueso([3.2, 1.93, s * 0.92], [3.55, 2.27, s * 0.82], 0.07, 0.02),
+    );
+    // Las orejas, hacia los lados, bajo los cuernos.
+    toro.push(bola(2.6, 1.55, s * 0.5, 0.18, 0.07, 0.12));
+    // Las patas de delante: el brazo musculoso, la rodilla, la caña y la pezuña, adelantadas (embiste).
+    toro.push(bola(1.3, 1.7, s * 0.6, 0.58, 0.8, 0.34));
+    toro.push(hueso([1.45, 1.3, s * 0.55], [1.95, 0.6, s * 0.58], 0.36, 0.21), hueso([1.95, 0.6, s * 0.58], [2.2, 0.2, s * 0.58], 0.19, 0.15));
+    toro.push(new THREE.CylinderGeometry(0.2, 0.25, 0.24, 12).translate(2.24, 0.12, s * 0.58));
+    // Las de atrás: el muslo, el corvejón hacia atrás, la caña y la pezuña (empujando).
+    toro.push(bola(-1.95, 1.5, s * 0.55, 0.66, 0.85, 0.38));
+    toro.push(hueso([-1.95, 1.05, s * 0.5], [-2.45, 0.65, s * 0.5], 0.42, 0.21), hueso([-2.45, 0.65, s * 0.5], [-2.2, 0.2, s * 0.5], 0.18, 0.15));
+    toro.push(new THREE.CylinderGeometry(0.19, 0.24, 0.24, 12).translate(-2.18, 0.12, s * 0.5));
   }
-  toro.push(barra([-2.2, 2.4, 0], [-2.85, 3.2, 0], 0.1), barra([-2.85, 3.2, 0], [-2.5, 3.65, 0], 0.08)); // la cola, en alto
+  // La cola: sale de lo alto de la grupa y sube en látigo, curvándose hacia delante, con su borla.
+  toro.push(
+    hueso([-2.6, 2.5, 0], [-2.95, 3.0, 0.05], 0.11, 0.09),
+    hueso([-2.95, 3.0, 0.05], [-2.85, 3.55, 0.1], 0.09, 0.07),
+    hueso([-2.85, 3.55, 0.1], [-2.4, 3.8, 0.12], 0.07, 0.06),
+    bola(-2.25, 3.83, 0.12, 0.17, 0.12, 0.13),
+  );
   // Junto al Portal de llegada, a la izquierda de quien sale, embistiendo hacia la avenida (y un poco más grande que el de verdad).
   // Dónde y cuánto, de las reglas: así choca justo donde se ve (decisión 083).
   const T = TORO_NUEVA_YORK;
@@ -308,7 +381,7 @@ function crearCosasTipicas(): THREE.Group {
   for (const dx of [-3.8, 3.6]) for (const s of [-1, 1]) negro.push(new THREE.CylinderGeometry(0.5, 0.5, 0.3, 12).rotateX(Math.PI / 2).translate(bx + dx, 0.5, bz + s * 1.15));
 
   grupo.add(
-    new THREE.Mesh(juntar(bronce), new THREE.MeshStandardMaterial({ color: 0x7a5530, roughness: 0.35, metalness: 0.65 })),
+    new THREE.Mesh(juntar(bronce), new THREE.MeshStandardMaterial({ color: 0x7a5630, roughness: 0.3, metalness: 0.75 })),
     new THREE.Mesh(juntar(amarillo), mate(0xf5b301, { roughness: 0.4 })),
     new THREE.Mesh(juntar(negro), mate(0x18191c, { roughness: 0.45, metalness: 0.3 })),
     new THREE.Mesh(juntar(cristal), mate(0x2c323a, { roughness: 0.1, metalness: 0.5 })),

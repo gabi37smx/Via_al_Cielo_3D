@@ -9,6 +9,9 @@ import {
   MIRADOR_NUEVA_YORK,
   TAXIS_NUEVA_YORK,
   TORO_NUEVA_YORK,
+  CABEZA_TORO,
+  PEANA_TORO,
+  seccionToro,
   PORTAL_ROMA,
   SUELO_NUEVA_YORK,
   TERRAZAS,
@@ -259,5 +262,39 @@ describe('lo de la avenida choca (decisión 083)', () => {
     const distancia = (fin.x - T.x) * nx + (fin.z - T.z) * nz;
     expect(distancia).toBeGreaterThan(1.3);
     expect(distancia).toBeLessThan(2.2);
+  });
+
+  // Gabi (4-dic): «solo la parte de detrás me puedo subir; la delantera la atravieso» (decisión 089).
+  const T = TORO_NUEVA_YORK;
+  /** Del marco del toro (sin escalar) al de Nueva York. */
+  const delToro = (x: number) => ({ x: T.x + x * T.escala * Math.cos(T.giro), z: T.z - x * T.escala * Math.sin(T.giro) });
+  const lomo = (x: number) => (seccionToro(x)!.y + seccionToro(x)!.alto) * T.escala + PEANA_TORO.alto;
+
+  it('el toro se pisa entero, de la grupa a la cabeza, a la altura a la que se dibuja', () => {
+    for (const x of [-2.4, -1.5, -0.2, 0.75, 1.55, 2.15]) {
+      const p = delToro(x);
+      const arriba = alturaSueloNuevaYorkLocal(t, p.x, p.z, SUELO_NUEVA_YORK + 10) - SUELO_NUEVA_YORK;
+      expect(arriba, `x = ${x}`).toBeGreaterThanOrEqual(lomo(x) - 1e-6);
+      expect(arriba, `x = ${x}`).toBeLessThan(lomo(x) + 0.4);
+    }
+    const cabeza = delToro((CABEZA_TORO.x0 + CABEZA_TORO.x1) / 2);
+    expect(alturaSueloNuevaYorkLocal(t, cabeza.x, cabeza.z, SUELO_NUEVA_YORK + 10) - SUELO_NUEVA_YORK).toBeCloseTo(CABEZA_TORO.alto * T.escala + PEANA_TORO.alto, 6);
+  });
+
+  it('subido a la grupa, andando hacia la cabeza se llega a lo alto del lomo (la parte de delante no se atraviesa)', () => {
+    const c = delToro(-2.2);
+    const m = aMundoNuevaYork(c.x, c.z);
+    const e = crearEscalador(m.x, suelo(m.x, m.z, SUELO_NUEVA_YORK + 10), m.z);
+    e.enSuelo = true;
+    expect(e.y - SUELO_NUEVA_YORK).toBeCloseTo(lomo(-2.15), 1);
+    // Hacia la cabeza (+x del toro): adelante es −(sen g, cos g).
+    const giroCamara = Math.atan2(-Math.cos(T.giro), Math.sin(T.giro));
+    let masAlto = 0;
+    for (let i = 0; i < 40; i++) {
+      pasoEscalador(e, { moverX: 0, moverY: 1, saltar: false, giroCamara }, suelo, PASO, limiteNuevaYork);
+      expect(e.enSuelo, `paso ${i}`).toBe(true);
+      masAlto = Math.max(masAlto, e.y - SUELO_NUEVA_YORK);
+    }
+    expect(masAlto).toBeGreaterThan(lomo(0.75) - 0.01);
   });
 });

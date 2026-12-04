@@ -166,8 +166,59 @@ const PIEZAS_TAXI: readonly Caja[] = [cajaDeEsquinas(-2.3, 2.3, -0.95, 0.95, 1.2
 /** El toro de Wall Street: junto al Portal de llegada, embistiendo hacia la avenida, sobre su peana. */
 export const TORO_NUEVA_YORK = { x: 13, z: PORTAL_LLEGADA_NUEVA_YORK.z + 24, giro: Math.PI * 0.85, escala: 1.25 } as const;
 export const PEANA_TORO = { x0: 9, x1: 17, z0: PORTAL_LLEGADA_NUEVA_YORK.z + 21, z1: PORTAL_LLEGADA_NUEVA_YORK.z + 27, alto: 0.25 } as const;
-/** El toro en el marco del toro (sin escalar): el cuerpo con el lomo y la cola, y la cabeza con los cuernos. */
-const PIEZAS_TORO: readonly Caja[] = [cajaDeEsquinas(-2.6, 2.6, -1.05, 1.05, 3.05, { pisable: true }), cajaDeEsquinas(2.6, 3.7, -0.95, 0.95, 2.35, { pisable: true })];
+/**
+ * El cuerpo del toro por secciones (decisión 089; Gabi: «que no parezca una
+ * hormiga roja»), en el marco del toro sin escalar (+x hacia delante, la
+ * altura desde sus pezuñas): en cada `x`, una elipse con su centro (`y`), su
+ * medio alto y su medio ancho. De la grupa al cuello: la grupa, la cintura,
+ * el lomo abultado en los hombros y el cuello que baja hacia la cabeza
+ * agachada. El dibujo lo suaviza con `seccionToro` y las reglas sacan de ahí
+ * lo alto del lomo: se ve y se pisa lo mismo.
+ */
+export const SECCIONES_TORO: readonly { x: number; y: number; alto: number; ancho: number }[] = [
+  { x: -2.8, y: 2.0, alto: 0.12, ancho: 0.12 },
+  { x: -2.6, y: 2.0, alto: 0.62, ancho: 0.58 },
+  { x: -2.15, y: 1.95, alto: 0.84, ancho: 0.82 },
+  { x: -1.2, y: 1.83, alto: 0.88, ancho: 0.84 },
+  { x: -0.2, y: 1.95, alto: 0.98, ancho: 0.92 },
+  { x: 0.75, y: 2.17, alto: 1.1, ancho: 1.02 },
+  { x: 1.55, y: 2.0, alto: 0.95, ancho: 0.9 },
+  { x: 2.15, y: 1.6, alto: 0.72, ancho: 0.66 },
+  { x: 2.6, y: 1.25, alto: 0.52, ancho: 0.5 },
+];
+/** La sección del cuerpo en `x` (suavizada entre las de la lista; fuera de ella, nada). */
+export function seccionToro(x: number): { y: number; alto: number; ancho: number } | null {
+  const S = SECCIONES_TORO;
+  if (x < S[0]!.x - 1e-9 || x > S[S.length - 1]!.x + 1e-9) return null;
+  x = Math.min(Math.max(x, S[0]!.x), S[S.length - 1]!.x);
+  let i = 0;
+  while (i < S.length - 2 && x > S[i + 1]!.x) i++;
+  const a = S[i]!;
+  const b = S[i + 1]!;
+  const t = (1 - Math.cos((Math.PI * (x - a.x)) / (b.x - a.x))) / 2;
+  return { y: a.y + (b.y - a.y) * t, alto: a.alto + (b.alto - a.alto) * t, ancho: a.ancho + (b.ancho - a.ancho) * t };
+}
+/** La cabeza agachada (marco del toro): de dónde a dónde llega en x, su medio ancho y lo alto de su testuz (los cuernos, finos, no se pisan). */
+export const CABEZA_TORO = { x0: 2.45, x1: 3.8, ancho: 0.5, alto: 1.7 } as const;
+/**
+ * El toro para las reglas: el cuerpo en trozos (cada uno, tan alto como lo
+ * más alto del lomo en su trozo) y la cabeza. Todo se pisa: de un salto a la
+ * cabeza, al cuello, al lomo y la grupa (andando, de un trozo al de al lado).
+ */
+const PIEZAS_TORO: readonly Caja[] = (() => {
+  const trozos: [number, number][] = [[-2.8, -1.6], [-1.6, -0.5], [-0.5, 0.3], [0.3, 1.2], [1.2, 1.9], [1.9, CABEZA_TORO.x0]];
+  const piezas = trozos.map(([x0, x1]) => {
+    let arriba = 0;
+    let ancho = 0;
+    for (let k = 0; k <= 20; k++) {
+      const s = seccionToro(x0 + ((x1 - x0) * k) / 20);
+      if (s) [arriba, ancho] = [Math.max(arriba, s.y + s.alto), Math.max(ancho, s.ancho)];
+    }
+    return cajaDeEsquinas(x0, x1, -ancho, ancho, arriba, { pisable: true });
+  });
+  const C = CABEZA_TORO;
+  return [...piezas, cajaDeEsquinas(C.x0, C.x1, -C.ancho, C.ancho, C.alto, { pisable: true })];
+})();
 /** El carrito de perritos (su centro) y el autobús escolar (el centro de su caja grande). */
 export const CARRITO_NUEVA_YORK = { x: -24, z: -44 } as const;
 export const AUTOBUS_NUEVA_YORK = { x: 70, z: -47 } as const;
@@ -176,8 +227,9 @@ export const SEMAFOROS_NUEVA_YORK: readonly (readonly [number, number])[] = [-76
 export const BOCAS_NUEVA_YORK: readonly (readonly [number, number])[] = [[-50, -40], [50, -40], [-90, -40], [90, -40]];
 export const FAROLAS_NUEVA_YORK: readonly (readonly [number, number])[] = Array.from({ length: 11 }, (_, i) => -140 + i * 28).filter((x) => Math.abs(x) >= 10).map((x) => [x, -40] as const);
 
-function escalarCaja(c: Caja, k: number): Caja {
-  return { ...c, x: c.x * k, z: c.z * k, mx: c.mx * k, mz: c.mz * k, y1: c.y1 * k };
+/** Escala una pieza `k` veces y la sube `encima` m (el toro está de pie sobre su peana). */
+function escalarCaja(c: Caja, k: number, encima = 0): Caja {
+  return { ...c, x: c.x * k, z: c.z * k, mx: c.mx * k, mz: c.mz * k, y1: c.y1 * k + encima };
 }
 
 /** Todo lo que choca por la avenida (en el marco de Nueva York, con las alturas sobre la avenida). */
@@ -189,7 +241,7 @@ export const OBSTACULOS_NUEVA_YORK: Obstaculos = (() => {
   const cajas: Caja[] = [
     ...TAXIS_NUEVA_YORK.flatMap(([x, z, giro]) => PIEZAS_TAXI.map((c) => colocar(c, x, z, giro))),
     cajaDeEsquinas(P.x0, P.x1, P.z0, P.z1, P.alto, { pisable: true }),
-    ...PIEZAS_TORO.map((c) => colocar(escalarCaja(c, T.escala), T.x, T.z, T.giro)),
+    ...PIEZAS_TORO.map((c) => colocar(escalarCaja(c, T.escala, P.alto), T.x, T.z, T.giro)),
     cajaDeEsquinas(C.x - 1.1, C.x + 1.1, C.z - 0.65, C.z + 0.75, 1.45, { pisable: true }),
     cajaDeEsquinas(B.x - 5.75, B.x + 4.2, B.z - 1.28, B.z + 1.28, 3.2, { pisable: true }),
     cajaDeEsquinas(B.x + 4.2, B.x + 6.15, B.z - 1.2, B.z + 1.2, 1.9, { pisable: true }),
@@ -272,7 +324,7 @@ export function alturaSueloNuevaYorkLocal(t: Empire, x: number, z: number, techo
  * abierto; las terrazas no tienen), las barandillas de los dos Portales y los
  * bordes de la avenida.
  */
-export function limiteNuevaYorkLocal(p: { x: number; z: number }, y: number): { nx: number; nz: number } | null {
+export function limiteNuevaYorkLocal(p: { x: number; z: number }, y: number, salidaAbierta = false): { nx: number; nz: number } | null {
   const h = y - SUELO_NUEVA_YORK;
   let choque: { nx: number; nz: number } | null = null;
   if (h >= -1 && h < TORRE_ARRIBA.hasta) {
@@ -298,7 +350,8 @@ export function limiteNuevaYorkLocal(p: { x: number; z: number }, y: number): { 
   ];
   for (const [ida, vuelta, sobre, signo] of portales) {
     const m = ida(p.x, p.z);
-    const c = barandillaPortal(m, y - sobre);
+    // El ojo del Portal de salida, solo abierto se pasa; el de llegada queda cerrado (decisión 089).
+    const c = barandillaPortal(m, y - sobre, !(signo === 1 && salidaAbierta));
     if (!c) continue;
     const v = vuelta(m.x, m.z);
     p.x = v.x;
@@ -324,9 +377,9 @@ export function alturaSueloNuevaYork(t: Empire, x: number, z: number, techo: num
 }
 
 /** El límite de Nueva York en el mundo. */
-export const limiteNuevaYork: Limite = (p, y) => {
+export const limiteNuevaYork: Limite = (p, y, abiertos) => {
   const l = aLocalNuevaYork(p.x, p.z);
-  const choque = limiteNuevaYorkLocal(l, y);
+  const choque = limiteNuevaYorkLocal(l, y, abiertos?.nuevaYork);
   if (!choque) return null;
   const v = aMundoNuevaYork(l.x, l.z);
   p.x = v.x;

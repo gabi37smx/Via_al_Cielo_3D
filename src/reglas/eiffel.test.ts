@@ -43,7 +43,7 @@ describe('la subida de la Torre Eiffel (decisión 059)', () => {
         // El último deja la plataforma a 2,5-3 m: se sube de un salto y no se mete la cabeza en ella.
         const hueco = paradas[t + 1]! - antes;
         expect(hueco, `trozo ${t}`).toBeGreaterThanOrEqual(2.5 - 1e-9);
-        expect(hueco, `trozo ${t}`).toBeLessThanOrEqual(3 + 1e-9);
+        expect(hueco, `trozo ${t}`).toBeLessThanOrEqual(3.4 + 1e-9); // bajo una parada gruesa, algo más (decisión 088)
       }
     }
   });
@@ -84,8 +84,8 @@ describe('la subida de la Torre Eiffel (decisión 059)', () => {
       for (let t = 0; t < 3; t++) {
         const deEste = e.salientes.filter((s) => s.y > paradas[t]! && s.y < paradas[t + 1]!);
         const s = deEste[deEste.length - 1]!;
-        // De pie en su borde de dentro (pegado a la cara), mirando a la torre (+z).
-        const w = aMundoParis(s.u, zCaraSaliente(s) - 0.5);
+        // De pie en su punta, por fuera de la plataforma (asoma; decisión 088), mirando a la torre (+z).
+        const w = aMundoParis(s.u, zCaraSaliente(s) - s.fondo + 0.4);
         const esc: Escalador = crearEscalador(w.x, s.y, w.z);
         esc.enSuelo = true;
         const o: Ordenes = { moverX: 0, moverY: 1, saltar: false, giroCamara: Math.PI };

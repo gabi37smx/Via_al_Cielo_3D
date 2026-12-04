@@ -120,6 +120,24 @@ export const SUBIDA_TRAS_GIRO = 2.5;
  * cuerpo y un margen.
  */
 export const LIBRE_SOBRE_GIRO = 1.85;
+/**
+ * LAS PARADAS TIENEN GROSOR (decisión 088): el rellano, las plataformas, los
+ * balcones, las terrazas… no se atraviesan desde abajo. Como sobresalen de la
+ * pared más que los salientes, el último saliente de cada trozo queda debajo
+ * de la parada: para poder subir, ASOMA tanto (m) por delante de su borde. Se
+ * va a su punta, se salta y se entra en la parada por encima del borde, como
+ * quien sube a un balcón.
+ */
+export const ASOMA_BAJO_PARADA = 1.2;
+/**
+ * Y desde el penúltimo se salta al último por debajo de la parada: entre el
+ * último y la cara de abajo de la parada tiene que caber el cuerpo y un margen
+ * (decisión 088). Lo menos que queda del último saliente a una parada de
+ * grosor `g` (m): nunca menos de `minimo`.
+ */
+export function huecoBajoParada(g: number, minimo: number): number {
+  return Math.max(minimo, g + 1.85);
+}
 
 /** Cada cuántos metros, como mucho, hay un descansillo. */
 export const METROS_ENTRE_DESCANSILLOS = 40;
@@ -280,11 +298,13 @@ export function generarTramo(semilla: number, indice: number): Tramo {
   let anterior: Saliente | undefined;
   let ultimoDescansillo = base;
 
-  // Se sube hasta que el rellano quede a 2-3 m. Cerca del final solo hay
+  // Se sube hasta que el rellano quede a HMIN-3 m (HMIN: el cuerpo cabe bajo
+  // el rellano, que tiene grosor; decisión 088). Cerca del final solo hay
   // salientes normales y se acota la subida para que el último hueco
-  // (saliente → rellano) también mida 2-3 m: nunca quedan, por ejemplo,
-  // 3,5 m imposibles de repartir.
+  // (saliente → rellano) también quede así: nunca quedan, por ejemplo, 3,5 m
+  // imposibles de repartir.
   const { subida: [NMIN, NMAX] } = TIPOS.normal;
+  const HMIN = huecoBajoParada(GROSOR_RELLANO, NMIN);
   for (;;) {
     const resto = rellano - y;
     if (resto <= NMAX) break;
@@ -297,18 +317,19 @@ export function generarTramo(semilla: number, indice: number): Tramo {
       min = NMIN;
       max = NMAX;
       if (resto <= NMAX * 2) {
-        // Quedan 4-6 m: este salto deja el rellano justo a 2-3 m.
+        // Quedan 4,3-6 m: este salto deja el rellano justo a HMIN-3 m.
         min = Math.max(NMIN, resto - NMAX);
-        max = Math.min(NMAX, resto - NMIN);
+        max = Math.min(NMAX, resto - HMIN);
       } else {
-        // Quedan 6-8 m: que después queden al menos 4 para los dos últimos.
-        max = Math.min(NMAX, resto - NMIN * 2);
+        // Quedan 6-8 m: que después queden al menos 4,3 para los dos últimos (si hace falta, uno algo más corto).
+        max = Math.min(NMAX, resto - NMIN - HMIN);
+        min = Math.min(NMIN, max);
       }
     } else {
       tipo = elegirTipo(azar, anterior?.tipo, y - ultimoDescansillo);
       [min, max] = TIPOS[tipo].subida;
-      // Que al llegar a la zona final queden al menos 4 m (dos normales).
-      max = Math.min(max, resto - NMIN * 2);
+      // Que al llegar a la zona final queden al menos 4,3 m (dos normales).
+      max = Math.min(max, resto - NMIN - HMIN);
       min = Math.min(min, max);
     }
 
@@ -331,6 +352,8 @@ export function generarTramo(semilla: number, indice: number): Tramo {
     salientes.push(s);
     anterior = s;
   }
+  // El último asoma por delante del rellano, que sobresale más (decisión 088).
+  if (anterior) anterior.fondo = Math.max(anterior.fondo, FONDO_RELLANO + ASOMA_BAJO_PARADA);
 
   return { indice, base, rellano, salientes };
 }

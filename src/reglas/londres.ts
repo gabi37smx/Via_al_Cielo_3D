@@ -25,6 +25,7 @@ import { SUELO_LONDRES, aLocalLondres, aMundoLondres, enLondres } from './londre
 import type { Limite } from './ladera.ts';
 import { CIMA_PUERTA, PORTAL, RAMPA, alturaRampaPortal, barandillaPortal } from './puerta.ts';
 import { trozoEnCara, type SalienteCara } from './subidaCara.ts';
+import { paradaEnPlanta, type Losa } from './techos.ts';
 import { fueraDeRectangulo, type Rectangulo } from './valencia.ts';
 import { cajaDeEsquinas, fueraDeObstaculos, sueloObstaculos, type Obstaculos } from './obstaculos.ts';
 
@@ -183,12 +184,22 @@ export function zCaraSalienteShard(s: SalienteShard): number {
   return caraShard(s.y).z;
 }
 
+/** Lo grueso de los balcones y del mirador (m), como se dibujan: no se atraviesan desde abajo (decisión 088). */
+export const GROSOR_BALCON = 0.5;
+export const GROSOR_MIRADOR = 0.8;
+/** Las paradas con su grosor (decisión 088): los dos balcones y el mirador. Marco de Londres. */
+export const PARADAS_LONDRES: readonly Losa[] = [...BALCONES.map((b) => paradaEnPlanta(b.rect, b.y, GROSOR_BALCON)), paradaEnPlanta(MIRADOR, CIMA_LONDRES, GROSOR_MIRADOR)];
+
 /** La subida de la torre para una semilla (la misma para todos los de una sala): los tres trozos. */
 export function generarShard(semilla: number): Shard {
   const azar: Azar = crearAzar(derivarSemilla(semilla, INDICE_LONDRES));
   const paradas = [BASE_LONDRES, ...BALCONES.map((b) => b.y), CIMA_LONDRES];
   const salientes: SalienteShard[] = [];
-  for (let i = 0; i < paradas.length - 1; i++) salientes.push(...trozoEnCara(azar, paradas[i]!, paradas[i + 1]!, caraShard, centroZigzagShard));
+  const borde = (y: number) => {
+    const p = PARADAS_LONDRES.find((q) => Math.abs(q.y - y) < 1e-6);
+    return p && { borde: p.z0, grosor: p.grosor };
+  };
+  for (let i = 0; i < paradas.length - 1; i++) salientes.push(...trozoEnCara(azar, paradas[i]!, paradas[i + 1]!, caraShard, centroZigzagShard, borde(paradas[i + 1]!)));
   return { indice: INDICE_LONDRES, base: BASE_LONDRES, rellano: CIMA_LONDRES, salientes };
 }
 
@@ -228,7 +239,7 @@ export function alturaSueloLondresLocal(t: Shard, x: number, z: number, techo: n
  * la subida, queda abierto), las barandillas de los dos Portales y los
  * bordes de la plaza.
  */
-export function limiteLondresLocal(p: { x: number; z: number }, y: number): { nx: number; nz: number } | null {
+export function limiteLondresLocal(p: { x: number; z: number }, y: number, salidaAbierta = false): { nx: number; nz: number } | null {
   const h = y - SUELO_LONDRES;
   let choque: { nx: number; nz: number } | null = null;
   if (h >= -1 && h < SHARD.punta) {
@@ -252,7 +263,8 @@ export function limiteLondresLocal(p: { x: number; z: number }, y: number): { nx
   ];
   for (const [ida, vuelta, sobre, signo] of portales) {
     const m = ida(p.x, p.z);
-    const c = barandillaPortal(m, y - sobre);
+    // El ojo del Portal de salida, solo abierto se pasa; el de llegada queda cerrado (decisión 089).
+    const c = barandillaPortal(m, y - sobre, !(signo === 1 && salidaAbierta));
     if (!c) continue;
     const v = vuelta(m.x, m.z);
     p.x = v.x;
@@ -285,9 +297,9 @@ export function alturaSueloLondres(t: Shard, x: number, z: number, techo: number
 }
 
 /** El límite de Londres en el mundo. */
-export const limiteLondres: Limite = (p, y) => {
+export const limiteLondres: Limite = (p, y, abiertos) => {
   const l = aLocalLondres(p.x, p.z);
-  const choque = limiteLondresLocal(l, y);
+  const choque = limiteLondresLocal(l, y, abiertos?.londres);
   if (!choque) return null;
   const v = aMundoLondres(l.x, l.z);
   p.x = v.x;

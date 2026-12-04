@@ -96,7 +96,7 @@ export function entornoRoma(t: Coliseo): Entorno {
       return grosorColiseo(t, w.x, w.z, arriba);
     },
   });
-  return { suelo, limite: limiteRomaLocal };
+  return { suelo, limite: (p, y) => limiteRomaLocal(p, y) };
 }
 
 /** Dónde está el gato en `tiempo` (s): va y vuelve por su recta sin parar. */

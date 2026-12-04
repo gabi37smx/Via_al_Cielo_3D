@@ -19,7 +19,7 @@ import { crearOido, sonidosDelPaso } from './sonido/sucesos.ts';
 import { crearBucle } from './nucleo/bucle.ts';
 import { crearEntrada } from './nucleo/entrada.ts';
 import { REGLAS, murcielagoCerca, type Jugada } from './reglas/partida.ts';
-import { BASE_LADERA, CIMA, RADIO_COLINA, TUNEL, aLocal, aMundo, acortarFuera, alturaEnSaliente, centroSaliente, conCrampones, dCara, ejes, salidaLadera } from './reglas/ladera.ts';
+import { BASE_LADERA, CIMA, RADIO_COLINA, TUNEL, aLocal, aMundo, acortarFuera, alturaEnSaliente, centroSaliente, conCrampones, dCara, ejes, salidaLadera, type Limite } from './reglas/ladera.ts';
 import { crearCorredor, pasoCorredor, ponerEnEtapa, type Corredor } from './reglas/carrera.ts';
 import { crearMundo } from './reglas/mundo.ts';
 import { crearPantallas, tiposDePartida, type Pantalla, type Transicion } from './reglas/pantallas.ts';
@@ -48,7 +48,7 @@ import { crearValencia } from './mundo/valencia.ts';
 import { crearPantallaVuelo } from './ui/vuelo.ts';
 import { crearViaje } from './modos/viaje.ts';
 import { DURACION_VUELO, tocaAvioneta } from './reglas/vuelo.ts';
-import { aLocalValencia, aMundoValencia, enEstacion, enValencia, llegadaValencia } from './reglas/valencia.ts';
+import { aLocalValencia, aMundoValencia, enEstacion, acortarValencia, enValencia, llegadaValencia } from './reglas/valencia.ts';
 import { CIMA_PALAU, PALAU, Z_MIRADOR, enCostadoPalau, zInterior } from './reglas/palau.ts';
 import { crearParacaidas } from './mundo/paracaidas.ts';
 import { crearMadrid } from './mundo/madrid.ts';
@@ -553,6 +553,17 @@ const viajeElCairo = crearViajePortal({
 });
 /** Segundos desde que se llegó a El Cairo por el Portal (−1: aún no): su Portal se cierra al poco. */
 let tLlegadaElCairo = -1;
+/** El límite del mundo sabiendo qué Portales de salida están abiertos: cerrado, su ojo no se atraviesa (decisión 089). */
+const limiteConPortales: Limite = (p, y) =>
+  limite(p, y, {
+    madrid: faseApertura(tPortal).abierto,
+    paris: faseApertura(tPortalLondres).abierto,
+    londres: faseApertura(tPortalNuevaYork).abierto,
+    nuevaYork: faseApertura(tPortalRoma).abierto,
+    roma: faseApertura(tPortalElCairo).abierto,
+    elCairo: faseApertura(tPortalTokio).abierto,
+  });
+
 /** El Portal hacia Tokio (decisión 079), en la cúspide de la Gran Pirámide: como el de Madrid. */
 let tPortalTokio = -1;
 let enRampaTokio = false;
@@ -1600,7 +1611,7 @@ const bucle = crearBucle({
     const planeando = f === e0 && e0.paracaidas === 'abierto';
     const giroIdeal = planeando ? e0.orientacion + Math.PI : fEnCiudad ? giroEnCiudad(f.x, f.z) : afuera ? giroFuera : undefined;
     const inclinacionIdeal = planeando ? CC.inclinacionParacaidas : enTrinchera(f.x, f.z, f.y) ? CC.inclinacionTrinchera : fEnCiudad || afuera ? CC.inclinacionFuera : undefined;
-    camara.recolocar(f.x, f.z, paso, giroIdeal, inclinacionIdeal);
+    camara.recolocar(f.x, f.z, paso, giroIdeal, inclinacionIdeal, planeando);
     anterior.x = e0.x;
     anterior.y = e0.y;
     anterior.z = e0.z;
@@ -1627,7 +1638,7 @@ const bucle = crearBucle({
     // En Valencia no hay viento de montaña ni crampones (sin la ladera).
     // En la carrera, con las reglas de la etapa (su meta y sus puntos de control, con rescate).
     const pantallaJugador = carrera ? carrera.pantallaActual() : pantallas[0]!;
-    const r = pasoCorredor(jugador, ordenes, pantallaJugador, suelo, peligros, tiempo, paso, { limite, ladera: enCiudad ? undefined : ladera, rescate: carrera !== null, osos: manada });
+    const r = pasoCorredor(jugador, ordenes, pantallaJugador, suelo, peligros, tiempo, paso, { limite: limiteConPortales, ladera: enCiudad ? undefined : ladera, rescate: carrera !== null, osos: manada });
     if (r.osoCaza && !avisoOso) {
       avisoOso = true;
       hud.avisar(t('osoTePersigue'), 'malo');
@@ -1837,7 +1848,7 @@ const bucle = crearBucle({
       !pose && jugador.reaparecerEn === 0 && jugador.rescateEn === 0 && (partida.invulnerable === 0 || Math.floor(partida.invulnerable * 12) % 2 === 0);
     sombra.mancha.visible = !pose;
     sombra.colocar(pintado.x, suelo(pintado.x, pintado.z, pintado.y + 0.05), pintado.z, pintado.y);
-    const acortar = lugar === 'madrid' ? acortarMadrid : lugar === 'valencia' || lugar === 'paris' || lugar === 'londres' || lugar === 'nuevayork' || lugar === 'roma' || lugar === 'elcairo' ? undefined : (m: Punto3, c: Punto3) => acortarFuera(ladera, m, c);
+    const acortar = lugar === 'madrid' ? acortarMadrid : lugar === 'valencia' ? acortarValencia : lugar === 'paris' || lugar === 'londres' || lugar === 'nuevayork' || lugar === 'roma' || lugar === 'elcairo' ? undefined : (m: Punto3, c: Punto3) => acortarFuera(ladera, m, c);
     const foco = focoDeCamara();
     if (!pose && foco) camara.seguir(foco.x, foco.y, foco.z, dtReal, acortar);
     else if (!pose) camara.seguir(pintado.x, pintado.y, pintado.z, dtReal, acortar, e.paracaidas === 'abierto');

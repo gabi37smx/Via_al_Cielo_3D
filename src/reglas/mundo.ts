@@ -28,6 +28,7 @@ import { alturaSueloTorre, generarTramo, type Tramo } from './torre.ts';
 import { aMundoValencia, alturaSueloValencia, enValencia, grosorAvionetaValencia, limiteValencia } from './valencia.ts';
 import { obstaculosCima } from './vuelo.ts';
 import { fueraDeObstaculos, grosorObstaculos, sueloObstaculos } from './obstaculos.ts';
+import { adornosDelSuelo, obstaculosCueva } from './adornosCueva.ts';
 import { grosorColiseo, grosorEiffel, grosorEmpire, grosorLadera, grosorPalau, grosorPiramide, grosorPuerta, grosorShard, grosorTorre } from './grosores.ts';
 
 export interface Mundo {
@@ -72,12 +73,19 @@ export function crearMundo(semilla: number): Mundo {
   // La avioneta de la cima, pieza a pieza (decisión 087): sus alas se pisan y no se atraviesan.
   const avioneta = obstaculosCima(ladera);
   const cercaDeLaCima = (y: number) => y > CIMA - 1 && y < CIMA + 4;
+  // Los cofres y las estalagmitas de la cueva oscura (decisión 088): los cofres se pisan.
+  const baseCueva = tramos[0]!.base;
+  const cueva = obstaculosCueva(adornosDelSuelo(tramos[0]!), baseCueva);
+  const enLaCueva = (y: number) => y < tramos[0]!.rellano;
   const limiteMontana: Limite = (p, y) => {
-    const choque = cercaDeLaCima(y) ? fueraDeObstaculos(avioneta, p, y - CIMA) : null;
+    let choque = cercaDeLaCima(y) ? fueraDeObstaculos(avioneta, p, y - CIMA) : null;
+    if (enLaCueva(y)) choque = fueraDeObstaculos(cueva, p, y - baseCueva) ?? choque;
     return limiteLadera(p, y) ?? choque;
   };
-  const sueloAvioneta = (x: number, z: number, techo: number) => (techo >= CIMA ? CIMA + sueloObstaculos(avioneta, x, z, techo - CIMA) : -Infinity);
-  const grosorAvioneta = (x: number, z: number, arriba: number) => (cercaDeLaCima(arriba) ? grosorObstaculos(avioneta, x, z, arriba - CIMA) : 0);
+  const sueloAvioneta = (x: number, z: number, techo: number) =>
+    Math.max(techo >= CIMA ? CIMA + sueloObstaculos(avioneta, x, z, techo - CIMA) : -Infinity, baseCueva + sueloObstaculos(cueva, x, z, techo - baseCueva));
+  const grosorAvioneta = (x: number, z: number, arriba: number) =>
+    cercaDeLaCima(arriba) ? grosorObstaculos(avioneta, x, z, arriba - CIMA) : enLaCueva(arriba) ? grosorObstaculos(cueva, x, z, arriba - baseCueva) : 0;
   return {
     semilla,
     tramos,
@@ -128,8 +136,8 @@ export function crearMundo(semilla: number): Mundo {
                         : grosorTorre(tramos, x, z, arriba) || grosorLadera(ladera, x, z, arriba) || grosorAvioneta(x, z, arriba),
       },
     ),
-    limite: (p, y) =>
-      enMadrid(p.x, p.z) ? limiteMadridConPuerta(p, y) : enParis(p.x, p.z) ? limiteEiffelMundo(p, y) ?? limiteParisConPortal(p, y) : enLondres(p.x, p.z) ? limiteLondres(p, y) : enNuevaYork(p.x, p.z) ? limiteNuevaYork(p, y) : enRoma(p.x, p.z) ? limiteRoma(p, y) : enElCairo(p.x, p.z) ? limiteElCairo(p, y) : enValencia(p.x, p.z) ? limiteValencia(p, y) : limiteMontana(p, y),
+    limite: (p, y, a) =>
+      enMadrid(p.x, p.z) ? limiteMadridConPuerta(p, y, a) : enParis(p.x, p.z) ? limiteEiffelMundo(p, y, a) ?? limiteParisConPortal(p, y) : enLondres(p.x, p.z) ? limiteLondres(p, y, a) : enNuevaYork(p.x, p.z) ? limiteNuevaYork(p, y, a) : enRoma(p.x, p.z) ? limiteRoma(p, y, a) : enElCairo(p.x, p.z) ? limiteElCairo(p, y, a) : enValencia(p.x, p.z) ? limiteValencia(p, y) : limiteMontana(p, y),
     peligros: {
       fragmentos: [
         ...tramos.flatMap((t) => generarFragmentos(semilla, t)),

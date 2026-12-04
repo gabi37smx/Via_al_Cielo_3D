@@ -21,8 +21,9 @@
  */
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { crearAzar, entre } from '../reglas/azar.ts';
+import { crearAzar } from '../reglas/azar.ts';
 import {
+  ARBOLES_MADRID,
   ALTO_BARANDILLA,
   ALTO_PELDANO,
   BARANDILLAS,
@@ -33,6 +34,7 @@ import {
   HUECO_ESCALERA,
   OBELISCO,
   OSO,
+  RADIO_TRONCO_MADRID,
   SUELO_MADRID,
   TORRES,
   type LadoTorre,
@@ -115,19 +117,12 @@ function crearPlaza(): THREE.Group {
 function crearArboles(): THREE.Group {
   const grupo = new THREE.Group();
   grupo.name = 'arboles';
-  const azar = crearAzar(7301);
   const troncos: THREE.BufferGeometry[] = [];
   const copas: THREE.BufferGeometry[] = [];
-  const desde = OBELISCO.z + OBELISCO.radioFuente + 16;
-  for (const x of [-32, 32]) {
-    for (let z = desde; z < 520; z += 11) {
-      // Donde están las torres, no (sus pies llegan hasta la acera).
-      if (Math.abs(z) < TORRES.fondo / 2 + 6) continue;
-      const alto = entre(azar, 4, 6);
-      const r = entre(azar, 2.2, 3);
-      troncos.push(new THREE.CylinderGeometry(0.18, 0.25, alto, 6).translate(x, alto / 2, z));
-      copas.push(new THREE.IcosahedronGeometry(r, 1).scale(1, 0.85, 1).translate(x + entre(azar, -0.4, 0.4), alto + r * 0.6, z));
-    }
+  // Dónde y cómo, de las reglas: su tronco choca (decisión 088).
+  for (const a of ARBOLES_MADRID) {
+    troncos.push(new THREE.CylinderGeometry(0.18, RADIO_TRONCO_MADRID, a.alto, 6).translate(a.x, a.alto / 2, a.z));
+    copas.push(new THREE.IcosahedronGeometry(a.copa, 1).scale(1, 0.85, 1).translate(a.x + a.ladeo, a.alto + a.copa * 0.6, a.z));
   }
   const tronco = new THREE.Mesh(juntar(troncos), new THREE.MeshStandardMaterial({ color: 0x5b4636, roughness: 0.9 }));
   const copa = new THREE.Mesh(juntar(copas), new THREE.MeshStandardMaterial({ color: 0x4f7a3a, roughness: 0.9, flatShading: true }));

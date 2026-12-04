@@ -91,6 +91,8 @@ export const BASE_PALAU = SUELO_PALAU + PALAU.zocalo.alto;
 export const CIMA_PALAU = SUELO_PALAU + PALAU.alto;
 /** Hasta dónde llega el mirador por el lado de la subida (|z|): sobre el último saliente. */
 export const Z_MIRADOR = zCara(PALAU.x, PALAU.alto - 2.5) + MIRADOR.sobresale;
+/** Lo grueso de la losa del mirador (m), como se dibuja: no se atraviesa desde abajo (decisión 088). */
+export const GROSOR_MIRADOR_PALAU = 1.6;
 
 export interface SalientePalau {
   tipo: TipoSaliente;
@@ -294,6 +296,22 @@ export const fueraDelPalau: Limite = (p, y) => {
   if (p.x < corte) return null;
   return fueraDeElipse(p, { x: PALAU.x, z: PALAU.z, rx: ELIPSOIDE_CASCARAS.rx * ks, rz: ELIPSOIDE_CASCARAS.rz * ks });
 };
+
+/**
+ * ¿El punto (x, h, z) del marco de Valencia (h: m sobre el suelo) está dentro
+ * del Palau, a menos de `margen` m de su piel? El casco entero y, de donde
+ * empiezan hacia atrás, las cáscaras (para la cámara, macizas: no se ve nada
+ * entre ellas y el casco). Decisión 091: la cámara no se mete dentro.
+ */
+export function dentroDelPalau(x: number, h: number, z: number, margen = 0): boolean {
+  if (h < -margen || h > PALAU.alto + margen) return false;
+  const dentro = (e: { rx: number; rz: number; ry: number }) =>
+    ((x - PALAU.x) / (e.rx + margen)) ** 2 + ((h - PALAU.centroY) / (e.ry + margen)) ** 2 + ((z - PALAU.z) / (e.rz + margen)) ** 2 < 1;
+  if (dentro(ELIPSOIDE_CASCO)) return true;
+  const ks = anchura(Math.min(Math.max(h, 0), PALAU.alto), ELIPSOIDE_CASCARAS.ry);
+  const corte = PALAU.x - Math.cos(PHI_DELANTE) * ELIPSOIDE_CASCARAS.rx * ks;
+  return x >= corte - margen && dentro(ELIPSOIDE_CASCARAS);
+}
 
 /**
  * ¿Está junto al costado de la subida (o encima, subiendo)? Ahí la cámara se
