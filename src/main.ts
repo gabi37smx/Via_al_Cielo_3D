@@ -48,7 +48,7 @@ import { crearValencia } from './mundo/valencia.ts';
 import { crearPantallaVuelo } from './ui/vuelo.ts';
 import { crearViaje } from './modos/viaje.ts';
 import { DURACION_VUELO, tocaAvioneta } from './reglas/vuelo.ts';
-import { aLocalValencia, aMundoValencia, enEstacion, enValencia, llegadaValencia } from './reglas/valencia.ts';
+import { aLocalValencia, aMundoValencia, enEstacion, acortarValencia, enValencia, llegadaValencia } from './reglas/valencia.ts';
 import { CIMA_PALAU, PALAU, Z_MIRADOR, enCostadoPalau, zInterior } from './reglas/palau.ts';
 import { crearParacaidas } from './mundo/paracaidas.ts';
 import { crearMadrid } from './mundo/madrid.ts';
@@ -1848,7 +1848,7 @@ const bucle = crearBucle({
       !pose && jugador.reaparecerEn === 0 && jugador.rescateEn === 0 && (partida.invulnerable === 0 || Math.floor(partida.invulnerable * 12) % 2 === 0);
     sombra.mancha.visible = !pose;
     sombra.colocar(pintado.x, suelo(pintado.x, pintado.z, pintado.y + 0.05), pintado.z, pintado.y);
-    const acortar = lugar === 'madrid' ? acortarMadrid : lugar === 'valencia' || lugar === 'paris' || lugar === 'londres' || lugar === 'nuevayork' || lugar === 'roma' || lugar === 'elcairo' ? undefined : (m: Punto3, c: Punto3) => acortarFuera(ladera, m, c);
+    const acortar = lugar === 'madrid' ? acortarMadrid : lugar === 'valencia' ? acortarValencia : lugar === 'paris' || lugar === 'londres' || lugar === 'nuevayork' || lugar === 'roma' || lugar === 'elcairo' ? undefined : (m: Punto3, c: Punto3) => acortarFuera(ladera, m, c);
     const foco = focoDeCamara();
     if (!pose && foco) camara.seguir(foco.x, foco.y, foco.z, dtReal, acortar);
     else if (!pose) camara.seguir(pintado.x, pintado.y, pintado.z, dtReal, acortar, e.paracaidas === 'abierto');

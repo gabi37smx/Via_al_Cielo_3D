@@ -83,6 +83,12 @@ export function crearCamaraTerceraPersona(camara: THREE.PerspectiveCamera, giroI
   let primera = true;
   /** 0 = a la distancia de siempre; 1 = lejos (con el paracaídas: se ve la vela). Cambia poco a poco. */
   let alejado = 0;
+  /**
+   * Lo que sube de más (rad de inclinación) para no meterse en un edificio
+   * (decisión 091): con el paracaídas, en vez de acercarse, mira desde más
+   * arriba (se sigue viendo lo de fuera). Cambia poco a poco.
+   */
+  let subida = 0;
 
   return {
     get giro() {
@@ -133,10 +139,24 @@ export function crearCamaraTerceraPersona(camara: THREE.PerspectiveCamera, giroI
         mira.z += (z - mira.z) * f;
       }
 
-      const horizontal = Math.cos(inclinacion) * distancia;
-      let cx = mira.x + Math.sin(giro) * horizontal;
-      let cz = mira.z + Math.cos(giro) * horizontal;
-      let cy = mira.y + Math.sin(inclinacion) * distancia;
+      const posicion = (inc: number) => {
+        const horizontal = Math.cos(inc) * distancia;
+        return { x: mira.x + Math.sin(giro) * horizontal, y: mira.y + Math.sin(inc) * distancia, z: mira.z + Math.cos(giro) * horizontal };
+      };
+      // Con el paracaídas: lo mínimo que hay que subir para que la cámara quede fuera de todo.
+      let hace = 0;
+      if (lejos && acortar) {
+        const max = Math.max(C.inclinacionMax - inclinacion, 0);
+        for (let k = 0; k <= 8; k++) {
+          hace = (max * k) / 8;
+          if (acortar(mira, posicion(inclinacion + hace)) >= 1) break;
+        }
+      }
+      subida += (hace - subida) * (1 - Math.exp(-4 * dt));
+      const p = posicion(inclinacion + subida);
+      let cx = p.x;
+      let cz = p.z;
+      let cy = p.y;
 
       // Que no se meta en la pared del pozo (solo dentro del pozo: fuera no hay pared detrás).
       const enPozo = Math.hypot(mira.x, mira.z) < RADIO_PARED - C.margenPared;

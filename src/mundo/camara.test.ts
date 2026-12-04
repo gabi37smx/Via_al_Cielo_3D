@@ -60,3 +60,20 @@ describe('la cámara girada a mano se queda donde se deja', () => {
     expect(c.giro).toBeCloseTo(1, 3);
   });
 });
+
+describe('con el paracaídas, si la cámara se metería en un edificio, sube (decisión 091)', () => {
+  it('mira desde más arriba en vez de meterse', () => {
+    const tres = new THREE.PerspectiveCamera();
+    const c = crearCamaraTerceraPersona(tres, 0, 0.22);
+    // Un «edificio» que tapa todo lo que queda a menos de 8 m por encima de la mira.
+    const acortar = (m: THREE.Vector3Like, p: THREE.Vector3Like) => (p.y < m.y + 8 ? 0.3 : 1);
+    c.seguir(0, 0, 0, 1 / 60, acortar, true);
+    for (let i = 0; i < 240; i++) c.seguir(0, 0, 0, 1 / 60, acortar, true);
+    expect(tres.position.y).toBeGreaterThan(8);
+    // Y sin nada que tape, se queda a su altura de siempre.
+    const libre = new THREE.PerspectiveCamera();
+    const d = crearCamaraTerceraPersona(libre, 0, 0.22);
+    for (let i = 0; i < 240; i++) d.seguir(0, 0, 0, 1 / 60, () => 1, true);
+    expect(libre.position.y).toBeLessThan(8);
+  });
+});
