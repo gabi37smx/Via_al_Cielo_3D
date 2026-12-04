@@ -7,7 +7,7 @@
  */
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { MIRADOR, PALAU, SUELO_PALAU, Z_MIRADOR, zCara, zInterior, type Palau } from '../reglas/palau.ts';
+import { GROSOR_MIRADOR_PALAU, MIRADOR, PALAU, SUELO_PALAU, Z_MIRADOR, zCara, zInterior, type Palau } from '../reglas/palau.ts';
 import { crearTexturaTrencadis } from './texturas.ts';
 import { crearSenyera } from './valencia.ts';
 
@@ -57,7 +57,7 @@ export function crearSubidaPalau(p: Palau): { grupo: THREE.Group; ondear(t: numb
   const largo = MIRADOR.largo;
   const ancho = Z_MIRADOR * 2;
   const blanco = crearTexturaTrencadis({ junta: '#cfd4d8', oscuro: '#eeeeef', claro: '#fdfdff', semilla: 4412 });
-  const losa = new THREE.Mesh(caja(largo, 1.6, ancho).translate(PALAU.x, H - 0.8 + 0.02, 0), new THREE.MeshStandardMaterial({ map: blanco, roughness: 0.5 }));
+  const losa = new THREE.Mesh(caja(largo, GROSOR_MIRADOR_PALAU, ancho).translate(PALAU.x, H - GROSOR_MIRADOR_PALAU / 2 + 0.02, 0), new THREE.MeshStandardMaterial({ map: blanco, roughness: 0.5 }));
   losa.receiveShadow = true;
   const bordes = mergeGeometries([
     caja(largo + 0.4, 0.5, 0.6).translate(PALAU.x, H - 0.25 + 0.03, -Z_MIRADOR + 0.3),

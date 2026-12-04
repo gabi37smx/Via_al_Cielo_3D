@@ -91,6 +91,8 @@ export const BASE_PALAU = SUELO_PALAU + PALAU.zocalo.alto;
 export const CIMA_PALAU = SUELO_PALAU + PALAU.alto;
 /** Hasta dónde llega el mirador por el lado de la subida (|z|): sobre el último saliente. */
 export const Z_MIRADOR = zCara(PALAU.x, PALAU.alto - 2.5) + MIRADOR.sobresale;
+/** Lo grueso de la losa del mirador (m), como se dibuja: no se atraviesa desde abajo (decisión 088). */
+export const GROSOR_MIRADOR_PALAU = 1.6;
 
 export interface SalientePalau {
   tipo: TipoSaliente;

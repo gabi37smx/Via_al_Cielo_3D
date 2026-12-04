@@ -27,6 +27,7 @@ import { SUELO_ROMA, aLocalRoma, aMundoRoma, enRoma } from './romaMarco.ts';
 import type { Limite } from './ladera.ts';
 import { CIMA_PUERTA, PORTAL, RAMPA, alturaRampaPortal, barandillaPortal } from './puerta.ts';
 import { trozoEnCara, type SalienteCara } from './subidaCara.ts';
+import { grosorEnParadas, paradaEnPlanta, type Losa } from './techos.ts';
 import { fueraDeRectangulo, type Rectangulo } from './valencia.ts';
 import { cajaDeEsquinas, fueraDeObstaculos, sueloObstaculos, type Caja, type Obstaculos, type Poste } from './obstaculos.ts';
 
@@ -396,12 +397,43 @@ export function zCaraSalienteRoma(s: SalienteRoma): number {
   return caraRoma(s.y).z;
 }
 
+/** Lo grueso de las cornisas, de los tablones del andamio y de la plataforma de arriba (m), como se dibujan (decisión 088). */
+export const GROSOR_CORNISA = 0.9;
+export const GROSOR_TABLON = 0.35;
+export const GROSOR_ARRIBA_ROMA = 0.5;
+/** Las plataformas del andamio y la de arriba, con su grosor (decisión 088). Marco de Roma. */
+const TABLONES_ROMA: readonly Losa[] = [...ANDAMIO.plataformas.map((h) => paradaEnPlanta(rectPlataforma(), SUELO_ROMA + h, GROSOR_TABLON)), paradaEnPlanta(ANDAMIO.arriba, CIMA_ROMA, GROSOR_ARRIBA_ROMA)];
+/**
+ * Las paradas que sobresalen, en planta (para revisar la subida y para que el
+ * último saliente de cada trozo asome): las cornisas (por delante de la
+ * fachada; dan la vuelta al Coliseo, pero por la subida son casi rectas), las
+ * plataformas del andamio y la de arriba. Lo alto del muro no sobresale.
+ */
+export const PARADAS_EN_PLANTA_ROMA: readonly Losa[] = [
+  ...COLISEO.pisos.map((h) => paradaEnPlanta({ x0: -40, x1: 40, z0: Z_FACHADA - COLISEO.cornisa, z1: Z_FACHADA + 0.3 }, SUELO_ROMA + h, GROSOR_CORNISA)),
+  ...TABLONES_ROMA,
+];
+
+/** Lo grueso de la parada con la cara de arriba en `arriba` que haya en (x, z) (marco de Roma; decisión 088); 0 si ninguna. */
+export function grosorParadaRoma(x: number, z: number, arriba: number): number {
+  const h = arriba - SUELO_ROMA;
+  if (COLISEO.pisos.some((p) => Math.abs(p - h) < 1e-6)) {
+    const d = distanciaElipse(x, z);
+    return d >= -0.3 && d <= COLISEO.cornisa ? GROSOR_CORNISA : 0;
+  }
+  return grosorEnParadas(TABLONES_ROMA, x, z, arriba);
+}
+
 /** La subida para una semilla (la misma para todos los de una sala): un trozo entre cada dos paradas. */
 export function generarColiseo(semilla: number): Coliseo {
   const azar: Azar = crearAzar(derivarSemilla(semilla, INDICE_ROMA));
   const paradas = [BASE_ROMA, ...PARADAS_ROMA.map((p) => p.y)];
   const salientes: SalienteRoma[] = [];
-  for (let i = 0; i < paradas.length - 1; i++) salientes.push(...trozoEnCara(azar, paradas[i]!, paradas[i + 1]!, caraRoma, centroZigzagRoma));
+  const borde = (y: number) => {
+    const p = PARADAS_EN_PLANTA_ROMA.find((q) => Math.abs(q.y - y) < 1e-6);
+    return p && { borde: p.z0, grosor: p.grosor };
+  };
+  for (let i = 0; i < paradas.length - 1; i++) salientes.push(...trozoEnCara(azar, paradas[i]!, paradas[i + 1]!, caraRoma, centroZigzagRoma, borde(paradas[i + 1]!)));
   return { indice: INDICE_ROMA, base: BASE_ROMA, rellano: CIMA_ROMA, salientes };
 }
 

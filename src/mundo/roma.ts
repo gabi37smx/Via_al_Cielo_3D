@@ -17,7 +17,7 @@
  */
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { ANDAMIO, ANFORAS_ROMA, ARCO_CONSTANTINO, BORDES_ROMA, CENTRO_ROMA, CIPRESES_ROMA, COLISEO, COLUMNAS_ARCO, CUADRIGA_ROMA, D_ARENA, ESCENARIO, FIAT_ROMA, GLADIADORES_ROMA, GRADAS, GRUA_ROMA, HIPOGEO, HUECOS_ARCO, PEANA_GLADIADOR, PINOS_ROMA, PORTAL_EL_CAIRO, PORTAL_LLEGADA_ROMA, PUERTAS_COLISEO, VESPAS_ROMA, SUELO_ROMA, zCaraSalienteRoma, type Coliseo } from '../reglas/roma.ts';
+import { ANDAMIO, ANFORAS_ROMA, ARCO_CONSTANTINO, BORDES_ROMA, CENTRO_ROMA, CIPRESES_ROMA, COLISEO, COLUMNAS_ARCO, CUADRIGA_ROMA, D_ARENA, ESCENARIO, FIAT_ROMA, GLADIADORES_ROMA, GRADAS, GROSOR_ARRIBA_ROMA, GROSOR_CORNISA, GROSOR_TABLON, GRUA_ROMA, HIPOGEO, HUECOS_ARCO, PEANA_GLADIADOR, PINOS_ROMA, PORTAL_EL_CAIRO, PORTAL_LLEGADA_ROMA, PUERTAS_COLISEO, VESPAS_ROMA, SUELO_ROMA, zCaraSalienteRoma, type Coliseo } from '../reglas/roma.ts';
 import { PORTAL, type FaseApertura } from '../reglas/puerta.ts';
 import { TORRES } from '../reglas/madrid.ts';
 import { crearPortal } from './puerta.ts';
@@ -476,7 +476,7 @@ function crearAnfiteatro(): THREE.Group {
   // Lo alto del muro y las cornisas de los pisos (con su canto).
   const piedra: THREE.BufferGeometry[] = [bandaElipse(-C.muro, 0.2, C.atico)];
   for (const h of C.pisos) {
-    piedra.push(bandaElipse(-0.1, C.cornisa, h), bandaElipse(-0.1, C.cornisa, h - 0.9, false), paredElipse(C.cornisa, h - 0.9, h, true));
+    piedra.push(bandaElipse(-0.1, C.cornisa, h), bandaElipse(-0.1, C.cornisa, h - GROSOR_CORNISA, false), paredElipse(C.cornisa, h - GROSOR_CORNISA, h, true));
   }
   // Los túneles de las puertas: los lados y el techo; por fuera, un marco de travertino claro.
   const tunel: THREE.BufferGeometry[] = [];
@@ -569,9 +569,9 @@ function crearAndamio(): THREE.Group {
   }
   for (let y = y0; y < A.cima - 8; y += 8) for (let x = A.x0; x < A.x1 - 1; x += 6) tubos.push(barra([x, y, A.z0], [x + 3, y + 8, A.z0], 0.05));
   // Las plataformas (tablones delante de la cara) y la de arriba (más grande, sobre la arena), con barandilla menos por el sur.
-  for (const h of A.plataformas) tablones.push(caja(A.x0 - 1, A.x1 + 1, h - 0.35, h, A.z0 - A.vuelo, A.z0));
+  for (const h of A.plataformas) tablones.push(caja(A.x0 - 1, A.x1 + 1, h - GROSOR_TABLON, h, A.z0 - A.vuelo, A.z0));
   const B = A.arriba;
-  tablones.push(caja(B.x0, B.x1, A.cima - 0.5, A.cima, B.z0, B.z1));
+  tablones.push(caja(B.x0, B.x1, A.cima - GROSOR_ARRIBA_ROMA, A.cima, B.z0, B.z1));
   for (const x of [B.x0, B.x1]) {
     tubos.push(barra([x, A.cima + 1.1, B.z0], [x, A.cima + 1.1, B.z1], 0.05));
     for (let z = B.z0; z <= B.z1 + 1e-6; z += 2.5) tubos.push(barra([x, A.cima, z], [x, A.cima + 1.1, z], 0.05));

@@ -8,6 +8,7 @@
  * si `techosQueTapan` no devuelve nada. LÓGICA PURA.
  */
 import { CONFIG } from '../config.ts';
+import { ASOMA_BAJO_PARADA } from './torre.ts';
 
 const C = CONFIG.escalador;
 
@@ -20,6 +21,19 @@ export interface Losa {
   /** La cara de arriba (donde se pisa). */
   y: number;
   grosor: number;
+  /** ¿Es una parada (el rellano, una plataforma, un balcón…; decisión 088)? Al final de su trozo. */
+  parada?: boolean;
+}
+
+/** Una parada (decisión 088) en planta: su rectángulo (x → u), su cara de arriba y lo grueso que es. */
+export function paradaEnPlanta(r: { x0: number; x1: number; z0: number; z1: number }, y: number, grosor: number): Losa {
+  return { u0: r.x0, u1: r.x1, z0: r.z0, z1: r.z1, y, grosor, parada: true };
+}
+
+/** Lo grueso de la parada con la cara de arriba en `arriba` que haya en (x, z) (en su marco); 0 si ninguna. */
+export function grosorEnParadas(paradas: readonly Losa[], x: number, z: number, arriba: number): number {
+  for (const p of paradas) if (Math.abs(p.y - arriba) < 1e-6 && x >= p.u0 && x <= p.u1 && z >= p.z0 && z <= p.z1) return p.grosor;
+  return 0;
 }
 
 /** Un saliente (`techo`) que tapa el salto desde otro (`desde`): cuánto queda libre y cuánto haría falta (m). */
@@ -46,6 +60,11 @@ function solapan(a: Losa, b: Losa, m: number, vuelta?: number): boolean {
   return desplazamientos.some((d) => a.u0 < b.u1 + d + m && b.u0 + d < a.u1 + m);
 }
 
+/** Lo que asoma `a` por fuera de `b` (m), por el lado que más asome (el de delante o los de los lados). */
+function asoma(a: Losa, b: Losa): number {
+  return Math.max(b.z0 - a.z0, b.u0 - a.u0, a.u1 - b.u1);
+}
+
 /**
  * Los salientes que tapan el salto de otro, en una subida en orden (de abajo
  * arriba; desde cada uno se salta al siguiente; desde el último, `subidaFinal`
@@ -60,6 +79,8 @@ export function techosQueTapan(losas: readonly Losa[], subidaFinal = 3, vuelta?:
       // El siguiente (al que se salta) solo si está encima de verdad: a su lado, su canto frena y se sube igual.
       // Los demás, con el cuerpo de margen (el borde del cuerpo también se da con ellos).
       if (k === i || b.y <= a.y || !solapan(a, b, k === i + 1 ? -0.01 : C.radio, vuelta)) return;
+      // A la parada se sube por fuera (decisión 088): basta con que el saliente asome lo suyo por delante.
+      if (k === i + 1 && b.parada && asoma(a, b) >= ASOMA_BAJO_PARADA - 1e-6) return;
       const libre = b.y - b.grosor - a.y;
       if (libre < falta) tapones.push({ desde: i, techo: k, libre, falta });
     });

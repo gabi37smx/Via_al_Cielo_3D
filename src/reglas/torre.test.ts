@@ -18,6 +18,8 @@ import {
   tramoEnAltura,
   TRAMOS_MONTANA,
   type TipoSaliente,
+  ASOMA_BAJO_PARADA,
+  FONDO_RELLANO,
 } from './torre.ts';
 
 const SEMILLAS = Array.from({ length: 60 }, (_, i) => i * 7919 + 1);
@@ -90,7 +92,10 @@ describe('generarTramo', () => {
 
   it('las medidas de cada saliente son las de su tipo', () => {
     for (const s of SEMILLAS) {
-      for (const x of generarTramo(s, 0).salientes) {
+      // El último asoma por delante del rellano (decisión 088): su fondo, aparte.
+      const todos = generarTramo(s, 0).salientes;
+      expect(todos[todos.length - 1]!.fondo).toBeCloseTo(FONDO_RELLANO + ASOMA_BAJO_PARADA, 9);
+      for (const x of todos.slice(0, -1)) {
         const m = TIPOS[x.tipo];
         for (const [valor, [min, max]] of [[x.ancho, m.ancho], [x.fondo, m.fondo], [x.grosor, m.grosor]] as const) {
           expect(valor).toBeGreaterThanOrEqual(min);
@@ -152,7 +157,8 @@ describe('generarTramo', () => {
       const { x, z } = posicionSaliente(s);
       const r = Math.hypot(x, z);
       expect(r).toBeLessThan(RADIO_PARED);
-      expect(r).toBeGreaterThan(RADIO_PARED - 1.6);
+      // El último, más (asoma por delante del rellano, decisión 088).
+      expect(r).toBeGreaterThan(RADIO_PARED - (s === t.salientes[t.salientes.length - 1] ? 2.2 : 1.6));
       // Pegado a la pared se pisa; más allá de su fondo, ya no.
       expect(alturaSuelo(t, (x / r) * (RADIO_PARED - 0.4), (z / r) * (RADIO_PARED - 0.4), s.y + 0.01)).toBe(s.y);
       const fuera = RADIO_PARED - s.fondo - 0.3;

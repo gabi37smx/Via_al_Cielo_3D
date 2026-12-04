@@ -26,6 +26,7 @@ import { SUELO_EL_CAIRO, aLocalElCairo, aMundoElCairo, enElCairo } from './elCai
 import type { Limite } from './ladera.ts';
 import { CIMA_PUERTA, PORTAL, RAMPA, alturaRampaPortal, barandillaPortal } from './puerta.ts';
 import { trozoEnCara, type SalienteCara } from './subidaCara.ts';
+import { paradaEnPlanta, type Losa } from './techos.ts';
 import { fueraDeRectangulo, type Rectangulo } from './valencia.ts';
 import { cajaDeEsquinas, fueraDeObstaculos, sueloObstaculos, type Obstaculos } from './obstaculos.ts';
 
@@ -182,12 +183,22 @@ export function zCaraSalientePiramide(s: SalientePiramide): number {
   return caraPiramide(s.y).z;
 }
 
+/** Lo grueso de las terrazas y de la losa de la cúspide (m), como se dibujan: no se atraviesan desde abajo (decisión 088). */
+export const GROSOR_TERRAZA = 0.8;
+export const GROSOR_CUSPIDE = 1;
+/** Las paradas con su grosor (decisión 088): las tres terrazas y la cúspide. Marco de El Cairo. */
+export const PARADAS_PIRAMIDE: readonly Losa[] = [...TERRAZAS.map((t) => paradaEnPlanta(t.rect, t.y, GROSOR_TERRAZA)), paradaEnPlanta(CUSPIDE, CIMA_EL_CAIRO, GROSOR_CUSPIDE)];
+
 /** La subida para una semilla (la misma para todos los de una sala): los cuatro trozos. */
 export function generarPiramide(semilla: number): Piramide {
   const azar: Azar = crearAzar(derivarSemilla(semilla, INDICE_EL_CAIRO));
   const paradas = [BASE_EL_CAIRO, ...PARADAS_EL_CAIRO];
   const salientes: SalientePiramide[] = [];
-  for (let i = 0; i < paradas.length - 1; i++) salientes.push(...trozoEnCara(azar, paradas[i]!, paradas[i + 1]!, caraPiramide, centroZigzagPiramide));
+  const borde = (y: number) => {
+    const p = PARADAS_PIRAMIDE.find((q) => Math.abs(q.y - y) < 1e-6);
+    return p && { borde: p.z0, grosor: p.grosor };
+  };
+  for (let i = 0; i < paradas.length - 1; i++) salientes.push(...trozoEnCara(azar, paradas[i]!, paradas[i + 1]!, caraPiramide, centroZigzagPiramide, borde(paradas[i + 1]!)));
   return { indice: INDICE_EL_CAIRO, base: BASE_EL_CAIRO, rellano: CIMA_EL_CAIRO, salientes };
 }
 

@@ -27,6 +27,7 @@ import { EIFFEL, SUELO_PARIS, aLocalParis, aMundoParis, enParis, medioAnchoEiffe
 import { CIMA_PUERTA, PORTAL, alturaRampaPortal, barandillaPortal } from './puerta.ts';
 import type { TipoSaliente } from './torre.ts';
 import { trozoEnCara } from './subidaCara.ts';
+import { paradaEnPlanta, type Losa } from './techos.ts';
 import { fueraDeRectangulo, type Rectangulo } from './valencia.ts';
 
 /** El tramo de París es el sexto (índice 5). */
@@ -72,6 +73,9 @@ export interface Plataforma {
   y: number;
   rect: Rectangulo;
 }
+
+/** Lo grueso de las plataformas y de la terraza (m): se dibujan así y no se atraviesan desde abajo (decisión 088). */
+export const GROSOR_PLATAFORMA = 0.6;
 
 /** Las dos plataformas de en medio: a 46 y 92 m, más anchas que la torre (y 2,5 m por delante de la cara). */
 export const PLATAFORMAS: readonly Plataforma[] = [EIFFEL.primera, EIFFEL.segunda].map((h, i) => {
@@ -146,8 +150,15 @@ export function zCaraSaliente(s: SalienteEiffel): number {
 
 /** Los salientes de un trozo de la cara, de `desde` (el suelo o una plataforma) a `hasta` (la siguiente): ver subidaCara.ts. */
 function trozo(azar: Azar, desde: number, hasta: number): SalienteEiffel[] {
-  return trozoEnCara(azar, desde, hasta, caraEiffel, centroZigzagEiffel);
+  const parada = PARADAS_EIFFEL.find((p) => Math.abs(p.y - hasta) < 1e-6);
+  return trozoEnCara(azar, desde, hasta, caraEiffel, centroZigzagEiffel, parada && { borde: parada.z0, grosor: parada.grosor });
 }
+
+/**
+ * Las paradas con su grosor (decisión 088, el del dibujo): las dos
+ * plataformas y la terraza no se atraviesan desde abajo. Marco de París.
+ */
+export const PARADAS_EIFFEL: readonly Losa[] = [...PLATAFORMAS.map((p) => paradaEnPlanta(p.rect, p.y, GROSOR_PLATAFORMA)), paradaEnPlanta(TERRAZA, CIMA_PARIS, GROSOR_PLATAFORMA)];
 
 /** La subida de la torre para una semilla (la misma para todos los de una sala): los tres trozos. */
 export function generarEiffel(semilla: number): Eiffel {
