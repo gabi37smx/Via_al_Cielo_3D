@@ -3,6 +3,7 @@ import { PASO } from '../nucleo/bucle.ts';
 import { ponerEnEtapa } from '../reglas/carrera.ts';
 import { crearMundo } from '../reglas/mundo.ts';
 import { crearPantallas } from '../reglas/pantallas.ts';
+import { altoDePantalla } from '../reglas/torre.ts';
 import { cerebroDeEtapa, crearRivalesOrdenador, pasoRivalesOrdenador } from './rivalesOrdenador.ts';
 
 /** Una etapa entera solo con los 3 rivales del ordenador (la cueva, si no se dice otra). Devuelve sus tiempos de llegada. */
@@ -61,9 +62,9 @@ describe('rivales del ordenador en la carrera', () => {
         const tiempos = etapa(semilla, 1, indice);
         for (const t of tiempos) {
           expect(t, `pantalla ${indice}, semilla ${semilla}`).not.toBeNull();
-          expect(220 / t!).toBeLessThan(14);
+          expect(altoDePantalla(indice) / t!).toBeLessThan(14);
         }
       }
     }
-  }, 20000); // una simulación larga: con el equipo cargado se pasaba de los 5 s por defecto (sola tarda ~1,5 s)
+  }, 90000); // una simulación larga: 10 subidas enteras con el mundo de todas las ciudades (sola, unos 30 s en el portátil; decisión 097)
 });

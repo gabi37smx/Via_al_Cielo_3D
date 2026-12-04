@@ -9,7 +9,7 @@ describe('las oficinas de la Puerta de Europa (decisión 052)', () => {
     for (const lado of [-1, 1] as const) {
       const ys = plantas.filter((p) => p.lado === lado).map((p) => p.y);
       expect(ys[0]).toBe(PRIMERA_PLANTA);
-      expect(ys.length).toBeGreaterThan(50);
+      expect(ys.length).toBeGreaterThan(33);
       expect(Math.max(...ys) + ALTO_PLANTA).toBeLessThanOrEqual(TORRES.alto - 7 + 1e-6);
       expect(Math.max(...ys)).toBeCloseTo(ULTIMA_PLANTA, 6);
     }

@@ -33,21 +33,21 @@ import { RATAS, generarRatas, muerdeRata, posicionRata, rataCerca } from './rata
 import { lugarEn } from './madrid.ts';
 import { crearMundo } from './mundo.ts';
 import { crearPartida, pasoPartida } from './partida.ts';
-import { ALTURA_PASARELA, PORTAL } from './puerta.ts';
+import { ALTURA_PASARELA, PORTAL, CIMA_PUERTA } from './puerta.ts';
 import { aLocalNuevaYork } from './nuevaYorkMarco.ts';
 
 const SEMILLAS = [1, 7, 42, 777, 2026];
 const paradas = [SUELO_NUEVA_YORK, ...TERRAZAS.map((t) => t.y), CIMA_NUEVA_YORK];
 
 describe('Nueva York y la subida del Empire State (decisión 073)', () => {
-  it('Nueva York empieza donde acaba Londres (1540 m) y es otro sitio del mundo', () => {
+  it('Nueva York empieza donde acaba Londres (1260 m) y es otro sitio del mundo', () => {
     expect(SUELO_NUEVA_YORK).toBe(CIMA_LONDRES);
-    expect(CIMA_NUEVA_YORK - SUELO_NUEVA_YORK).toBe(220);
+    expect(CIMA_NUEVA_YORK - SUELO_NUEVA_YORK).toBe(150);
     const w = aMundoNuevaYork(0, 0);
     expect(lugarEn(w.x, w.z)).toBe('nuevayork');
   });
 
-  it('es escalonado: cada cuerpo, más estrecho y con la fachada sur más atrás; las terrazas, a 15, 55, 80, 175 y 200 m', () => {
+  it('es escalonado: cada cuerpo, más estrecho y con la fachada sur más atrás; las terrazas, a 10, 37, 55, 119 y 136 m', () => {
     for (let i = 1; i < EMPIRE.cuerpos.length; i++) {
       const [a, b] = [EMPIRE.cuerpos[i - 1]!, EMPIRE.cuerpos[i]!];
       expect(b.hasta).toBeGreaterThan(a.hasta);
@@ -55,22 +55,22 @@ describe('Nueva York y la subida del Empire State (decisión 073)', () => {
       expect(b.zs).toBeGreaterThan(a.zs);
       expect(b.zn).toBeLessThan(a.zn);
     }
-    expect(TERRAZAS.map((t) => t.y - SUELO_NUEVA_YORK)).toEqual([15, 55, 80, 175, 200]);
+    expect(TERRAZAS.map((t) => t.y - SUELO_NUEVA_YORK)).toEqual([10, 37, 55, 119, 136]);
     // Cada terraza deja una franja de al menos 3,5 m delante de la fachada de encima.
     for (const t of TERRAZAS) expect(t.franja.z1 - t.franja.z0).toBeGreaterThanOrEqual(3.5);
     expect(cuerpoEmpire(-0.5)).toBe(EMPIRE.cuerpos[0]);
-    expect(caraEmpire(SUELO_NUEVA_YORK + 15).z).toBe(EMPIRE.cuerpos[1]!.zs);
+    expect(caraEmpire(SUELO_NUEVA_YORK + 10).z).toBe(EMPIRE.cuerpos[1]!.zs);
   });
 
-  it('va de la avenida (1540 m) al mirador (1760 m) en seis trozos, con saltos que se pueden dar', () => {
+  it('va de la avenida (1260 m) al mirador (1410 m) en seis trozos, con saltos que se pueden dar', () => {
     for (const semilla of SEMILLAS) {
       const t = generarEmpire(semilla);
       expect(t.base).toBe(SUELO_NUEVA_YORK);
       expect(t.rellano).toBe(CIMA_NUEVA_YORK);
-      expect(t.salientes.length).toBeGreaterThan(55);
+      expect(t.salientes.length).toBeGreaterThan(38);
       for (let k = 0; k < paradas.length - 1; k++) {
         const deEste = t.salientes.filter((s) => s.y > paradas[k]! && s.y < paradas[k + 1]!);
-        expect(deEste.length, `trozo ${k}`).toBeGreaterThan(3);
+        expect(deEste.length, `trozo ${k}`).toBeGreaterThan(1);
         let antes = paradas[k]!;
         for (const s of deEste) {
           expect(s.y - antes).toBeGreaterThan(0.9);
@@ -131,17 +131,17 @@ describe('Nueva York y la subida del Empire State (decisión 073)', () => {
   it('la torre no se atraviesa (tampoco la torre de arriba ni la antena); el mirador tiene pretil menos por la subida', () => {
     expect(limiteNuevaYorkLocal({ x: 0, z: 0 }, SUELO_NUEVA_YORK + 20)).not.toBeNull();
     expect(limiteNuevaYorkLocal({ x: 0, z: 0 }, CIMA_NUEVA_YORK + 10)).not.toBeNull();
-    expect(limiteNuevaYorkLocal({ x: 0, z: 0 }, CIMA_NUEVA_YORK + 60)).not.toBeNull();
+    expect(limiteNuevaYorkLocal({ x: 0, z: 0 }, CIMA_NUEVA_YORK + 40)).not.toBeNull();
     // En la franja del mirador de delante de la torre de arriba, se está bien.
     expect(limiteNuevaYorkLocal({ x: -4, z: puntoEnTerraza(CIMA_NUEVA_YORK) }, CIMA_NUEVA_YORK)).toBeNull();
     // Por detrás del mirador, el pretil.
     expect(limiteNuevaYorkLocal({ x: -15, z: MIRADOR_NUEVA_YORK.z1 + 0.3 }, CIMA_NUEVA_YORK)).not.toBeNull();
   });
 
-  it('en el mirador, el Portal hacia Roma: el de Madrid 660 m más alto, con su rampa dentro y fuera de la torre de arriba', () => {
+  it('en el mirador, el Portal hacia Roma: el de Madrid 450 m más alto, con su rampa dentro y fuera de la torre de arriba', () => {
     const pie = PORTAL_ROMA.z - PORTAL.grueso / 2 - PORTAL.rampa.largo + 0.1;
     expect(alturaRampaRoma(PORTAL_ROMA.x, pie)).toBeCloseTo(CIMA_NUEVA_YORK, 1);
-    expect(alturaRampaRoma(PORTAL_ROMA.x, PORTAL_ROMA.z)).toBeCloseTo(ALTURA_PASARELA + CIMA_NUEVA_YORK - 1100, 9);
+    expect(alturaRampaRoma(PORTAL_ROMA.x, PORTAL_ROMA.z)).toBeCloseTo(ALTURA_PASARELA + CIMA_NUEVA_YORK - CIMA_PUERTA, 9);
     const M = MIRADOR_NUEVA_YORK;
     expect(pie).toBeGreaterThan(M.z0);
     expect(PORTAL_ROMA.z + PORTAL.grueso / 2 + PORTAL.pasarela.detras).toBeLessThan(M.z1);
@@ -166,8 +166,8 @@ describe('Nueva York y la subida del Empire State (decisión 073)', () => {
     const f = generarFragmentosEmpire(7, t, 3);
     expect(f.map((x) => x.id)).toEqual([70, 71, 72]);
     for (let i = 0; i < 3; i++) {
-      expect(f[i]!.y).toBeGreaterThan(SUELO_NUEVA_YORK + (220 * i) / 3);
-      expect(f[i]!.y).toBeLessThan(SUELO_NUEVA_YORK + (220 * (i + 1)) / 3 + 2);
+      expect(f[i]!.y).toBeGreaterThan(SUELO_NUEVA_YORK + (150 * i) / 3);
+      expect(f[i]!.y).toBeLessThan(SUELO_NUEVA_YORK + (150 * (i + 1)) / 3 + 2);
     }
   });
 });

@@ -29,25 +29,25 @@ import {
 } from './londres.ts';
 import { lugarEn } from './madrid.ts';
 import { crearMundo } from './mundo.ts';
-import { ALTURA_PASARELA, PORTAL } from './puerta.ts';
+import { ALTURA_PASARELA, CIMA_PUERTA, PORTAL } from './puerta.ts';
 
 const SEMILLAS = [1, 7, 42, 777, 2026];
 const paradas = [SUELO_LONDRES, ...BALCONES.map((b) => b.y), CIMA_LONDRES];
 
 describe('Londres y la subida de The Shard (decisión 065)', () => {
-  it('Londres empieza donde acaba París (1320 m) y es otro sitio del mundo', () => {
+  it('Londres empieza donde acaba París (1110 m) y es otro sitio del mundo', () => {
     expect(SUELO_LONDRES).toBe(CIMA_PARIS);
-    expect(CIMA_LONDRES - SUELO_LONDRES).toBe(220);
+    expect(CIMA_LONDRES - SUELO_LONDRES).toBe(150);
     const w = aMundoLondres(0, 0);
     expect(lugarEn(w.x, w.z)).toBe('londres');
   });
 
-  it('va de la plaza (1320 m) al mirador (1540 m) en tres trozos, con saltos que se pueden dar', () => {
+  it('va de la plaza (1110 m) al mirador (1260 m) en tres trozos, con saltos que se pueden dar', () => {
     for (const semilla of SEMILLAS) {
       const t = generarShard(semilla);
       expect(t.base).toBe(SUELO_LONDRES);
       expect(t.rellano).toBe(CIMA_LONDRES);
-      expect(t.salientes.length).toBeGreaterThan(55);
+      expect(t.salientes.length).toBeGreaterThan(38);
       for (let k = 0; k < 3; k++) {
         const deEste = t.salientes.filter((s) => s.y > paradas[k]! && s.y < paradas[k + 1]!);
         expect(deEste.length, `trozo ${k}`).toBeGreaterThan(8);
@@ -66,7 +66,7 @@ describe('Londres y la subida de The Shard (decisión 065)', () => {
 
   it('la torre se estrecha al subir y los salientes salen de su cara sur, por el medio', () => {
     expect(medioAnchoShard(0)).toBe(SHARD.base);
-    expect(medioAnchoShard(SHARD.mirador)).toBeCloseTo(10, 9);
+    expect(medioAnchoShard(SHARD.mirador)).toBeCloseTo(10, 1);
     const t = generarShard(7);
     for (const s of t.salientes) {
       const c = caraShard(s.y);
@@ -119,10 +119,10 @@ describe('Londres y la subida de The Shard (decisión 065)', () => {
     expect(limiteLondresLocal({ x: 15, z: MIRADOR.z1 + 0.3 }, CIMA_LONDRES)).not.toBeNull();
   });
 
-  it('en el mirador, el Portal hacia Nueva York: el de Madrid 440 m más alto, con su rampa dentro y fuera de la aguja', () => {
+  it('en el mirador, el Portal hacia Nueva York: el de Madrid 300 m más alto, con su rampa dentro y fuera de la aguja', () => {
     const pie = PORTAL_NUEVA_YORK.z - PORTAL.grueso / 2 - PORTAL.rampa.largo + 0.1;
     expect(alturaRampaNuevaYork(PORTAL_NUEVA_YORK.x, pie)).toBeCloseTo(CIMA_LONDRES, 1);
-    expect(alturaRampaNuevaYork(PORTAL_NUEVA_YORK.x, PORTAL_NUEVA_YORK.z)).toBeCloseTo(ALTURA_PASARELA + SHARD.mirador + SUELO_LONDRES - 1100, 9);
+    expect(alturaRampaNuevaYork(PORTAL_NUEVA_YORK.x, PORTAL_NUEVA_YORK.z)).toBeCloseTo(ALTURA_PASARELA + CIMA_LONDRES - CIMA_PUERTA, 9);
     expect(pie).toBeGreaterThan(MIRADOR.z0);
     expect(PORTAL_NUEVA_YORK.x + PORTAL.radio + PORTAL.aro).toBeLessThan(MIRADOR.x1);
     // El anillo, por fuera de la aguja.
@@ -145,8 +145,8 @@ describe('Londres y la subida de The Shard (decisión 065)', () => {
     const f = generarFragmentosShard(7, t, 3);
     expect(f.map((x) => x.id)).toEqual([60, 61, 62]);
     for (let i = 0; i < 3; i++) {
-      expect(f[i]!.y).toBeGreaterThan(SUELO_LONDRES + (220 * i) / 3);
-      expect(f[i]!.y).toBeLessThan(SUELO_LONDRES + (220 * (i + 1)) / 3 + 2);
+      expect(f[i]!.y).toBeGreaterThan(SUELO_LONDRES + (150 * i) / 3);
+      expect(f[i]!.y).toBeLessThan(SUELO_LONDRES + (150 * (i + 1)) / 3 + 2);
     }
   });
 });

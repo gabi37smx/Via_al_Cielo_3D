@@ -38,9 +38,9 @@ export const SUELO_PALAU = CIMA;
 export const PALAU = {
   x: 214,
   z: 0,
-  alto: 220,
-  centroY: 30,
-  casco: { rx: 212, rz: 56, ry: 115 },
+  alto: 150,
+  centroY: 20,
+  casco: { rx: 212, rz: 56, ry: 78 },
   cascaras: { rx: 209, rz: 83, desde: 31 },
   zocalo: { alto: 1.2, margen: 4 },
 } as const;
@@ -84,7 +84,7 @@ export const ANCHO_ZIGZAG_PALAU = 12;
 /** El mirador de arriba: a lo largo (x) y de lado (|z|, hasta donde sobresale por el lado de la subida). */
 export const MIRADOR = { largo: 64, sobresale: 0.4 } as const;
 /** Un saliente sale de la cáscara, como mucho, esto (m): arriba, terrazas. */
-export const FONDO_MAX_PALAU = 8;
+export const FONDO_MAX_PALAU = 10;
 
 /** Donde empieza la subida: lo alto del zócalo. Donde acaba: el mirador (880 m). */
 export const BASE_PALAU = SUELO_PALAU + PALAU.zocalo.alto;

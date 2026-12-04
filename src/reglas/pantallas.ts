@@ -48,8 +48,8 @@ export const ESTRELLAS = { alturas: [3.2, 4.6, 6], radio: REGLAS.radioRecoger } 
 export type Transicion = 'ninguna' | 'avioneta' | 'tren' | 'portal' | 'portalLondres' | 'portalNuevaYork' | 'portalRoma' | 'portalElCairo';
 
 export const PUNTOS_DE_CONTROL = {
-  /** Cada cuántos metros hay uno (4 por pantalla). */
-  cada: 55,
+  /** Cuántos tramos iguales hace cada pantalla: 4 (3 puntos y la meta), cada 55 m en la montaña y cada 37,5 m en las ciudades (decisión 097). */
+  partes: 4,
   /** Cayendo más de esto por debajo del último que se pasó, te recoge (m). Solo en red. */
   rescateBajo: 20,
 } as const;
@@ -336,15 +336,22 @@ export function haLlegado(p: Pick<Pantalla, 'meta' | 'lugar'>, e: Escalador): bo
 }
 
 /** Altura del último punto de control alcanzado (la base si aún no se ha pasado ninguno). */
+/** Cada cuántos metros hay un punto de control en la pantalla. */
+export function cadaControl(p: Pick<Pantalla, 'base' | 'meta'>): number {
+  return (p.meta - p.base) / PUNTOS_DE_CONTROL.partes;
+}
+
 export function puntoDeControl(p: Pick<Pantalla, 'base' | 'meta'>, alturaMaxima: number): number {
-  const n = Math.max(Math.floor((alturaMaxima - p.base + 1e-9) / PUNTOS_DE_CONTROL.cada), 0);
-  return Math.max(Math.min(p.base + n * PUNTOS_DE_CONTROL.cada, p.meta - PUNTOS_DE_CONTROL.cada), p.base);
+  const cada = cadaControl(p);
+  const n = Math.max(Math.floor((alturaMaxima - p.base + 1e-9) / cada), 0);
+  return Math.max(Math.min(p.base + n * cada, p.meta - cada), p.base);
 }
 
 /** Las alturas de los puntos de control de la pantalla (sin la base). */
 export function alturasDeControl(p: Pick<Pantalla, 'base' | 'meta'>): number[] {
   const r: number[] = [];
-  for (let h = p.base + PUNTOS_DE_CONTROL.cada; h <= p.meta - PUNTOS_DE_CONTROL.cada + 1e-9; h += PUNTOS_DE_CONTROL.cada) r.push(h);
+  const cada = cadaControl(p);
+  for (let k = 1; k < PUNTOS_DE_CONTROL.partes; k++) r.push(p.base + k * cada);
   return r;
 }
 
@@ -370,5 +377,5 @@ export function debeRescatar(p: Pick<Pantalla, 'base' | 'meta'>, e: Escalador, a
   return control > p.base && !e.enSuelo && e.vy < 0 && e.y < control - PUNTOS_DE_CONTROL.rescateBajo;
 }
 
-/** Los metros de cada pantalla (la mitad da 1 punto a quien no llega). */
+/** Los metros de una pantalla de la montaña (las ciudades, 150: `altoDePantalla`; la mitad da 1 punto a quien no llega). */
 export const ALTO_PANTALLA = METROS_POR_TRAMO;

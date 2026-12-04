@@ -17,7 +17,7 @@ import {
   zCara,
   zInterior,
 } from './palau.ts';
-import { METROS_POR_TRAMO, TIPOS } from './torre.ts';
+import { METROS_CIUDAD, TIPOS } from './torre.ts';
 
 const palaus = [1, 2, 3, 42, 777, 123456, 9, 31337].map(generarPalau);
 const libre = (x: number, z: number, y: number) => fueraDelPalau({ x, z }, y) === null;
@@ -25,10 +25,10 @@ const libre = (x: number, z: number, y: number) => fueraDelPalau({ x, z }, y) ==
 const medio = (s: (typeof palaus)[number]['salientes'][number]) => ({ x: s.u, z: zInterior(s) - s.fondo / 2 });
 
 describe('el Palau', () => {
-  it('mide un tramo: del suelo (660 m) a lo alto de las cáscaras (880 m)', () => {
-    expect(PALAU.alto).toBe(METROS_POR_TRAMO);
+  it('mide una ciudad (decisión 097): del suelo (660 m) a lo alto de las cáscaras (810 m)', () => {
+    expect(PALAU.alto).toBe(METROS_CIUDAD);
     expect(SUELO_PALAU).toBe(660);
-    expect(CIMA_PALAU).toBe(880);
+    expect(CIMA_PALAU).toBe(810);
   });
 
   it('la cáscara: a plomo abajo, se mete al subir y arriba llega a 0 en el medio', () => {
@@ -47,10 +47,10 @@ describe('la subida', () => {
     expect(generarPalau(42)).not.toEqual(generarPalau(43));
   });
 
-  it('tiene entre 70 y 120 salientes, de abajo arriba', () => {
+  it('tiene entre 45 y 85 salientes, de abajo arriba', () => {
     for (const p of palaus) {
-      expect(p.salientes.length).toBeGreaterThan(70);
-      expect(p.salientes.length).toBeLessThan(120);
+      expect(p.salientes.length).toBeGreaterThan(45);
+      expect(p.salientes.length).toBeLessThan(85);
       for (let i = 1; i < p.salientes.length; i++) expect(p.salientes[i]!.y).toBeGreaterThan(p.salientes[i - 1]!.y);
     }
   });
@@ -128,13 +128,13 @@ describe('dónde se pisa y por dónde no se pasa', () => {
     expect(alturaSueloPalau(p, PALAU.x, -(PALAU.cascaras.rz + 10), 700)).toBe(-Infinity);
   });
 
-  it('el mirador se pisa a 880 m', () => {
+  it('el mirador se pisa a 810 m', () => {
     expect(alturaSueloPalau(p, PALAU.x, 0, 900)).toBe(CIMA_PALAU);
     expect(alturaSueloPalau(p, PALAU.x, -Z_MIRADOR + 0.2, 900)).toBe(CIMA_PALAU);
   });
 
   it('no se entra en la cáscara a ninguna altura: el límite saca por fuera', () => {
-    for (const h of [5, 60, 120, 180, 210]) {
+    for (const h of [5, 40, 80, 120, 140]) {
       const dentro = { x: PALAU.x, z: -(zCara(PALAU.x, h) - 1) };
       const n = fueraDelPalau(dentro, SUELO_PALAU + h);
       expect(n, `a ${h} m`).not.toBeNull();

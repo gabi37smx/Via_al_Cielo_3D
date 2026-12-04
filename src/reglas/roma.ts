@@ -45,7 +45,7 @@ const RADIO_CUERPO = CONFIG.escalador.radio;
  * norte-sur), el grueso del muro, las cornisas de los pisos, lo que
  * sobresalen y lo alto del ático (lo de arriba del muro).
  */
-export const COLISEO = { a: 235, b: 195, muro: 8, pisos: [26, 56, 85], cornisa: 2.5, atico: 120 } as const;
+export const COLISEO = { a: 235, b: 195, muro: 8, pisos: [18, 38, 58], cornisa: 2.5, atico: 82 } as const;
 
 /** La fachada sur (la de la subida), en el eje: z = −b. */
 const Z_FACHADA = -COLISEO.b;
@@ -60,9 +60,9 @@ export const ANDAMIO = {
   x1: 15,
   z0: Z_FACHADA + 4,
   z1: Z_FACHADA + COLISEO.muro,
-  plataformas: [155, 190],
+  plataformas: [106, 129],
   vuelo: 2.5,
-  cima: 220,
+  cima: 150,
   arriba: { x0: -17, x1: 17, z0: Z_FACHADA + 1, z1: Z_FACHADA + 24 },
 } as const;
 

@@ -33,26 +33,26 @@ import { aLocalElCairo } from './elCairoMarco.ts';
 import { lugarEn } from './madrid.ts';
 import { crearMundo } from './mundo.ts';
 import { crearPartida, pasoPartida } from './partida.ts';
-import { ALTURA_PASARELA, PORTAL } from './puerta.ts';
+import { ALTURA_PASARELA, PORTAL, CIMA_PUERTA } from './puerta.ts';
 
 const SEMILLAS = [1, 7, 42, 777, 2026];
 const paradas = [SUELO_EL_CAIRO, ...PARADAS_EL_CAIRO];
 
 describe('El Cairo y la subida de la Gran Pirámide (decisión 079)', () => {
-  it('El Cairo empieza donde acaba Roma (1980 m) y es otro sitio del mundo', () => {
+  it('El Cairo empieza donde acaba Roma (1560 m) y es otro sitio del mundo', () => {
     expect(SUELO_EL_CAIRO).toBe(CIMA_ROMA);
-    expect(CIMA_EL_CAIRO - SUELO_EL_CAIRO).toBe(220);
+    expect(CIMA_EL_CAIRO - SUELO_EL_CAIRO).toBe(150);
     expect(lugarEn(aMundoElCairo(0, 0).x, aMundoElCairo(0, 0).z)).toBe('elcairo');
   });
 
-  it('la pirámide: la pendiente de la de verdad (51,8°), 378 m de lado abajo y 32 en la cúspide; la cara sur se mete al subir', () => {
+  it('la pirámide: la pendiente de la de verdad (51,8°), 268 m de lado abajo y 32 en la cúspide; la cara sur se mete al subir', () => {
     expect(Math.atan(PIRAMIDE.pendiente) * (180 / Math.PI)).toBeCloseTo(51.84, 1);
-    expect(medioLadoPiramide(0)).toBeCloseTo(188.9, 1);
+    expect(medioLadoPiramide(0)).toBeCloseTo(133.9, 1);
     expect(medioLadoPiramide(PIRAMIDE.alto)).toBe(PIRAMIDE.arriba);
     expect(caraPiramide(SUELO_EL_CAIRO + 100).z).toBeGreaterThan(caraPiramide(SUELO_EL_CAIRO).z);
   });
 
-  it('va del desierto (1980 m) a la cúspide (2200 m) en cuatro trozos, con saltos que se pueden dar', () => {
+  it('va del desierto (1560 m) a la cúspide (1710 m) en cuatro trozos, con saltos que se pueden dar', () => {
     for (const semilla of SEMILLAS) {
       const t = generarPiramide(semilla);
       expect(t.base).toBe(SUELO_EL_CAIRO);
@@ -124,10 +124,10 @@ describe('El Cairo y la subida de la Gran Pirámide (decisión 079)', () => {
     expect(limiteElCairoLocal({ x: -6, z: CUSPIDE.z0 + 2.5 }, CIMA_EL_CAIRO)).toBeNull();
   });
 
-  it('en la cúspide, el Portal hacia Tokio: el de Madrid 1100 m más alto, dentro de ella', () => {
+  it('en la cúspide, el Portal hacia Tokio: el de Madrid 750 m más alto, dentro de ella', () => {
     const pie = PORTAL_TOKIO.z - PORTAL.grueso / 2 - PORTAL.rampa.largo + 0.1;
     expect(alturaRampaTokio(PORTAL_TOKIO.x, pie)).toBeCloseTo(CIMA_EL_CAIRO, 1);
-    expect(alturaRampaTokio(PORTAL_TOKIO.x, PORTAL_TOKIO.z)).toBeCloseTo(ALTURA_PASARELA + CIMA_EL_CAIRO - 1100, 9);
+    expect(alturaRampaTokio(PORTAL_TOKIO.x, PORTAL_TOKIO.z)).toBeCloseTo(ALTURA_PASARELA + CIMA_EL_CAIRO - CIMA_PUERTA, 9);
     expect(pie).toBeGreaterThan(CUSPIDE.z0);
     expect(PORTAL_TOKIO.z + PORTAL.grueso / 2 + PORTAL.pasarela.detras).toBeLessThan(CUSPIDE.z1);
     expect(PORTAL_TOKIO.x + PORTAL.radio + PORTAL.aro).toBeLessThan(CUSPIDE.x1);
@@ -148,8 +148,8 @@ describe('El Cairo y la subida de la Gran Pirámide (decisión 079)', () => {
     const f = generarFragmentosPiramide(7, t, 3);
     expect(f.map((x) => x.id)).toEqual([90, 91, 92]);
     for (let i = 0; i < 3; i++) {
-      expect(f[i]!.y).toBeGreaterThan(SUELO_EL_CAIRO + (220 * i) / 3);
-      expect(f[i]!.y).toBeLessThan(SUELO_EL_CAIRO + (220 * (i + 1)) / 3 + 2);
+      expect(f[i]!.y).toBeGreaterThan(SUELO_EL_CAIRO + (150 * i) / 3);
+      expect(f[i]!.y).toBeLessThan(SUELO_EL_CAIRO + (150 * (i + 1)) / 3 + 2);
       expect(alturaSueloElCairoLocal(t, f[i]!.x, f[i]!.z, f[i]!.y)).toBeCloseTo(f[i]!.y - 1.2, 9);
     }
   });

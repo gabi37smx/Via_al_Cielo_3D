@@ -6,7 +6,7 @@ import { crearMundo } from './mundo.ts';
 import { ARBOLES_PARIS, BORDES_PARIS, CENTRO_PARIS, EIFFEL, PATAS_EIFFEL, PORTAL_PARIS, SUELO_PARIS, aLocalParis, aMundoParis, enParis, medioAnchoEiffel } from './paris.ts';
 import { alturaSueloParisConPortal, aMarcoDelPortal, deMarcoDelPortal, limiteParisConPortal, llegadaPortalParis } from './portalParis.ts';
 import { CIMA_PUERTA, ALTURA_PASARELA, PORTAL } from './puerta.ts';
-import { METROS_POR_TRAMO, tramoEnAltura } from './torre.ts';
+import { METROS_CIUDAD, tramoEnAltura } from './torre.ts';
 
 describe('París (decisión 055)', () => {
   it('está lejos de todo, con el suelo a la altura de la azotea de Madrid (el contador no salta)', () => {
@@ -16,11 +16,11 @@ describe('París (decisión 055)', () => {
     expect(tramoEnAltura(SUELO_PARIS, 'paris')).toBe(5);
     expect(tramoEnAltura(SUELO_PARIS + 100, 'paris')).toBe(5);
     expect(tramoEnAltura(SUELO_PARIS, 'madrid')).toBe(4); // en la azotea de Madrid aún es Madrid
-    expect(SUELO_PARIS + EIFFEL.tercera).toBe(SUELO_PARIS + METROS_POR_TRAMO);
+    expect(SUELO_PARIS + EIFFEL.tercera).toBe(SUELO_PARIS + METROS_CIUDAD);
   });
 
   it('la Torre Eiffel: ancha abajo y cada vez más estrecha; sus patas, dentro de su planta', () => {
-    expect(medioAnchoEiffel(0)).toBeCloseTo(50, 5);
+    expect(medioAnchoEiffel(0)).toBeCloseTo(36, 5);
     let antes = Infinity;
     for (let h = 0; h <= EIFFEL.aguja; h += 10) {
       const w = medioAnchoEiffel(h);

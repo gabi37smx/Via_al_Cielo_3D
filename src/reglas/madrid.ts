@@ -116,9 +116,9 @@ export const TREN_MADRID: Rectangulo = {
 export const TORRES = {
   ancho: 48,
   fondo: 48,
-  alto: 220,
+  alto: 150,
   inclinacion: (15 * Math.PI) / 180,
-  separacion: 150,
+  separacion: 110,
 } as const;
 /** Lo que se desplaza la torre hacia la otra por cada metro de subida. */
 export const DESPLOME = Math.tan(TORRES.inclinacion);

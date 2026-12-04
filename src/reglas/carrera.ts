@@ -303,14 +303,15 @@ export const PUNTOS = { llegada: [6, 4, 3, 2], mitad: 1, estrella: 1, bloque: 2 
 /**
  * Los puntos de una etapa para cada participante: los que llegan, por su
  * puesto (como `clasificar`); los que no, `mitad` si han subido al menos la
- * mitad de la pantalla (`subido`: metros desde la base) y 0 si no.
+ * mitad de la pantalla (`subido`: metros desde la base; `alto`: lo que mide
+ * la pantalla, 150 m en las ciudades, decisión 097) y 0 si no.
  */
-export function puntosDeEtapa(participantes: Participante[], llegadas: Llegada[], subido: Map<string, number>): Map<string, number> {
+export function puntosDeEtapa(participantes: Participante[], llegadas: Llegada[], subido: Map<string, number>, alto = ALTO_PANTALLA): Map<string, number> {
   const filas = clasificar(participantes, llegadas, subido);
   return new Map(
     filas.map((f) => {
       if (f.tiempo !== null) return [f.id, PUNTOS.llegada[f.puesto - 1] ?? PUNTOS.llegada[PUNTOS.llegada.length - 1]!];
-      return [f.id, f.altura >= ALTO_PANTALLA / 2 ? PUNTOS.mitad : 0];
+      return [f.id, f.altura >= alto / 2 ? PUNTOS.mitad : 0];
     }),
   );
 }

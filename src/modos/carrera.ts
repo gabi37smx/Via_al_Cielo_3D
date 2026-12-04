@@ -434,7 +434,7 @@ export function crearCarreraEnSala(op: OpcionesCarrera) {
         const presentes = new Set(sala.miembros().map((m) => m.id));
         if (etapaAcabada(participantes, presentes, llegadas, estado.tiempo)) {
           const subido = new Map(participantes.map((p) => [p.id, maximas.get(p.id) ?? 0]));
-          const deEtapa = puntosDeEtapa(participantes, llegadas, subido);
+          const deEtapa = puntosDeEtapa(participantes, llegadas, subido, actual().meta - actual().base);
           const puntos: [string, number][] = [...deEtapa].map(([id, n]) => [id, n + (estrellas.get(id)?.size ?? 0) * PUNTOS.estrella]);
           // Si con esta etapa se cierra un bloque, +2 para quien más puntos ha hecho en él.
           let bonus: string[] = [];
