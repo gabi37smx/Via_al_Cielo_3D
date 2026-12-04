@@ -2,16 +2,16 @@
  * Los GALLOS VOLADORES de París (decisión 059; en el 2D, «gallos voladores»
  * que quitan 10). LÓGICA PURA: sin Three.js, sin DOM y sin red.
  *
- * Como las águilas de la montaña: vuelan de lado a lado por delante de la
- * cara de la Torre Eiffel que se sube (a la altura de los salientes, a entre
- * 1 y 3,5 m de la cara), subiendo y bajando un poco. Si tocan al escalador,
+ * Como las águilas de la montaña: vuelan de lado a lado por la cara de la
+ * Torre Eiffel que se sube, cada uno por encima de un peldaño, a la altura
+ * del cuerpo (decisión 099), subiendo y bajando un poco. Si tocan al escalador,
  * le quitan 10 (con los 1,5 s sin golpes de siempre). Salen solo de la
  * semilla y del tiempo: en una sala todos ven los mismos y también tocan a
  * los rivales del ordenador (la simulación los lleva).
  */
 import { crearAzar, derivarSemilla, entre } from './azar.ts';
-import { CIMA_PARIS, PLATAFORMAS, caraEiffel, centroZigzagEiffel, zCaraSaliente, type Eiffel } from './eiffel.ts';
-import { perfilEsquiva, zEsquiva, type Estorbo, type Perfil } from './esquivar.ts';
+import { CIMA_PARIS, PLATAFORMAS, caraEiffel, zCaraSaliente, type Eiffel } from './eiffel.ts';
+import { elegirCarril, idaYVuelta, type Estorbo } from './esquivar.ts';
 import { aMundoParis } from './paris.ts';
 
 export const GALLOS = {
@@ -21,26 +21,25 @@ export const GALLOS = {
   danio: 10,
   /** Distancia (m) al centro del cuerpo para que golpee. */
   radioGolpe: 0.9,
-  /** Lo que se pasan del zigzag a cada lado (m). */
-  margen: 5,
-  /** Lo que ocupa uno con las alas (m): de ahí lo que se aparta de salientes y plataformas (decisión 086). */
+  /** Lo que ocupa uno con las alas (m): de ahí lo que se aparta de los salientes y las plataformas (decisiones 086 y 099). */
   radio: 0.5,
 } as const;
 
 export interface Gallo {
   id: number;
-  /** Altura media de vuelo (m del juego). */
+  /** Altura media de vuelo (m del juego): a la altura del cuerpo sobre su peldaño (decisión 099). */
   y: number;
-  /** A cuánto vuela de la cara (m): por delante, donde están los salientes. */
-  separacion: number;
+  /** Por dónde va (z del marco de París): encima del peldaño, a media profundidad. */
+  z: number;
+  /** De dónde a dónde va de lado (x del marco de París): el hueco libre alrededor de su peldaño. */
+  u0: number;
+  u1: number;
   /** Velocidad de lado (m/s). */
   rapidez: number;
   /** Dónde está de su ida y vuelta al empezar (0-1). */
   fase: number;
   /** Cuánto sube y baja mientras vuela (m). */
   vaiven: number;
-  /** Para rodear los salientes y las plataformas por delante (decisión 086); sin él, nada que esquivar. */
-  esquiva?: Perfil;
 }
 
 /** Dónde está el gallo (en el mundo) y hacia qué lado vuela (+1 hacia +x, −1 hacia −x). */
@@ -51,22 +50,26 @@ export interface PosicionGallo {
   sentido: 1 | -1;
 }
 
-/** Gallos repartidos por la altura de la torre, cada uno en su franja; ni junto al suelo ni pegados a las plataformas. */
+/**
+ * Gallos repartidos por la altura de la torre, cada uno por encima de un
+ * peldaño, a la altura del cuerpo (decisión 099: así tocan a quien sube); ni
+ * junto al suelo ni pegados a las plataformas (ahí se descansa).
+ */
 export function generarGallos(semilla: number, e: Eiffel, cantidad: number = GALLOS.cantidad): Gallo[] {
   const azar = crearAzar(derivarSemilla(semilla, 3000 + e.indice));
-  const desde = e.base + 10;
-  const hasta = CIMA_PARIS - 6;
+  const estorbos = estorbosEiffel(e);
+  const cara = (_u: number, y: number) => caraEiffel(y).z;
+  const peldanos = e.salientes
+    .filter((s) => s.tipo !== 'descansillo' && s.y > e.base + 9 && s.y < CIMA_PARIS - 7 && PLATAFORMAS.every((p) => Math.abs(s.y + 1 - p.y) >= 3))
+    .map((s) => estorbos[e.salientes.indexOf(s)]!);
   const gallos: Gallo[] = [];
   for (let i = 0; i < cantidad; i++) {
-    let y = desde + ((hasta - desde) * (i + azar())) / cantidad;
-    // Lejos de las plataformas (ahí se descansa).
-    for (const p of PLATAFORMAS) if (Math.abs(y - p.y) < 3) y = p.y + (y < p.y ? -3 : 3);
-    const g: Gallo = { id: e.indice * 100 + i, y, separacion: entre(azar, 1, 3.5), rapidez: entre(azar, 2.5, 4.5), fase: azar(), vaiven: entre(azar, 0.3, 0.8) };
-    const { u, ancho } = centroZigzagEiffel(y);
-    const R = ancho + GALLOS.margen;
-    const r = GALLOS.radio;
-    g.esquiva = perfilEsquiva(estorbosEiffel(e), u - R, u + R, () => [g.y - g.vaiven - r, g.y + g.vaiven + r], r);
-    gallos.push(g);
+    const franja = Math.floor((peldanos.length * (i + azar())) / cantidad);
+    const c = elegirCarril(peldanos, franja, estorbos, cara, GALLOS.radio, azar, { minimo: 6, bueno: 14, intentos: 10, alcance: 14 });
+    const rapidez = entre(azar, 2.5, 4.5);
+    const fase = azar();
+    if (!c) continue;
+    gallos.push({ id: e.indice * 100 + i, y: c.y, z: c.z, u0: c.u0, u1: c.u1, rapidez, fase, vaiven: c.vaiven });
   }
   return gallos;
 }
@@ -80,17 +83,11 @@ function estorbosEiffel(e: Eiffel): Estorbo[] {
 }
 
 export function posicionGallo(g: Gallo, tiempo: number): PosicionGallo {
-  const { u, ancho } = centroZigzagEiffel(g.y);
-  const R = ancho + GALLOS.margen;
-  // Ida y vuelta: un recorrido de 4R (de −R a +R y de vuelta).
-  const vuelta = 4 * R;
-  const p = (((g.fase * vuelta + g.rapidez * tiempo) % vuelta) + vuelta) % vuelta;
-  const ida = p < 2 * R;
-  const desplazado = ida ? -R + p : R - (p - 2 * R);
+  // De lado a lado por el hueco de encima de su peldaño (decisión 099), subiendo y bajando un poco.
+  const { u, sentido } = idaYVuelta(g.u0, g.u1, g.fase, g.rapidez, tiempo);
   const y = g.y + Math.sin(tiempo * 1.7 + g.fase * Math.PI * 2) * g.vaiven;
-  // A su distancia de la cara o, si hay algo que sale más, rodeándolo por delante (decisión 086).
-  const w = aMundoParis(u + desplazado, Math.min(caraEiffel(y).z - g.separacion, zEsquiva(g.esquiva, u + desplazado)));
-  return { x: w.x, y, z: w.z, sentido: ida ? 1 : -1 };
+  const w = aMundoParis(u, g.z);
+  return { x: w.x, y, z: w.z, sentido };
 }
 
 /** ¿Pasa algún gallo a menos de `radio` m de (x, y, z)? Para que se le oiga venir. */

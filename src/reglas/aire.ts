@@ -2,8 +2,9 @@
  * El aire libre de la montaña (tramo 3, decisión 042): las ÁGUILAS y el
  * VIENTO. LÓGICA PURA: sin Three.js, sin DOM y sin red.
  *
- * - Las águilas vuelan de lado a lado delante de la cara de la montaña, por
- *   donde se sube (como en el 2D: van y vuelven, subiendo y bajando un poco).
+ * - Las águilas vuelan de lado a lado por la cara de la montaña, por donde
+ *   se sube (como en el 2D: van y vuelven, subiendo y bajando un poco), cada
+ *   una por encima de un peldaño, a la altura del cuerpo (decisión 099).
  *   Si tocan al escalador le quitan 15 de vida (el 2D: DAÑO_AGUILA = 15).
  * - El viento sopla a RÁFAGAS: cada PERIODO segundos, una ráfaga de unos
  *   segundos que empuja de lado (a lo largo de la cara), a un lado o al otro.
@@ -15,22 +16,24 @@
  */
 import { crearAzar, derivarSemilla, entre } from './azar.ts';
 import { ANCHO_ZIGZAG, RADIO_COLINA, dCara, type Ladera } from './ladera.ts';
-import { perfilEsquiva, zEsquiva, type Perfil } from './esquivar.ts';
+import { elegirCarril, idaYVuelta } from './esquivar.ts';
 
 export const AIRE = {
   /**
-   * Águilas en la ladera: 22, como en el 2D. Con ellas el escalador del
-   * ordenador (que no esquiva) recibe 1,5 golpes por subida (~22 de vida),
-   * parecido a los murciélagos de la cueva (2 golpes, 20 de vida).
+   * Águilas en la ladera. En el 2D eran 22, pero desde la decisión 099 todas
+   * pasan por encima de un peldaño, a la altura del cuerpo: con 22, el
+   * escalador del ordenador (que no esquiva) recibía 4,7 golpes por subida y
+   * moría 1 de cada 8 veces. Con 12, unos 3 golpes (como los rat penats del
+   * Palau en vida perdida).
    */
-  aguilas: 22,
+  aguilas: 12,
   /** Vida que quita un águila (como en el 2D). */
   danioAguila: 15,
   /** Distancia (m) del águila al centro del cuerpo para que golpee: es más grande que un murciélago. */
   radioGolpeAguila: 1,
   /** Lo que ocupa con las alas abiertas (m): de ahí lo que se aparta de los salientes (decisión 086). */
   radioAguila: 0.8,
-  /** Van de −RECORRIDO a +RECORRIDO de lado: todo el zigzag y un poco más. */
+  /** Como mucho van de −RECORRIDO a +RECORRIDO de lado: todo el zigzag y un poco más. */
   recorrido: ANCHO_ZIGZAG + 8,
   /** Cada cuántos segundos hay una ráfaga, cuánto dura y con qué fuerza empuja (m/s). */
   rafaga: { periodo: 8, duracion: 2.6, fuerza: [2.5, 3.5] as const },
@@ -38,10 +41,13 @@ export const AIRE = {
 
 export interface Aguila {
   id: number;
-  /** Altura media de vuelo (m). */
+  /** Altura media de vuelo (m): a la altura del cuerpo sobre su peldaño (decisión 099). */
   y: number;
-  /** A cuánto vuela de la cara de la montaña (m): por delante, donde están los salientes. */
-  separacion: number;
+  /** Lo lejos del pasillo (d, como dCara): encima de su peldaño, a media profundidad. */
+  d: number;
+  /** De dónde a dónde va de lado (u): el hueco libre alrededor de su peldaño. */
+  u0: number;
+  u1: number;
   /** Velocidad de lado (m/s). */
   rapidez: number;
   /** Dónde está de su ida y vuelta al empezar (0-1). */
@@ -50,8 +56,6 @@ export interface Aguila {
   vaiven: number;
   /** Ángulo del pasillo (el marco de la ladera): así se coloca sin la ladera. */
   angulo: number;
-  /** Para rodear los salientes por delante (decisión 086; d, lo lejos del pasillo); sin él, nada que esquivar. */
-  esquiva?: Perfil;
 }
 
 /** Dónde está el águila y hacia qué lado vuela (+1 hacia +u, −1 hacia −u). */
@@ -64,42 +68,39 @@ export interface PosicionAguila {
   sentido: number;
 }
 
-/** Águilas repartidas por la altura de la ladera, cada una en su franja. */
+/**
+ * Águilas repartidas por la altura de la ladera, cada una por encima de un
+ * peldaño, a la altura del cuerpo (decisión 099: así tocan a quien sube).
+ */
 export function generarAguilas(semilla: number, l: Ladera, cantidad: number = AIRE.aguilas): Aguila[] {
   const azar = crearAzar(derivarSemilla(semilla, 3000 + l.indice));
-  const desde = l.base + 14; // la explanada y los primeros saltos, tranquilos
-  const hasta = l.rellano - 6;
   // Lo que sale de la cara: los salientes (su cara de arriba baja un poco hacia la pared: con margen).
   const estorbos = l.salientes.map((s) => ({ u0: s.u - s.ancho / 2, u1: s.u + s.ancho / 2, y0: s.y - s.grosor - 0.2, y1: s.y + 0.2, fuera: dCara(s.y) - s.fondo }));
-  const r = AIRE.radioAguila;
-  return Array.from({ length: cantidad }, (_, i) => {
-    const a: Aguila = {
-      id: l.indice * 100 + i,
-      y: desde + ((hasta - desde) * (i + azar())) / cantidad,
-      separacion: entre(azar, 0.8, 3),
-      rapidez: entre(azar, 3, 5),
-      fase: azar(),
-      vaiven: entre(azar, 0.3, 0.8),
-      angulo: l.angulo,
-    };
-    a.esquiva = perfilEsquiva(estorbos, -AIRE.recorrido, AIRE.recorrido, () => [a.y - a.vaiven - r, a.y + a.vaiven + r], r);
-    return a;
+  const cara = (_u: number, y: number) => dCara(y);
+  // Ni la explanada y los primeros saltos ni junto al rellano de arriba: tranquilos.
+  const peldanos = estorbos.filter((_e, i) => {
+    const s = l.salientes[i]!;
+    return s.tipo !== 'descansillo' && s.y > l.base + 13 && s.y < l.rellano - 7;
   });
+  const aguilas: Aguila[] = [];
+  for (let i = 0; i < cantidad; i++) {
+    const franja = Math.floor((peldanos.length * (i + azar())) / cantidad);
+    const c = elegirCarril(peldanos, franja, estorbos, cara, AIRE.radioAguila, azar, { minimo: 6, bueno: 14, intentos: 10, limites: [-AIRE.recorrido, AIRE.recorrido], alcance: 14 });
+    const rapidez = entre(azar, 3, 5);
+    const fase = azar();
+    if (!c) continue;
+    aguilas.push({ id: l.indice * 100 + i, y: c.y, d: c.z, u0: c.u0, u1: c.u1, rapidez, fase, vaiven: c.vaiven, angulo: l.angulo });
+  }
+  return aguilas;
 }
 
 export function posicionAguila(a: Aguila, tiempo: number): PosicionAguila {
-  const R = AIRE.recorrido;
-  // Ida y vuelta: un recorrido de 4R (de −R a +R y de vuelta).
-  const vuelta = 4 * R;
-  const p = (((a.fase * vuelta + a.rapidez * tiempo) % vuelta) + vuelta) % vuelta;
-  const ida = p < 2 * R;
-  const u = ida ? -R + p : R - (p - 2 * R);
+  // De lado a lado por el hueco de encima de su peldaño (decisión 099), subiendo y bajando un poco.
+  const { u, sentido } = idaYVuelta(a.u0, a.u1, a.fase, a.rapidez, tiempo);
   const y = a.y + Math.sin(tiempo * 1.3 + a.fase * Math.PI * 2) * a.vaiven;
-  // A su distancia de la cara o, si hay un saliente que sale más, rodeándolo por delante (decisión 086).
-  const d = Math.min(dCara(y) - a.separacion, zEsquiva(a.esquiva, u));
   const nx = Math.cos(a.angulo);
   const nz = Math.sin(a.angulo);
-  return { x: nx * d - nz * u, y, z: nz * d + nx * u, u, sentido: ida ? 1 : -1 };
+  return { x: nx * a.d - nz * u, y, z: nz * a.d + nx * u, u, sentido };
 }
 
 /** ¿Pasa alguna águila a menos de `radio` m de (x, y, z)? Para que se oiga venir. */

@@ -152,7 +152,7 @@ describe('Londres y la subida de The Shard (decisión 065)', () => {
 });
 
 describe('los cuervos de The Shard (decisión 065)', () => {
-  it('son 16, quitan 10 y están repartidos por la torre, lejos de los balcones', () => {
+  it('son 9 (decisión 099), quitan 10 y están repartidos por la torre, lejos de los balcones', () => {
     const c = generarCuervos(7, generarShard(7));
     expect(c.length).toBe(CUERVOS.cantidad);
     expect(CUERVOS.danio).toBe(10);
@@ -173,7 +173,7 @@ describe('los cuervos de The Shard (decisión 065)', () => {
       expect(l.z).toBeLessThan(caraShard(p.y).z); // por delante de la cara, nunca dentro
       masBajo = Math.min(masBajo, p.y);
       masAlto = Math.max(masAlto, p.y);
-      if (p.picado > 0.95) expect(Math.abs(l.x)).toBeLessThan(3); // lo más hondo, en el medio
+      if (p.picado > 0.95) expect(Math.abs(l.x - c!.u)).toBeLessThan(c!.R * 0.25); // lo más hondo, en el medio: sobre su peldaño (decisión 099)
     }
     expect(masAlto - masBajo).toBeGreaterThan(1.9);
   });

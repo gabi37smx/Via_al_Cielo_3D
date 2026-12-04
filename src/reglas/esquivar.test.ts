@@ -68,3 +68,32 @@ describe('los animales que vuelan no se meten en los salientes (decisión 086)',
     }, 30_000); // sigue a unos 120 animales 2 minutos: con todas las pruebas a la vez, tarda
   }
 });
+
+describe('los que vuelan pasan entre los peldaños, por donde se sube (decisión 099)', () => {
+  // Gabi: al esquivar iban por delante de los salientes y ya no tocaban a nadie.
+  for (const semilla of [1, 2, 3]) {
+    it(`semilla ${semilla}: cada águila, gallo, cuervo y rat penat pasa a la altura del cuerpo por encima de un peldaño`, () => {
+      const m = crearMundo(semilla);
+      const p = m.peligros;
+      const animales: { nombre: string; donde: (t: number) => { x: number; y: number; z: number } }[] = [
+        ...(p.aguilas ?? []).map((a) => ({ nombre: `águila ${a.id}`, donde: (t: number) => posicionAguila(a, t) })),
+        ...(p.gallos ?? []).map((g) => ({ nombre: `gallo ${g.id}`, donde: (t: number) => posicionGallo(g, t) })),
+        ...(p.cuervos ?? []).map((c) => ({ nombre: `cuervo ${c.id}`, donde: (t: number) => posicionCuervo(c, t) })),
+        ...p.murcielagos.filter((b) => b.recta).map((b) => ({ nombre: `rat penat ${b.id}`, donde: (t: number) => posicionMurcielago(b, t) })),
+      ];
+      expect(animales.length).toBeGreaterThan(40);
+      const lejos: string[] = [];
+      for (const a of animales) {
+        let pasa = false;
+        for (let t = 0; t < 60 && !pasa; t += 0.1) {
+          const q = a.donde(t);
+          const debajo = m.suelo(q.x, q.z, q.y);
+          // Con un peldaño justo debajo, a la altura del cuerpo de quien está de pie en él (su centro, a 0,9 m).
+          if (q.y - debajo >= 0.6 && q.y - debajo <= 1.9 && (m.suelo.grosor?.(q.x, q.z, debajo) ?? 0) > 0) pasa = true;
+        }
+        if (!pasa) lejos.push(a.nombre);
+      }
+      expect(lejos).toEqual([]);
+    }, 30_000);
+  }
+});
