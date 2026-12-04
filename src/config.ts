@@ -109,6 +109,29 @@ export const CONFIG = {
     /** Cuánto responde (fracción de la aceleración, como `controlAire`). */
     paracaidasControl: 0.35,
   },
+  /** El LOBO COMPAÑERO (decisión 094): va contigo jugando solo. */
+  companero: {
+    /** Dónde se pone: detrás del jugador (m). */
+    detras: 2.2,
+    /** Más cerca que esto, se para (m); quieto este rato (s), se sienta. */
+    cerca: 1.3,
+    sentarse: 2.5,
+    /** Más lejos que esto, corre (m). */
+    correrDesde: 5,
+    /** Más lejos que esto (m), o más de `desnivel` por encima o por debajo, salta hasta ti… */
+    saltarDesde: 14,
+    desnivel: 2.5,
+    /** …y más lejos que esto (m: un viaje, un Portal, el paracaídas), aparece a tu lado. */
+    aparecerDesde: 45,
+    /** Lo que tarda el salto (s), según lo largo. */
+    saltoMin: 0.45,
+    saltoMax: 0.9,
+    /** Lo alto que sube en el salto, además del desnivel (m). */
+    saltoAlto: 1.6,
+    /** A cuánto de ti huele un fragmento (m) y el rato que se para a olerlo (s). */
+    olfato: 18,
+    olfatear: 1.8,
+  },
   camara: {
     distancia: 7,
     /** Inclinación inicial y límites (rad; 0 = horizontal, positivo = desde arriba). */

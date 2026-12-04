@@ -31,6 +31,8 @@ export const VAL: Textos = {
   ajSensibilidad: 'Sensibilitat de la càmera',
   ajInvertir: 'Invertir la càmera (amunt i avall)',
   ajFps: 'Mostrar els fps',
+  ajLobo: 'Llop company (jugant a soles)',
+  loboHuele: '🐺 El teu llop olora un fragment a prop',
   ajRestablecer: 'Restablir',
   teclasMenu: 'Jugant: <b>P</b> pausa · <b>Esc</b> deixa el ratolí · <b>F</b> pantalla completa · <b>M</b> so',
   conectando: 'Connectant amb la sala {codigo}…',

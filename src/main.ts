@@ -136,6 +136,8 @@ import { llegadaPortalParis } from './reglas/portalParis.ts';
 import { VIAJE_PORTAL, faseLlegadaParis } from './reglas/viajePortal.ts';
 import { crearBanderines } from './mundo/controles.ts';
 import { crearOsosVista } from './mundo/osos.ts';
+import { crearLoboVista } from './mundo/loboCompanero.ts';
+import { crearCompanero, pasoCompanero } from './bots/companero.ts';
 import { OSOS, crearOsos, osoPersiguiendoCerca } from './reglas/osos.ts';
 import { crearEstrellasDeCima } from './mundo/estrellas.ts';
 import { REACCIONES, crearBocadillos } from './mundo/reacciones.ts';
@@ -447,6 +449,11 @@ mundo.escena.add(personaje.raiz, sombra.mancha);
 const paracaidas = crearParacaidas();
 personaje.raiz.add(paracaidas.mochila);
 mundo.escena.add(paracaidas.vela);
+// El lobo compañero (decisión 094): va contigo jugando solo (se apaga en Ajustes); en la carrera, no.
+let companero = crearCompanero(0, 0, 0);
+const loboVista = crearLoboVista();
+mundo.escena.add(loboVista.grupo);
+const conLobo = () => ajustes().lobo && !carrera;
 // La cámara empieza entre el escalador y el centro del pozo, mirando a la pared (fuera: a la montaña).
 const empiezaFuera = fuera(salida.x, salida.z, salida.y);
 const camara = crearCamaraTerceraPersona(
@@ -767,6 +774,7 @@ function reiniciar(puestoCarrera?: number) {
   enPortal = false;
   manada = crearOsos(semilla);
   avisoOso = false;
+  companero = crearCompanero(e.x - Math.sin(e.orientacion) * CONFIG.companero.detras, e.y, e.z - Math.cos(e.orientacion) * CONFIG.companero.detras, e.orientacion);
   tPortal = -1;
   enRampa = false;
   portalQuieto = false;
@@ -1629,6 +1637,22 @@ const bucle = crearBucle({
     audio.sonarTodos(recordEnEstePaso ? toques.map((t) => (t.sonido === 'derrota' ? { ...t, sonido: 'record' as const } : t)) : toques);
     carrera?.despuesDelPaso(paso, jugador, r);
 
+    // El lobo compañero, detrás de ti; si huele un fragmento que no has cogido, aúlla.
+    if (conLobo()) {
+      const quedan = peligros.fragmentos.filter((f) => !jugador.partida.recogidos.includes(f.id));
+      const lobo = pasoCompanero(companero, jugador.escalador, suelo, limiteConPortales, paso, quedan);
+      const l = companero.cuerpo;
+      if (lobo.huele !== undefined) {
+        audio.sonar('aullido', 0.7);
+        hud.avisar(t('loboHuele'), 'info');
+      }
+      if (lobo.aparece) {
+        audio.sonar('ladrido', 0.6);
+        particulas.soltar('polvo', l.x, l.y + 0.05, l.z, 10, colorPolvo(l.x, l.y, l.z));
+      }
+      if (lobo.aterriza) particulas.soltar('polvo', l.x, l.y + 0.05, l.z, 6, colorPolvo(l.x, l.y, l.z));
+    }
+
     // Un águila que pasa cerca se oye venir (un chillido más flojo que el del golpe).
     esperaGraznido = Math.max(esperaGraznido - paso, 0);
     const yo = jugador.escalador;
@@ -1818,6 +1842,8 @@ const bucle = crearBucle({
     personaje.raiz.visible =
       !pose && jugador.reaparecerEn === 0 && jugador.rescateEn === 0 && (partida.invulnerable === 0 || Math.floor(partida.invulnerable * 12) % 2 === 0);
     sombra.mancha.visible = !pose;
+    loboVista.grupo.visible = conLobo() && !pose && jugador.reaparecerEn === 0;
+    if (loboVista.grupo.visible) loboVista.pintar(companero, alfa, dtReal);
     sombra.colocar(pintado.x, suelo(pintado.x, pintado.z, pintado.y + 0.05), pintado.z, pintado.y);
     const acortar = acortarDeLugar(ladera, pintado.x, pintado.z, { suelo, limite });
     const foco = focoDeCamara();

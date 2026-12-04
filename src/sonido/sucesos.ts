@@ -51,6 +51,8 @@ export const SONIDOS = [
   'rata',
   'gato',
   'camello',
+  'aullido',
+  'ladrido',
 ] as const;
 
 export type Sonido = (typeof SONIDOS)[number];

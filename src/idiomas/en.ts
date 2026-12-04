@@ -31,6 +31,8 @@ export const EN: Textos = {
   ajSensibilidad: 'Camera sensitivity',
   ajInvertir: 'Invert camera (up and down)',
   ajFps: 'Show fps',
+  ajLobo: 'Wolf companion (solo play)',
+  loboHuele: '🐺 Your wolf smells a fragment nearby',
   ajRestablecer: 'Reset',
   teclasMenu: 'While playing: <b>P</b> pause · <b>Esc</b> releases the mouse · <b>F</b> fullscreen · <b>M</b> sound',
   conectando: 'Connecting to room {codigo}…',

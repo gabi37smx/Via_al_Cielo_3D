@@ -17,9 +17,11 @@ export interface Ajustes {
   invertirY: boolean;
   /** El contador de fotogramas por segundo, arriba a la izquierda. */
   mostrarFps: boolean;
+  /** El lobo compañero, jugando solo (decisión 094). */
+  lobo: boolean;
 }
 
-export const DE_FABRICA: Readonly<Ajustes> = { musica: 1, efectos: 1, sensibilidad: 1, invertirY: false, mostrarFps: true };
+export const DE_FABRICA: Readonly<Ajustes> = { musica: 1, efectos: 1, sensibilidad: 1, invertirY: false, mostrarFps: true, lobo: true };
 export const LIMITES = { sensibilidad: [0.5, 2] } as const;
 
 const CLAVE = 'via-al-cielo-3d:ajustes';
@@ -44,6 +46,7 @@ export function leerAjustes(texto: string | null): Ajustes {
     sensibilidad: numero(datos.sensibilidad, LIMITES.sensibilidad[0], LIMITES.sensibilidad[1], F.sensibilidad),
     invertirY: typeof datos.invertirY === 'boolean' ? datos.invertirY : F.invertirY,
     mostrarFps: typeof datos.mostrarFps === 'boolean' ? datos.mostrarFps : F.mostrarFps,
+    lobo: typeof datos.lobo === 'boolean' ? datos.lobo : F.lobo,
   };
 }
 
