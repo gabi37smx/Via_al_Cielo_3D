@@ -5,9 +5,14 @@
  *
  * Se escala la pared de un pozo (idea I2): lo natural es que la cámara vaya
  * por DENTRO, entre el centro y el escalador, mirando a la pared. Así nada se
- * pone en medio. Si no se toca la cámara un rato, vuelve sola a ese sitio
- * (`recolocar`). Si se la gira hasta que la pared queda detrás, se acerca al
- * escalador para no meterse en la roca (`acortarPorPared`).
+ * pone en medio. Mientras no se la gire a mano, va sola a ese sitio
+ * (`recolocar`). PERO si se la gira a mano, SE QUEDA donde se deja (decisión
+ * 090; Gabi: «miro a un sitio, empiezo a correr y va hacia donde estaba
+ * antes enfocado»): adelante es hacia donde mira la cámara, como en los
+ * juegos en tercera persona, y si volviera sola, el escalador giraría con
+ * ella. Vuelve a ir sola al colocarla (al llegar a otro sitio). Si se la gira
+ * hasta que la pared queda detrás, se acerca al escalador para no meterse en
+ * la roca (`acortarPorPared`).
  */
 import * as THREE from 'three';
 import { CONFIG } from '../config.ts';
@@ -52,10 +57,14 @@ export interface CamaraTerceraPersona {
   colocar(giro: number, inclinacion: number): void;
   /**
    * Llamar en cada paso de la lógica con la posición del escalador: si nadie
-   * ha tocado la cámara en un rato, la vuelve poco a poco hacia la pared (o
-   * hacia `ideal`, si se da: fuera, detrás del escalador mirando a la montaña).
+   * la ha girado a mano desde que se colocó, la vuelve poco a poco hacia la
+   * pared (o hacia `ideal`, si se da: fuera, detrás del escalador mirando a la
+   * montaña). Con `aunqueSeHayaGirado` (el paracaídas abierto: va detrás de él),
+   * también si se giró, tras un rato sin tocarla.
    */
-  recolocar(x: number, z: number, paso: number, ideal?: number, inclinacionIdeal?: number): void;
+  recolocar(x: number, z: number, paso: number, ideal?: number, inclinacionIdeal?: number, aunqueSeHayaGirado?: boolean): void;
+  /** ¿Se ha girado a mano desde la última vez que se colocó? (Entonces se queda donde está.) */
+  readonly girada: boolean;
   /**
    * Llamar al pintar con la posición (interpolada) de los pies del escalador.
    * `acortar` (fuera del pozo): qué fracción del segmento mira → cámara se puede usar sin meterse en la roca.
@@ -68,6 +77,8 @@ export function crearCamaraTerceraPersona(camara: THREE.PerspectiveCamera, giroI
   let inclinacion = inclinacionInicial;
   /** Segundos desde la última vez que se giró la cámara a mano. */
   let sinTocar = 0;
+  /** Se ha girado a mano desde que se colocó: se queda donde se deja (decisión 090). */
+  let girada = false;
   const mira = new THREE.Vector3();
   let primera = true;
   /** 0 = a la distancia de siempre; 1 = lejos (con el paracaídas: se ve la vela). Cambia poco a poco. */
@@ -77,8 +88,14 @@ export function crearCamaraTerceraPersona(camara: THREE.PerspectiveCamera, giroI
     get giro() {
       return giro;
     },
+    get girada() {
+      return girada;
+    },
     girar(dGiro, dInclinacion) {
-      if (dGiro !== 0 || dInclinacion !== 0) sinTocar = 0;
+      if (dGiro !== 0 || dInclinacion !== 0) {
+        sinTocar = 0;
+        girada = true;
+      }
       giro += dGiro;
       inclinacion = Math.min(Math.max(inclinacion + dInclinacion, C.inclinacionMin), C.inclinacionMax);
     },
@@ -86,10 +103,12 @@ export function crearCamaraTerceraPersona(camara: THREE.PerspectiveCamera, giroI
       giro = nuevoGiro;
       inclinacion = Math.min(Math.max(nuevaInclinacion, C.inclinacionMin), C.inclinacionMax);
       sinTocar = 0;
+      girada = false;
       primera = true;
     },
-    recolocar(x, z, paso, ideal, inclinacionIdeal) {
+    recolocar(x, z, paso, ideal, inclinacionIdeal, aunqueSeHayaGirado = false) {
       sinTocar += paso;
+      if (girada && !aunqueSeHayaGirado) return;
       // En el centro del pozo no hay «hacia la pared»: se deja como está.
       if (sinTocar < C.esperaRecolocar || (ideal === undefined && Math.hypot(x, z) < 1)) return;
       let falta = (ideal ?? giroHaciaPared(x, z)) - giro;

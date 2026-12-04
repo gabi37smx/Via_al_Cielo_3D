@@ -1611,7 +1611,7 @@ const bucle = crearBucle({
     const planeando = f === e0 && e0.paracaidas === 'abierto';
     const giroIdeal = planeando ? e0.orientacion + Math.PI : fEnCiudad ? giroEnCiudad(f.x, f.z) : afuera ? giroFuera : undefined;
     const inclinacionIdeal = planeando ? CC.inclinacionParacaidas : enTrinchera(f.x, f.z, f.y) ? CC.inclinacionTrinchera : fEnCiudad || afuera ? CC.inclinacionFuera : undefined;
-    camara.recolocar(f.x, f.z, paso, giroIdeal, inclinacionIdeal);
+    camara.recolocar(f.x, f.z, paso, giroIdeal, inclinacionIdeal, planeando);
     anterior.x = e0.x;
     anterior.y = e0.y;
     anterior.z = e0.z;
