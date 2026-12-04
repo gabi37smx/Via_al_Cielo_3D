@@ -103,9 +103,23 @@ export function sueloObstaculos(o: Obstaculos, x: number, z: number, techo: numb
   return mejor;
 }
 
-/** ¿Lo que va de `y0` a `y1` toca el cuerpo con los pies a `h`? (de un escalón a lo alto del cuerpo) */
+/**
+ * Lo grueso de la caja pisable cuya cara de arriba está a `arriba` bajo
+ * (x, z) (decisión 087): saltando por debajo, la cabeza se da con su cara de
+ * abajo (como con los salientes, decisión 084). 0 si no hay ninguna.
+ */
+export function grosorObstaculos(o: Obstaculos, x: number, z: number, arriba: number): number {
+  for (const c of o.cajas) if (c.pisable && Math.abs(c.y1 - arriba) < 1e-6 && sobreCaja(c, x, z)) return c.y1 - (c.y0 ?? 0);
+  return 0;
+}
+
+/**
+ * ¿Lo que va de `y0` a `y1` toca el cuerpo con los pies a `h`? (de un escalón
+ * a lo alto del cuerpo). Con la cabeza justo debajo (el cabezazo la deja ahí,
+ * decisión 087) no: si no, saltando bajo el ala de la avioneta le sacaría de lado.
+ */
 function tocaElCuerpo(y0: number, y1: number, h: number): boolean {
-  return y1 > h + C.escalon + 1e-6 && y0 < h + C.alto;
+  return y1 > h + C.escalon + 1e-6 && y0 < h + C.alto - 1e-3;
 }
 
 /**

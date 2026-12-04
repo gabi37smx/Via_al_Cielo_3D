@@ -10,6 +10,7 @@
  */
 import { crearAzar, derivarSemilla, entre } from './azar.ts';
 import { RADIO_PARED, puntoEnAngulo, type Tramo } from './torre.ts';
+import { perfilEsquiva, zEsquiva, type Estorbo, type Perfil } from './esquivar.ts';
 import { aMundo, dCara, type Ladera } from './ladera.ts';
 import { AIRE, posicionAguila, type Aguila } from './aire.ts';
 import { GALLOS, posicionGallo, type Gallo } from './gallos.ts';
@@ -74,6 +75,11 @@ export interface Murcielago {
    * `fase`, dónde empieza (rad). Sin ella, da vueltas al pozo (`radio`).
    */
   recta?: { x0: number; x1: number; z: number };
+  /**
+   * Dando vueltas al pozo: para rodear los salientes por dentro (decisión
+   * 086; u, lo andado por la pared; z, el radio). Sin él, nada que esquivar.
+   */
+  esquiva?: Perfil;
 }
 
 /**
@@ -122,6 +128,7 @@ export function generarMurcielagos(semilla: number, tramo: Tramo, cantidad: numb
   const azar = crearAzar(derivarSemilla(semilla, 2000 + tramo.indice));
   const desde = tramo.base + 12; // el suelo de salida, tranquilo
   const hasta = tramo.rellano - 6;
+  const estorbos = estorbosPozo(tramo);
   return Array.from({ length: cantidad }, (_, i) => {
     // Repartidos a lo alto (una franja cada uno) para que no se amontonen.
     const y = desde + ((hasta - desde) * (i + azar())) / cantidad;
@@ -133,7 +140,26 @@ export function generarMurcielagos(semilla: number, tramo: Tramo, cantidad: numb
     // rad/s de la columna (a 4 m) les hacían ir al triple.
     const rapidez = entre(azar, 2, 4);
     const sentido = azar() < 0.5 ? -1 : 1;
-    return { id: tramo.indice * 100 + i, y, radio, fase, velocidad: (sentido * rapidez) / radio, vaiven: entre(azar, 0.3, 0.9) };
+    const m: Murcielago = { id: tramo.indice * 100 + i, y, radio, fase, velocidad: (sentido * rapidez) / radio, vaiven: entre(azar, 0.3, 0.9) };
+    const r = RADIO_MURCIELAGO;
+    m.esquiva = perfilEsquiva(estorbos, 0, VUELTA_POZO, () => [m.y - m.vaiven - r, m.y + m.vaiven + r], r, VUELTA_POZO);
+    return m;
+  });
+}
+
+/** Lo que ocupa un murciélago con las alas (m): de ahí lo que se aparta de los salientes (decisión 086). */
+const RADIO_MURCIELAGO = 0.35;
+/** Una vuelta entera a la pared del pozo (m). */
+const VUELTA_POZO = 2 * Math.PI * RADIO_PARED;
+
+/** Lo que sale de la pared del pozo, en lo andado por ella (u) y el radio (z: hacia la pared, más grande). */
+function estorbosPozo(tramo: Tramo): Estorbo[] {
+  return tramo.salientes.map((s) => {
+    const fuera = RADIO_PARED - s.fondo;
+    // El ancho, visto desde el borde de dentro (ahí abarca más ángulo que en la pared).
+    const medio = Math.atan2(s.ancho / 2, fuera) * RADIO_PARED;
+    const u = ((((s.angulo % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI)) * RADIO_PARED);
+    return { u0: u - medio, u1: u + medio, y0: s.y - s.grosor, y1: s.y, fuera };
   });
 }
 
@@ -162,10 +188,12 @@ export function posicionMurcielago(m: Murcielago, tiempo: number): Punto {
     return { x: enLaRecta(m, m.recta, tiempo).x, y: m.y + Math.sin(tiempo * 2.1 + m.fase) * m.vaiven, z: m.recta.z };
   }
   const a = m.fase + m.velocidad * tiempo;
+  // Pegado a la pared o, donde sale un saliente, rodeándolo por dentro (decisión 086).
+  const radio = Math.min(m.radio, zEsquiva(m.esquiva, a * RADIO_PARED));
   return {
-    x: Math.cos(a) * m.radio,
+    x: Math.cos(a) * radio,
     y: m.y + Math.sin(tiempo * 2.1 + m.fase) * m.vaiven,
-    z: Math.sin(a) * m.radio,
+    z: Math.sin(a) * radio,
   };
 }
 

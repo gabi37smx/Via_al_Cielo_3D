@@ -11,7 +11,9 @@
  * mismas y también muerden a los rivales del ordenador.
  */
 import { crearAzar, derivarSemilla, entre } from './azar.ts';
-import { TERRAZAS, aMundoNuevaYork, type Empire } from './nuevaYork.ts';
+import { TERRAZAS, aMundoNuevaYork, alturaSueloNuevaYorkLocal, limiteNuevaYorkLocal, type Empire } from './nuevaYork.ts';
+import { grosorEmpire } from './grosores.ts';
+import { rectaQueCabe, trozoLibre, type Cuerpo, type Entorno } from './caminos.ts';
 import { SUELO_NUEVA_YORK } from './nuevaYorkMarco.ts';
 
 export const RATAS = {
@@ -25,6 +27,8 @@ export const RATAS = {
   alto: 0.45,
   /** Velocidad (m/s): más que un oso, menos que el escalador corriendo. */
   rapidez: [3.5, 5.5] as const,
+  /** Lo que ocupa una (m), para no cruzar nada (decisión 086). */
+  cuerpo: { radio: 0.25, alto: 0.4 } as Cuerpo,
 } as const;
 
 /** Por dónde corren las de la avenida: delante de la torre, hasta el Portal de llegada. */
@@ -57,25 +61,43 @@ export function generarRatas(semilla: number, t: Empire): Rata[] {
   const nueva = (y: number, desde: { x: number; z: number }, hasta: { x: number; z: number }) =>
     ratas.push({ id: t.indice * 100 + ratas.length, y, desde, hasta, rapidez: entre(azar, RATAS.rapidez[0], RATAS.rapidez[1]), fase: azar() });
   const A = AVENIDA;
+  // Las rectas, sin cruzar nada que choque: los taxis, el autobús, las farolas, el toro… (decisión 086).
+  const en = entornoNuevaYork(t);
+  const c = RATAS.cuerpo;
   for (let i = 0; i < RATAS.enLaAvenida; i++) {
-    // Rectas de 25 a 50 m, unas de lado y otras hacia la torre.
-    const largo = entre(azar, 25, 50);
-    const angulo = azar() * Math.PI;
-    const cx = entre(azar, A.x0 + largo / 2, A.x1 - largo / 2);
-    const cz = entre(azar, A.z0 + 6, A.z1 - 6);
-    const dx = (Math.cos(angulo) * largo) / 2;
-    const dz = Math.max(Math.min((Math.sin(angulo) * largo) / 2, (A.z1 - A.z0) / 2 - 6), -((A.z1 - A.z0) / 2 - 6));
-    nueva(SUELO_NUEVA_YORK, { x: cx - dx, z: Math.max(cz - dz, A.z0) }, { x: cx + dx, z: Math.min(cz + dz, A.z1) });
+    const r = rectaQueCabe(en, SUELO_NUEVA_YORK, c, () => {
+      // Rectas de 25 a 50 m, unas de lado y otras hacia la torre.
+      const largo = entre(azar, 25, 50);
+      const angulo = azar() * Math.PI;
+      const cx = entre(azar, A.x0 + largo / 2, A.x1 - largo / 2);
+      const cz = entre(azar, A.z0 + 6, A.z1 - 6);
+      const dx = (Math.cos(angulo) * largo) / 2;
+      const dz = Math.max(Math.min((Math.sin(angulo) * largo) / 2, (A.z1 - A.z0) / 2 - 6), -((A.z1 - A.z0) / 2 - 6));
+      return { desde: { x: cx - dx, z: Math.max(cz - dz, A.z0) }, hasta: { x: cx + dx, z: Math.min(cz + dz, A.z1) } };
+    });
+    if (r) nueva(SUELO_NUEVA_YORK, r.desde, r.hasta);
   }
   for (const terraza of TERRAZAS) {
     const f = terraza.franja;
     for (let k = 0; k < RATAS.porTerraza; k++) {
-      // De lado a lado de la franja, por el medio (cada una algo más hacia fuera o hacia dentro).
+      // De lado a lado de la franja, por el medio (cada una algo más hacia fuera o hacia dentro), por lo libre.
       const z = f.z0 + (f.z1 - f.z0) * (k === 0 ? 0.35 : 0.65);
-      nueva(terraza.y, { x: f.x0 + 1.5, z }, { x: f.x1 - 1.5, z });
+      const r = trozoLibre(en, { x: f.x0 + 1.5, z }, { x: f.x1 - 1.5, z }, terraza.y, c, 6);
+      if (r) nueva(terraza.y, r.desde, r.hasta);
     }
   }
   return ratas;
+}
+
+/** El suelo y los límites de Nueva York, en su marco (para las rectas). */
+export function entornoNuevaYork(t: Empire): Entorno {
+  const suelo = Object.assign((x: number, z: number, techo: number) => alturaSueloNuevaYorkLocal(t, x, z, techo), {
+    grosor: (x: number, z: number, arriba: number) => {
+      const w = aMundoNuevaYork(x, z);
+      return grosorEmpire(t, w.x, w.z, arriba);
+    },
+  });
+  return { suelo, limite: limiteNuevaYorkLocal };
 }
 
 /** Dónde está la rata en `tiempo` (s): va y vuelve por su recta sin parar. */

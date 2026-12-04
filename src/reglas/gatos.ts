@@ -12,7 +12,9 @@
  * del ordenador.
  */
 import { crearAzar, derivarSemilla, entre } from './azar.ts';
-import { ANDAMIO, COLISEO, DESCANSOS_ROMA, PORTAL_LLEGADA_ROMA, aMundoRoma, puntoEnParada, type Coliseo } from './roma.ts';
+import { ANDAMIO, COLISEO, DESCANSOS_ROMA, PORTAL_LLEGADA_ROMA, aMundoRoma, alturaSueloRomaLocal, limiteRomaLocal, puntoEnParada, type Coliseo } from './roma.ts';
+import { grosorColiseo } from './grosores.ts';
+import { rectaQueCabe, trozoLibre, type Cuerpo, type Entorno } from './caminos.ts';
 import { SUELO_ROMA } from './romaMarco.ts';
 
 export const GATOS = {
@@ -57,23 +59,44 @@ export function generarGatos(semilla: number, t: Coliseo): Gato[] {
   const nuevo = (y: number, desde: { x: number; z: number }, hasta: { x: number; z: number }) =>
     gatos.push({ id: t.indice * 100 + gatos.length, y, desde, hasta, rapidez: entre(azar, GATOS.rapidez[0], GATOS.rapidez[1]), fase: azar() });
   const P = PLAZA;
+  // Las rectas, sin cruzar nada que choque: las Vespas, los pinos, el arco, las ánforas… (decisión 086).
+  const en = entornoRoma(t);
+  const c = CUERPO_GATO;
   for (let i = 0; i < GATOS.enLaPlaza; i++) {
-    const largo = entre(azar, 25, 45);
-    const angulo = azar() * Math.PI;
-    const cx = entre(azar, P.x0 + largo / 2, P.x1 - largo / 2);
-    const medio = (P.z1 - P.z0) / 2 - 6;
-    const cz = entre(azar, P.z0 + 6, P.z1 - 6);
-    const dx = (Math.cos(angulo) * largo) / 2;
-    const dz = Math.max(Math.min((Math.sin(angulo) * largo) / 2, medio), -medio);
-    nuevo(SUELO_ROMA, { x: cx - dx, z: Math.max(cz - dz, P.z0) }, { x: cx + dx, z: Math.min(cz + dz, P.z1) });
+    const r = rectaQueCabe(en, SUELO_ROMA, c, () => {
+      const largo = entre(azar, 25, 45);
+      const angulo = azar() * Math.PI;
+      const cx = entre(azar, P.x0 + largo / 2, P.x1 - largo / 2);
+      const medio = (P.z1 - P.z0) / 2 - 6;
+      const cz = entre(azar, P.z0 + 6, P.z1 - 6);
+      const dx = (Math.cos(angulo) * largo) / 2;
+      const dz = Math.max(Math.min((Math.sin(angulo) * largo) / 2, medio), -medio);
+      return { desde: { x: cx - dx, z: Math.max(cz - dz, P.z0) }, hasta: { x: cx + dx, z: Math.min(cz + dz, P.z1) } };
+    });
+    if (r) nuevo(SUELO_ROMA, r.desde, r.hasta);
   }
   for (const parada of DESCANSOS_ROMA) {
-    // Por el medio de su franja, de lado a lado de lo que se pisa cerca de la subida (en el andamio, más corto).
+    // Por el medio de su franja, de lado a lado de lo que se pisa cerca de la subida (en el andamio, más corto), por lo libre.
     const ancho = parada.tipo === 'plataforma' ? ANDAMIO.x1 - 1 : 18;
     const z = puntoEnParada(parada);
-    nuevo(parada.y, { x: -ancho, z }, { x: ancho, z });
+    const r = trozoLibre(en, { x: -ancho, z }, { x: ancho, z }, parada.y, c, 6);
+    if (r) nuevo(parada.y, r.desde, r.hasta);
   }
   return gatos;
+}
+
+/** Lo que ocupa un gato (m), para no cruzar nada (decisión 086). */
+export const CUERPO_GATO: Cuerpo = { radio: 0.3, alto: 0.5 };
+
+/** El suelo y los límites de Roma, en su marco (para las rectas). */
+export function entornoRoma(t: Coliseo): Entorno {
+  const suelo = Object.assign((x: number, z: number, techo: number) => alturaSueloRomaLocal(t, x, z, techo), {
+    grosor: (x: number, z: number, arriba: number) => {
+      const w = aMundoRoma(x, z);
+      return grosorColiseo(t, w.x, w.z, arriba);
+    },
+  });
+  return { suelo, limite: limiteRomaLocal };
 }
 
 /** Dónde está el gato en `tiempo` (s): va y vuelve por su recta sin parar. */

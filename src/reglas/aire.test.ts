@@ -32,9 +32,10 @@ describe('las águilas', () => {
         const { d, u } = aLocal(l, p.x, p.z);
         expect(u).toBeCloseTo(p.u, 6);
         expect(Math.abs(u)).toBeLessThanOrEqual(AIRE.recorrido + 1e-9);
-        // Delante de la cara, entre 0,8 y 3 m (donde están los salientes).
+        // Delante de la cara, entre 0,8 y 3 m (donde están los salientes) o, rodeando uno que sale más
+        // (decisión 086), algo más fuera: nunca más que lo que sale el más grande y lo que ocupa ella.
         expect(dCara(p.y) - d).toBeGreaterThanOrEqual(0.8 - 1e-6);
-        expect(dCara(p.y) - d).toBeLessThanOrEqual(3 + 1e-6);
+        expect(dCara(p.y) - d).toBeLessThanOrEqual(Math.max(3, ...l.salientes.map((s) => s.fondo + dCara(p.y) - dCara(s.y))) + AIRE.radioAguila + 0.15 + 1e-6);
         expect(Math.abs(p.y - a.y)).toBeLessThanOrEqual(a.vaiven + 1e-9);
         sentidos.add(p.sentido);
       }

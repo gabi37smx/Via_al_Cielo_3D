@@ -5,7 +5,7 @@
  * todos con las mismas reglas.
  */
 import type { Suelo } from '../jugador/control.ts';
-import { alturaSueloLadera, generarLadera, limiteMundo, type Ladera, type Limite } from './ladera.ts';
+import { CIMA, alturaSueloLadera, generarLadera, limiteMundo, type Ladera, type Limite } from './ladera.ts';
 import { aMundoMadrid, enMadrid } from './madrid.ts';
 import { alturaSueloMadridConPuerta, generarFragmentosPuerta, generarPuerta, limiteMadridConPuerta, type Puerta } from './puerta.ts';
 import { generarFragmentosPalau, generarPalau, type Palau } from './palau.ts';
@@ -25,7 +25,9 @@ import { generarGatos, type Gato } from './gatos.ts';
 import { aMundoElCairo, alturaSueloElCairo, enElCairo, generarFragmentosPiramide, generarPiramide, limiteElCairo, type Piramide } from './elCairo.ts';
 import { generarCamellos, type Camello } from './camellos.ts';
 import { alturaSueloTorre, generarTramo, type Tramo } from './torre.ts';
-import { aMundoValencia, alturaSueloValencia, enValencia, limiteValencia } from './valencia.ts';
+import { aMundoValencia, alturaSueloValencia, enValencia, grosorAvionetaValencia, limiteValencia } from './valencia.ts';
+import { obstaculosCima } from './vuelo.ts';
+import { fueraDeObstaculos, grosorObstaculos, sueloObstaculos } from './obstaculos.ts';
 import { grosorColiseo, grosorEiffel, grosorEmpire, grosorLadera, grosorPalau, grosorPiramide, grosorPuerta, grosorShard, grosorTorre } from './grosores.ts';
 
 export interface Mundo {
@@ -66,7 +68,16 @@ export function crearMundo(semilla: number): Mundo {
   const empire = generarEmpire(semilla);
   const coliseo = generarColiseo(semilla);
   const piramide = generarPiramide(semilla);
-  const limiteMontana = limiteMundo(ladera);
+  const limiteLadera = limiteMundo(ladera);
+  // La avioneta de la cima, pieza a pieza (decisión 087): sus alas se pisan y no se atraviesan.
+  const avioneta = obstaculosCima(ladera);
+  const cercaDeLaCima = (y: number) => y > CIMA - 1 && y < CIMA + 4;
+  const limiteMontana: Limite = (p, y) => {
+    const choque = cercaDeLaCima(y) ? fueraDeObstaculos(avioneta, p, y - CIMA) : null;
+    return limiteLadera(p, y) ?? choque;
+  };
+  const sueloAvioneta = (x: number, z: number, techo: number) => (techo >= CIMA ? CIMA + sueloObstaculos(avioneta, x, z, techo - CIMA) : -Infinity);
+  const grosorAvioneta = (x: number, z: number, arriba: number) => (cercaDeLaCima(arriba) ? grosorObstaculos(avioneta, x, z, arriba - CIMA) : 0);
   return {
     semilla,
     tramos,
@@ -94,7 +105,7 @@ export function crearMundo(semilla: number): Mundo {
             ? alturaSueloElCairo(piramide, x, z, techo)
           : enValencia(x, z)
             ? alturaSueloValencia(x, z, techo, palau)
-            : Math.max(alturaSueloTorre(tramos, x, z, techo), alturaSueloLadera(ladera, x, z, techo)),
+            : Math.max(alturaSueloTorre(tramos, x, z, techo), alturaSueloLadera(ladera, x, z, techo), sueloAvioneta(x, z, techo)),
       // Solo hay hielo en la montaña: en las ciudades, las cuestas (la rampa del Portal) no resbalan.
       {
         resbala: (x: number, z: number) => !enMadrid(x, z) && !enValencia(x, z) && !enParis(x, z) && !enLondres(x, z) && !enNuevaYork(x, z) && !enRoma(x, z) && !enElCairo(x, z),
@@ -113,8 +124,8 @@ export function crearMundo(semilla: number): Mundo {
                     : enElCairo(x, z)
                       ? grosorPiramide(piramide, x, z, arriba)
                       : enValencia(x, z)
-                        ? grosorPalau(palau, x, z, arriba)
-                        : grosorTorre(tramos, x, z, arriba) || grosorLadera(ladera, x, z, arriba),
+                        ? grosorPalau(palau, x, z, arriba) || grosorAvionetaValencia(x, z, arriba)
+                        : grosorTorre(tramos, x, z, arriba) || grosorLadera(ladera, x, z, arriba) || grosorAvioneta(x, z, arriba),
       },
     ),
     limite: (p, y) =>

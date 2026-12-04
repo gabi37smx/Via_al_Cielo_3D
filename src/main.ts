@@ -59,13 +59,13 @@ import { crearLluvia } from './mundo/lluvia.ts';
 import { cuervoCerca } from './reglas/cuervos.ts';
 import { crearNuevaYork } from './mundo/nuevaYork.ts';
 import { crearRatas } from './mundo/ratas.ts';
-import { rataCerca } from './reglas/ratas.ts';
+import { posicionRata, rataCerca } from './reglas/ratas.ts';
 import { crearRoma } from './mundo/roma.ts';
 import { crearGatos } from './mundo/gatos.ts';
-import { gatoCerca } from './reglas/gatos.ts';
+import { gatoCerca, posicionGato } from './reglas/gatos.ts';
 import { crearElCairo } from './mundo/elCairo.ts';
 import { crearCamellos } from './mundo/camellos.ts';
-import { camelloCerca } from './reglas/camellos.ts';
+import { camelloCerca, posicionCamello } from './reglas/camellos.ts';
 import {
   CIMA_EL_CAIRO,
   INDICE_EL_CAIRO,
@@ -1934,6 +1934,16 @@ if (import.meta.env.DEV) Object.assign(window, {
     /** Pone la cámara en un giro e inclinación exactos (rad; giro 0 = la cámara en +z del escalador). Para capturas. */
     colocarCamara(giro: number, inclinacion: number) {
       camara.colocar(giro, inclinacion);
+    },
+    /** Pone al escalador junto a un animal del suelo (la `i`-ésima rata, gato o camello), a `lejos` m: para ver cómo es (capturas). */
+    irJuntoA(animal: 'rata' | 'gato' | 'camello', i = 0, lejos = 1.6) {
+      const t = jugador.partida.tiempo;
+      const p = animal === 'rata' ? posicionRata(peligros.ratas![i]!, t) : animal === 'gato' ? posicionGato(peligros.gatos![i]!, t) : posicionCamello(peligros.camellos![i]!, t);
+      const x = p.x + Math.sin(p.rumbo + Math.PI / 2) * lejos;
+      const z = p.z + Math.cos(p.rumbo + Math.PI / 2) * lejos;
+      Object.assign(jugador.escalador, { x, y: p.y + 0.05, z, vx: 0, vy: 0, vz: 0, enSuelo: false });
+      Object.assign(anterior, { x, y: p.y + 0.05, z });
+      return p.rumbo;
     },
     /** Pone al escalador dentro de la grieta, a 440 m, delante de la entrada del pasillo (para probar la salida). */
     irAlPasillo() {
