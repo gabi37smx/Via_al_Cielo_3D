@@ -40,6 +40,16 @@ const RADIO_CUERPO = CONFIG.escalador.radio;
 
 /** La torre (m sobre el suelo de Londres): el medio lado abajo, los balcones, el mirador (la meta) y la punta. */
 export const SHARD = { base: 32, balcones: [51, 102], mirador: 150, punta: 205 } as const;
+/**
+ * Hasta dónde llega el cristal de la torre (m sobre el suelo); encima, las
+ * astillas de la punta. Tiene que quedar POR DEBAJO de la punta: más arriba,
+ * `medioAnchoShard` ya no estrecha, y el cristal dibujado (de abajo a aquí,
+ * en línea recta) quedaba varios metros por delante de la cara que se pisa.
+ * Pasó al bajar la torre a 150 m (decisión 097: el cristal seguía a 268 m) y
+ * los salientes se veían cortos, con el escalador y los cuervos metidos en el
+ * cristal (decisión 100).
+ */
+export const CRISTAL_SHARD = Math.round(SHARD.punta * 0.89);
 export const BASE_LONDRES = SUELO_LONDRES;
 export const CIMA_LONDRES = SUELO_LONDRES + SHARD.mirador;
 
