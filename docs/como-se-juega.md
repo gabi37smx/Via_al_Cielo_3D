@@ -18,7 +18,7 @@ Eres un escalador (o una escaladora) que sube **todo lo alto que puede**: empiez
 | Agarrarse y trepar | si te quedas corto y el borde queda a la altura de las manos, te agarras solo; Espacio o empujar hacia el borde = trepar; hacia atrás = soltarte | | |
 | Paracaídas | se abre solo al caer desde muy alto (te lo dan en lo alto del Palau); lleva **la senyera** y «VIA AL CEL»; se guía con W, A, D y el ratón; la cámara va detrás y, si se metería en el Palau, sube y te mira desde más arriba | stick izquierdo | joystick y el dedo |
 | Viajes (avioneta, tren) | tócalos para subir; Espacio o Enter saltan la escena | A | ⤒ |
-| Cámara | ratón (clic para capturarlo, Esc lo suelta) o Q/E; se queda donde la dejas y vas hacia donde miras | stick derecho | **arrastrar el dedo** por la pantalla |
+| Cámara | ratón (clic para capturarlo, Esc lo suelta) o Q/E; se queda donde la dejas y vas hacia donde miras; si va a quedar dentro de algo (un edificio, la Esfinge, un taxi), se acerca a ti | stick derecho | **arrastrar el dedo** por la pantalla |
 | Pausa y controles | P | | **⏸** (arriba, en la fila de botones) |
 | Pantalla completa / sonido | F / M | | **🔊** y **⛶** arriba, entre «Salir de la sala» y la pausa (en el menú, abajo a la derecha). En el iPhone no hay pantalla completa: solo el 🔊 |
 | En red: mirar a los demás (ya en la meta) | C | | **👁** |

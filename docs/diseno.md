@@ -281,6 +281,11 @@ Cada una en **su propia rama**: se prueba y, si no convence, no se fusiona y `ma
   - **Lo que ha encontrado y queda por hacer** (con 3 semillas): la cámara se mete en la **Esfinge** (El Cairo) y en cosas de Roma, París y Nueva York (en esas ciudades no hay nada que la aparte: punto «Cámara» del plan); en París, «dentro» junto a la torre; en Valencia, dos empujones. Falta, de la idea: el botón «Informe del lobo» en la pausa y comparar lo que se ve con lo que choca (en el navegador).
   - Las pruebas pueden tardar hasta 30 s cada una (`vite.config.ts`): las que simulan subidas y carreras enteras, con todas a la vez, pasaban de los 5 s.
 
+- **093 · La cámara no se mete en lo macizo de ninguna ciudad (4-dic).** El lobo probador (092) la vio **dentro de la Esfinge** y de cosas de Roma, París y Nueva York: Madrid, Valencia y la montaña tenían su forma de apartarla de las paredes, pero París, Londres, Nueva York, Roma y El Cairo, ninguna. Ahora, en esas cinco, `acortarConChoques` (`reglas/vistaCamara.ts`) recorre a trocitos la línea de la mira a la cámara y se para al **entrar** en algo macizo (`metidoEnAlgo`: lo que choca la sacaría y encima hay algo que se pisa; el agua y el borde de la plaza chocan pero no tapan). Andando, la cámara se acerca; con el paracaídas, sube (091). El lobo usa la misma regla.
+  - **Y la física (sigue la 092):** al cambiar de altura, al subir **o al bajar**, se vuelve a mirar lo que choca (`control.ts` 7b): saltando junto a las patas de la Eiffel (inclinadas por dentro) se metía en ellas. París queda limpio.
+  - **Lo que el lobo aún ve** (5 semillas): en la montaña, al pie, la cámara se mete un poco en el borde de la colina nevada; unos pocos empujones junto al pie curvo del Palau (Valencia), en la trinchera de Madrid y en la montaña. Pequeños; apuntados.
+  - Pruebas en `vistaCamara.test.ts`. `npm run simular`: 20 de 20 en las 10.
+
 ## Pendiente
 
 - **Rúbrica de la sesión 8** (release y defensa): aún no está publicada. La semana que viene el profesor publicará una guía y la rúbrica irá saliendo poco a poco, como en los otros proyectos.
