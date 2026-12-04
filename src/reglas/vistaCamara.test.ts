@@ -34,3 +34,16 @@ describe('la cámara no se mete en lo macizo de las ciudades', () => {
     expect(acortarConChoques(m, punto(0, 1.2, -260), punto(0, 1.8, -267))).toBe(1);
   });
 });
+
+describe('cuándo trepa, para la cámara (decisión 102)', () => {
+  it('desde 2,5 m sobre el suelo de cada pantalla: en la cueva, en Madrid y en Londres', () => {
+    expect(trepandoParaCamara(5, 1, 0)).toBe(false);
+    expect(trepandoParaCamara(5, 3, 0)).toBe(true);
+    const m = aMundoMadrid(-40, 0);
+    expect(trepandoParaCamara(m.x, SUELO_MADRID + 2, m.z)).toBe(false);
+    expect(trepandoParaCamara(m.x, SUELO_MADRID + 3, m.z)).toBe(true);
+    const l = aMundoLondres(0, -40);
+    expect(trepandoParaCamara(l.x, SUELO_LONDRES + 1, l.z)).toBe(false);
+    expect(trepandoParaCamara(l.x, SUELO_LONDRES + 60, l.z)).toBe(true);
+  });
+});
