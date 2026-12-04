@@ -77,3 +77,35 @@ describe('con el paracaídas, si la cámara se metería en un edificio, sube (de
     expect(libre.position.y).toBeLessThan(8);
   });
 });
+
+describe('trepando, la cámara vuelve detrás y se aleja (decisión 102)', () => {
+  it('girada a mano, en el suelo se queda; trepando vuelve sola detrás tras un rato sin tocarla', () => {
+    const c = crearCamaraTerceraPersona(new THREE.PerspectiveCamera(), 0, 0.3);
+    c.girar(2, 0);
+    for (let i = 0; i < 600; i++) c.recolocar(0, 5, 1 / 60, 1); // en el suelo
+    expect(c.giro).toBe(2);
+    // Trepando: mientras se mueve el ratón, no la toca; al dejarlo, vuelve.
+    for (let i = 0; i < 30; i++) {
+      c.girar(0.001, 0);
+      c.recolocar(0, 5, 1 / 60, 1, undefined, true);
+    }
+    expect(c.giro).toBeCloseTo(2.03, 3);
+    for (let i = 0; i < 600; i++) c.recolocar(0, 5, 1 / 60, 1, undefined, true);
+    expect(c.giro).toBeCloseTo(1, 3);
+  });
+
+  it('trepando se aleja un poco y mira más arriba: se ven los salientes de alrededor', () => {
+    const suelo = new THREE.PerspectiveCamera();
+    const trepa = new THREE.PerspectiveCamera();
+    const a = crearCamaraTerceraPersona(suelo, 0, 0.3);
+    const b = crearCamaraTerceraPersona(trepa, 0, 0.3);
+    for (let i = 0; i < 600; i++) {
+      a.seguir(0, 50, 0, 1 / 60, () => 1);
+      b.seguir(0, 50, 0, 1 / 60, () => 1, false, true);
+    }
+    const lejosA = Math.hypot(suelo.position.x, suelo.position.z);
+    const lejosB = Math.hypot(trepa.position.x, trepa.position.z);
+    expect(lejosB).toBeGreaterThan(lejosA + 2);
+    expect(trepa.position.y).toBeGreaterThan(suelo.position.y);
+  });
+});

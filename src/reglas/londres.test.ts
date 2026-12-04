@@ -5,6 +5,7 @@ import { CUERVOS, cuervoCerca, generarCuervos, posicionCuervo } from './cuervos.
 import { CIMA_PARIS } from './eiffel.ts';
 import {
   BALCONES,
+  CRISTAL_SHARD,
   CABINAS_LONDRES,
   CIMA_LONDRES,
   FAROLAS_LONDRES,
@@ -221,5 +222,19 @@ describe('lo de la plaza choca (decisión 083)', () => {
     const [x, z] = FAROLAS_LONDRES[2]!;
     const fin = andar(x - 4, z, ESTE, 120);
     expect(fin.x).toBeLessThan(x);
+  });
+});
+
+describe('el cristal de The Shard va donde se pisa (decisión 100)', () => {
+  it('llega más arriba del mirador pero no pasa de la punta: así, dibujado en línea recta, coincide con la cara', () => {
+    expect(CRISTAL_SHARD).toBeGreaterThan(SHARD.mirador + 10);
+    expect(CRISTAL_SHARD).toBeLessThan(SHARD.punta);
+    // El cristal es una pirámide recta de 0 a CRISTAL_SHARD: a cada altura de la subida, su cara está donde la de las reglas.
+    const abajo = medioAnchoShard(0);
+    const arriba = medioAnchoShard(CRISTAL_SHARD);
+    for (let h = 0; h <= SHARD.mirador; h += 5) {
+      const dibujado = abajo + ((arriba - abajo) * h) / CRISTAL_SHARD;
+      expect(Math.abs(dibujado - medioAnchoShard(h))).toBeLessThan(0.01);
+    }
   });
 });

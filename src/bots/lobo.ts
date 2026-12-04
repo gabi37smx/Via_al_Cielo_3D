@@ -26,7 +26,7 @@ import type { Escalador, Suelo } from '../jugador/control.ts';
 import { PASO } from '../nucleo/bucle.ts';
 import { limitePozo, type Ladera, type Limite } from '../reglas/ladera.ts';
 import { RADIO_PARED } from '../reglas/torre.ts';
-import { acortarDeLugar, metidoEnAlgo, vistaIdeal, type ChoquesDelMundo } from '../reglas/vistaCamara.ts';
+import { acortarDeLugar, metidoEnAlgo, trepandoParaCamara, vistaIdeal, type ChoquesDelMundo } from '../reglas/vistaCamara.ts';
 
 export type TipoIncidencia = 'atasco' | 'dentro' | 'hundido' | 'empujon' | 'caida' | 'camara';
 
@@ -83,9 +83,12 @@ export const LOBO = {
 export function camaraDelJuego(l: Ladera, x: number, y: number, z: number, mundo?: ChoquesDelMundo): { x: number; y: number; z: number; giro: number; inclinacion: number } {
   const C = CONFIG.camara;
   const { giro, inclinacion } = vistaIdeal(l, x, y, z);
-  const mira = { x, y: y + C.alturaMira, z };
-  const horizontal = Math.cos(inclinacion) * C.distancia;
-  let c = { x: mira.x + Math.sin(giro) * horizontal, y: mira.y + Math.sin(inclinacion) * C.distancia, z: mira.z + Math.cos(giro) * horizontal };
+  // Trepando, más lejos y mirando más arriba (decisión 102).
+  const trepando = trepandoParaCamara(x, y, z);
+  const distancia = trepando ? C.distanciaTrepando : C.distancia;
+  const mira = { x, y: y + (trepando ? C.alturaMiraTrepando : C.alturaMira), z };
+  const horizontal = Math.cos(inclinacion) * distancia;
+  let c = { x: mira.x + Math.sin(giro) * horizontal, y: mira.y + Math.sin(inclinacion) * distancia, z: mira.z + Math.cos(giro) * horizontal };
   // Como mundo/camara.ts: en el pozo, la pared; fuera, lo del sitio.
   const radio = RADIO_PARED - C.margenPared;
   const enPozo = Math.hypot(mira.x, mira.z) < radio;

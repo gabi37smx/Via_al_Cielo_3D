@@ -50,7 +50,7 @@ import { crearPantallaVuelo } from './ui/vuelo.ts';
 import { crearViaje } from './modos/viaje.ts';
 import { DURACION_VUELO, tocaAvioneta } from './reglas/vuelo.ts';
 import { aLocalValencia, aMundoValencia, enEstacion, enValencia, llegadaValencia } from './reglas/valencia.ts';
-import { GIRO_EL_CAIRO, GIRO_LONDRES, GIRO_MADRID, GIRO_NUEVA_YORK, GIRO_PALAU, GIRO_PARIS, GIRO_ROMA, GIRO_VALENCIA, acortarDeLugar, enElExterior, giroEnCiudad, giroEnValencia, giroFueraDe } from './reglas/vistaCamara.ts';
+import { GIRO_EL_CAIRO, GIRO_LONDRES, GIRO_MADRID, GIRO_NUEVA_YORK, GIRO_PALAU, GIRO_PARIS, GIRO_ROMA, GIRO_VALENCIA, acortarDeLugar, enElExterior, giroEnCiudad, giroEnValencia, giroFueraDe, trepandoParaCamara } from './reglas/vistaCamara.ts';
 import { CIMA_PALAU, PALAU, Z_MIRADOR, zInterior } from './reglas/palau.ts';
 import { crearParacaidas } from './mundo/paracaidas.ts';
 import { crearMadrid } from './mundo/madrid.ts';
@@ -1591,7 +1591,9 @@ const bucle = crearBucle({
     const planeando = f === e0 && e0.paracaidas === 'abierto';
     const giroIdeal = planeando ? e0.orientacion + Math.PI : fEnCiudad ? giroEnCiudad(f.x, f.z) : afuera ? giroFuera : undefined;
     const inclinacionIdeal = planeando ? CC.inclinacionParacaidas : enTrinchera(f.x, f.z, f.y) ? CC.inclinacionTrinchera : fEnCiudad || afuera ? CC.inclinacionFuera : undefined;
-    camara.recolocar(f.x, f.z, paso, giroIdeal, inclinacionIdeal, planeando);
+    // Trepando, vuelve sola detrás aunque se haya girado a mano (decisión 102).
+    const trepando = f === e0 && !sueloParaCorrer && trepandoParaCamara(e0.x, e0.y, e0.z);
+    camara.recolocar(f.x, f.z, paso, giroIdeal, inclinacionIdeal, planeando || trepando);
     anterior.x = e0.x;
     anterior.y = e0.y;
     anterior.z = e0.z;
@@ -1849,7 +1851,7 @@ const bucle = crearBucle({
     const acortar = acortarDeLugar(ladera, pintado.x, pintado.z, { suelo, limite });
     const foco = focoDeCamara();
     if (!pose && foco) camara.seguir(foco.x, foco.y, foco.z, dtReal, acortar);
-    else if (!pose) camara.seguir(pintado.x, pintado.y, pintado.z, dtReal, acortar, e.paracaidas === 'abierto');
+    else if (!pose) camara.seguir(pintado.x, pintado.y, pintado.z, dtReal, acortar, e.paracaidas === 'abierto', !sueloParaCorrer && trepandoParaCamara(pintado.x, pintado.y, pintado.z));
     bocadillos.actualizar(dtReal);
     if (carrera) carrera.pintarMirando(jugador);
 

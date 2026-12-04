@@ -3,7 +3,7 @@
  * delante de la torre (losas mojadas, cabinas rojas, un autobús de dos pisos,
  * un taxi negro y farolas), THE SHARD (la pirámide de cristal con sus aristas
  * oscuras y la punta en astillas), los salientes de acero con el canto rojo
- * por los que se sube, los dos balcones y el MIRADOR de 220 m, el PORTAL DE
+ * por los que se sube, los dos balcones y el MIRADOR de 150 m (decisión 097), el PORTAL DE
  * LLEGADA (el de Madrid, girado de cara a la torre) y el PORTAL HACIA NUEVA
  * YORK en el mirador, el TÁMESIS detrás y la ciudad de ladrillo y piedra.
  *
@@ -12,7 +12,7 @@
  * Marco de Londres: y = 0 el suelo (1320 m), +z al norte (el río).
  */
 import * as THREE from 'three';
-import { AUTOBUS_LONDRES, BALCONES, GROSOR_BALCON, GROSOR_MIRADOR, BUZONES_LONDRES, CABINAS_LONDRES, CENTRO_LONDRES, FAROLAS_LONDRES, TAXI_LONDRES, MIRADOR, PORTAL_LLEGADA_LONDRES, PORTAL_NUEVA_YORK, SHARD, SUELO_LONDRES, medioAnchoShard, zCaraSalienteShard, type Shard } from '../reglas/londres.ts';
+import { AUTOBUS_LONDRES, BALCONES, GROSOR_BALCON, GROSOR_MIRADOR, BUZONES_LONDRES, CABINAS_LONDRES, CENTRO_LONDRES, CRISTAL_SHARD, FAROLAS_LONDRES, TAXI_LONDRES, MIRADOR, PORTAL_LLEGADA_LONDRES, PORTAL_NUEVA_YORK, SHARD, SUELO_LONDRES, medioAnchoShard, zCaraSalienteShard, type Shard } from '../reglas/londres.ts';
 import type { Rectangulo } from '../reglas/valencia.ts';
 import { PORTAL, type FaseApertura } from '../reglas/puerta.ts';
 import { TORRES } from '../reglas/madrid.ts';
@@ -107,7 +107,7 @@ function crearShard(t: Shard): THREE.Group {
   const grupo = new THREE.Group();
   grupo.name = 'the-shard';
   const S = SHARD;
-  const cuerpo = 268;
+  const cuerpo = CRISTAL_SHARD; // hasta aquí el cristal (decisión 100: con la torre a 150 m, ya no 268)
   const cristal = new THREE.Mesh(piramide(0, cuerpo), new THREE.MeshStandardMaterial({ map: texturaCristal(), roughness: 0.18, metalness: 0.45, emissive: 0x101820 }));
   cristal.castShadow = cristal.receiveShadow = true;
 
