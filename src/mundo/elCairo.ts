@@ -330,7 +330,7 @@ export interface EscenarioElCairo {
 export function crearElCairo(t: Piramide): EscenarioElCairo {
   const grupo = new THREE.Group();
   grupo.name = 'el-cairo';
-  // En su sitio del mundo: lejos de todo y con el suelo a 1980 m.
+  // En su sitio del mundo: lejos de todo y con el suelo a 1560 m (decisión 097).
   grupo.position.set(CENTRO_EL_CAIRO.x, SUELO_EL_CAIRO, CENTRO_EL_CAIRO.z);
   // El cielo de la calima: azul pálido y polvoriento arriba, dorado en el horizonte.
   const cielo = crearCielo(0x9fb2bc, 0xf2d6a4);

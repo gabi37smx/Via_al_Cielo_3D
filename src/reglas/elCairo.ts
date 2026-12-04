@@ -44,7 +44,7 @@ const RADIO_CUERPO = CONFIG.escalador.radio;
  * pendiente (lo que sube por cada metro que se mete: la tangente de 51,8°) y
  * las terrazas.
  */
-export const PIRAMIDE = { arriba: 16, alto: 220, pendiente: 1.2727, terrazas: [55, 110, 165] } as const;
+export const PIRAMIDE = { arriba: 16, alto: 150, pendiente: 1.2727, terrazas: [37, 75, 112] } as const;
 export const BASE_EL_CAIRO = SUELO_EL_CAIRO;
 export const CIMA_EL_CAIRO = SUELO_EL_CAIRO + PIRAMIDE.alto;
 
@@ -80,7 +80,7 @@ export const TERRAZAS: readonly Terraza[] = PIRAMIDE.terrazas.map((h) => {
   return { y: SUELO_EL_CAIRO + h, rect: { x0: -w + 2, x1: w - 2, z0: -w - SOBRE_LA_CARA, z1: -w } };
 });
 
-/** La cúspide (220 m): el cuadrado de arriba, con una losa que vuela 3 m por delante (por donde se llega) y 2 por los lados. */
+/** La cúspide (150 m; decisión 097): el cuadrado de arriba, con una losa que vuela 3 m por delante (por donde se llega) y 2 por los lados. */
 export const CUSPIDE: Rectangulo = { x0: -PIRAMIDE.arriba - 2, x1: PIRAMIDE.arriba + 2, z0: -PIRAMIDE.arriba - 3, z1: PIRAMIDE.arriba + 2 };
 
 /** Donde se para al subir, de abajo arriba: las tres terrazas y la cúspide. */
