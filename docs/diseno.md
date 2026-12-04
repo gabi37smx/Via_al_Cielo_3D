@@ -12,7 +12,7 @@ Es la versión 3D de *Vía al Cielo* (2D, canvas, v73). De aquel juego se conser
 
 | Se conserva | Se rehace |
 |---|---|
-| Doble salto, vida 100 %, 3 fragmentos por tramo, daño por caída y por animales | Todo el dibujo (Three.js) y las físicas (Rapier) |
+| Doble salto, vida 100 %, 3 fragmentos por tramo, daño por caída y por animales | Todo el dibujo (Three.js) y las físicas (lógica propia, sin Rapier: decisiones 019 y 103) |
 | Tramos de 220 m con escenario propio (cueva → grieta → aire libre → ciudades) | El personaje: **propio**, nada de Minecraft (ni Steve ni su aspecto) |
 | API del ranking (`api-via-al-cielo`: token al empezar + validación de metros) | Menús, HUD y controles |
 | Textos en es / ca / en | Estructura del código (TypeScript, por carpetas) |
@@ -92,7 +92,7 @@ Igual que el original: subir lo más alto posible. Vida a 0 → fin de partida �
 
 ## Cómo está hecho
 
-- **Vite + TypeScript + Three.js + Rapier.** Sin motor de juego.
+- **Vite + TypeScript + Three.js**, sin motor de juego ni de físicas: el suelo y los choques son lógica propia (decisiones 019 y 103).
 - **Bucle de paso fijo** de 1/60 s para la lógica y otro para pintar.
 - **Las reglas son lógica pura** (`src/reglas/`): sin Three.js, sin DOM y sin red. Así se prueban solas y se mide el equilibrio simulando partidas.
 - **Red de la carrera:** cada jugador simula su escalador y envía su posición ~10 veces por segundo; los demás se ven interpolados con **150 ms** de retardo. El anfitrión (el más antiguo de la sala) reparte la semilla, da la salida y decide el orden de llegada; si se va, lo hereda el siguiente. Sin servidor de juego propio ni tablas: **Supabase Realtime**, como en el curso (confirmado por el profesor), con un canal `sala:ABCD` por sala: **presencia** para saber quién está y **difusión** para los estados.
@@ -107,7 +107,6 @@ src/
   nucleo/    bucle de paso fijo, entrada (teclado/ratón/táctil)
   reglas/    vida, fragmentos, tramos, carrera… (lógica pura)
   mundo/     escena, luces, cámara, torre, escenarios
-  fisicas/   mundo Rapier, cápsula del escalador
   red/       salas, mensajes, interpolación
   ui/        menús, HUD, ranking
 herramientas/  captura.mjs
@@ -322,10 +321,10 @@ Cada una en **su propia rama**: se prueba y, si no convence, no se fusiona y `ma
   - **Trepando** (a más de 2,5 m sobre el suelo de la pantalla y fuera de él: `trepandoParaCamara` en `reglas/vistaCamara.ts`), tras 1,2 s sin tocarla **vuelve sola detrás de ti**, mirando a la pared o al edificio, aunque la hayas girado; mientras mueves el ratón no te la quita. Y **se aleja un poco** (de 7 a 9,5 m) y **mira algo más arriba** (a 1,9 m de los pies en vez de 1,2): se ven los salientes de alrededor y los siguientes. Los números, en `config.ts` (`distanciaTrepando`, `alturaMiraTrepando`).
   - Desde 2,5 m y no nada más dejar el suelo: al pie de la torre de Madrid, que se inclina por encima, la mira más alta se metía en ella (lo vio el lobo probador), y un salto desde el suelo apenas llega.
   - En la plaza de Madrid la cámara ahora también se aparta de lo que choca (como en las demás ciudades, 093), no solo de la trinchera. El lobo probador (que ya calcula la cámara igual, más lejos al trepar), con 6 semillas: Madrid pasa de 9 avisos de cámara (0,8 % del tiempo) a 4 (0,2 %), todos al pie de la torre; las demás pantallas, igual que antes.
+- **103 · Rapier no es obligatorio (5-dic).** Gabi se lo preguntó a Edu, el profesor: no es obligatorio usar un motor de físicas. Se queda la decisión 019: el suelo y los choques son lógica propia (`reglas/` y `jugador/control.ts`), con pruebas, sin WebAssembly e idénticos en todos los ordenadores (la carrera y `npm run simular` dependen de eso). Sale de «Pendiente» y se quita la carpeta `fisicas/` de la estructura (nunca se llegó a crear).
 
 ## Pendiente
 
 - **Rúbrica de la sesión 8** (release y defensa): aún no está publicada. La semana que viene el profesor publicará una guía y la rúbrica irá saliendo poco a poco, como en los otros proyectos.
 - **Servidor del centro:** cómo se suben los archivos y qué dirección tendrá el juego.
-- **Rapier:** preguntar al profesor si es obligatorio usar un motor de físicas o vale el suelo propio (decisión 019).
 - **Carrera:** quien entra con una carrera en marcha espera a la siguiente; el anfitrión sale unos milisegundos antes (lo que tarda el mensaje de salida).
