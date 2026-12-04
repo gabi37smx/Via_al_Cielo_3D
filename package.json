@@ -11,6 +11,7 @@
     "test": "vitest run",
     "captura": "node herramientas/captura.mjs",
     "simular": "node herramientas/simular.ts",
+    "lobo": "node herramientas/lobo.ts",
     "prueba-red": "node herramientas/prueba-red.mjs",
     "prueba-tarde": "node herramientas/prueba-tarde.mjs",
     "prueba-movil": "node herramientas/prueba-movil.mjs",

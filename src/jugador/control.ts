@@ -302,6 +302,10 @@ export function pasoEscalador(
     e.enSuelo = false;
   }
   if (!e.enSuelo) e.alturaMaxima = Math.max(e.alturaMaxima, e.y);
+  // 7b · Bajando, una pared inclinada (la cara de la pirámide, las patas de la Eiffel) se
+  //      ensancha: otra vez fuera de lo que choca, a la altura nueva (el lobo probador vio que,
+  //      cayendo pegado a ella, se metía 10-17 cm varios pasos seguidos; decisión 092).
+  if (e.y < yAntes) limite(e, e.y);
 
   // 8 · El paracaídas: cayendo y con el suelo muy abajo, se abre solo. Abierto
   //     no hay daño por caída (se cuenta desde donde va) ni se agarra a nada.

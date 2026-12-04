@@ -19,7 +19,7 @@ import { crearOido, sonidosDelPaso } from './sonido/sucesos.ts';
 import { crearBucle } from './nucleo/bucle.ts';
 import { crearEntrada } from './nucleo/entrada.ts';
 import { REGLAS, murcielagoCerca, type Jugada } from './reglas/partida.ts';
-import { BASE_LADERA, CIMA, RADIO_COLINA, TUNEL, aLocal, aMundo, acortarFuera, alturaEnSaliente, centroSaliente, conCrampones, dCara, ejes, salidaLadera, type Limite } from './reglas/ladera.ts';
+import { BASE_LADERA, CIMA, TUNEL, aLocal, aMundo, alturaEnSaliente, centroSaliente, conCrampones, dCara, ejes, salidaLadera, type Limite } from './reglas/ladera.ts';
 import { crearCorredor, pasoCorredor, ponerEnEtapa, type Corredor } from './reglas/carrera.ts';
 import { crearMundo } from './reglas/mundo.ts';
 import { crearPantallas, tiposDePartida, type Pantalla, type Transicion } from './reglas/pantallas.ts';
@@ -48,8 +48,9 @@ import { crearValencia } from './mundo/valencia.ts';
 import { crearPantallaVuelo } from './ui/vuelo.ts';
 import { crearViaje } from './modos/viaje.ts';
 import { DURACION_VUELO, tocaAvioneta } from './reglas/vuelo.ts';
-import { aLocalValencia, aMundoValencia, enEstacion, acortarValencia, enValencia, llegadaValencia } from './reglas/valencia.ts';
-import { CIMA_PALAU, PALAU, Z_MIRADOR, enCostadoPalau, zInterior } from './reglas/palau.ts';
+import { aLocalValencia, aMundoValencia, enEstacion, enValencia, llegadaValencia } from './reglas/valencia.ts';
+import { GIRO_EL_CAIRO, GIRO_LONDRES, GIRO_MADRID, GIRO_NUEVA_YORK, GIRO_PALAU, GIRO_PARIS, GIRO_ROMA, GIRO_VALENCIA, acortarDeLugar, enElExterior, giroEnCiudad, giroEnValencia, giroFueraDe } from './reglas/vistaCamara.ts';
+import { CIMA_PALAU, PALAU, Z_MIRADOR, zInterior } from './reglas/palau.ts';
 import { crearParacaidas } from './mundo/paracaidas.ts';
 import { crearMadrid } from './mundo/madrid.ts';
 import { crearParis } from './mundo/paris.ts';
@@ -142,7 +143,7 @@ import { crearTren } from './mundo/tren.ts';
 import { crearViajeEnTren } from './modos/tren.ts';
 import { tocaTren } from './reglas/tren.ts';
 import { CENTRO_ANILLO, CIMA_PUERTA, INDICE_PUERTA, LLAVES_PORTAL, PORTAL, Z_CARA, faseApertura, llavesPortal, llegaALaRampa, tocaPortal } from './reglas/puerta.ts';
-import { SUELO_MADRID, aLocalMadrid, aMundoMadrid, acortarMadrid, enMadrid, enTrinchera, llegadaMadrid, lugarEn } from './reglas/madrid.ts';
+import { SUELO_MADRID, aLocalMadrid, aMundoMadrid, enMadrid, enTrinchera, llegadaMadrid, lugarEn } from './reglas/madrid.ts';
 import { crearContadorFps } from './ui/fps.ts';
 import { crearHud } from './ui/hud.ts';
 import { crearPanel } from './ui/panel.ts';
@@ -294,39 +295,10 @@ const estrellasCima = crearEstrellasDeCima(pantallas);
 /** Las reacciones (emojis encima de la cabeza) de la carrera. */
 const bocadillos = crearBocadillos();
 const ejesLadera = ejes(ladera);
-/** Fuera, la cámara va detrás del escalador, mirando a la montaña (hacia +N). */
-const giroFuera = Math.atan2(-ejesLadera.nx, -ejesLadera.nz);
-/** En Valencia la cámara va detrás del escalador, mirando al Palau (hacia +X). */
-const GIRO_VALENCIA = -Math.PI / 2;
-/** Junto al costado del Palau (y subiéndolo), detrás del escalador mirando a la cáscara (hacia +z). */
-const GIRO_PALAU = Math.PI;
-function giroEnValencia(x: number, z: number): number {
-  const l = aLocalValencia(x, z);
-  return enCostadoPalau(l.x, l.z) ? GIRO_PALAU : GIRO_VALENCIA;
-}
-/** En Madrid, detrás del escalador mirando al norte (hacia +z): la escalera y las torres. */
-const GIRO_MADRID = Math.PI;
-/** En París, detrás del escalador mirando al norte (hacia +z): la Torre Eiffel. */
-const GIRO_PARIS = Math.PI;
-/** En Londres, detrás del escalador mirando al norte (hacia +z): The Shard. */
-const GIRO_LONDRES = Math.PI;
-/** En Nueva York, detrás del escalador mirando al norte (hacia +z): el Empire State. */
-const GIRO_NUEVA_YORK = Math.PI;
-/** En Roma, detrás del escalador mirando al norte (hacia +z): el Coliseo. */
-const GIRO_ROMA = Math.PI;
-/** En El Cairo, detrás del escalador mirando al norte (hacia +z): la Gran Pirámide. */
-const GIRO_EL_CAIRO = Math.PI;
-/** La cámara en una ciudad: en Madrid, mirando a las torres; en París, a la Torre Eiffel; en Londres, a The Shard; en Nueva York, al Empire State; en Roma, al Coliseo; en Valencia, al Palau. */
-function giroEnCiudad(x: number, z: number): number {
-  return enMadrid(x, z) ? GIRO_MADRID : enParis(x, z) ? GIRO_PARIS : enLondres(x, z) ? GIRO_LONDRES : enNuevaYork(x, z) ? GIRO_NUEVA_YORK : enRoma(x, z) ? GIRO_ROMA : enElCairo(x, z) ? GIRO_EL_CAIRO : giroEnValencia(x, z);
-}
+/** Fuera, la cámara va detrás del escalador, mirando a la montaña (hacia +N). Los giros de cada sitio, en reglas/vistaCamara.ts. */
+const giroFuera = giroFueraDe(ladera);
 /** ¿Está en el pasillo o fuera? (ahí la cámara mira a la montaña, no a la pared del pozo) */
-function fuera(x: number, z: number, y: number): boolean {
-  if (enValencia(x, z) || enMadrid(x, z) || enParis(x, z) || enLondres(x, z) || enNuevaYork(x, z) || enRoma(x, z) || enElCairo(x, z)) return false;
-  if (y < BASE_LADERA - 1) return false;
-  const { d, u } = aLocal(ladera, x, z);
-  return Math.hypot(x, z) > RADIO_COLINA - 1 || (d > 11 && Math.abs(u) < TUNEL.ancho);
-}
+const fuera = (x: number, z: number, y: number) => enElExterior(ladera, x, z, y);
 mundo.orientarSol(ejesLadera.nx, ejesLadera.nz);
 // Lo que se pisa siempre es más claro que la pared, para verlo de un vistazo.
 const roca = crearTexturaRoca({ oscuro: '#2b2620', claro: '#8c7f6c' });
@@ -1512,7 +1484,6 @@ function atender(j: Jugada) {
   }
 }
 
-type Punto3 = { x: number; y: number; z: number };
 const QUIETO: Ordenes = { moverX: 0, moverY: 0, saltar: false, giroCamara: 0 };
 const CC = CONFIG.camara;
 let fotogramasPintados = 0;
@@ -1848,7 +1819,7 @@ const bucle = crearBucle({
       !pose && jugador.reaparecerEn === 0 && jugador.rescateEn === 0 && (partida.invulnerable === 0 || Math.floor(partida.invulnerable * 12) % 2 === 0);
     sombra.mancha.visible = !pose;
     sombra.colocar(pintado.x, suelo(pintado.x, pintado.z, pintado.y + 0.05), pintado.z, pintado.y);
-    const acortar = lugar === 'madrid' ? acortarMadrid : lugar === 'valencia' ? acortarValencia : lugar === 'paris' || lugar === 'londres' || lugar === 'nuevayork' || lugar === 'roma' || lugar === 'elcairo' ? undefined : (m: Punto3, c: Punto3) => acortarFuera(ladera, m, c);
+    const acortar = acortarDeLugar(ladera, pintado.x, pintado.z);
     const foco = focoDeCamara();
     if (!pose && foco) camara.seguir(foco.x, foco.y, foco.z, dtReal, acortar);
     else if (!pose) camara.seguir(pintado.x, pintado.y, pintado.z, dtReal, acortar, e.paracaidas === 'abierto');
