@@ -36,7 +36,8 @@ import { crearEscena, mezclaEscenario, mezclaExterior } from './mundo/escena.ts'
 import { crearMontana } from './mundo/montana.ts';
 import { crearEstalactitas, crearGrieta } from './mundo/grieta.ts';
 import { crearAdornos } from './mundo/adornos.ts';
-import { crearFragmentos, crearMurcielagos } from './mundo/objetos.ts';
+import { crearFragmentos } from './mundo/objetos.ts';
+import { crearMurcielagos } from './mundo/murcielagos.ts';
 import { crearAguilas, crearNieve } from './mundo/aire.ts';
 import { aguilaCerca, rafagaEn } from './reglas/aire.ts';
 import { crearSombra } from './mundo/sombra.ts';
