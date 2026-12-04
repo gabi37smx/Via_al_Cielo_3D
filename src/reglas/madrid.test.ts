@@ -211,3 +211,10 @@ describe('los árboles de la Castellana no se atraviesan (decisión 088)', () =>
     expect(limiteMadrid(mundo(a.x, a.z - 0.3), SUELO_MADRID + a.alto + 0.1)).toBeNull();
   });
 });
+
+describe('el obelisco va con las torres (decisión 101)', () => {
+  it('es más bajo que las torres, como el de verdad (92 m frente a 114)', () => {
+    expect(OBELISCO.alto).toBeLessThan(TORRES.alto * 0.85);
+    expect(OBELISCO.alto).toBeGreaterThan(TORRES.alto * 0.7);
+  });
+});

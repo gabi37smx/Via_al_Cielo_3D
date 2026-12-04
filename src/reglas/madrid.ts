@@ -6,8 +6,8 @@
  * estación en TRINCHERA: las vías van por una zanja de hormigón, por debajo
  * de la plaza. Se baja al andén y se sube por una ESCALERA hasta la plaza;
  * al salir, delante, las dos TORRES de la Puerta de Europa, inclinadas la
- * una hacia la otra a los lados de la Castellana (agrandadas hasta 220 m:
- * las de verdad miden 114), y en medio de la plaza, el OBELISCO dorado en su
+ * una hacia la otra a los lados de la Castellana (agrandadas hasta 150 m, decisión
+ * 097: las de verdad miden 114), y en medio de la plaza, el OBELISCO dorado en su
  * fuente. Junto a la salida de la escalera, la estatua del OSO Y EL MADROÑO
  * (en Madrid está en la Puerta del Sol: aquí, para que se vea que es Madrid).
  *
@@ -133,8 +133,12 @@ export function plantaTorre(lado: LadoTorre, h: number): Rectangulo {
   return { x0: a + desplazado, x1: b + desplazado, z0: -TORRES.fondo / 2, z1: TORRES.fondo / 2 };
 }
 
-/** El obelisco dorado, en el medio de su fuente (centro y radio del pilón, m). */
-export const OBELISCO = { x: 0, z: -112, alto: 170, radioPie: 2.6, radioFuente: 18 } as const;
+/**
+ * El obelisco dorado, en el medio de su fuente (centro y radio del pilón, m).
+ * Su altura va con la de las torres (el de verdad mide 92 m y ellas 114): con
+ * las torres a 150 m (decisión 097) se quedó en 170 y las pasaba (decisión 101).
+ */
+export const OBELISCO = { x: 0, z: -112, alto: Math.round(TORRES.alto * 0.77), radioPie: 2.6, radioFuente: 18 } as const;
 
 /**
  * La estatua del oso y el madroño: su pedestal, a la derecha al salir de la
