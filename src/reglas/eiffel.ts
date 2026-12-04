@@ -77,7 +77,7 @@ export interface Plataforma {
 /** Lo grueso de las plataformas y de la terraza (m): se dibujan así y no se atraviesan desde abajo (decisión 088). */
 export const GROSOR_PLATAFORMA = 0.6;
 
-/** Las dos plataformas de en medio: a 46 y 92 m, más anchas que la torre (y 2,5 m por delante de la cara). */
+/** Las dos plataformas de en medio: a 31 y 63 m (decisión 097), más anchas que la torre (y 2,5 m por delante de la cara). */
 export const PLATAFORMAS: readonly Plataforma[] = [EIFFEL.primera, EIFFEL.segunda].map((h, i) => {
   const w = medioAnchoEiffel(h);
   const sobra = i === 0 ? 3 : 2.5;

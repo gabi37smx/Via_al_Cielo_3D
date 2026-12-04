@@ -46,20 +46,21 @@ export function aMundoParis(x: number, z: number): { x: number; z: number } {
  * segunda plataforma, a 46 y 92 m (como la de verdad, en proporción).
  */
 export const EIFFEL = {
-  primera: 46,
-  segunda: 92,
-  tercera: 220,
-  aguja: 262,
+  primera: 31,
+  segunda: 63,
+  tercera: 150,
+  aguja: 180,
   /** Lo que mide cada pata en el suelo (m de lado). */
-  pata: 18,
+  pata: 13,
 } as const;
 
 /**
  * Medio ancho de la torre (m) a `h` m del suelo: la curva de la torre, ancha
- * abajo (100 m) y cada vez más estrecha (unos 14 m arriba).
+ * abajo (72 m) y cada vez más estrecha (unos 13 m arriba). Con la torre a
+ * 150 m (decisión 097), la curva se encoge a lo alto en la misma proporción.
  */
 export function medioAnchoEiffel(h: number): number {
-  return 6 + 44 * Math.exp(-Math.min(Math.max(h, 0), EIFFEL.aguja) / 55);
+  return 6 + 30 * Math.exp(-Math.min(Math.max(h, 0), EIFFEL.aguja) / 37.5);
 }
 
 /**
