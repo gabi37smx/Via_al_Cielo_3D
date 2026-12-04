@@ -14,14 +14,15 @@
  * (del Campo de Marte a la torre y, detrás, el Sena).
  */
 import { CONFIG } from '../config.ts';
+import { BASE_PANTALLA } from './torre.ts';
 import type { Limite } from './ladera.ts';
 import { fueraDeRectangulo, type Rectangulo } from './valencia.ts';
 import { fueraDeObstaculos, type Obstaculos } from './obstaculos.ts';
 
 /** Dónde está el origen de París en el mundo (m). Lejos de la montaña, de Valencia y de Madrid. */
 export const CENTRO_PARIS = { x: 18000, z: 0 } as const;
-/** El suelo de París (m): a la altura de la azotea de la Puerta de Europa. */
-export const SUELO_PARIS = 1100;
+/** El suelo de París (m): a la altura de la azotea de la Puerta de Europa (la base de su pantalla: decisión 097). */
+export const SUELO_PARIS = BASE_PANTALLA[5]!;
 /** Hasta dónde llega París alrededor de su centro (m). */
 const RADIO_CIUDAD = 1500;
 

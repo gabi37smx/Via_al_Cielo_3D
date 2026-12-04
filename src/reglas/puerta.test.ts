@@ -46,12 +46,12 @@ import { generarPalau } from './palau.ts';
 const SEMILLAS = [1, 7, 42, 777, 2026];
 
 describe('la subida de la Puerta de Europa (decisión 049)', () => {
-  it('va de la plaza (880 m) a la azotea (1100 m), con saltos de saliente a saliente que se pueden dar', () => {
+  it('va de la plaza (810 m) a la azotea (960 m), con saltos de saliente a saliente que se pueden dar', () => {
     for (const s of SEMILLAS) {
       const p = generarPuerta(s);
       expect(p.base).toBe(SUELO_MADRID);
       expect(p.rellano).toBe(CIMA_PUERTA);
-      expect(p.salientes.length).toBeGreaterThan(60);
+      expect(p.salientes.length).toBeGreaterThan(40);
       let antes = p.base;
       for (const x of p.salientes) {
         expect(x.y - antes).toBeGreaterThan(0.9);

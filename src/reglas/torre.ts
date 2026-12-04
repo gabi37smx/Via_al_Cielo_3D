@@ -17,7 +17,7 @@
  */
 import { crearAzar, derivarSemilla, entre, type Azar } from './azar.ts';
 
-/** Metros de cada tramo (la API del ranking lo valida: `METROS_POR_PANTALLA`). */
+/** Metros de cada tramo de la montaña (las ciudades, `METROS_CIUDAD`; la API del ranking lo valida). */
 export const METROS_POR_TRAMO = 220;
 
 /**
@@ -33,6 +33,29 @@ export const ESCENARIOS = ['La cueva', 'La grieta', 'Aire libre', 'Valencia', 'M
 
 /** Los tramos de la montaña (cueva, grieta y ladera): de su cima se sigue en avioneta. */
 export const TRAMOS_MONTANA = 3;
+
+/**
+ * Lo que mide cada CIUDAD (m; decisión 097). Gabi, 4-dic: «mejor recorta las
+ * pantallas, el ascensor queda raro… le bajamos un poco la altura de las
+ * pantallas, adaptas el edificio y ya». Las tres de la montaña siguen con
+ * `METROS_POR_TRAMO` (220); cada ciudad, 150 (unos 55 s subiendo, no 80).
+ */
+export const METROS_CIUDAD = 150;
+
+/** Lo que mide la pantalla `i` (0 = la cueva). */
+export function altoDePantalla(i: number): number {
+  return i < TRAMOS_MONTANA ? METROS_POR_TRAMO : METROS_CIUDAD;
+}
+
+/** Dónde empieza cada pantalla (m): 0, 220, 440, 660 (Valencia), 810 (Madrid), 960 (París)… */
+export const BASE_PANTALLA: readonly number[] = ESCENARIOS.map((_, i) => {
+  let y = 0;
+  for (let k = 0; k < i; k++) y += altoDePantalla(k);
+  return y;
+});
+
+/** Dónde acaba la última pantalla (m): lo más alto del juego. */
+export const CIMA_DEL_JUEGO = BASE_PANTALLA[ESCENARIOS.length - 1]! + altoDePantalla(ESCENARIOS.length - 1);
 
 /** Dónde se está: en la montaña o en una de las ciudades (están lejos unas de otras). */
 export type Lugar = 'montana' | 'valencia' | 'madrid' | 'paris' | 'londres' | 'nuevayork' | 'roma' | 'elcairo';
@@ -56,7 +79,8 @@ const TRAMOS_DE: Record<Lugar, readonly [number, number]> = {
  * 880 m, aún no se está en Madrid); en Madrid, desde Madrid hasta el último.
  */
 export function tramoEnAltura(y: number, lugar: Lugar = 'montana'): number {
-  const t = Math.floor(y / METROS_POR_TRAMO);
+  let t = 0;
+  while (t + 1 < ESCENARIOS.length && y >= BASE_PANTALLA[t + 1]!) t++;
   const [min, max] = TRAMOS_DE[lugar];
   return Math.min(Math.max(t, min), max);
 }

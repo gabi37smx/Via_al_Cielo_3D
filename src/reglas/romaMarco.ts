@@ -4,13 +4,12 @@
  * para que lo puedan usar madrid.ts (`lugarEn`) y los demás sin dependencias
  * en círculo. LÓGICA PURA.
  */
-import { SUELO_NUEVA_YORK } from './nuevaYorkMarco.ts';
-import { METROS_POR_TRAMO } from './torre.ts';
+import { BASE_PANTALLA } from './torre.ts';
 
 /** Dónde está el origen de Roma en el mundo (m). Lejos de todo (las ciudades van cada 6 km). */
 export const CENTRO_ROMA = { x: 36000, z: 0 } as const;
 /** El suelo de Roma (m): a la altura del mirador del Empire State (1760): el contador no salta. */
-export const SUELO_ROMA = SUELO_NUEVA_YORK + METROS_POR_TRAMO;
+export const SUELO_ROMA = BASE_PANTALLA[8]!;
 /** Hasta dónde llega Roma alrededor de su centro (m). */
 const RADIO_CIUDAD = 1500;
 
