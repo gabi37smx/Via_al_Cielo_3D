@@ -296,6 +296,38 @@ function rugido(ctx: Contexto, destino: AudioNode, t0: number, f0: number, fuerz
   lfo.stop(t0 + dur + 0.05);
 }
 
+/**
+ * El AULLIDO del lobo compañero (decisión 094): una voz limpia que sube
+ * despacio, se sostiene temblando (vibrato) y cae, con un armónico suave
+ * encima y el aliento por debajo: «auuuuuu».
+ */
+function aullido(ctx: Contexto, destino: AudioNode, t0: number, f0: number, fuerza: number) {
+  const dur = 2.2;
+  const salida = envolvente(ctx, destino, t0, dur, 0.3 * fuerza, 0.35);
+  const vibrato = ctx.createOscillator();
+  vibrato.frequency.value = 5.5;
+  const cuanto = ctx.createGain();
+  cuanto.gain.value = f0 * 0.025;
+  vibrato.connect(cuanto);
+  for (const [mult, forma, vol] of [[1, 'sine', 1], [2, 'triangle', 0.18]] as const) {
+    const voz = ctx.createOscillator();
+    voz.type = forma;
+    voz.frequency.setValueAtTime(f0 * 0.75 * mult, t0);
+    voz.frequency.linearRampToValueAtTime(f0 * 1.2 * mult, t0 + 0.55);
+    voz.frequency.linearRampToValueAtTime(f0 * 1.15 * mult, t0 + 1.4);
+    voz.frequency.exponentialRampToValueAtTime(f0 * 0.7 * mult, t0 + dur);
+    cuanto.connect(voz.frequency);
+    const g = ctx.createGain();
+    g.gain.value = vol;
+    voz.connect(g).connect(salida);
+    voz.start(t0);
+    voz.stop(t0 + dur + 0.05);
+  }
+  soplo(ctx, destino, { filtro: 'bandpass', desde: 900, hasta: 700, q: 2, t0, dur: dur * 0.9, vol: 0.03 * fuerza, ataque: 0.3 });
+  vibrato.start(t0);
+  vibrato.stop(t0 + dur + 0.05);
+}
+
 /** Campanita: un tono con un armónico «inarmónico» (como un cristal). */
 function campana(ctx: Contexto, destino: AudioNode, f: number, t0: number, dur: number, vol: number) {
   tono(ctx, destino, { desde: f, t0, dur, vol, ataque: 0.002 });
@@ -345,6 +377,8 @@ export const DURACION: Record<Sonido, number> = {
   rata: 0.5,
   gato: 1.3,
   camello: 1.3,
+  aullido: 2.4,
+  ladrido: 0.45,
   au: 0.55,
 };
 
@@ -553,6 +587,18 @@ export function tocar(ctx: Contexto, destino: AudioNode, sonido: Sonido, t0: num
     case 'camello':
       // El bramido de un camello (decisión 079): grave, ronco y gorgoteante.
       bramido(ctx, destino, t0, 105 * v, fuerza);
+      break;
+    case 'aullido':
+      // El lobo compañero huele un fragmento (decisión 094): «auuuuuu».
+      aullido(ctx, destino, t0, 470 * v, fuerza);
+      break;
+    case 'ladrido':
+      // El lobo compañero llega a tu lado (decisión 094): «¡guau, guau!», dos ladridos cortos y roncos.
+      for (const d of [0, 0.22]) {
+        tono(ctx, destino, { forma: 'sawtooth', desde: 420 * v, hasta: 260 * v, t0: t0 + d, dur: 0.13, vol: 0.12 * fuerza, ataque: 0.006 });
+        tono(ctx, destino, { forma: 'triangle', desde: 210 * v, hasta: 140 * v, t0: t0 + d, dur: 0.13, vol: 0.14 * fuerza, ataque: 0.006 });
+        soplo(ctx, destino, { filtro: 'bandpass', desde: 1200, hasta: 700, q: 2, t0: t0 + d, dur: 0.12, vol: 0.14 * fuerza, ataque: 0.004 });
+      }
       break;
     case 'gato':
       // «¡Miau, miau!» (decisión 078): dos maullidos, el segundo algo más grave y más largo.

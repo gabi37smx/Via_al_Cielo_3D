@@ -31,6 +31,8 @@ export const ES = {
   ajSensibilidad: 'Sensibilidad de la cámara',
   ajInvertir: 'Invertir la cámara (arriba y abajo)',
   ajFps: 'Enseñar los fps',
+  ajLobo: 'Lobo compañero (jugando solo)',
+  loboHuele: '🐺 Tu lobo huele un fragmento cerca',
   ajRestablecer: 'Restablecer',
   teclasMenu: 'Jugando: <b>P</b> pausa · <b>Esc</b> suelta el ratón · <b>F</b> pantalla completa · <b>M</b> sonido',
   conectando: 'Conectando con la sala {codigo}…',
