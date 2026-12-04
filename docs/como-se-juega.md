@@ -73,9 +73,7 @@ Las pantallas se agrupan en **bloques de 3**: el bloque 1 es la naturaleza (cuev
 - **El menú** (como en el juego 2D): Jugar solo, la carrera, **? Cómo se juega**, **▲ Ranking** (el mundial del juego 3D y el de este dispositivo), **★ Créditos** y **⛶ Pantalla completa** (o salir de ella).
 - **Al acabar la partida** (o desde la pausa: «Terminar y guardar en el ranking»), con tus **iniciales** (de 3 a 6 letras o números) guardas tu altura en el **ranking mundial** del juego 3D y en el de este dispositivo. Al llegar a lo más alto (la cúspide de la Gran Pirámide, en El Cairo) también sale, con «Seguir jugando».
 
-- **🐺 El lobo compañero** (decisión 094): jugando solo, un lobo gris con un pañuelo de la senyera va contigo. Te sigue por el suelo (choca con todo, como tú) y se sienta si te paras. Cuando subes por los salientes, **salta hasta ti** en cuanto pisas algo. Después de un viaje (la avioneta, el tren, un Portal) o del paracaídas, aparece a tu lado con un ladrido. Si hay un **fragmento cerca** que no has cogido, se para a olerlo, mirando hacia él, y **aúlla**. No te ayuda a subir ni cambia la vida: la partida vale igual para el ranking. En la carrera no sale. Se quita en ⚙ Ajustes.
-- **🛗 El ascensor de prueba de la Torre Eiffel** (decisión 095, **de prueba**: para decidir si se pone un ascensor en cada torre o se recortan metros): al pie de la Eiffel, entre sus dos patas de delante, hay una torre de hierro con una cabina de cristal. Entra por la puerta sur, espera un segundo y sube los 92 m hasta la segunda plataforma en 11 s, viendo París. Arriba sale por la otra puerta a una pasarela que lleva a la plataforma, y se sigue subiendo por la columna. Si la cabina no está donde estás tú, al acercarte a su puerta la llamas. Solo funciona jugando solo.
-
+- **🐺 El lobo compañero** (decisión 094): jugando solo, un lobo gris con un pañuelo de la senyera va contigo. Te sigue por el suelo (choca con todo, como tú) y se sienta si te paras. Cuando subes por los salientes, **sigue tu rastro**: da un saltito en cada saliente, por el mismo camino que tú, y nunca se tira por un borde. Después de un viaje (la avioneta, el tren, un Portal) o del paracaídas, aparece a tu lado con un ladrido. Si hay un **fragmento cerca** que no has cogido, se para a olerlo, mirando hacia él, y **aúlla**. No te ayuda a subir ni cambia la vida: la partida vale igual para el ranking. En la carrera no sale. Se quita en ⚙ Ajustes.
 Subir lo más alto posible. Con la vida a 0 se acaba la partida y se guarda tu **récord**; los mejores entran en el **ranking mundial**.
 
 ### En red: la carrera (2-4 jugadores)
@@ -124,7 +122,6 @@ Cada escena se puede abrir directamente añadiendo esto a la dirección del jueg
 | La cueva oscura, empezando | `?semilla=1` |
 | La grieta con la luz de arriba | `?semilla=1&altura=300` |
 | El lobo compañero sentado detrás del escalador | `?semilla=1&nuevayork=1` (espera un momento y gira la cámara hacia atrás) |
-| El ascensor de prueba de la Torre Eiffel subiendo | `?semilla=1&paris=1` y en la consola `juego.teletransportar(18008, 1100.05, -29.66)` (dentro de la cabina) |
 | Salir por el pasillo a la montaña | `?semilla=1&altura=440` |
 | La ladera con nieve, águilas y viento | `?semilla=1&altura=520` |
 | La cima y la avioneta | `?semilla=1&altura=660` |

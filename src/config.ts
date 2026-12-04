@@ -113,8 +113,9 @@ export const CONFIG = {
   companero: {
     /** Dónde se pone: detrás del jugador (m). */
     detras: 2.2,
-    /** Más cerca que esto, se para (m); quieto este rato (s), se sienta. */
+    /** Más cerca que esto, se para (m), y no vuelve a andar hasta que estás a `arrancar` (así no va a trompicones); quieto este rato (s), se sienta. */
     cerca: 1.3,
+    arrancar: 2.4,
     sentarse: 2.5,
     /** Más lejos que esto, corre (m). */
     correrDesde: 5,
@@ -124,22 +125,20 @@ export const CONFIG = {
     /** …y más lejos que esto (m: un viaje, un Portal, el paracaídas), aparece a tu lado. */
     aparecerDesde: 45,
     /** Lo que tarda el salto (s), según lo largo. */
-    saltoMin: 0.45,
-    saltoMax: 0.9,
+    saltoMin: 0.35,
+    saltoMax: 0.8,
     /** Lo alto que sube en el salto, además del desnivel (m). */
-    saltoAlto: 1.6,
+    saltoAlto: 0.6,
+    /** El RASTRO: cada cuánto apunta por dónde pisas (m) y cuántas pisadas recuerda. */
+    miga: 0.8,
+    migas: 80,
+    /** Hasta dónde ataja andando por tu rastro, a su altura (m). */
+    atajo: 3,
+    /** Más cerca que esto (m) y a tu altura, va derecho a ti sin seguir el rastro. */
+    directo: 8,
     /** A cuánto de ti huele un fragmento (m) y el rato que se para a olerlo (s). */
     olfato: 18,
     olfatear: 1.8,
-  },
-  /** El ASCENSOR DE PRUEBA de la Torre Eiffel (decisión 095): para decidir entre ascensor o recortar metros. */
-  ascensor: {
-    /** Lo que tarda en subir (o bajar) los 92 m (s): de media 8,4 m/s, como mucho 12,5 (la API acepta < 14). */
-    viaje: 11,
-    /** Lo que tardan las puertas en cerrarse o abrirse (s). */
-    puertas: 1,
-    /** Lo que espera con alguien dentro antes de cerrar (s). */
-    espera: 1,
   },
   camara: {
     distancia: 7,
