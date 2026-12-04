@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { crearMundo } from './mundo.ts';
 import { aMundoElCairo, ESFINGE, SUELO_EL_CAIRO } from './elCairo.ts';
-import { acortarConChoques, acortarDeLugar, metidoEnAlgo } from './vistaCamara.ts';
+import { acortarConChoques, acortarDeLugar, metidoEnAlgo, trepandoParaCamara } from './vistaCamara.ts';
+import { SUELO_MADRID, aMundoMadrid } from './madrid.ts';
+import { SUELO_LONDRES, aMundoLondres } from './londres.ts';
 
 // El lobo probador (4-dic) vio la cámara dentro de la Esfinge: en las ciudades sin lo suyo no había nada que la apartara (decisión 093).
 describe('la cámara no se mete en lo macizo de las ciudades', () => {

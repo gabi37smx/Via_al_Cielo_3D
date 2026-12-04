@@ -171,6 +171,15 @@ export const CONFIG = {
     /** Y más lejos, mirando a media altura de las cuerdas: se ve la vela entera (m). */
     distanciaLejos: 17,
     alturaMiraLejos: 3.2,
+    /**
+     * Trepando (en los salientes o saltando entre ellos; decisión 102), la
+     * cámara se aleja un poco y mira algo más arriba que los pies: se ven los
+     * salientes de alrededor y los siguientes. Y aunque se haya girado a mano,
+     * vuelve sola detrás tras `esperaRecolocar` s sin tocarla (en el suelo de
+     * la pantalla, no: decisión 090).
+     */
+    distanciaTrepando: 9.5,
+    alturaMiraTrepando: 1.9,
   },
   sonido: {
     /** Volumen general (0-1) y del fondo de la cueva respecto a los efectos. */

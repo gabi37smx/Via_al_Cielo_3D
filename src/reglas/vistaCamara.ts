@@ -18,6 +18,7 @@ import { enNuevaYork } from './nuevaYorkMarco.ts';
 import { enRoma } from './romaMarco.ts';
 import { enElCairo } from './elCairoMarco.ts';
 import { acortarValencia, aLocalValencia, enValencia } from './valencia.ts';
+import { BASE_PANTALLA, tramoEnAltura } from './torre.ts';
 
 type Punto3 = { x: number; y: number; z: number };
 
@@ -120,13 +121,30 @@ export function acortarConChoques(m: ChoquesDelMundo, mira: Punto3, c: Punto3, t
 /**
  * Qué aparta la cámara de las paredes según el sitio (fuera del pozo): una
  * función de la mira y la cámara que da qué fracción del segmento se puede
- * usar. Madrid, Valencia y la montaña tienen lo suyo; París, Londres, Nueva
- * York, Roma y El Cairo, lo que choca del mundo (`acortarConChoques`).
+ * usar. Valencia y la montaña tienen lo suyo; París, Londres, Nueva York,
+ * Roma y El Cairo, lo que choca del mundo (`acortarConChoques`); y Madrid, las
+ * dos cosas: lo suyo (la trinchera y el tren) y lo que choca de la plaza (con
+ * la cámara más lejos al trepar, decisión 102, el lobo la vio metida en algo).
  */
 export function acortarDeLugar(l: Ladera, x: number, z: number, mundo?: ChoquesDelMundo): ((m: Punto3, c: Punto3) => number) | undefined {
   const lugar = lugarEn(x, z);
-  if (lugar === 'madrid') return acortarMadrid;
+  if (lugar === 'madrid') return mundo ? (a, c) => Math.min(acortarMadrid(a, c), acortarConChoques(mundo, a, c)) : acortarMadrid;
   if (lugar === 'valencia') return acortarValencia;
   if (lugar === 'montana') return (m, c) => acortarFuera(l, m, c);
   return mundo ? (a, c) => acortarConChoques(mundo, a, c) : undefined;
+}
+
+/** Lo que hay que estar por encima del suelo de la pantalla para que la cámara cuente que se trepa (m; decisión 102). */
+export const SOBRE_EL_SUELO_TREPANDO = 2.5;
+
+/**
+ * ¿Está trepando, para la cámara? (Entonces vuelve sola detrás y se aleja un
+ * poco y mira más arriba: decisión 102.) A partir de 2,5 m sobre el suelo de
+ * la pantalla: más abajo, al pie de la torre de Madrid (que se inclina por
+ * encima), la mira más alta se metía en ella; y un salto desde el suelo
+ * apenas llega.
+ */
+export function trepandoParaCamara(x: number, y: number, z: number): boolean {
+  const tramo = tramoEnAltura(y, lugarEn(x, z));
+  return y > (BASE_PANTALLA[tramo] ?? BASE_PANTALLA[BASE_PANTALLA.length - 1]!) + SOBRE_EL_SUELO_TREPANDO;
 }

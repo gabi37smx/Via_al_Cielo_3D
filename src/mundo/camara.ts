@@ -10,7 +10,11 @@
  * 090; Gabi: «miro a un sitio, empiezo a correr y va hacia donde estaba
  * antes enfocado»): adelante es hacia donde mira la cámara, como en los
  * juegos en tercera persona, y si volviera sola, el escalador giraría con
- * ella. Vuelve a ir sola al colocarla (al llegar a otro sitio). Si se la gira
+ * ella. Vuelve a ir sola al colocarla (al llegar a otro sitio). TREPANDO, en
+ * cambio, vuelve sola detrás aunque se haya girado (tras un rato sin tocarla),
+ * y se aleja un poco y mira más arriba (decisión 102; Gabi: «es muy difícil de
+ * jugar si la cámara no vuelve a mirarte de lejos cuando estás saltando: no
+ * tienes bastante ángulo para ver las plataformas»). Si se la gira
  * hasta que la pared queda detrás, se acerca al escalador para no meterse en
  * la roca (`acortarPorPared`).
  */
@@ -57,8 +61,8 @@ export interface CamaraTerceraPersona {
    * Llamar en cada paso de la lógica con la posición del escalador: si nadie
    * la ha girado a mano desde que se colocó, la vuelve poco a poco hacia la
    * pared (o hacia `ideal`, si se da: fuera, detrás del escalador mirando a la
-   * montaña). Con `aunqueSeHayaGirado` (el paracaídas abierto: va detrás de él),
-   * también si se giró, tras un rato sin tocarla.
+   * montaña). Con `aunqueSeHayaGirado` (el paracaídas abierto, o trepando:
+   * decisión 102), también si se giró, tras un rato sin tocarla.
    */
   recolocar(x: number, z: number, paso: number, ideal?: number, inclinacionIdeal?: number, aunqueSeHayaGirado?: boolean): void;
   /** ¿Se ha girado a mano desde la última vez que se colocó? (Entonces se queda donde está.) */
@@ -66,8 +70,9 @@ export interface CamaraTerceraPersona {
   /**
    * Llamar al pintar con la posición (interpolada) de los pies del escalador.
    * `acortar` (fuera del pozo): qué fracción del segmento mira → cámara se puede usar sin meterse en la roca.
+   * `lejos`: con el paracaídas (se ve la vela). `trepando`: algo más lejos y mirando más arriba (decisión 102).
    */
-  seguir(x: number, y: number, z: number, dt: number, acortar?: (mira: THREE.Vector3Like, camara: THREE.Vector3Like) => number, lejos?: boolean): void;
+  seguir(x: number, y: number, z: number, dt: number, acortar?: (mira: THREE.Vector3Like, camara: THREE.Vector3Like) => number, lejos?: boolean, trepando?: boolean): void;
 }
 
 export function crearCamaraTerceraPersona(camara: THREE.PerspectiveCamera, giroInicial = 0, inclinacionInicial: number = C.inclinacion): CamaraTerceraPersona {
@@ -81,6 +86,8 @@ export function crearCamaraTerceraPersona(camara: THREE.PerspectiveCamera, giroI
   let primera = true;
   /** 0 = a la distancia de siempre; 1 = lejos (con el paracaídas: se ve la vela). Cambia poco a poco. */
   let alejado = 0;
+  /** 0 = en el suelo; 1 = trepando (algo más lejos y mirando más arriba; decisión 102). Cambia poco a poco. */
+  let trepa = 0;
   /**
    * Lo que sube de más (rad de inclinación) para no meterse en un edificio
    * (decisión 091): con el paracaídas, en vez de acercarse, mira desde más
@@ -122,10 +129,13 @@ export function crearCamaraTerceraPersona(camara: THREE.PerspectiveCamera, giroI
       // También la inclinación (fuera mira más de frente: se ve la montaña y el cielo).
       inclinacion += ((inclinacionIdeal ?? C.inclinacion) - inclinacion) * f;
     },
-    seguir(x, y, z, dt, acortar, lejos = false) {
+    seguir(x, y, z, dt, acortar, lejos = false, trepando = false) {
       alejado += ((lejos ? 1 : 0) - alejado) * (1 - Math.exp(-2 * dt));
-      const distancia = C.distancia + (C.distanciaLejos - C.distancia) * alejado;
-      const objetivoY = y + C.alturaMira + (C.alturaMiraLejos - C.alturaMira) * alejado;
+      trepa += ((trepando && !lejos ? 1 : 0) - trepa) * (1 - Math.exp(-1.5 * dt));
+      const cerca = C.distancia + (C.distanciaTrepando - C.distancia) * trepa;
+      const distancia = cerca + (C.distanciaLejos - cerca) * alejado;
+      const miraCerca = C.alturaMira + (C.alturaMiraTrepando - C.alturaMira) * trepa;
+      const objetivoY = y + miraCerca + (C.alturaMiraLejos - miraCerca) * alejado;
       if (primera) {
         mira.set(x, objetivoY, z);
         primera = false;
