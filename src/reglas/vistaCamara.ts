@@ -8,7 +8,8 @@
  * respecto al escalador. LÓGICA PURA.
  */
 import { CONFIG } from '../config.ts';
-import { BASE_LADERA, RADIO_COLINA, TUNEL, acortarFuera, aLocal, ejes, type Ladera } from './ladera.ts';
+import type { Suelo } from '../jugador/control.ts';
+import { BASE_LADERA, RADIO_COLINA, TUNEL, acortarFuera, aLocal, ejes, type Ladera, type Limite } from './ladera.ts';
 import { acortarMadrid, enMadrid, enTrinchera, lugarEn } from './madrid.ts';
 import { enCostadoPalau } from './palau.ts';
 import { enParis } from './paris.ts';
@@ -79,15 +80,53 @@ export function vistaIdeal(l: Ladera, x: number, y: number, z: number): { giro: 
   return { giro, inclinacion };
 }
 
+/** Lo que choca y lo que se pisa del mundo: con eso se aparta la cámara en las ciudades sin lo suyo. */
+export interface ChoquesDelMundo {
+  suelo: Suelo;
+  limite: Limite;
+}
+
+/**
+ * ¿El punto (x, y, z) está metido en algo macizo? Lo que choca sacaría de ahí
+ * un cuerpo (casi todo su radio: el punto ya está pasada la pared) y encima
+ * hay algo que se pisa (un techo, una terraza, el lomo de la Esfinge). El agua
+ * de un estanque o el borde de la plaza chocan pero no tienen nada encima: no
+ * tapan (decisión 093; lo mismo que mira el lobo probador).
+ */
+export function metidoEnAlgo(m: ChoquesDelMundo, x: number, y: number, z: number): boolean {
+  const E = CONFIG.escalador;
+  const p = { x, z };
+  m.limite(p, y - E.alto / 2);
+  return Math.hypot(p.x - x, p.z - z) > E.radio - 0.05 && m.suelo(x, z, Infinity) > y;
+}
+
+/**
+ * Qué fracción (0-1) del segmento mira → cámara se puede usar sin que la
+ * cámara se meta en algo macizo (decisión 093; el lobo probador la vio dentro
+ * de la Esfinge). Se recorre a trocitos desde la mira y se para al ENTRAR
+ * (pegado a una pared, la mira ya puede estar cerca: eso no cuenta).
+ */
+export function acortarConChoques(m: ChoquesDelMundo, mira: Punto3, c: Punto3, trozos = 24): number {
+  let antes = metidoEnAlgo(m, mira.x, mira.y, mira.z);
+  for (let i = 1; i <= trozos; i++) {
+    const t = i / trozos;
+    const ahora = metidoEnAlgo(m, mira.x + (c.x - mira.x) * t, mira.y + (c.y - mira.y) * t, mira.z + (c.z - mira.z) * t);
+    if (ahora && !antes) return (i - 1) / trozos;
+    antes = ahora;
+  }
+  return 1;
+}
+
 /**
  * Qué aparta la cámara de las paredes según el sitio (fuera del pozo): una
  * función de la mira y la cámara que da qué fracción del segmento se puede
- * usar. En París, Londres, Nueva York, Roma y El Cairo, de momento, nada.
+ * usar. Madrid, Valencia y la montaña tienen lo suyo; París, Londres, Nueva
+ * York, Roma y El Cairo, lo que choca del mundo (`acortarConChoques`).
  */
-export function acortarDeLugar(l: Ladera, x: number, z: number): ((m: Punto3, c: Punto3) => number) | undefined {
+export function acortarDeLugar(l: Ladera, x: number, z: number, mundo?: ChoquesDelMundo): ((m: Punto3, c: Punto3) => number) | undefined {
   const lugar = lugarEn(x, z);
   if (lugar === 'madrid') return acortarMadrid;
   if (lugar === 'valencia') return acortarValencia;
   if (lugar === 'montana') return (m, c) => acortarFuera(l, m, c);
-  return undefined;
+  return mundo ? (a, c) => acortarConChoques(mundo, a, c) : undefined;
 }

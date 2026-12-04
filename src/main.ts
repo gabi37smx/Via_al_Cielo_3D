@@ -1819,7 +1819,7 @@ const bucle = crearBucle({
       !pose && jugador.reaparecerEn === 0 && jugador.rescateEn === 0 && (partida.invulnerable === 0 || Math.floor(partida.invulnerable * 12) % 2 === 0);
     sombra.mancha.visible = !pose;
     sombra.colocar(pintado.x, suelo(pintado.x, pintado.z, pintado.y + 0.05), pintado.z, pintado.y);
-    const acortar = acortarDeLugar(ladera, pintado.x, pintado.z);
+    const acortar = acortarDeLugar(ladera, pintado.x, pintado.z, { suelo, limite });
     const foco = focoDeCamara();
     if (!pose && foco) camara.seguir(foco.x, foco.y, foco.z, dtReal, acortar);
     else if (!pose) camara.seguir(pintado.x, pintado.y, pintado.z, dtReal, acortar, e.paracaidas === 'abierto');

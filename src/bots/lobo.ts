@@ -26,7 +26,7 @@ import type { Escalador, Suelo } from '../jugador/control.ts';
 import { PASO } from '../nucleo/bucle.ts';
 import { limitePozo, type Ladera, type Limite } from '../reglas/ladera.ts';
 import { RADIO_PARED } from '../reglas/torre.ts';
-import { acortarDeLugar, vistaIdeal } from '../reglas/vistaCamara.ts';
+import { acortarDeLugar, metidoEnAlgo, vistaIdeal, type ChoquesDelMundo } from '../reglas/vistaCamara.ts';
 
 export type TipoIncidencia = 'atasco' | 'dentro' | 'hundido' | 'empujon' | 'caida' | 'camara';
 
@@ -80,7 +80,7 @@ export const LOBO = {
 } as const;
 
 /** Dónde pondría el juego la cámara, sin tocarla, con los pies del escalador en (x, y, z), y apartada de las paredes como allí. */
-export function camaraDelJuego(l: Ladera, x: number, y: number, z: number): { x: number; y: number; z: number; giro: number; inclinacion: number } {
+export function camaraDelJuego(l: Ladera, x: number, y: number, z: number, mundo?: ChoquesDelMundo): { x: number; y: number; z: number; giro: number; inclinacion: number } {
   const C = CONFIG.camara;
   const { giro, inclinacion } = vistaIdeal(l, x, y, z);
   const mira = { x, y: y + C.alturaMira, z };
@@ -89,7 +89,7 @@ export function camaraDelJuego(l: Ladera, x: number, y: number, z: number): { x:
   // Como mundo/camara.ts: en el pozo, la pared; fuera, lo del sitio.
   const radio = RADIO_PARED - C.margenPared;
   const enPozo = Math.hypot(mira.x, mira.z) < radio;
-  const t = enPozo ? acortarCirculo(mira.x, mira.z, c.x, c.z, radio) : (acortarDeLugar(l, x, z)?.(mira, c) ?? 1);
+  const t = enPozo ? acortarCirculo(mira.x, mira.z, c.x, c.z, radio) : (acortarDeLugar(l, x, z, mundo)?.(mira, c) ?? 1);
   if (t < 1) c = { x: mira.x + (c.x - mira.x) * t, y: mira.y + (c.y - mira.y) * t, z: mira.z + (c.z - mira.z) * t };
   return { ...c, giro, inclinacion };
 }
@@ -165,12 +165,12 @@ export function crearVigilante(m: MundoVigilado): Vigilante {
         if (dentroSeguido >= LOBO.pasosDentro) apuntar('dentro', e, t);
         if (e.enSuelo && m.suelo(e.x, e.z, e.y + CONFIG.escalador.escalon) > e.y + LOBO.hundido) apuntar('hundido', e, t);
         if (anterior && Math.hypot(e.x - anterior.x, e.z - anterior.z) > LOBO.empujon) apuntar('empujon', e, t);
-        const c = m.camara ? m.camara(e.x, e.y, e.z) : camaraDelJuego(m.ladera, e.x, e.y, e.z);
+        const c = m.camara ? m.camara(e.x, e.y, e.z) : camaraDelJuego(m.ladera, e.x, e.y, e.z, { suelo: m.suelo, limite });
         // La cámara es un punto: un cuerpo puesto en ella se saca su radio si el punto ya
         // está pasada la pared (pegado por fuera, menos). Así, cerca de la pared no cuenta.
         // Y tiene que haber algo ENCIMA (un techo, una terraza): el agua de un estanque o el
         // borde de la plaza también chocan, pero no tapan nada.
-        const metida = empuje(c.x, c.z, c.y - CONFIG.escalador.alto / 2) > CONFIG.escalador.radio - 0.05 && m.suelo(c.x, c.z, Infinity) > c.y;
+        const metida = metidoEnAlgo({ suelo: m.suelo, limite }, c.x, c.y, c.z);
         if (metida) {
           pasosCamaraDentro++;
           apuntar('camara', e, t, c);
