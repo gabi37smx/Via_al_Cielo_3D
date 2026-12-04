@@ -3,7 +3,7 @@ import { crearEscalador, pasoEscalador } from '../jugador/control.ts';
 import { PASO } from '../nucleo/bucle.ts';
 import { lugarEn } from './madrid.ts';
 import { crearMundo } from './mundo.ts';
-import { ESCENARIOS, METROS_POR_TRAMO } from './torre.ts';
+import { BASE_PANTALLA, ESCENARIOS, altoDePantalla } from './torre.ts';
 import {
   ESTRELLAS,
   PUNTOS_DE_CONTROL,
@@ -24,13 +24,14 @@ import {
 const SEMILLAS = [1, 7, 42];
 
 describe('las pantallas de la carrera (decisión 048)', () => {
-  it('van seguidas: cada una empieza donde acaba la anterior y sube 220 m', () => {
+  it('van seguidas: cada una empieza donde acaba la anterior y sube 220 m (las ciudades, 150; decisión 097)', () => {
     for (const s of SEMILLAS) {
       const ps = crearPantallas(crearMundo(s));
       expect(ps.map((p) => p.nombre)).toEqual(ESCENARIOS.slice(0, ps.length));
       ps.forEach((p, i) => {
         expect(p.indice).toBe(i);
-        expect(p.meta - p.base).toBeCloseTo(METROS_POR_TRAMO);
+        expect(p.meta - p.base).toBeCloseTo(altoDePantalla(i));
+        expect(p.base).toBe(BASE_PANTALLA[i]);
         if (i > 0) expect(p.base).toBe(ps[i - 1]!.meta);
       });
       expect(ps.map((p) => p.transicion)).toEqual(['ninguna', 'ninguna', 'avioneta', 'tren', 'portal', 'portalLondres', 'portalNuevaYork', 'portalRoma', 'portalElCairo', 'ninguna']);
@@ -68,12 +69,13 @@ describe('las pantallas de la carrera (decisión 048)', () => {
     }
   });
 
-  it('cuatro puntos de control por pantalla, cada 55 m, cada uno en un sitio donde se está de pie', () => {
+  it('cuatro tramos por pantalla (cada 55 m; en las ciudades, cada 37,5 m), cada uno en un sitio donde se está de pie', () => {
     for (const s of SEMILLAS) {
       const m = crearMundo(s);
       for (const p of crearPantallas(m)) {
         const alturas = alturasDeControl(p);
-        expect(alturas.map((h) => h - p.base)).toEqual([55, 110, 165]);
+        const cada = (p.meta - p.base) / 4;
+        expect(alturas.map((h) => h - p.base)).toEqual([cada, 2 * cada, 3 * cada]);
         for (const h of alturas) {
           const a = apoyoDeControl(p, h)!;
           expect(a, `${p.nombre} ${h}`).toBeDefined();

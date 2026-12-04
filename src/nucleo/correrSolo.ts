@@ -21,6 +21,7 @@
  * está corriendo y hacia dónde. La entrada (entrada.ts) le pasa las del teclado.
  */
 import { CONFIG } from '../config.ts';
+import { BASE_PANTALLA } from '../reglas/torre.ts';
 
 export type Sentido = 'adelante' | 'atras' | 'izquierda' | 'derecha';
 
@@ -94,8 +95,6 @@ export function comprobarCorrer(c: CorrerSolo, t: number, permitido: boolean): b
   return true;
 }
 
-/** Lo que se sube cada pantalla (m): su suelo está en un múltiplo (la cueva a 0, la grieta a 220, Valencia a 660…). */
-const ALTO_PANTALLA = 220;
 /** Lo que puede estar por encima del suelo de la pantalla y seguir contando como suelo (m): un bordillo, no un saliente. */
 const SOBRE_EL_SUELO = 0.6;
 
@@ -108,7 +107,8 @@ const SOBRE_EL_SUELO = 0.6;
  */
 export function sePuedeCorrer(enSuelo: boolean, y: number, tramo: number, antes: boolean): boolean {
   if (!enSuelo) return antes;
-  return y <= tramo * ALTO_PANTALLA + SOBRE_EL_SUELO;
+  // El suelo de cada pantalla, de la tabla (la cueva a 0, la grieta a 220, Valencia a 660, Madrid a 810…; decisión 097).
+  return y <= (BASE_PANTALLA[tramo] ?? BASE_PANTALLA[BASE_PANTALLA.length - 1]!) + SOBRE_EL_SUELO;
 }
 
 /** Parar (al subir a la avioneta, al acabar la partida, al quedarse quieto en la carrera…). */

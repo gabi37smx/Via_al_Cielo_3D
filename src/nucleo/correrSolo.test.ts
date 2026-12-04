@@ -88,15 +88,15 @@ describe('correr solo (manteniendo la tecla, decisión 080)', () => {
   });
 
   it('solo por el suelo de la pantalla: no en un saliente; saltando por el suelo, sigue (decisión 068)', () => {
-    // En la plaza de Londres (pantalla 6, el suelo a 1320 m) sí; en un saliente de The Shard, no.
-    expect(sePuedeCorrer(true, 1320, 6, false)).toBe(true);
-    expect(sePuedeCorrer(true, 1322.5, 6, true)).toBe(false);
-    // En el fondo de la cueva sí; en el andén de Madrid (por debajo de la plaza, a 872 m), también.
+    // En la plaza de Londres (pantalla 6, el suelo a 1110 m; decisión 097) sí; en un saliente de The Shard, no.
+    expect(sePuedeCorrer(true, 1110, 6, false)).toBe(true);
+    expect(sePuedeCorrer(true, 1112.5, 6, true)).toBe(false);
+    // En el fondo de la cueva sí; en el andén de Madrid (por debajo de la plaza, a 802 m), también.
     expect(sePuedeCorrer(true, 0, 0, false)).toBe(true);
-    expect(sePuedeCorrer(true, 872, 4, false)).toBe(true);
+    expect(sePuedeCorrer(true, 802, 4, false)).toBe(true);
     // En el aire, lo que fuera al despegar.
-    expect(sePuedeCorrer(false, 1323, 6, true)).toBe(true);
-    expect(sePuedeCorrer(false, 1323, 6, false)).toBe(false);
+    expect(sePuedeCorrer(false, 1113, 6, true)).toBe(true);
+    expect(sePuedeCorrer(false, 1113, 6, false)).toBe(false);
   });
 
   it('corriendo, cualquier tecla lo para (también moverse o saltar)', () => {
