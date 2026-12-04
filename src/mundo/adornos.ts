@@ -9,8 +9,10 @@
  *   y cráneos.
  *
  * Todo se construye con formas sencillas (cápsulas, bolas, anillos) y por
- * código: nada que descargar ni acreditar. SOLO SE VE: no se pisa ni choca
- * (lo que se pisa sale únicamente de reglas/torre.ts).
+ * código: nada que descargar ni acreditar. Los fósiles, los esqueletos y los
+ * cráneos SOLO SE VEN (van en la pared o no llegan a un escalón); los cofres
+ * y las estalagmitas chocan (decisión 088): sus sitios salen de
+ * reglas/adornosCueva.ts, que usan también las reglas.
  *
  * Los fósiles se dibujan «planos», en el plano de la pared (x a lo largo de
  * la pared, y hacia arriba, z hacia el centro del pozo), y luego se DOBLAN
@@ -24,7 +26,8 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { crearAzar, entre, type Azar } from '../reglas/azar.ts';
-import { RADIO_PARED, puntoDeSalida, sobreSaliente, type Saliente, type Tramo } from '../reglas/torre.ts';
+import { RADIO_PARED, sobreSaliente, type Tramo } from '../reglas/torre.ts';
+import { COFRE, SEMILLA_ADORNOS_CUEVA, adornosDelSuelo, rinconDe } from '../reglas/adornosCueva.ts';
 
 type Punto2 = [number, number];
 type Piezas = THREE.BufferGeometry[];
@@ -231,14 +234,6 @@ function buscarHueco(azar: Azar, tramo: Tramo, ancho: number, alto: number, desd
   return null;
 }
 
-/** Punto encima de un saliente, junto a la pared y hacia un extremo (para cráneos y cofres). */
-function rinconDe(s: Saliente, lado: number, separacion: number): { x: number; z: number; giro: number } {
-  const radio = RADIO_PARED - separacion;
-  const a = s.angulo + (lado * (s.ancho / 2 - 0.45)) / RADIO_PARED;
-  // giro: mirando al centro del pozo.
-  return { x: Math.cos(a) * radio, z: Math.sin(a) * radio, giro: -Math.PI / 2 - a };
-}
-
 /* ---------- Materiales y montaje ---------- */
 
 export interface OpcionesAdornos {
@@ -317,15 +312,17 @@ export function crearAdornos(tramo: Tramo, op: OpcionesAdornos): THREE.Group {
   }
 
   if (op.delSuelo) {
-    // Cofres con monedas de oro en algunos descansillos (en un extremo, contra la pared).
-    for (const s of tramo.salientes.filter((x) => x.tipo === 'descansillo' && azar() < 0.6)) {
-      const r = rinconDe(s, azar() < 0.5 ? -1 : 1, 0.45);
-      const caja = new THREE.BoxGeometry(0.8, 0.45, 0.5);
-      caja.translate(0, 0.225, 0);
-      const tapa = new THREE.CylinderGeometry(0.25, 0.25, 0.8, 10, 1, false, 0, Math.PI);
+    // Cofres con monedas de oro en algunos descansillos (en un extremo, contra la pared) y
+    // estalagmitas en el suelo: dónde, de las reglas (chocan, decisión 088).
+    const delSuelo = adornosDelSuelo(tramo, SEMILLA_ADORNOS_CUEVA);
+    const K = COFRE;
+    for (const c of delSuelo.cofres) {
+      const caja = new THREE.BoxGeometry(K.largo, K.caja, K.fondo);
+      caja.translate(0, K.caja / 2, 0);
+      const tapa = new THREE.CylinderGeometry(K.fondo / 2, K.fondo / 2, K.largo, 10, 1, false, 0, Math.PI);
       tapa.rotateZ(Math.PI / 2);
-      tapa.translate(0, 0.45, 0);
-      madera.push(...enElMundo([caja, tapa], r.x, s.y, r.z, r.giro));
+      tapa.translate(0, K.caja, 0);
+      madera.push(...enElMundo([caja, tapa], c.x, c.y, c.z, c.giro));
       // Herrajes dorados (dos flejes que abrazan caja y tapa) y la cerradura delante (+z).
       const dorado: Piezas = [];
       for (const x of [-0.27, 0.27]) {
@@ -346,24 +343,12 @@ export function crearAdornos(tramo: Tramo, op: OpcionesAdornos): THREE.Group {
         moneda.translate(entre(azar, -0.5, 0.5), 0.01 + m * 0.002, entre(azar, 0.3, 0.75));
         dorado.push(moneda);
       }
-      oro.push(...enElMundo(dorado, r.x, s.y, r.z, r.giro));
+      oro.push(...enElMundo(dorado, c.x, c.y, c.z, c.giro));
     }
-
-    // Estalagmitas en el suelo de la cueva, cerca de la pared, lejos de las salidas.
-    const salidas = [0, 1, 2, 3].map((p) => puntoDeSalida(tramo, p));
-    const primeros = tramo.salientes.slice(0, 3);
-    for (let i = 0, puestas = 0; i < 200 && puestas < 34; i++) {
-      const a = azar() * Math.PI * 2;
-      const radio = RADIO_PARED - entre(azar, 0.3, 2.2);
-      const x = Math.cos(a) * radio;
-      const z = Math.sin(a) * radio;
-      if (salidas.some((s) => Math.hypot(s.x - x, s.z - z) < 2.5)) continue;
-      if (primeros.some((s) => sobreSaliente(s, x, z, 1))) continue;
-      const alto = entre(azar, 0.4, 2.6);
-      const cono = new THREE.ConeGeometry(entre(azar, 0.15, 0.4), alto, 6);
-      cono.translate(x, alto / 2 - 0.05, z);
+    for (const e of delSuelo.estalagmitas) {
+      const cono = new THREE.ConeGeometry(e.radio, e.alto, 6);
+      cono.translate(e.x, e.alto / 2 - 0.05, e.z);
       roca.push(cono);
-      puestas++;
     }
 
     // Charcos de petróleo: manchas negras y brillantes en el suelo.

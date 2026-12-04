@@ -3,7 +3,7 @@ import { crearEscalador, pasoEscalador, type Ordenes } from '../jugador/control.
 import { PASO } from '../nucleo/bucle.ts';
 import { lugarEn } from './madrid.ts';
 import { crearMundo } from './mundo.ts';
-import { BORDES_PARIS, CENTRO_PARIS, EIFFEL, PATAS_EIFFEL, PORTAL_PARIS, SUELO_PARIS, aLocalParis, aMundoParis, enParis, medioAnchoEiffel } from './paris.ts';
+import { ARBOLES_PARIS, BORDES_PARIS, CENTRO_PARIS, EIFFEL, PATAS_EIFFEL, PORTAL_PARIS, SUELO_PARIS, aLocalParis, aMundoParis, enParis, medioAnchoEiffel } from './paris.ts';
 import { alturaSueloParisConPortal, aMarcoDelPortal, deMarcoDelPortal, limiteParisConPortal, llegadaPortalParis } from './portalParis.ts';
 import { CIMA_PUERTA, ALTURA_PASARELA, PORTAL } from './puerta.ts';
 import { METROS_POR_TRAMO, tramoEnAltura } from './torre.ts';
@@ -77,5 +77,22 @@ describe('París (decisión 055)', () => {
     const fuera = aMundoParis(BORDES_PARIS.x1 + 5, 0);
     expect(limiteParisConPortal(fuera, SUELO_PARIS)).not.toBeNull();
     expect(aLocalParis(fuera.x, fuera.z).x).toBeLessThan(BORDES_PARIS.x1);
+  });
+});
+
+describe('los árboles del Campo de Marte no se atraviesan (decisión 088)', () => {
+  it('andando hacia un tronco, se queda delante; a 2 m de él no hay nada', () => {
+    const { suelo, limite } = crearMundo(7);
+    for (const [x, z] of [ARBOLES_PARIS[0]!, ARBOLES_PARIS[60]!]) {
+      expect(x > BORDES_PARIS.x0 && x < BORDES_PARIS.x1 && z > BORDES_PARIS.z0 && z < BORDES_PARIS.z1).toBe(true);
+      const w = aMundoParis(x - 4, z);
+      const e = crearEscalador(w.x, SUELO_PARIS, w.z);
+      e.enSuelo = true;
+      const al_este: Ordenes = { moverX: 0, moverY: 1, saltar: false, giroCamara: -Math.PI / 2 }; // adelante = +x
+      for (let i = 0; i < 120; i++) pasoEscalador(e, al_este, suelo, PASO, limite);
+      expect(aLocalParis(e.x, e.z).x).toBeLessThan(x - 0.5);
+      const libre = aMundoParis(x - 2, z);
+      expect(limiteParisConPortal({ ...libre }, SUELO_PARIS)).toBeNull();
+    }
   });
 });
