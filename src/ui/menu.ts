@@ -8,7 +8,7 @@
  */
 import { ASPECTOS, leerAspecto, limpiarNombre, normalizarCodigo, type Aspecto } from '../red/protocolo.ts';
 import { IDIOMAS, SIGLAS, idioma, ponerIdioma, t } from '../idiomas/idioma.ts';
-import { panelAjustes, panelAyuda, panelCreditos, panelRanking, panelTienda } from './paneles.ts';
+import { panelAjustes, panelAyuda, panelCreditos, panelExpedicion, panelRanking, panelTienda } from './paneles.ts';
 import { textoPantallaCompleta, type PantallaCompleta } from './pantallaCompleta.ts';
 
 /** Lo que el menú necesita saber de fuera: la pantalla completa y si se juega con los dedos. */
@@ -19,6 +19,8 @@ export interface ExtrasMenu {
 
 export type Eleccion =
   | { modo: 'solo' }
+  /** La Expedición (decisión 110), por el capítulo `pantalla`; `nueva`: empieza otra desde cero. */
+  | { modo: 'expedicion'; pantalla: number; nueva: boolean }
   | { modo: 'crear'; nombre: string }
   | { modo: 'unirse'; nombre: string; codigo: string };
 
@@ -77,6 +79,7 @@ export function mostrarMenu(raiz: HTMLElement, hayRed: boolean, error = '', extr
         ${ASPECTOS.map((a) => `<button type="button" data-aspecto="${a}">${t(a)}</button>`).join('')}
       </div>
       <button type="button" class="menu-solo">${t('jugarSolo')}</button>
+      <button type="button" class="menu-expedicion">${t('botonExpedicion')}</button>
       <div class="menu-carrera">
         <h2>${t('carreraJugadores')}</h2>
         <label>${t('tuNombre')} <input class="menu-nombre" maxlength="12" autocomplete="nickname" /></label>
@@ -208,6 +211,9 @@ export function mostrarMenu(raiz: HTMLElement, hayRed: boolean, error = '', extr
         return n;
       };
       $('.menu-solo').addEventListener('click', () => terminar({ modo: 'solo' }));
+      $('.menu-expedicion').addEventListener('click', () =>
+        abrirPanel((volver) => panelExpedicion((pantalla, nueva) => terminar({ modo: 'expedicion', pantalla, nueva }), volver), '.menu-expedicion'),
+      );
       $('.menu-crear').addEventListener('click', () => terminar({ modo: 'crear', nombre: leerNombre() }));
       const unirse = () => {
         const c = normalizarCodigo(codigo.value);

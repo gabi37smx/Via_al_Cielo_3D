@@ -110,6 +110,13 @@ export const CONFIG = {
     paracaidasControl: 0.35,
   },
   /** El LOBO COMPAÑERO (decisión 094): va contigo jugando solo. */
+  /** La Expedición (decisión 110). */
+  expedicion: {
+    /** Segundos entre quedarse sin vida y volver al principio de la ciudad. */
+    esperaSinVida: 3,
+    /** Segundos que se ve cada tarjeta de la historia (si no se toca antes). */
+    duracionHistoria: 9,
+  },
   companero: {
     /** Dónde se pone: detrás del jugador (m). */
     detras: 2.2,

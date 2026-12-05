@@ -1605,3 +1605,95 @@ body,
   min-height: 1.3em;
   color: #ffd54a;
 }
+
+.hud-linea[hidden] {
+  display: none;
+}
+
+/* La historia de La Expedición (decisión 110): una tarjeta arriba, en el centro. */
+#historia {
+  position: fixed;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(560px, calc(100vw - 360px));
+  min-width: 280px;
+  padding: 12px 18px 14px;
+  border: 1px solid rgba(255, 213, 74, 0.55);
+  border-radius: 10px;
+  background: rgba(13, 17, 23, 0.86);
+  color: #e6edf3;
+  font: 15px/1.4 system-ui, sans-serif;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
+  cursor: pointer;
+  z-index: 6;
+  transition: opacity 0.4s;
+}
+#historia[hidden] {
+  display: none;
+}
+#historia h2 {
+  margin: 0 0 4px;
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #ffd54a;
+}
+#historia p {
+  margin: 0;
+}
+#historia .historia-mas {
+  float: right;
+  margin-left: 8px;
+  font-size: 12px;
+  color: rgba(230, 237, 243, 0.55);
+}
+@media (max-height: 500px) {
+  #historia {
+    top: 6px;
+    width: min(460px, calc(100vw - 300px));
+    padding: 8px 12px 10px;
+    font-size: 13px;
+  }
+}
+
+/* El panel de La Expedición en el menú. */
+.expedicion-capitulos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 8px;
+}
+.expedicion-capitulos button {
+  padding: 8px 10px;
+  border: 1px solid rgba(230, 237, 243, 0.3);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.04);
+  color: #e6edf3;
+  text-align: left;
+  cursor: pointer;
+}
+.expedicion-capitulos button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.expedicion-capitulos .con-pieza {
+  color: #ffd54a;
+}
+.expedicion-seguir {
+  padding: 10px 18px;
+  border: none;
+  border-radius: 8px;
+  background: #e8573a;
+  color: #fff;
+  font-weight: bold;
+  font-size: 1.05em;
+  cursor: pointer;
+}
+.expedicion-nueva {
+  padding: 6px 12px;
+  border: 1px solid rgba(230, 237, 243, 0.3);
+  border-radius: 6px;
+  background: transparent;
+  color: #e6edf3;
+  cursor: pointer;
+}
