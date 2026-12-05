@@ -8,6 +8,7 @@
  * de un tramo, murciélago −10, caída de más de 90 m −30, invulnerable 1,5 s
  * (90 fotogramas) tras un golpe.
  */
+import type { Desvios } from './acecho.ts';
 import { crearAzar, derivarSemilla, entre } from './azar.ts';
 import { RADIO_PARED, puntoEnAngulo, type Tramo } from './torre.ts';
 import { perfilEsquiva, zEsquiva, type Estorbo, type Perfil } from './esquivar.ts';
@@ -248,6 +249,8 @@ export interface Peligros {
   gatos?: Gato[];
   /** Los camellos de El Cairo (reglas/camellos.ts); sin ellos, ninguno. */
   camellos?: Camello[];
+  /** Lo que se han desviado de su recta a por este jugador las ratas, los gatos y los camellos (su acecho, decisión 112); sin él, ninguno. */
+  desvios?: Desvios;
 }
 
 export function crearPartida(): Partida {
@@ -376,7 +379,7 @@ export function pasoPartida(p: Partida, s: Situacion, mundo: Peligros, paso: num
   }
 
   // Ratas (decisión 073): 10, si te pilla en su suelo (saltando, se le pasa por encima).
-  if (p.invulnerable === 0 && mundo.ratas && muerdeRata(mundo.ratas, p.tiempo, s.x, s.y, s.z)) {
+  if (p.invulnerable === 0 && mundo.ratas && muerdeRata(mundo.ratas, p.tiempo, s.x, s.y, s.z, mundo.desvios)) {
     danar(p, RATAS.danio);
     p.invulnerable = REGLAS.invulnerabilidad;
     p.golpes++;
@@ -384,7 +387,7 @@ export function pasoPartida(p: Partida, s: Situacion, mundo: Peligros, paso: num
   }
 
   // Gatos (decisión 077): 10, igual que las ratas (saltando, se les pasa por encima).
-  if (p.invulnerable === 0 && mundo.gatos && aranaGato(mundo.gatos, p.tiempo, s.x, s.y, s.z)) {
+  if (p.invulnerable === 0 && mundo.gatos && aranaGato(mundo.gatos, p.tiempo, s.x, s.y, s.z, mundo.desvios)) {
     danar(p, GATOS.danio);
     p.invulnerable = REGLAS.invulnerabilidad;
     p.golpes++;
@@ -392,7 +395,7 @@ export function pasoPartida(p: Partida, s: Situacion, mundo: Peligros, paso: num
   }
 
   // Camellos (decisión 079): 20, como en el 2D (son altos: solo se les pasa por encima con el doble salto).
-  if (p.invulnerable === 0 && mundo.camellos && golpeaCamello(mundo.camellos, p.tiempo, s.x, s.y, s.z)) {
+  if (p.invulnerable === 0 && mundo.camellos && golpeaCamello(mundo.camellos, p.tiempo, s.x, s.y, s.z, mundo.desvios)) {
     danar(p, CAMELLOS.danio);
     p.invulnerable = REGLAS.invulnerabilidad;
     p.golpes++;

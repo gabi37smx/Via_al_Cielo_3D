@@ -12,6 +12,7 @@
  * semilla y del tiempo: en una sala todos ven los mismos y también golpean a
  * los rivales del ordenador.
  */
+import { conDesvio, type Desvios } from './acecho.ts';
 import { crearAzar, derivarSemilla, entre } from './azar.ts';
 import { PORTAL_LLEGADA_EL_CAIRO, SOBRE_LA_CARA, TERRAZAS, aMundoElCairo, alturaSueloElCairoLocal, limiteElCairoLocal, medioLadoPiramide, type Piramide } from './elCairo.ts';
 import { grosorPiramide } from './grosores.ts';
@@ -114,10 +115,10 @@ export function posicionCamello(c: Camello, tiempo: number): PosicionCamello {
 }
 
 /** ¿Golpea algún camello a quien tiene los pies en (x, y, z)? Solo si está a su altura (con el doble salto se le pasa por encima) y cerca. */
-export function golpeaCamello(camellos: readonly Camello[], tiempo: number, x: number, y: number, z: number): boolean {
+export function golpeaCamello(camellos: readonly Camello[], tiempo: number, x: number, y: number, z: number, desvios?: Desvios): boolean {
   for (const c of camellos) {
     if (y < c.y - 0.3 || y > c.y + CAMELLOS.alto) continue;
-    const p = posicionCamello(c, tiempo);
+    const p = conDesvio(posicionCamello(c, tiempo), desvios?.get(c.id));
     if (Math.hypot(p.x - x, p.z - z) <= CAMELLOS.radioGolpe) return true;
   }
   return false;

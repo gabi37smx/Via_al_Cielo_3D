@@ -10,6 +10,7 @@
  * dibuja.
  */
 import * as THREE from 'three';
+import { conDesvio, type Desvios } from '../reglas/acecho.ts';
 import { posicionGato, type Gato } from '../reglas/gatos.ts';
 
 const PELAJES = [0x8a8580, 0xd8843a, 0x2a2624, 0xe8e2d6, 0xa86a3a];
@@ -73,9 +74,10 @@ export function crearGatos(gatos: Gato[]) {
 
   return {
     grupo,
-    actualizar(tiempo: number) {
+    /** `desvios`: los del acecho del jugador (decisión 112), si alguno ha salido de su recta a por él. */
+    actualizar(tiempo: number, desvios?: Desvios) {
       gatos.forEach((g, i) => {
-        const p = posicionGato(g, tiempo);
+        const p = conDesvio(posicionGato(g, tiempo), desvios?.get(g.id));
         // El paso del galope: más deprisa cuanto más corre (unas 2,5 zancadas por segundo a 5 m/s).
         const fase = tiempo * g.rapidez * 3.2 + g.fase * 40;
         giro.setFromAxisAngle(ejeY, p.rumbo);
