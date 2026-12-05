@@ -121,6 +121,7 @@ Cada escena se puede abrir directamente añadiendo esto a la dirección del jueg
 | Escena | Cómo sacarla |
 |---|---|
 | El menú y la elección de escalador o escaladora | la dirección sin nada |
+| **Lo que choca** (para buscar fallos, no para el vídeo; decisión 104) | `&choques=1` en cualquier escena, o **F4** jugando: en verde lo que se pisa (y su grosor), en rojo por donde no se puede pasar, en amarillo el cuerpo del escalador |
 | La cueva oscura, empezando | `?semilla=1` |
 | La grieta con la luz de arriba | `?semilla=1&altura=300` |
 | El lobo compañero sentado detrás del escalador | `?semilla=1&nuevayork=1` (espera un momento y gira la cámara hacia atrás) |

@@ -150,12 +150,14 @@ import { SUELO_MADRID, aLocalMadrid, aMundoMadrid, enMadrid, enTrinchera, llegad
 import { crearContadorFps } from './ui/fps.ts';
 import { crearHud } from './ui/hud.ts';
 import { crearPanel } from './ui/panel.ts';
+import { crearVerChoques } from './mundo/verChoques.ts';
 
 /*
  * Parámetros de la dirección (útiles para probar y para la captura):
  *   ?semilla=1234   torre concreta (sin ella, una al azar) → modo solo sin menú
  *   ?altura=60      empieza en el primer saliente a partir de esa altura (m)
  *   ?panel=1        abre el panel de datos (también con F3)
+ *   ?choques=1      enseña lo que choca alrededor del escalador (también con F4; solo con `npm run dev`, decisión 104)
  *   ?solo=1         modo solo sin pasar por el menú
  *   ?sala=ABCD&nombre=Ana   entra directamente en esa sala (la crea si está vacía)
  *   ?aspecto=escaladora     sube la escaladora (sin él, el último elegido en el menú)
@@ -288,6 +290,13 @@ window.addEventListener('resize', mundo.redimensionar);
 // para el jugador y para los rivales del ordenador.
 const reglasMundo = crearMundo(semilla);
 const { tramos, ladera, palau, suelo, limite, peligros } = reglasMundo;
+// Ver los choques (decisión 104): solo para probar, con `npm run dev`.
+const verChoques = crearVerChoques(suelo, limite);
+if (import.meta.env.DEV) {
+  mundo.escena.add(verChoques.grupo);
+  entrada.alPulsar('F4', () => verChoques.alternar());
+  if (parametros.get('choques') === '1') verChoques.alternar(true);
+}
 const tramo = tramos[0]!;
 /** Las pantallas de la carrera (decisión 048): cada una, una etapa. */
 const pantallas = crearPantallas(reglasMundo);
@@ -1852,6 +1861,7 @@ const bucle = crearBucle({
     const foco = focoDeCamara();
     if (!pose && foco) camara.seguir(foco.x, foco.y, foco.z, dtReal, acortar);
     else if (!pose) camara.seguir(pintado.x, pintado.y, pintado.z, dtReal, acortar, e.paracaidas === 'abierto', !sueloParaCorrer && trepandoParaCamara(pintado.x, pintado.y, pintado.z));
+    verChoques.actualizar(pintado.x, pintado.y, pintado.z, dtReal);
     bocadillos.actualizar(dtReal);
     if (carrera) carrera.pintarMirando(jugador);
 
@@ -1929,6 +1939,10 @@ if (import.meta.env.DEV) Object.assign(window, {
     },
     get escalador() {
       return jugador.escalador;
+    },
+    /** Enseña u oculta lo que choca alrededor del escalador (decisión 104; también F4). */
+    verChoques(si?: boolean) {
+      verChoques.alternar(si);
     },
     danar(n: number) {
       jugador.partida.vida = Math.max(jugador.partida.vida - n, 1);
