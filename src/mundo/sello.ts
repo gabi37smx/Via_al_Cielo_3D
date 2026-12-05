@@ -1,10 +1,11 @@
 /*
  * La pieza del Sello del Cielo que se ve (decisión 110): un trozo de un disco
  * de piedra clara con el borde dorado y una runa azul que brilla, que gira y
- * flota, con un halo para que se vea de lejos. Solo DIBUJA: dónde está y
+ * flota, con un halo que solo se ve de cerca (decisión 111). Solo DIBUJA: dónde está y
  * cuándo se coge lo decide reglas/sello.ts.
  */
 import * as THREE from 'three';
+import { CONFIG } from '../config.ts';
 import type { Pieza } from '../reglas/sello.ts';
 
 /** El trozo: un arco del anillo del Sello (rad), sus radios y su grosor (m). */
@@ -55,9 +56,10 @@ export function crearPiezaSello() {
   giro.scale.setScalar(1.3);
   trozo.castShadow = true;
   // El halo: una esfera azul muy transparente que late.
+  const materialHalo = new THREE.MeshBasicMaterial({ color: 0x6fe3ff, transparent: true, opacity: 0.18, depthWrite: false, blending: THREE.AdditiveBlending });
   const halo = new THREE.Mesh(
     new THREE.SphereGeometry(0.85, 16, 12),
-    new THREE.MeshBasicMaterial({ color: 0x6fe3ff, transparent: true, opacity: 0.18, depthWrite: false, blending: THREE.AdditiveBlending }),
+    materialHalo,
   );
   grupo.add(halo);
 
@@ -70,8 +72,13 @@ export function crearPiezaSello() {
       grupo.visible = p !== null;
       if (p) base = new THREE.Vector3(p.x, p.y, p.z);
     },
-    animar(tiempo: number) {
+    /** `distancia`: del escalador a la pieza (m). El halo solo se ve de cerca (decisión 111: que no se vea de lejos). */
+    animar(tiempo: number, distancia: number) {
       if (!grupo.visible) return;
+      const { haloCerca, haloLejos } = CONFIG.expedicion;
+      const cerca = Math.min(Math.max((haloLejos - distancia) / (haloLejos - haloCerca), 0), 1);
+      halo.visible = cerca > 0;
+      materialHalo.opacity = 0.18 * cerca;
       grupo.position.set(base.x, base.y + Math.sin(tiempo * 1.8) * 0.12, base.z);
       giro.rotation.y = tiempo * 1.4;
       const latido = 1 + Math.sin(tiempo * 3) * 0.12;

@@ -1632,6 +1632,16 @@ body,
 #historia[hidden] {
   display: none;
 }
+/* La tarjeta que hace algo al tocarla (la del lobo): un borde que late. */
+#historia.historia-accion {
+  border-color: #7fd8ff;
+  animation: historia-latido 1.2s ease-in-out infinite alternate;
+}
+@keyframes historia-latido {
+  to {
+    box-shadow: 0 0 18px rgba(127, 216, 255, 0.55);
+  }
+}
 #historia h2 {
   margin: 0 0 4px;
   font-size: 13px;

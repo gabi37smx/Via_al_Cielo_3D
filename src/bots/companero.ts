@@ -19,14 +19,20 @@
  * Y huele los fragmentos: si hay uno cerca que no has cogido, se para a
  * olerlo, mirando hacia él, y aúlla.
  *
+ * En La Expedición (decisión 111), además, te LLEVA A LA PIEZA del Sello si
+ * se lo pides (`guia`): busca el camino andando (reglas/sello.ts) y va por
+ * él, rodeando lo que se encuentre (nunca se tira por un borde); te espera si
+ * te quedas atrás y, al llegar, se queda olfateando el sitio.
+ *
  * No te ayuda a subir ni cambia la vida ni el tiempo: la partida vale igual
  * para el ranking. Lo de ahuyentar animales, rescatar y subir de nivel vendrá
- * con «La Expedición» (Fase 3). LÓGICA PURA: sin Three.js, sin DOM y sin red.
+ * después (Fase 3). LÓGICA PURA: sin Three.js, sin DOM y sin red.
  */
 import { CONFIG } from '../config.ts';
 import { crearEscalador, pasoEscalador, type Escalador, type Suelo } from '../jugador/control.ts';
 import type { Limite } from '../reglas/ladera.ts';
 import type { Fragmento } from '../reglas/partida.ts';
+import { buscarCamino } from '../reglas/sello.ts';
 
 export type EstadoCompanero = 'sigue' | 'sentado' | 'salta' | 'olfatea';
 
@@ -60,6 +66,17 @@ export interface Companero {
   rastro: Punto3[];
   /** Dónde estaba al empezar el paso (para pintarlo suave). */
   antes: Punto3;
+  /** Adónde te lleva (la pieza del Sello, en La Expedición); null, te sigue. */
+  guia: Punto3 | null;
+  /** Hacia qué lado rodea lo que le corta el paso (1 o −1): sigue por el mismo, para no dudar. */
+  rodeo: number;
+  /** El camino hasta la pieza (los sitios que le quedan; null: aún sin buscar), cuántas veces lo ha buscado y cómo va: lo que lleva sin acercarse (s) y lo más cerca que ha estado. */
+  camino: Punto3[] | null;
+  busquedas: number;
+  /** La búsqueda del camino en marcha (va a trozos, para no parar el juego: mientras, olfatea). */
+  busqueda: ReturnType<typeof buscarCamino> | null;
+  atascado: number;
+  mejor: number;
 }
 
 /** Lo que ha pasado en su paso: para el sonido, el aviso y el polvo. */
@@ -72,13 +89,23 @@ export interface SucesosCompanero {
   aparece?: boolean;
   /** Ha caído del salto. */
   aterriza?: boolean;
+  /** Te ha llevado: está junto a la pieza (la primera vez que llega). */
+  enLaGuia?: boolean;
 }
 
 /** El lobo, junto a (x, y, z), mirando a `orientacion`. */
 export function crearCompanero(x: number, y: number, z: number, orientacion = 0): Companero {
   const cuerpo = crearEscalador(x, y, z);
   cuerpo.orientacion = orientacion;
-  return { cuerpo, estado: 'sentado', salto: null, quieto: 0, andando: false, oliendo: 0, olorX: x, olorZ: z, olidos: new Set(), rastro: [], antes: { x, y, z } };
+  return { cuerpo, estado: 'sentado', salto: null, quieto: 0, andando: false, oliendo: 0, olorX: x, olorZ: z, olidos: new Set(), rastro: [], antes: { x, y, z }, guia: null, rodeo: 1, camino: null, busquedas: 0, busqueda: null, atascado: 0, mejor: Infinity };
+}
+
+/** Que te lleve a `p` (la pieza del Sello) o, con null, que vuelva a seguirte. */
+export function guiarA(c: Companero, p: Punto3 | null): void {
+  c.guia = p && { ...p };
+  c.camino = null;
+  c.busquedas = 0;
+  c.busqueda = null;
 }
 
 /** Adónde va: detrás de ti (según hacia dónde miras), a la altura que se pisa allí; si ahí no hay suelo cerca de tus pies, a tus pies. */
@@ -182,6 +209,9 @@ export function pasoCompanero(c: Companero, j: Escalador, suelo: Suelo, limite: 
     return s;
   }
 
+  // Te lleva a la pieza (La Expedición).
+  if (c.guia) return guiar(c, j, suelo, limite, paso, s);
+
   // Huele un fragmento que no has cogido, cerca de ti: se para a olerlo, mirando hacia él.
   if (c.oliendo === 0) {
     for (const f of fragmentos) {
@@ -274,5 +304,99 @@ export function pasoCompanero(c: Companero, j: Escalador, suelo: Suelo, limite: 
   // Quieto un rato junto a ti, se sienta.
   c.quieto = mover === 0 && e.enSuelo ? c.quieto + paso : 0;
   if (c.estado !== 'olfatea' && c.quieto > K.sentarse) c.estado = 'sentado';
+  return s;
+}
+
+/** ¿Puede dar un paso en la dirección (dx, dz)? Suelo a su altura (ni precipicio ni pared) y nada que choque. */
+function pasoLibre(e: Escalador, dx: number, dz: number, suelo: Suelo, limite: Limite): boolean {
+  const E = CONFIG.escalador;
+  for (const d of [0.6, CONFIG.companero.tanteo]) {
+    const x = e.x + dx * d;
+    const z = e.z + dz * d;
+    const g = suelo(x, z, e.y + E.escalon);
+    if (Math.abs(g - e.y) > E.escalon) return false;
+    if (limite({ x, z }, e.y + 0.1) !== null) return false;
+  }
+  return true;
+}
+
+/**
+ * Llevarte a la pieza: anda hacia ella y, si algo le corta el paso, lo rodea
+ * (siempre por el mismo lado mientras dure); si te quedas atrás, te espera
+ * mirándote; al llegar, se queda olfateando el sitio.
+ */
+function guiar(c: Companero, j: Escalador, suelo: Suelo, limite: Limite, paso: number, s: SucesosCompanero): SucesosCompanero {
+  const K = CONFIG.companero;
+  const e = c.cuerpo;
+  const g = c.guia!;
+  const gx = g.x - e.x;
+  const gz = g.z - e.z;
+  const falta = Math.hypot(gx, gz);
+  // El camino: se busca una vez (y, si se atasca, otra, como mucho `guiaBusquedas`: buscar cuesta); va de sitio en sitio.
+  if (c.camino === null) {
+    if (!c.busqueda) {
+      c.busquedas++;
+      c.busqueda = buscarCamino({ x: e.x, y: e.y, z: e.z }, g, suelo, limite);
+    }
+    const r = c.busqueda.avanzar(K.guiaPresupuesto);
+    if (r === undefined) {
+      // Aún buscando: olfatea el suelo, mirando hacia la pieza.
+      c.estado = 'olfatea';
+      e.sinAgarre = 1;
+      pasoEscalador(e, { moverX: 0, moverY: 0, saltar: false, giroCamara: 0, correrSolo: false }, suelo, paso, limite);
+      e.orientacion = Math.atan2(gx, gz);
+      return s;
+    }
+    c.busqueda = null;
+    c.camino = r ?? [];
+    c.atascado = 0;
+    c.mejor = falta;
+  }
+  while (c.camino.length > 0 && Math.hypot(c.camino[0]!.x - e.x, c.camino[0]!.z - e.z) < K.guiaSitio) c.camino.shift();
+  const hacia = c.camino[0] ?? g;
+  const hx = hacia.x - e.x;
+  const hz = hacia.z - e.z;
+  const lejosDeTi = Math.hypot(j.x - e.x, j.z - e.z);
+  let mover = 0;
+  let giro = 0;
+  if (falta < K.guiaLlega) {
+    if (c.estado !== 'olfatea') s.enLaGuia = true;
+    c.estado = 'olfatea';
+  } else if (lejosDeTi > K.guiaEspera && Math.hypot(j.x - g.x, j.z - g.z) > falta) {
+    // Te has quedado atrás: espera, mirándote.
+    c.estado = 'sentado';
+  } else {
+    // Hacia el sitio siguiente del camino; si no se puede, prueba girando cada vez más hacia el lado del rodeo.
+    const a0 = Math.atan2(hx, hz);
+    let elegido: number | null = null;
+    for (const da of [0, 0.45, 0.9, 1.35, 1.8, 2.3]) {
+      for (const lado of da === 0 ? [1] : [c.rodeo, -c.rodeo]) {
+        const a = a0 + da * lado;
+        if (pasoLibre(e, Math.sin(a), Math.cos(a), suelo, limite)) {
+          elegido = a;
+          if (da > 0) c.rodeo = lado;
+          break;
+        }
+      }
+      if (elegido !== null) break;
+    }
+    if (elegido !== null) {
+      mover = 1;
+      giro = Math.atan2(-Math.sin(elegido), -Math.cos(elegido));
+      c.estado = 'sigue';
+    } else c.estado = 'sentado';
+    // Si en un rato no se ha acercado, vuelve a buscar el camino desde donde está.
+    if (falta < c.mejor - 0.5) {
+      c.mejor = falta;
+      c.atascado = 0;
+    } else if ((c.atascado += paso) > K.guiaAtasco && c.busquedas < K.guiaBusquedas) c.camino = null;
+  }
+  e.sinAgarre = 1;
+  pasoEscalador(e, { moverX: 0, moverY: mover, saltar: false, giroCamara: giro, correrSolo: lejosDeTi < K.guiaEspera * 0.6 }, suelo, paso, limite);
+  if (e.agarre) e.agarre = null;
+  if (c.estado === 'olfatea') e.orientacion = Math.atan2(gx, gz);
+  else if (c.estado === 'sentado') e.orientacion = Math.atan2(j.x - e.x, j.z - e.z);
+  c.quieto = 0;
+  c.rastro = [];
   return s;
 }

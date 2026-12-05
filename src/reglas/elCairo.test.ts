@@ -118,7 +118,13 @@ describe('El Cairo y la subida de la Gran Pirámide (decisión 079)', () => {
     // A 100 m, delante de donde estaría la cara a ras de suelo: libre (la cara se ha metido).
     expect(limiteElCairoLocal({ x: 0, z: -medioLadoPiramide(0) + 2 }, SUELO_EL_CAIRO + 100)).toBeNull();
     expect(limiteElCairoLocal({ x: (ESFINGE.x0 + ESFINGE.x1) / 2, z: ESFINGE.z1 - 1 }, SUELO_EL_CAIRO)).not.toBeNull();
-    expect(limiteElCairoLocal({ x: PATAS_ESFINGE.x0 + 2, z: (PATAS_ESFINGE.z0 + PATAS_ESFINGE.z1) / 2 }, SUELO_EL_CAIRO)).not.toBeNull();
+    for (const pata of PATAS_ESFINGE) expect(limiteElCairoLocal({ x: pata.x0 + 2, z: (pata.z0 + pata.z1) / 2 }, SUELO_EL_CAIRO)).not.toBeNull();
+    // Entre las patas, un pasillo: se entra andando, rodeando la estela, hasta el pecho (decisión 111).
+    const cz = (ESFINGE.z0 + ESFINGE.z1) / 2;
+    expect(limiteElCairoLocal({ x: ESFINGE.x0 - 12, z: cz }, SUELO_EL_CAIRO)).toBeNull();
+    expect(limiteElCairoLocal({ x: ESFINGE.x0 - 7.5, z: cz }, SUELO_EL_CAIRO)).not.toBeNull();
+    expect(limiteElCairoLocal({ x: ESFINGE.x0 - 7.5, z: cz + 1.75 }, SUELO_EL_CAIRO)).toBeNull();
+    expect(limiteElCairoLocal({ x: ESFINGE.x0 - 3, z: cz }, SUELO_EL_CAIRO)).toBeNull();
     expect(limiteElCairoLocal({ x: 0, z: -medioLadoPiramide(0) - 20 }, SUELO_EL_CAIRO)).toBeNull();
     expect(limiteElCairoLocal({ x: -6, z: CUSPIDE.z1 - 0.1 }, CIMA_EL_CAIRO)).not.toBeNull();
     expect(limiteElCairoLocal({ x: -6, z: CUSPIDE.z0 + 2.5 }, CIMA_EL_CAIRO)).toBeNull();

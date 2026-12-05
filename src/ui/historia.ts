@@ -3,7 +3,8 @@
  * con el capítulo y lo que pasa (al llegar a la ciudad, a media subida, arriba,
  * al encontrar una pieza del Sello…). No paran el juego: se van solas a los
  * `CONFIG.expedicion.duracionHistoria` segundos o al tocarlas, y si llegan
- * varias, salen una detrás de otra.
+ * varias, salen una detrás de otra. Una tarjeta puede llevar algo que hacer
+ * al tocarla (la del lobo: «toca esta tarjeta y te llevará a la pieza»).
  */
 import { CONFIG } from '../config.ts';
 
@@ -20,7 +21,8 @@ export function crearHistoria() {
   caja.append(titulo, mas, texto);
   document.body.append(caja);
 
-  const cola: { titulo: string; texto: string }[] = [];
+  const cola: { titulo: string; texto: string; alTocar?: () => void }[] = [];
+  let actual: (() => void) | undefined;
   let reloj: ReturnType<typeof setTimeout> | undefined;
 
   function siguiente() {
@@ -32,17 +34,24 @@ export function crearHistoria() {
     }
     titulo.textContent = t.titulo;
     texto.textContent = t.texto;
+    actual = t.alTocar;
+    caja.classList.toggle('historia-accion', actual !== undefined);
     // Cuántas quedan detrás (para saber que hay más).
     mas.textContent = cola.length > 0 ? `+${cola.length}` : '';
     caja.hidden = false;
     reloj = setTimeout(siguiente, CONFIG.expedicion.duracionHistoria * 1000);
   }
-  caja.addEventListener('click', siguiente);
+  caja.addEventListener('click', () => {
+    const accion = actual;
+    actual = undefined;
+    accion?.();
+    siguiente();
+  });
 
   return {
     /** Una tarjeta: sale ya o, si hay otra, detrás. */
-    contar(tituloTarjeta: string, textoTarjeta: string) {
-      cola.push({ titulo: tituloTarjeta, texto: textoTarjeta });
+    contar(tituloTarjeta: string, textoTarjeta: string, alTocar?: () => void) {
+      cola.push({ titulo: tituloTarjeta, texto: textoTarjeta, alTocar });
       if (caja.hidden) siguiente();
       else mas.textContent = `+${cola.length}`;
     },
