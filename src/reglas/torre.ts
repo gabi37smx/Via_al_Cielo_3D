@@ -163,6 +163,24 @@ export function huecoBajoParada(g: number, minimo: number): number {
   return Math.max(minimo, g + 1.85);
 }
 
+/**
+ * QUE NO SE QUEPA DEBAJO DEL SIGUIENTE (decisión 117). Gabi: «el escalón 16
+ * al 17 de la grieta es inalcanzable: ni se agarra ni sube». Era un saliente
+ * `alto`, fino y pegado al anterior: su cara de abajo quedaba a más de 2,8 m
+ * de los pies, el cuerpo (1,5 m) cabía debajo y, saltando desde el borde con
+ * la tecla de avanzar pulsada, se metía debajo antes de subir lo bastante y
+ * se daba con la cabeza (decisión 084): ni llegaba arriba ni al borde para
+ * agarrarse, ni con el doble salto. Con la cara de abajo a esto como mucho
+ * (m) por encima de donde se salta, el canto frena al cuerpo al subir (como
+ * una pared) y se sube pegado a él hasta el borde. Los salientes que suben
+ * mucho son, por eso, más gruesos: bloques de roca.
+ */
+export const CARA_DE_ABAJO_MAX = 2.3;
+/** El grosor de un saliente que sube `subida` m desde donde se salta: el pedido o más, para que su cara de abajo no quede a más de CARA_DE_ABAJO_MAX. */
+export function grosorSinCaberDebajo(subida: number, grosor: number): number {
+  return Math.max(grosor, subida - CARA_DE_ABAJO_MAX);
+}
+
 /** Cada cuántos metros, como mucho, hay un descansillo. */
 export const METROS_ENTRE_DESCANSILLOS = 40;
 /** Cerca del rellano solo hay salientes normales: el final siempre se puede repartir. */
@@ -362,6 +380,7 @@ export function generarTramo(semilla: number, indice: number): Tramo {
     }
 
     const m = TIPOS[tipo];
+    const desde = y;
     y += entre(azar, min, max);
     const s: Saliente = {
       tipo,
@@ -369,7 +388,7 @@ export function generarTramo(semilla: number, indice: number): Tramo {
       y,
       ancho: entre(azar, m.ancho[0], m.ancho[1]),
       fondo: entre(azar, m.fondo[0], m.fondo[1]),
-      grosor: entre(azar, m.grosor[0], m.grosor[1]),
+      grosor: grosorSinCaberDebajo(y - desde, entre(azar, m.grosor[0], m.grosor[1])),
     };
     // El giro sale del hueco entre bordes: del medio del anterior al medio de este.
     const hueco = entre(azar, m.hueco[0], m.hueco[1]);

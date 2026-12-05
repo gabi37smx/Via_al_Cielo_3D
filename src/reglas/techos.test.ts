@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ESCENARIOS } from './torre.ts';
 import { subidaEnPlanta } from './subidas.ts';
-import { libreParaSaltar, techosQueTapan, type Losa } from './techos.ts';
+import { libreParaSaltar, salientesBajoLosQueSeCabe, techosQueTapan, type Losa } from './techos.ts';
 
 const losa = (u0: number, y: number, grosor = 0.5): Losa => ({ u0, u1: u0 + 2, z0: -2, z1: 0, y, grosor });
 
@@ -34,3 +34,22 @@ describe('los techos de la subida (decisión 085)', () => {
     }
   });
 });
+
+describe('no se cabe debajo del siguiente saliente (decisión 117)', () => {
+  it('un saliente fino que sube mucho deja caber el cuerpo debajo; uno grueso, no', () => {
+    expect(salientesBajoLosQueSeCabe([losa(0, 0), losa(2.2, 4, 0.6)])).toEqual([{ a: 1, debajo: 3.4 }]);
+    expect(salientesBajoLosQueSeCabe([losa(0, 0), losa(2.2, 4, 1.8)])).toEqual([]);
+    expect(salientesBajoLosQueSeCabe([losa(0, 0), losa(2.2, 2.5, 0.4)])).toEqual([]);
+  });
+
+  it('REGLA DE DISEÑO: en las 10 pantallas, con 100 semillas, desde ningún saliente se cabe debajo del siguiente (las nuevas, también)', () => {
+    for (let indice = 0; indice < ESCENARIOS.length; indice++) {
+      for (let semilla = 1; semilla <= 100; semilla++) {
+        const s = subidaEnPlanta(indice, semilla);
+        const huecos = s.trozos.flatMap((t) => salientesBajoLosQueSeCabe(t));
+        expect(huecos, `${ESCENARIOS[indice]}, semilla ${semilla}`).toEqual([]);
+      }
+    }
+  });
+});
+

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { crearAzar } from './azar.ts';
 import {
+  CARA_DE_ABAJO_MAX,
   ESCENARIOS,
   METROS_ENTRE_DESCANSILLOS,
   METROS_POR_TRAMO,
@@ -96,13 +97,17 @@ describe('generarTramo', () => {
       // El último asoma por delante del rellano (decisión 088): su fondo, aparte.
       const todos = generarTramo(s, 0).salientes;
       expect(todos[todos.length - 1]!.fondo).toBeCloseTo(FONDO_RELLANO + ASOMA_BAJO_PARADA, 9);
-      for (const x of todos.slice(0, -1)) {
+      todos.slice(0, -1).forEach((x, i) => {
         const m = TIPOS[x.tipo];
-        for (const [valor, [min, max]] of [[x.ancho, m.ancho], [x.fondo, m.fondo], [x.grosor, m.grosor]] as const) {
+        for (const [valor, [min, max]] of [[x.ancho, m.ancho], [x.fondo, m.fondo]] as const) {
           expect(valor).toBeGreaterThanOrEqual(min);
           expect(valor).toBeLessThanOrEqual(max);
         }
-      }
+        // El grosor, el de su tipo o más: lo que haga falta para no caber debajo (decisión 117).
+        const subida = x.y - (i > 0 ? todos[i - 1]!.y : 0);
+        expect(x.grosor).toBeGreaterThanOrEqual(m.grosor[0]);
+        expect(x.grosor).toBeLessThanOrEqual(Math.max(m.grosor[1], subida - CARA_DE_ABAJO_MAX) + 1e-9);
+      });
     }
   });
 
