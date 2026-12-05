@@ -44,6 +44,7 @@ export const ES = {
   colorRojo: 'rojo',
   colorNaranja: 'naranja',
   colorAmarillo: 'amarillo',
+  colorEsmeralda: 'esmeralda',
   colorVerde: 'verde',
   colorCeleste: 'celeste',
   colorLila: 'lila',

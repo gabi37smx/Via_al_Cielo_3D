@@ -44,6 +44,7 @@ export const EN: Textos = {
   colorRojo: 'red',
   colorNaranja: 'orange',
   colorAmarillo: 'yellow',
+  colorEsmeralda: 'emerald',
   colorVerde: 'green',
   colorCeleste: 'sky blue',
   colorLila: 'lilac',

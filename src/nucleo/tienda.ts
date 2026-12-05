@@ -32,6 +32,7 @@ const COLORES = {
   naranja: { nombre: 'naranja', muestra: '#ff7a40', casilla: { columna: 12, fila: 2 } },
   amarillo: { nombre: 'amarillo', muestra: '#ffbf40', casilla: { columna: 10, fila: 2 } },
   verde: { nombre: 'verde', muestra: '#5fcb8a', casilla: { columna: 8, fila: 2 } },
+  esmeralda: { nombre: 'esmeralda', muestra: '#1f8a6a', casilla: { columna: 9, fila: 2 } },
   celeste: { nombre: 'celeste', muestra: '#6a98d8', casilla: { columna: 0, fila: 1 } },
   lila: { nombre: 'lila', muestra: '#a878e8', casilla: { columna: 4, fila: 1 } },
   rosa: { nombre: 'rosa', muestra: '#f478f0', casilla: { columna: 6, fila: 1 } },
@@ -56,7 +57,8 @@ export const PRECIOS: Readonly<Record<Parte, number>> = { ropa: 40, pantalones: 
 
 /** Qué colores se venden de cada parte. */
 const EN_VENTA: Readonly<Record<Parte, readonly NombreColor[]>> = {
-  ropa: ['rojo', 'naranja', 'amarillo', 'verde', 'celeste', 'lila', 'rosa', 'negro', 'blanco'],
+  // Sin celeste: en el escalador casi no se distingue de su mono azul de serie (Gabi: «pon otro que destaque»).
+  ropa: ['rojo', 'naranja', 'amarillo', 'verde', 'esmeralda', 'lila', 'rosa', 'negro', 'blanco'],
   pantalones: ['rojo', 'verde', 'lila', 'negro', 'gris', 'marron'],
   cabeza: ['rojo', 'naranja', 'verde', 'celeste', 'lila', 'rosa', 'negro', 'blanco'],
   mochila: ['rojo', 'naranja', 'amarillo', 'verde', 'celeste', 'negro'],

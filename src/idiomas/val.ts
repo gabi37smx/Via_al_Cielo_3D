@@ -44,6 +44,7 @@ export const VAL: Textos = {
   colorRojo: 'roig',
   colorNaranja: 'taronja',
   colorAmarillo: 'groc',
+  colorEsmeralda: 'maragda',
   colorVerde: 'verd',
   colorCeleste: 'blau cel',
   colorLila: 'lila',
