@@ -225,7 +225,8 @@ while (eleccion.modo !== 'solo') {
     menu.hidden = false;
     menu.innerHTML = `<div class="menu-caja"><p>${t('conectando', { codigo })}</p></div>`;
     if (!configRed) throw new ErrorSala(t('sinSupabase'));
-    sala = await unirseASala(configRed, codigo, eleccion.nombre, semillaPropia, elegirAspecto());
+    // ?red=supabase: sin enlaces directos, todo por la reserva (para probarla; decisión 107).
+    sala = await unirseASala(configRed, codigo, eleccion.nombre, semillaPropia, elegirAspecto(), parametros.get('red') === 'supabase');
     menu.hidden = true;
     break;
   } catch (e) {
@@ -1956,7 +1957,7 @@ const bucle = crearBucle({
       const nuevo = pasoAuto(calidadAuto, dtReal);
       if (nuevo) aplicarNivelGrafico(nuevo);
     }
-    panel.actualizar(dtReal, { semilla, altura: e.y, postura: e.postura, calidad: calidadPedida() === 'auto' ? `${nivelGrafico} (auto)` : nivelGrafico });
+    panel.actualizar(dtReal, { semilla, altura: e.y, postura: e.postura, calidad: calidadPedida() === 'auto' ? `${nivelGrafico} (auto)` : nivelGrafico, red: sala ? `${sala.enlaces().directos}/${sala.enlaces().otros} directos` : '' });
     // Los fragmentos son por tramo (3 en cada uno): se cuentan los del tramo en el que estás.
     const enTramo = tramoEnAltura(e.y, lugar);
     hud.actualizar({
@@ -2254,6 +2255,8 @@ if (import.meta.env.DEV) Object.assign(window, {
         anfitrion: sala.anfitrion()?.nombre,
         miembros: sala.miembros().map((m) => m.nombre),
         rivales: rivales.vistos(),
+        /** Con cuántos hay enlace directo (WebRTC) y cuántos otros hay en la sala (decisión 107). */
+        enlaces: sala.enlaces(),
       };
     },
   },

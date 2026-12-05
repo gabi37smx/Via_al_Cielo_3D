@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Interpolador, RETARDO } from './interpolacion.ts';
+import { Interpolador, RETARDO, RETARDO_MAX } from './interpolacion.ts';
 import {
   MAX_JUGADORES,
   cabeEnSala,
@@ -123,6 +123,23 @@ describe('interpolación', () => {
     i.anadir(estado(100, 0, { orientacion: -Math.PI + 0.01 }), 1100);
     const medio = i.muestrear(1050 + RETARDO)!.orientacion;
     expect(Math.abs(Math.abs(medio) - Math.PI)).toBeLessThan(0.02);
+  });
+
+  it('con estados espaciados (la reserva por Supabase, decisión 107), más retardo y sigue siendo continuo', () => {
+    // 3 estados por segundo (cada 333 ms), corriendo a 6 m/s.
+    const i = new Interpolador();
+    for (let k = 0; k < 15; k++) i.anadir(estado(k * 333, k * 2), 1_000 + k * 333 + 40);
+    expect(i.retardo).toBeGreaterThan(400);
+    expect(i.retardo).toBeLessThanOrEqual(RETARDO_MAX);
+    let anterior = i.muestrear(4_000)!.x;
+    for (let ahora = 4_016; ahora < 5_600; ahora += 16) {
+      const e = i.muestrear(ahora)!;
+      expect(e.x - anterior).toBeGreaterThan(0); // siempre hay un estado «después»: no se para
+      expect(e.x - anterior).toBeLessThan(0.2);
+      anterior = e.x;
+    }
+    // A 10 por segundo, el retardo de siempre.
+    expect(new Interpolador().retardo).toBe(RETARDO);
   });
 
   it('descarta estados repetidos o que llegan desordenados', () => {

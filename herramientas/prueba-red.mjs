@@ -22,6 +22,11 @@
  *    etapas (la última, la Gran Pirámide). Al final, Beto gana con 69.
  * 5. Ana se va: Beto se queda solo y pasa a ser el anfitrión.
  *
+ * Los estados van por un ENLACE DIRECTO entre los dos navegadores (WebRTC,
+ * decisión 107): en el paso 2 se mira que se abra. Opciones:
+ *   -- --reserva   sin enlaces directos (?red=supabase): todo por Supabase, como antes
+ *   -- --corta     solo los pasos 1-3 (~1 minuto): para probar la conexión
+ *
  * Deja capturas/red-ana.png, capturas/red-beto.png y
  * capturas/red-espectador.png (Beto mirando a Ana, con su reacción) y
  * capturas/red-carrera.png (el podio). Necesita los datos de
@@ -35,6 +40,8 @@ import { chromium } from 'playwright';
 import { createServer } from 'vite';
 
 const raiz = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const reserva = process.argv.includes('--reserva');
+const corta = process.argv.includes('--corta');
 const LETRAS = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
 const codigo = Array.from({ length: 4 }, () => LETRAS[Math.floor(Math.random() * LETRAS.length)]).join('');
 const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -54,6 +61,8 @@ async function capturar(pagina, ruta) {
   await pagina.setViewportSize(VENTANA_JUEGO);
 }
 let fallos = 0;
+/** Para acabar antes con --corta. */
+class Corta extends Error {}
 
 function comprobar(bien, texto) {
   console.log(`${bien ? '✔' : '✘'} ${texto}`);
@@ -99,7 +108,7 @@ try {
     pagina.on('console', (m) => {
       if (m.type() === 'error' && !m.text().includes('GL Driver')) console.log(`[${nombre} error] ${m.text()}`);
     });
-    await pagina.goto(new URL(`?sala=${codigo}&nombre=${nombre}&aspecto=${aspecto}`, url).href);
+    await pagina.goto(new URL(`?sala=${codigo}&nombre=${nombre}&aspecto=${aspecto}${reserva ? '&red=supabase' : ''}`, url).href);
     return { contexto, pagina };
   }
 
@@ -120,6 +129,14 @@ try {
   comprobar(redAna?.anfitrion === 'Ana' && redBeto?.anfitrion === 'Ana', 'Ana es la anfitriona para los dos');
   comprobar(redBeto?.rivales[0]?.aspecto === 'escaladora', `Beto ve a Ana como escaladora (${redBeto?.rivales[0]?.aspecto})`);
   comprobar(redAna?.rivales[0]?.aspecto === 'escalador', `Ana ve a Beto como escalador (${redAna?.rivales[0]?.aspecto})`);
+  // El enlace directo (decisión 107): abierto en los dos; con --reserva, ninguno.
+  const directos = reserva ? 0 : 1;
+  const enlaceAna = await esperarRed(ana.pagina, (r) => r.enlaces?.directos === directos);
+  const enlaceBeto = await esperarRed(beto.pagina, (r) => r.enlaces?.directos === directos);
+  comprobar(
+    enlaceAna?.enlaces?.directos === directos && enlaceBeto?.enlaces?.directos === directos,
+    reserva ? 'Sin enlace directo (--reserva): todo por Supabase' : `Enlace directo abierto entre los dos (Ana ${JSON.stringify(enlaceAna?.enlaces)}, Beto ${JSON.stringify(enlaceBeto?.enlaces)})`,
+  );
 
   // 3 · Beto corre y Ana le ve donde está.
   await beto.pagina.keyboard.down('KeyA');
@@ -135,6 +152,7 @@ try {
   await mkdir(resolve(raiz, 'capturas'), { recursive: true });
   await capturar(ana.pagina, resolve(raiz, 'capturas/red-ana.png'));
   await capturar(beto.pagina, resolve(raiz, 'capturas/red-beto.png'));
+  if (corta) throw new Corta();
 
   // 4 · La carrera, por etapas.
   await ana.pagina.evaluate(() => window.juego.empezarCarrera(true, 'maraton'));
@@ -235,8 +253,9 @@ try {
   comprobar(final?.miembros.join() === 'Beto', `Al irse Ana, en la sala queda: ${final?.miembros.join(', ')}`);
   comprobar(final?.anfitrion === 'Beto', `El nuevo anfitrión es ${final?.anfitrion}`);
 } catch (e) {
-  console.error(`La prueba se ha roto: ${e instanceof Error ? e.message : e}`);
-  fallos++;
+  if (e instanceof Corta) console.log('(--corta: hasta aquí)');
+  else console.error(`La prueba se ha roto: ${e instanceof Error ? e.message : e}`);
+  if (!(e instanceof Corta)) fallos++;
 } finally {
   await navegador?.close();
   await servidor.close();
