@@ -136,6 +136,10 @@ export function sonidosDelPaso(o: Oido, r: PasoCorredor, e: Escalador, paso: num
       tocar('golpe');
       tocar('murcielago');
       tocar('au');
+    } else if (j.tipo === 'rescateCaida') {
+      // El lobo te rescata (decisión 113): el golpe del aterrizaje y su ladrido, sin «¡au!».
+      tocar('aterrizaje');
+      tocar('ladrido');
     } else tocar(j.tipo);
     // Una caída que hace daño, también con su «¡au!» (decisión 057).
     if (j.tipo === 'caida') tocar('au');

@@ -108,6 +108,34 @@ export function guiarA(c: Companero, p: Punto3 | null): void {
   c.busqueda = null;
 }
 
+/**
+ * Se lanza hacia un animal para espantarlo (decisión 113): un salto corto
+ * hasta 1,2 m antes de él, si allí se pisa a su altura y no choca con nada.
+ * Si no puede, se queda donde está (y solo ladra). Devuelve si salta.
+ */
+export function abalanzarse(c: Companero, hacia: { x: number; z: number }, suelo: Suelo, limite: Limite): boolean {
+  const E = CONFIG.escalador;
+  const e = c.cuerpo;
+  if (c.salto) return false;
+  const dx = hacia.x - e.x;
+  const dz = hacia.z - e.z;
+  const largo = Math.hypot(dx, dz);
+  if (largo < 1.5) {
+    e.orientacion = Math.atan2(dx, dz);
+    return false;
+  }
+  const corto = Math.min(largo - 1.2, 6);
+  const x = e.x + (dx / largo) * corto;
+  const z = e.z + (dz / largo) * corto;
+  const y = suelo(x, z, e.y + E.escalon);
+  if (Math.abs(y - e.y) > E.escalon || limite({ x, z }, y + 0.1) !== null) {
+    e.orientacion = Math.atan2(dx, dz);
+    return false;
+  }
+  empezarSalto(c, { x, y, z });
+  return true;
+}
+
 /** Adónde va: detrás de ti (según hacia dónde miras), a la altura que se pisa allí; si ahí no hay suelo cerca de tus pies, a tus pies. */
 export function sitioDetras(j: Escalador, suelo: Suelo): Punto3 {
   const d = CONFIG.companero.detras;

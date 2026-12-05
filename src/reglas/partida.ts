@@ -219,6 +219,8 @@ export interface Partida {
   bonusDados: number[];
   golpes: number;
   terminada: boolean;
+  /** Las caídas peligrosas que aún no quitan vida porque el lobo te rescata (La Expedición, decisión 113); sin ellas, ninguna. */
+  rescatesCaida?: number;
 }
 
 export type Jugada =
@@ -226,6 +228,7 @@ export type Jugada =
   | { tipo: 'vidaExtra'; cantidad: number }
   | { tipo: 'golpe'; danio: number; animal: 'murcielago' | 'aguila' | 'oso' | 'gallo' | 'cuervo' | 'rata' | 'gato' | 'camello' }
   | { tipo: 'caida'; metros: number; danio: number }
+  | { tipo: 'rescateCaida'; metros: number }
   | { tipo: 'fin' };
 
 /** Dónde está el escalador en este paso y si acaba de aterrizar. */
@@ -317,7 +320,10 @@ export function pasoPartida(p: Partida, s: Situacion, mundo: Peligros, paso: num
   }
 
   // Caída: no depende de la invulnerabilidad.
-  if (s.aterrizaje > REGLAS.caidaPeligrosa) {
+  if (s.aterrizaje > REGLAS.caidaPeligrosa && (p.rescatesCaida ?? 0) > 0) {
+    p.rescatesCaida = (p.rescatesCaida ?? 0) - 1;
+    jugadas.push({ tipo: 'rescateCaida', metros: s.aterrizaje });
+  } else if (s.aterrizaje > REGLAS.caidaPeligrosa) {
     danar(p, REGLAS.danioCaida);
     jugadas.push({ tipo: 'caida', metros: s.aterrizaje, danio: REGLAS.danioCaida });
   }

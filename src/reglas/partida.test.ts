@@ -74,6 +74,20 @@ describe('caídas', () => {
     expect(p.vida).toBe(70);
   });
 
+  it('con el lobo de La Expedición (decisión 113), sus rescates no quitan vida; luego, sí', () => {
+    const p = crearPartida();
+    p.rescatesCaida = 1;
+    expect(pasoPartida(p, { ...lejos, aterrizaje: 95 }, NADA, PASO)).toEqual([{ tipo: 'rescateCaida', metros: 95 }]);
+    expect(p.vida).toBe(100);
+    expect(p.rescatesCaida).toBe(0);
+    expect(pasoPartida(p, { ...lejos, aterrizaje: 95 }, NADA, PASO)).toEqual([{ tipo: 'caida', metros: 95, danio: 30 }]);
+    // Una caída pequeña no gasta el rescate.
+    const q = crearPartida();
+    q.rescatesCaida = 1;
+    pasoPartida(q, { ...lejos, aterrizaje: 40 }, NADA, PASO);
+    expect(q.rescatesCaida).toBe(1);
+  });
+
   it('caer 90 m justos o menos no hace daño', () => {
     const p = crearPartida();
     expect(pasoPartida(p, { ...lejos, aterrizaje: 90 }, NADA, PASO)).toEqual([]);
