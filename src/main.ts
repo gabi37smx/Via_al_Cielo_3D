@@ -149,6 +149,8 @@ import { crearOsosVista } from './mundo/osos.ts';
 import { crearLoboVista } from './mundo/loboCompanero.ts';
 import { abalanzarse, crearCompanero, guiarA, pasoCompanero, sitioDetras } from './bots/companero.ts';
 import { OSOS, ahuyentarOso, crearOsos, osoCazandoCerca, osoPersiguiendoCerca } from './reglas/osos.ts';
+import { VENDEDORES, aLaVenta, chocaPuesto, comprarComida, vendedorDe, type Vendedor } from './reglas/vendedores.ts';
+import { crearVendedores } from './mundo/vendedores.ts';
 import { PODERES_LOBO, nivelLobo, poderesLobo, subeDeNivel, tocaAhuyentar, type PoderesLobo } from './reglas/poderesLobo.ts';
 import { ACECHO, ahuyentarAcecho, cazadorAcecho, crearAcecho, golpeoAcecho, pasoAcecho, reiniciarAcecho, type AnimalAcecho } from './reglas/acecho.ts';
 import { crearEstrellasDeCima } from './mundo/estrellas.ts';
@@ -412,6 +414,31 @@ const textoPista = (p: Pieza) => t(`expPista_${p.pista}` as Clave);
 const poderes = (): PoderesLobo | null => (expedicion ? poderesLobo(nivelLobo(expedicion.piezas.length)) : null);
 /** Lo que le falta al lobo para poder volver a espantar a un animal (s). */
 let recargaLobo = 0;
+/** El vendedor de la ciudad en la que se juega (decisión 114; solo en La Expedición), si ya ha saludado y lo que falta para poder volver a comprar (s). */
+let vendedor: Vendedor | null = null;
+let vendedorPintado = false;
+let saludado = false;
+let esperaCompra = 0;
+/** B (o tocar su tarjeta): comprarle la comida al vendedor, si estás en su puesto. */
+function comprarAlVendedor() {
+  if (!vendedor || carrera || esperaCompra > 0) return;
+  const e = jugador.escalador;
+  if (!aLaVenta(vendedor, e.x, e.y, e.z)) return;
+  esperaCompra = VENDEDORES.espera;
+  const comida = t(`comida_${vendedor.comida}` as Clave);
+  const r = comprarComida(cartera().monedas, jugador.partida.vida, REGLAS.vidaMaxima);
+  if (r.resultado === 'comido') {
+    guardarCartera({ ...cartera(), monedas: r.monedas });
+    jugador.partida.vida = r.vida;
+    hud.avisar(t('vendeComido', { comida, vida: VENDEDORES.vida }), 'bueno');
+    audio.sonar('vidaExtra');
+    particulas.soltar('vida', e.x, e.y + REGLAS.centroCuerpo, e.z);
+    // Te la da: sale del mostrador y vuela hasta tus manos.
+    vendedoresVista.dar();
+  } else if (r.resultado === 'faltan') hud.avisar(t('vendeFaltan', { n: VENDEDORES.precio - cartera().monedas }), 'malo');
+  else hud.avisar(t('vendeLleno'), 'info');
+}
+entrada.alPulsar('KeyB', comprarAlVendedor);
 /** L (o tocar la tarjeta): que el lobo te lleve a la pieza; antes de tiempo, te repite la pista. */
 function pedirLobo() {
   if (!expedicion || !pieza || carrera) return;
@@ -435,6 +462,10 @@ function empezarCapitulo() {
   buscandoPieza = 0;
   loboOfrecido = false;
   guiarA(companero, null);
+  // El vendedor de esta ciudad (se pinta en el siguiente fotograma).
+  vendedor = vendedorDe(capitulo, pantallas[capitulo]!.base);
+  vendedorPintado = false;
+  saludado = false;
   // Los rescates del lobo (nivel 3), en cada ciudad de nuevo.
   jugador.partida.rescatesCaida = poderes()?.rescates ?? 0;
   recargaLobo = 0;
@@ -465,6 +496,19 @@ function pasoExpedicion(paso: number) {
       audio.sonar('aullido', 0.7);
       historia.contar(t('expLoboTitulo'), t('expLoboOfrece'), pedirLobo);
     }
+  }
+  // El vendedor: al llegar a su puesto saluda y ofrece; al irse lejos, la próxima vez vuelve a saludar.
+  esperaCompra = Math.max(esperaCompra - paso, 0);
+  if (vendedor) {
+    if (!saludado && aLaVenta(vendedor, e.x, e.y, e.z)) {
+      saludado = true;
+      const c = vendedor.comida;
+      historia.contar(
+        t(`vendedor_${c}` as Clave),
+        `${t(`saludo_${c}` as Clave)} ${t('vendeOferta', { comida: t(`comida_${c}` as Clave), precio: VENDEDORES.precio, vida: VENDEDORES.vida })}`,
+        comprarAlVendedor,
+      );
+    } else if (saludado && Math.hypot(e.x - vendedor.x, e.z - vendedor.z) > VENDEDORES.lejos) saludado = false;
   }
   if (pieza && tocaPieza(pieza, { x: e.x, y: e.y + REGLAS.centroCuerpo, z: e.z })) {
     const antes = expedicion.piezas.length;
@@ -682,6 +726,9 @@ mundo.escena.add(paracaidas.vela);
 let companero = crearCompanero(0, 0, 0);
 const loboVista = crearLoboVista();
 mundo.escena.add(loboVista.grupo);
+// Los vendedores de La Expedición (decisión 114): solo se pinta el de la ciudad en la que se juega.
+const vendedoresVista = crearVendedores(modelos, (c) => t('vendeLetrero', { comida: t(`comida_${c}` as Clave), precio: VENDEDORES.precio }));
+mundo.escena.add(vendedoresVista.grupo);
 // En La Expedición va siempre (es parte de la historia y te ayuda a buscar las piezas: decisión 111).
 const conLobo = () => (ajustes().lobo || expedicion !== null) && !carrera;
 // La cámara empieza entre el escalador y el centro del pozo, mirando a la pared (fuera: a la montaña).
@@ -764,6 +811,8 @@ const viajeElCairo = crearViajePortal({
 let tLlegadaElCairo = -1;
 /** El límite del mundo sabiendo qué Portales de salida están abiertos: cerrado, su ojo no se atraviesa (decisión 089). */
 const limiteConPortales: Limite = (p, y) =>
+  // El puesto del vendedor (La Expedición, decisión 114) choca: no se atraviesa.
+  (vendedor && chocaPuesto(vendedor, p, y)) ||
   limite(p, y, {
     madrid: faseApertura(tPortal).abierto,
     paris: faseApertura(tPortalLondres).abierto,
@@ -2179,6 +2228,11 @@ const bucle = crearBucle({
     sombra.mancha.visible = !pose;
     loboVista.grupo.visible = conLobo() && !pose && jugador.reaparecerEn === 0;
     if (loboVista.grupo.visible) loboVista.pintar(companero, alfa, dtReal);
+    if (!vendedorPintado) {
+      vendedorPintado = true;
+      vendedoresVista.colocar(vendedor);
+    }
+    vendedoresVista.actualizar(dtReal, pintado);
     sombra.colocar(pintado.x, suelo(pintado.x, pintado.z, pintado.y + 0.05), pintado.z, pintado.y);
     const acortar = acortarDeLugar(ladera, pintado.x, pintado.z, { suelo, limite });
     const foco = focoDeCamara();
@@ -2295,6 +2349,22 @@ if (import.meta.env.DEV) Object.assign(window, {
     get poderesLobo() {
       return { ...poderes(), falta: recargaLobo, quedanRescates: jugador.partida.rescatesCaida ?? 0 };
     },
+    /** El vendedor de esta ciudad (decisión 114): dónde está y qué vende. */
+    get vendedor() {
+      return vendedor;
+    },
+    /** Delante del puesto del vendedor, a `lejos` m, mirándole (la cámara detrás de ti): para probar la compra y para capturas. */
+    irAlVendedor(lejos = 2.4) {
+      if (!vendedor) return;
+      const v = vendedor;
+      const x = v.x + Math.sin(v.orientacion) * lejos;
+      const z = v.z + Math.cos(v.orientacion) * lejos;
+      Object.assign(jugador.escalador, { x, y: v.y + 0.05, z, vx: 0, vy: 0, vz: 0, enSuelo: false, orientacion: v.orientacion + Math.PI });
+      Object.assign(anterior, { x, y: v.y + 0.05, z });
+      camara.colocar(v.orientacion, 0.25);
+    },
+    /** Comprarle (como pulsar B). */
+    comprarAlVendedor,
     /** Pone al lobo detrás de ti (para probar sus poderes sin esperar a que llegue). */
     traerLobo() {
       const s = sitioDetras(jugador.escalador, suelo);
