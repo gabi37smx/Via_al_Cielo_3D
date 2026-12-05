@@ -13,7 +13,8 @@ import { Interpolador } from '../red/interpolacion.ts';
 import type { Aspecto, EstadoRed, Miembro } from '../red/protocolo.ts';
 
 /** Colores de los nombres por orden de llegada a la sala. */
-export const COLORES_JUGADOR = ['#f5c518', '#4fc3f7', '#ff7a8a', '#9ccc65'] as const;
+/** Uno por puesto (8, decisión 108): bien distintos entre sí y del fondo. */
+export const COLORES_JUGADOR = ['#f5c518', '#4fc3f7', '#ff7a8a', '#9ccc65', '#b388ff', '#ffab40', '#4db6ac', '#eeeeee'] as const;
 
 function etiqueta(texto: string, color: string): THREE.Sprite {
   const c = document.createElement('canvas');

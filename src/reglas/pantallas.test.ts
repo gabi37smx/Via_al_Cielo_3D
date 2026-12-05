@@ -3,7 +3,7 @@ import { crearEscalador, pasoEscalador } from '../jugador/control.ts';
 import { PASO } from '../nucleo/bucle.ts';
 import { lugarEn } from './madrid.ts';
 import { crearMundo } from './mundo.ts';
-import { BASE_PANTALLA, ESCENARIOS, altoDePantalla } from './torre.ts';
+import { BASE_PANTALLA, ESCENARIOS, PUESTOS, altoDePantalla } from './torre.ts';
 import {
   ESTRELLAS,
   PUNTOS_DE_CONTROL,
@@ -42,13 +42,14 @@ describe('las pantallas de la carrera (decisión 048)', () => {
     for (const s of SEMILLAS) {
       const m = crearMundo(s);
       for (const p of crearPantallas(m)) {
-        const salidas = [0, 1, 2, 3].map((puesto) => p.salida(puesto));
+        const salidas = Array.from({ length: PUESTOS }, (_, puesto) => p.salida(puesto));
         for (const sal of salidas) {
           expect(m.suelo(sal.x, sal.z, sal.y + 0.05), `${p.nombre}`).toBeCloseTo(sal.y, 6);
           expect(m.limite({ x: sal.x, z: sal.z }, sal.y), `${p.nombre}`).toBeNull();
           expect(lugarEn(sal.x, sal.z)).toBe(p.lugar);
         }
-        for (let i = 1; i < salidas.length; i++) expect(Math.hypot(salidas[i]!.x - salidas[i - 1]!.x, salidas[i]!.z - salidas[i - 1]!.z)).toBeGreaterThan(1);
+        // Separados de TODOS los demás (con 8 van en dos filas: decisión 108).
+        for (let i = 0; i < salidas.length; i++) for (let j = 0; j < i; j++) expect(Math.hypot(salidas[i]!.x - salidas[j]!.x, salidas[i]!.z - salidas[j]!.z), `${p.nombre} ${i}-${j}`).toBeGreaterThan(1.5);
       }
     }
   });

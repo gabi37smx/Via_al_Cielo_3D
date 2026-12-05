@@ -3,7 +3,7 @@ import { crearEscalador, pasoEscalador, type Ordenes } from '../jugador/control.
 import { PASO } from '../nucleo/bucle.ts';
 import { COFRE, adornosDelSuelo, obstaculosCueva } from './adornosCueva.ts';
 import { crearMundo } from './mundo.ts';
-import { puntoDeSalida, sobreSaliente } from './torre.ts';
+import { PUESTOS, puntoDeSalida, sobreSaliente } from './torre.ts';
 import { CONFIG } from '../config.ts';
 
 const C = CONFIG.escalador;
@@ -20,7 +20,7 @@ describe('los cofres y las estalagmitas de la cueva (decisión 088)', () => {
     // Cada cofre, encima de un descansillo.
     for (const c of a.cofres) expect(tramo.salientes.some((s) => s.tipo === 'descansillo' && s.y === c.y && sobreSaliente(s, c.x, c.z))).toBe(true);
     // Ninguna estalagmita en una salida.
-    for (const e of a.estalagmitas) for (let p = 0; p < 4; p++) expect(Math.hypot(puntoDeSalida(tramo, p).x - e.x, puntoDeSalida(tramo, p).z - e.z)).toBeGreaterThanOrEqual(2.5);
+    for (const e of a.estalagmitas) for (let p = 0; p < PUESTOS; p++) expect(Math.hypot(puntoDeSalida(tramo, p).x - e.x, puntoDeSalida(tramo, p).z - e.z)).toBeGreaterThanOrEqual(2.5);
   });
 
   it('un cofre se pisa: su tapa es suelo y, saltando por debajo, tiene su grosor', () => {

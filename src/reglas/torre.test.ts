@@ -14,6 +14,7 @@ import {
   generarTramo,
   huecoEntre,
   posicionSaliente,
+  PUESTOS,
   puntoDeSalida,
   tramoEnAltura,
   TRAMOS_MONTANA,
@@ -186,7 +187,7 @@ describe('generarTramo', () => {
   it('se sale desde el suelo, dentro del pozo y sin pisar ningún saliente', () => {
     for (const s of SEMILLAS) {
       const t = generarTramo(s, 0);
-      for (let puesto = 0; puesto < 4; puesto++) {
+      for (let puesto = 0; puesto < PUESTOS; puesto++) {
         const { x, z } = puntoDeSalida(t, puesto);
         expect(Math.hypot(x, z)).toBeLessThan(RADIO_PARED - 1);
         expect(alturaSuelo(t, x, z, 100)).toBe(0);
@@ -197,7 +198,7 @@ describe('generarTramo', () => {
   it('en los tramos de arriba se sale desde la cornisa del rellano (no en el aire)', () => {
     for (const s of SEMILLAS) {
       const t = generarTramo(s, 1);
-      for (let puesto = 0; puesto < 4; puesto++) {
+      for (let puesto = 0; puesto < PUESTOS; puesto++) {
         const { x, z } = puntoDeSalida(t, puesto);
         expect(alturaSuelo(t, x, z, t.base + 0.01)).toBe(t.base);
       }

@@ -15,7 +15,7 @@ Es la versión 3D de [Vía al Cielo](https://gabi37smx.github.io/mi-web/juego.ht
 
 - **8 pantallas, 1760 m de subida**: la cueva, la grieta y la montaña; Valencia (el Palau de les Arts), Madrid (la Puerta de Europa), París (la Torre Eiffel), Londres (The Shard) y Nueva York (el Empire State). Entre ellas, una avioneta, un tren y los **Portales**, que se abren con los 3 fragmentos de cada ciudad.
 - **Animales en cada pantalla** (murciélagos, águilas, rat penats, osos, gallos, cuervos y ratas), viento, hielo y caídas que quitan vida.
-- **Carrera de 2 a 4 jugadores en red**, por etapas y con puntos, con rivales del ordenador para rellenar, estrellas de cima, modo espectador, reacciones y la posibilidad de entrar con la carrera empezada.
+- **Carrera de 2 a 8 jugadores en red**, por etapas y con puntos, con rivales del ordenador para rellenar, estrellas de cima, modo espectador, reacciones y la posibilidad de entrar con la carrera empezada.
 - **Ranking mundial** del juego 3D y ranking del dispositivo.
 - **En el móvil**: joystick, botón de saltar y cámara con el dedo.
 - **En tres idiomas**: castellano, valencià e inglés.
@@ -46,7 +46,7 @@ Y abrir la dirección que sale (normalmente http://localhost:5173).
 | En red: mirar a los demás / reacciones | C / 1, 2, 3, 4 | — | 👁 y sus botones |
 | Panel de datos | F3 | — | — |
 
-### Carrera (2-4 jugadores)
+### Carrera (2-8 jugadores)
 
 En el menú, uno pulsa **Crear sala** y dicta el código de 4 letras; los demás lo escriben y pulsan **Unirse**. El anfitrión elige el tipo de carrera (**Rápida**, de un bloque de 3 pantallas, o **Maratón**, todas) y la empieza. Cada pantalla es una etapa y gana quien sume más puntos: las reglas, en [docs/como-se-juega.md](docs/como-se-juega.md).
 

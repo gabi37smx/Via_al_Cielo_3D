@@ -1,6 +1,6 @@
 /*
  * Los rivales del ordenador de la carrera (sesión 6): rellenan los huecos de
- * la sala hasta 4. LÓGICA PURA.
+ * la sala hasta 8 (decisión 108). LÓGICA PURA.
  *
  * No viajan por la red: cada navegador los simula por su cuenta con la
  * semilla de la sala, el mismo cerebro y las mismas reglas que el jugador
@@ -19,6 +19,11 @@ export const PERSONALIDADES: readonly { nombre: string; aspecto: Aspecto; pausaM
   { nombre: 'Roca', aspecto: 'escalador', pausaMax: 0.5 },
   { nombre: 'Grieta', aspecto: 'escaladora', pausaMax: 0.8 },
   { nombre: 'Pico', aspecto: 'escalador', pausaMax: 1.1 },
+  // Con 8 (decisión 108), cuatro más: unos rápidos y otros más tranquilos, para que no lleguen todos juntos.
+  { nombre: 'Cumbre', aspecto: 'escaladora', pausaMax: 0.6 },
+  { nombre: 'Sílex', aspecto: 'escalador', pausaMax: 0.95 },
+  { nombre: 'Brisa', aspecto: 'escaladora', pausaMax: 1.25 },
+  { nombre: 'Cuarzo', aspecto: 'escalador', pausaMax: 0.7 },
 ];
 
 export interface RivalOrdenador extends Participante {

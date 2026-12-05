@@ -13,7 +13,7 @@
  */
 import { crearAzar, entre } from './azar.ts';
 import type { Obstaculos } from './obstaculos.ts';
-import { RADIO_PARED, puntoDeSalida, sobreSaliente, type Saliente, type Tramo } from './torre.ts';
+import { PUESTOS, RADIO_PARED, puntoDeSalida, sobreSaliente, type Saliente, type Tramo } from './torre.ts';
 
 /** La semilla fija de los adornos de la cueva: todos los jugadores de una sala los ven en el mismo sitio. */
 export const SEMILLA_ADORNOS_CUEVA = 5101;
@@ -63,7 +63,7 @@ export function adornosDelSuelo(tramo: Tramo, semilla = SEMILLA_ADORNOS_CUEVA): 
     cofres.push({ x: r.x, z: r.z, y: s.y, giro: r.giro });
   }
   const estalagmitas: Estalagmita[] = [];
-  const salidas = [0, 1, 2, 3].map((p) => puntoDeSalida(tramo, p));
+  const salidas = Array.from({ length: PUESTOS }, (_, p) => puntoDeSalida(tramo, p));
   const primeros = tramo.salientes.slice(0, 3);
   for (let i = 0; i < 200 && estalagmitas.length < 34; i++) {
     const a = azar() * Math.PI * 2;

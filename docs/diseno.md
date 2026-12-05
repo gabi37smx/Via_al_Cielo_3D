@@ -4,7 +4,7 @@
 
 ## La idea en una frase
 
-Escalas una torre vertical saltando de saliente en saliente: **solo**, para llegar lo más alto posible, o **en carrera** contra 2-4 jugadores (o el ordenador), para llegar el primero a la meta.
+Escalas una torre vertical saltando de saliente en saliente: **solo**, para llegar lo más alto posible, o **en carrera** contra 2-8 jugadores (o el ordenador), para llegar el primero a la meta.
 
 ## De dónde viene
 
@@ -44,7 +44,7 @@ Es la versión 3D de *Vía al Cielo* (2D, canvas, v73). De aquel juego se conser
 Igual que el original: subir lo más alto posible. Vida a 0 → fin de partida → si entras en el top 10, iniciales y **ranking mundial** (API actual).
 
 ### Modo carrera (multijugador, obligatorio) · decisión 048
-- **Sala** de 2 a 4 jugadores con un código de 4 letras. Huecos vacíos → rivales del ordenador (opcional). Se puede **entrar en una sala que ya está jugando**: se mira la partida y se juega desde la siguiente pantalla, con 0 puntos.
+- **Sala** de 2 a 8 jugadores (decisión 108; antes 4) con un código de 4 letras. Huecos vacíos → rivales del ordenador (opcional). Se puede **entrar en una sala que ya está jugando**: se mira la partida y se juega desde la siguiente pantalla, con 0 puntos.
 - Todos escalan **lo mismo**: el anfitrión reparte una **semilla** y cada navegador genera los mismos salientes.
 - **Todas las pantallas se juegan en red**, por **etapas**: cada pantalla es una etapa y **todos la empiezan a la vez** (cuenta atrás 3-2-1).
 - Al llegar **el primero**, empieza una **cuenta atrás de cierre**: la mitad de lo que ha tardado, entre 30 y 60 s. Al acabarse (o si llegan todos antes), **pasan todos juntos** a la siguiente: la avioneta, el tren o el portal salen con todos dentro, y entre pantallas sin vehículo se pasa al principio de la siguiente. Nadie se queda colgado abajo.
@@ -342,6 +342,12 @@ Cada una en **su propia rama**: se prueba y, si no convence, no se fusiona y `ma
   - **Supabase sigue para encontrarse** (la presencia: quién está, el anfitrión, la semilla), para los **mensajes de la carrera** (pocos: salida, meta, estrellas…) y para las **señales**: de cada pareja llama el de id más pequeño (si llamaran los dos, se cruzarían las ofertas) con una **oferta** y el otro contesta con una **respuesta**, cada una con todos sus caminos dentro (esperando hasta 2,5 s a juntarlos, sin goteo de candidatos): 2 mensajes por pareja. Un servidor **STUN** público (el de Google) le dice a cada navegador su dirección vista desde fuera, para cuando no están en la misma red.
   - **Reserva:** si con alguien el enlace no se abre en 10 s o se cae (una red que bloquea las conexiones directas, algunos routers de casa), se reintenta 2 veces y, mientras, su estado va **por Supabase**, con menos envíos por segundo cuantos más jugadores (`enviosPorReserva`: N·N·r ≤ 60 por segundo; 2 jugadores, 10/s como antes; 4, 3/s; 8, 1/s). Al que ya le llegó directo, la copia de Supabase se descarta (mismo instante `t`). Para que un rival con pocos envíos no vaya a trompicones, el **retardo de la interpolación se adapta**: 1,5 veces el hueco medio entre sus estados (150 ms a 10/s, hasta 1 s).
   - Reglas en `red/enlaces.ts` (lógica pura, con pruebas). El panel **F3** enseña con cuántos hay enlace directo (`red 1/1 directos`) y `juego.red.enlaces` también. `?red=supabase` quita los enlaces (para probar la reserva). `npm run prueba-red` mira que se abra el enlace (`-- --corta`: solo hasta ver al rival; `-- --reserva`: sin enlaces). Probado con dos navegadores: enlace abierto y Ana ve a Beto a 0,00 m de donde está, por los dos caminos. **Falta probarlo en la red de clase** (si la bloquea, se notará en F3: `0/N directos`).
+- **108 · Carrera de 8 jugadores (6-dic).** Fase 2 del plan de pulido, ya con los enlaces directos de la decisión 107 (con Supabase solo no cabían: 640 mensajes por segundo con 8). Caben **8 personas** por sala (`MAX_JUGADORES` = `PUESTOS` de `reglas/torre.ts`) y, si se quiere, los huecos los llenan **7 rivales del ordenador**: a Roca, Grieta y Pico se suman **Cumbre** (escaladora, pausas de 0,6 s), **Sílex** (escalador, 0,95), **Brisa** (escaladora, 1,25) y **Cuarzo** (escalador, 0,7), para que no lleguen todos juntos (prueba: los 7 llegan a la meta de la cueva, cada uno a su ritmo). Siguen sin gastar red (cada navegador los simula igual).
+  - **La salida:** en el pozo, los 8 en fila junto a la pared, 2,7 m entre uno y otro (el rellano de la grieta solo mide 3 m de fondo: no caben dos filas); en la montaña y las ciudades, **dos filas de 4** a 2,4 m (la segunda, 2,4 m más atrás). La prueba de las salidas mira los 8 puestos en las 10 pantallas: de pie en el suelo, sin chocar y a más de 1,5 m de todos los demás. Las estalagmitas de la cueva dejan sitio a los 8.
+  - **8 colores** de jugador (se añaden lila, naranja, turquesa y gris claro). Los textos dicen «2-8» en los tres idiomas. La lista de la sala cabe con 8 en el ordenador y en el móvil tumbado.
+  - **Los puntos no cambian** (`PUNTOS.llegada`: 6, 4, 3, 2 y, del 5.º en adelante, 2 como el 4.º): llegar sigue valiendo más que la mitad (1).
+  - **Con 8 se dibuja bien**: en la salida de la cueva, 55 llamadas y 83 000 triángulos.
+  - Nueva orden **`npm run prueba-ocho`**: 8 navegadores en una sala (todos ven a los 8, misma semilla y anfitrión, **los 28 enlaces directos abiertos**, los 7 ven al primero donde está de verdad y un noveno no cabe); con `-- --reserva`, todo por Supabase (1 envío por segundo cada uno: 64 mensajes por segundo). Las dos pasan.
 
 ## Pendiente
 

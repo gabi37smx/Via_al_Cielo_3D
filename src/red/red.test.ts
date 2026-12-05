@@ -53,11 +53,11 @@ describe('anfitrión', () => {
     expect(elegirAnfitrion([miembro('z', 100), miembro('m', 100)])?.id).toBe('m');
   });
 
-  it('solo caben 4: el quinto en llegar no juega', () => {
-    const sala = [1, 2, 3, 4, 5].map((n) => miembro(`j${n}`, n * 100));
-    expect(MAX_JUGADORES).toBe(4);
-    expect(cabeEnSala(sala, 'j4')).toBe(true);
-    expect(cabeEnSala(sala, 'j5')).toBe(false);
+  it('caben 8 (decisión 108): el noveno en llegar no juega', () => {
+    const sala = [1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => miembro(`j${n}`, n * 100));
+    expect(MAX_JUGADORES).toBe(8);
+    expect(cabeEnSala(sala, 'j8')).toBe(true);
+    expect(cabeEnSala(sala, 'j9')).toBe(false);
   });
 });
 
@@ -181,12 +181,12 @@ describe('mensajes de la carrera', () => {
       null, 'salida', 42, {},
       { ...SALIDA, ronda: 0 },
       { ...SALIDA, ronda: 1.5 },
-      { ...SALIDA, bots: 4 },
+      { ...SALIDA, bots: MAX_JUGADORES }, // como mucho MAX_JUGADORES − 1 (hay al menos una persona)
       { ...SALIDA, etapa: 4 }, // no hay etapa 4 en una carrera de 4 pantallas
       { ...SALIDA, etapa: -1 },
       { ...SALIDA, pantallas: [] },
       { ...SALIDA, pantallas: [0, 'uno'] },
-      { ...SALIDA, jugadores: ['a', 'b', 'c', 'd', 'e'] },
+      { ...SALIDA, jugadores: Array.from({ length: MAX_JUGADORES + 1 }, (_, i) => `j${i}`) },
       { ...SALIDA, jugadores: [7] },
       { tipo: 'meta', ronda: 1, etapa: 0, tiempo: 3 }, // 220 m en 3 s: más de 14 m/s
       { tipo: 'meta', ronda: 1, etapa: 0, tiempo: Number.NaN },
