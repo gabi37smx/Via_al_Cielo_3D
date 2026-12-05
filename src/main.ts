@@ -230,12 +230,30 @@ const codigoUrl = normalizarCodigo(parametros.get('sala') ?? '');
 if (codigoUrl) eleccion = { modo: 'unirse', codigo: codigoUrl, nombre: limpiarNombre(parametros.get('nombre') ?? '') };
 // ?expedicion=N: La Expedición por el capítulo N (solo hasta el último al que se ha llegado: no es un atajo).
 else if (parametros.has('expedicion')) eleccion = { modo: 'expedicion', pantalla: Number(parametros.get('expedicion')) || 0, nueva: false };
+// ?tienda: directo a la tienda (decisión 115).
+else if (parametros.has('tienda')) eleccion = { modo: 'tienda' };
 else if (['semilla', 'altura', 'solo', 'valencia', 'madrid', 'portal', 'paris', 'londres', 'nuevayork', 'roma', 'elcairo'].some((p) => parametros.has(p))) eleccion = { modo: 'solo' };
 else eleccion = await mostrarMenu(menu, configRed !== null, '', extrasMenu);
 
 /** Escalador o escaladora: el de la dirección (?aspecto=) o el último elegido en el menú. */
 function elegirAspecto() {
   return parametros.has('aspecto') ? leerAspecto(parametros.get('aspecto')) : aspectoGuardado();
+}
+
+// La tienda «La Cordada» (decisión 115): su propia pantalla, sin torre. Al salir, de vuelta al menú (se recarga la página
+// sin lo que hubiera en la dirección: así el juego empieza limpio).
+if (eleccion.modo === 'tienda') {
+  const { jugarTienda } = await import('./tienda/jugarTienda.ts');
+  await jugarTienda({
+    lienzo: document.querySelector<HTMLCanvasElement>('#lienzo')!,
+    tactil,
+    aspecto: elegirAspecto(),
+    menu,
+    sonar: (s) => audio.sonar(s),
+    alSalir: () => location.assign(location.pathname),
+  });
+  // Se queda aquí hasta salir (y al salir se recarga la página).
+  await new Promise(() => {});
 }
 
 let sala: Sala | null = null;

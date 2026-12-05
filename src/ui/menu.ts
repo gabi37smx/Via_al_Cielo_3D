@@ -8,7 +8,7 @@
  */
 import { ASPECTOS, leerAspecto, limpiarNombre, normalizarCodigo, type Aspecto } from '../red/protocolo.ts';
 import { IDIOMAS, SIGLAS, idioma, ponerIdioma, t } from '../idiomas/idioma.ts';
-import { panelAjustes, panelAyuda, panelCreditos, panelExpedicion, panelRanking, panelTienda } from './paneles.ts';
+import { panelAjustes, panelAyuda, panelCreditos, panelExpedicion, panelRanking } from './paneles.ts';
 import { textoPantallaCompleta, type PantallaCompleta } from './pantallaCompleta.ts';
 
 /** Lo que el menú necesita saber de fuera: la pantalla completa y si se juega con los dedos. */
@@ -22,6 +22,8 @@ export type Eleccion =
   /** La Expedición (decisión 110), por el capítulo `pantalla`; `nueva`: empieza otra desde cero. */
   | { modo: 'expedicion'; pantalla: number; nueva: boolean }
   | { modo: 'crear'; nombre: string }
+  /** La tienda «La Cordada» (decisión 115): una sala donde se entra andando. */
+  | { modo: 'tienda' }
   | { modo: 'unirse'; nombre: string; codigo: string };
 
 const CLAVE_NOMBRE = 'via-al-cielo-3d:nombre';
@@ -189,7 +191,6 @@ export function mostrarMenu(raiz: HTMLElement, hayRed: boolean, error = '', extr
       $('.menu-ranking').addEventListener('click', () => abrirPanel(panelRanking, '.menu-ranking'));
       $('.menu-creditos').addEventListener('click', () => abrirPanel(panelCreditos, '.menu-creditos'));
       $('.menu-ajustes').addEventListener('click', () => abrirPanel(panelAjustes, '.menu-ajustes'));
-      $('.menu-tienda').addEventListener('click', () => abrirPanel(panelTienda, '.menu-tienda'));
       // Pantalla completa (o salir): solo si el navegador la deja (en el iPhone, no).
       const pantalla = $<HTMLButtonElement>('.menu-pantalla');
       const pc = extras?.pantallaCompleta;
@@ -211,6 +212,8 @@ export function mostrarMenu(raiz: HTMLElement, hayRed: boolean, error = '', extr
         return n;
       };
       $('.menu-solo').addEventListener('click', () => terminar({ modo: 'solo' }));
+      // La tienda es una pantalla (decisión 115): se entra andando (la lista de siempre está dentro y en la pausa).
+      $('.menu-tienda').addEventListener('click', () => terminar({ modo: 'tienda' }));
       $('.menu-expedicion').addEventListener('click', () =>
         abrirPanel((volver) => panelExpedicion((pantalla, nueva) => terminar({ modo: 'expedicion', pantalla, nueva }), volver), '.menu-expedicion'),
       );

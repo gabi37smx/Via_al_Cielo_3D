@@ -78,7 +78,8 @@ export interface CamaraTerceraPersona {
   temblar(trauma: number): void;
 }
 
-export function crearCamaraTerceraPersona(camara: THREE.PerspectiveCamera, giroInicial = 0, inclinacionInicial: number = C.inclinacion): CamaraTerceraPersona {
+/** `pozo` (sí, en el juego): cerca del centro del mundo no se mete en la pared del pozo; en la tienda (decisión 115) no hay pozo. */
+export function crearCamaraTerceraPersona(camara: THREE.PerspectiveCamera, giroInicial = 0, inclinacionInicial: number = C.inclinacion, { pozo = true } = {}): CamaraTerceraPersona {
   let giro = giroInicial;
   let inclinacion = inclinacionInicial;
   /** Segundos desde la última vez que se giró la cámara a mano. */
@@ -172,7 +173,7 @@ export function crearCamaraTerceraPersona(camara: THREE.PerspectiveCamera, giroI
       let cy = p.y;
 
       // Que no se meta en la pared del pozo (solo dentro del pozo: fuera no hay pared detrás).
-      const enPozo = Math.hypot(mira.x, mira.z) < RADIO_PARED - C.margenPared;
+      const enPozo = pozo && Math.hypot(mira.x, mira.z) < RADIO_PARED - C.margenPared;
       const t = enPozo ? acortarPorPared(mira.x, mira.z, cx, cz, RADIO_PARED - C.margenPared) : (acortar?.(mira, { x: cx, y: cy, z: cz }) ?? 1);
       if (t < 1) {
         cx = mira.x + (cx - mira.x) * t;

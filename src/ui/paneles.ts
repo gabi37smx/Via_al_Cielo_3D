@@ -225,14 +225,14 @@ export function panelAjustes(alVolver: () => void): HTMLElement {
 }
 
 /** El nombre de cada parte y del botón «nada» (lo de serie) en la tienda. */
-const PARTE_TIENDA: Readonly<Record<Parte, { titulo: Clave; nada: Clave }>> = {
+export const PARTE_TIENDA: Readonly<Record<Parte, { titulo: Clave; nada: Clave }>> = {
   ropa: { titulo: 'parteRopa', nada: 'deSerie' },
   pantalones: { titulo: 'partePantalones', nada: 'deSerie' },
   cabeza: { titulo: 'parteCabeza', nada: 'deSerie' },
   mochila: { titulo: 'parteMochila', nada: 'sinMochila' },
 };
 
-function nombreColor(a: Articulo): string {
+export function nombreColor(a: Articulo): string {
   return t(`color${a.color[0]!.toUpperCase()}${a.color.slice(1)}` as Clave);
 }
 

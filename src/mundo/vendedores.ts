@@ -207,8 +207,8 @@ function ponerGorro(p: Personaje): void {
   hueso.attach(g);
 }
 
-/** El taburete: asiento redondo y tres patas, de `alto` m. */
-function taburete(alto: number): THREE.Group {
+/** El taburete: asiento redondo y tres patas, de `alto` m (también el de la tendera de la tienda, decisión 115). */
+export function taburete(alto: number): THREE.Group {
   const madera = mate(0x6e4a2a);
   const g = new THREE.Group();
   const asiento = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.06, 16), madera);
