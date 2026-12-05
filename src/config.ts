@@ -114,6 +114,13 @@ export const CONFIG = {
   expedicion: {
     /** Segundos entre quedarse sin vida y volver al principio de la ciudad. */
     esperaSinVida: 3,
+    /** Lo que hay que buscar la pieza solo (s) antes de que el lobo ofrezca llevarte (decisión 111). */
+    esperaLobo: 30,
+    /** Subiendo más de esto sobre el suelo de la pantalla (m), el lobo deja de llevarte y vuelve a seguirte. */
+    alturaGuia: 4,
+    /** El halo de la pieza solo se ve de cerca: del todo a menos de `haloCerca` m, nada a más de `haloLejos`. */
+    haloCerca: 5,
+    haloLejos: 11,
     /** Segundos que se ve cada tarjeta de la historia (si no se toca antes). */
     duracionHistoria: 9,
   },
@@ -146,6 +153,16 @@ export const CONFIG = {
     /** A cuánto de ti huele un fragmento (m) y el rato que se para a olerlo (s). */
     olfato: 18,
     olfatear: 1.8,
+    /** Llevándote a la pieza (La Expedición, decisión 111): a cuánto de ella se para (m), a cuánto de ti te espera (m) y hasta dónde tantea el paso (m). */
+    guiaLlega: 1.6,
+    guiaEspera: 9,
+    tanteo: 1.4,
+    /** Llevándote: a cuánto de cada sitio del camino pasa al siguiente (m) y, sin acercarse a la pieza este rato (s), vuelve a buscar el camino. */
+    guiaSitio: 0.7,
+    guiaAtasco: 3,
+    guiaBusquedas: 3,
+    /** Cuántos sitios mira en cada paso buscando el camino (va a trozos para no parar el juego; mientras, olfatea). */
+    guiaPresupuesto: 1500,
   },
   camara: {
     distancia: 7,

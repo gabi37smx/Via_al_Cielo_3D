@@ -145,8 +145,16 @@ export function llegadaPortalElCairo(): { x: number; y: number; z: number; orien
  * cabeza, más alta, en su extremo.
  */
 export const ESFINGE = { x0: -165, x1: -95, z0: -345, z1: -327, alto: 12, cabeza: 22 } as const;
-/** Sus patas delanteras, estiradas hacia el este: tampoco se atraviesan (por encima se anda; se sube con el doble salto). */
-export const PATAS_ESFINGE = { x0: ESFINGE.x0 - 17, x1: ESFINGE.x0 + 12, z0: (ESFINGE.z0 + ESFINGE.z1) / 2 - 6, z1: (ESFINGE.z0 + ESFINGE.z1) / 2 + 6, alto: 3.6 } as const;
+export const CZ_ESFINGE = (ESFINGE.z0 + ESFINGE.z1) / 2;
+/**
+ * Sus dos patas delanteras, estiradas hacia el este: no se atraviesan (por
+ * encima se anda; se sube con el doble salto). Entre ellas queda un pasillo
+ * con la estela en medio, y se puede entrar andando hasta el pecho (decisión
+ * 111: ahí puede esconderse una pieza del Sello).
+ */
+export const PATAS_ESFINGE: readonly (Rectangulo & { alto: number })[] = [-4.2, 4.2].map((dz) => ({ x0: ESFINGE.x0 - 17, x1: ESFINGE.x0 + 12, z0: CZ_ESFINGE + dz - 1.4, z1: CZ_ESFINGE + dz + 1.4, alto: 3.6 }));
+/** La estela de piedra entre las patas: deja 2,1 m a cada lado para pasar. */
+export const ESTELA_ESFINGE = { x0: ESFINGE.x0 - 8, x1: ESFINGE.x0 - 7, z0: CZ_ESFINGE - 0.7, z1: CZ_ESFINGE + 0.7, alto: 4.5 } as const;
 
 /** Hasta dónde se puede andar (m): el desierto alrededor de la pirámide. */
 export const BORDES_EL_CAIRO: Rectangulo = { x0: -260, x1: 260, z0: -430, z1: 260 };
@@ -225,7 +233,8 @@ export function alturaSueloElCairoLocal(t: Piramide, x: number, z: number, techo
   // Encima de la mesa de un puesto (decisión 083).
   const mesa = sueloObstaculos(OBSTACULOS_EL_CAIRO, x, z, techo - SUELO_EL_CAIRO);
   if (mesa > -Infinity) tomar(SUELO_EL_CAIRO + mesa);
-  if (dentro(PATAS_ESFINGE, x, z)) tomar(SUELO_EL_CAIRO + PATAS_ESFINGE.alto);
+  for (const pata of PATAS_ESFINGE) if (dentro(pata, x, z)) tomar(SUELO_EL_CAIRO + pata.alto);
+  if (dentro(ESTELA_ESFINGE, x, z)) tomar(SUELO_EL_CAIRO + ESTELA_ESFINGE.alto);
   for (const tz of TERRAZAS) if (dentro(tz.rect, x, z)) tomar(tz.y);
   if (dentro(CUSPIDE, x, z)) {
     tomar(CIMA_EL_CAIRO);
@@ -251,7 +260,8 @@ export function limiteElCairoLocal(p: { x: number; z: number }, y: number, salid
   // Las palmeras y los puestos (decisión 083).
   if (h < 8) choque = fueraDeObstaculos(OBSTACULOS_EL_CAIRO, p, h) ?? choque;
   if (h >= -1 && h < ESFINGE.alto - CONFIG.escalador.escalon) choque = fueraDeRectangulo(p, ESFINGE) ?? choque;
-  if (h >= -1 && h < PATAS_ESFINGE.alto - CONFIG.escalador.escalon) choque = fueraDeRectangulo(p, PATAS_ESFINGE) ?? choque;
+  for (const pata of PATAS_ESFINGE) if (h >= -1 && h < pata.alto - CONFIG.escalador.escalon) choque = fueraDeRectangulo(p, pata) ?? choque;
+  if (h >= -1 && h < ESTELA_ESFINGE.alto - CONFIG.escalador.escalon) choque = fueraDeRectangulo(p, ESTELA_ESFINGE) ?? choque;
   // El pretil de la cúspide.
   const C = CUSPIDE;
   if (y >= CIMA_EL_CAIRO - 0.3 && y <= CIMA_EL_CAIRO + 1.1 && dentro(C, p.x, p.z, 1)) {

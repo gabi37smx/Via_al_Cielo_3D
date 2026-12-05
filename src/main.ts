@@ -147,7 +147,7 @@ import { VIAJE_PORTAL, faseLlegadaParis } from './reglas/viajePortal.ts';
 import { crearBanderines } from './mundo/controles.ts';
 import { crearOsosVista } from './mundo/osos.ts';
 import { crearLoboVista } from './mundo/loboCompanero.ts';
-import { crearCompanero, pasoCompanero } from './bots/companero.ts';
+import { crearCompanero, guiarA, pasoCompanero } from './bots/companero.ts';
 import { OSOS, crearOsos, osoPersiguiendoCerca } from './reglas/osos.ts';
 import { crearEstrellasDeCima } from './mundo/estrellas.ts';
 import { REACCIONES, crearBocadillos } from './mundo/reacciones.ts';
@@ -382,16 +382,37 @@ let pruebaContada = false;
 let arribaContado = false;
 /** La introducción (de qué va el Sello), solo la primera vez. */
 let introContada = false;
+/** Lo que se lleva buscando la pieza en este capítulo (s) y si el lobo ya ha ofrecido llevarte (decisión 111). */
+let buscandoPieza = 0;
+let loboOfrecido = false;
+const textoPista = (p: Pieza) => t(`expPista_${p.pista}` as Clave);
+/** L (o tocar la tarjeta): que el lobo te lleve a la pieza; antes de tiempo, te repite la pista. */
+function pedirLobo() {
+  if (!expedicion || !pieza || carrera) return;
+  if (buscandoPieza < CONFIG.expedicion.esperaLobo) {
+    historia.contar(t('expLoboTitulo'), t('expLoboTodavia', { pista: textoPista(pieza) }));
+    return;
+  }
+  guiarA(companero, { x: pieza.x, y: pieza.y - SELLO.altura, z: pieza.z });
+  audio.sonar('ladrido', 0.6);
+  historia.contar(t('expLoboTitulo'), t('expLoboBusca'));
+}
+entrada.alPulsar('KeyL', pedirLobo);
 const tituloCapitulo = (n: number) => t('expCapitulo', { n: n + 1, ciudad: nombreEscenario(n) });
 /** Al empezar un capítulo: su pieza (si aún no se tiene) y la tarjeta de llegada. */
 function empezarCapitulo() {
   if (!expedicion) return;
-  pieza = tienePieza(expedicion, capitulo) ? null : sitioDePieza(semilla, pantallas[capitulo]!, suelo, limite);
+  // Escondida detrás de algo (decisión 111): la cueva necesita sus estalagmitas (las del primer tramo).
+  pieza = tienePieza(expedicion, capitulo) ? null : sitioDePieza(semilla, pantallas[capitulo]!, suelo, limite, tramos[0]);
   piezaVista.colocar(pieza);
   pruebaContada = arribaContado = false;
+  buscandoPieza = 0;
+  loboOfrecido = false;
+  guiarA(companero, null);
   if (!introContada && capitulo === 0 && expedicion.piezas.length === 0) historia.contar(t('expTitulo'), t('expIntro'));
   introContada = true;
   historia.contar(tituloCapitulo(capitulo), t(`expLlegada${capitulo}` as Clave));
+  if (pieza) historia.contar(t('expPistaTitulo'), textoPista(pieza));
 }
 /** Lo de arriba del capítulo (y, si se ha dejado la pieza abajo, un aviso). */
 function contarArriba() {
@@ -401,9 +422,21 @@ function contarArriba() {
   if (!tienePieza(expedicion, capitulo)) historia.contar(tituloCapitulo(capitulo), t('expSinPieza', { ciudad: nombreEscenario(capitulo) }));
 }
 /** Cada paso de La Expedición: coger la pieza y contar la prueba (a media subida) y lo de arriba. */
-function pasoExpedicion() {
+function pasoExpedicion(paso: number) {
   if (!expedicion) return;
   const e = jugador.escalador;
+  const p = pantallas[capitulo]!;
+  // Buscando la pieza por el suelo: pasado un rato, el lobo ofrece llevarte; si subes, deja de llevarte.
+  if (pieza) {
+    const enElSuelo = e.y < p.base + CONFIG.expedicion.alturaGuia;
+    if (enElSuelo) buscandoPieza += paso;
+    if (!enElSuelo && companero.guia) guiarA(companero, null);
+    if (!loboOfrecido && conLobo() && enElSuelo && buscandoPieza >= CONFIG.expedicion.esperaLobo) {
+      loboOfrecido = true;
+      audio.sonar('aullido', 0.7);
+      historia.contar(t('expLoboTitulo'), t('expLoboOfrece'), pedirLobo);
+    }
+  }
   if (pieza && tocaPieza(pieza, { x: e.x, y: e.y + REGLAS.centroCuerpo, z: e.z })) {
     expedicion = encontrarPieza(expedicion, pieza.pantalla);
     guardarExpedicion(expedicion);
@@ -412,8 +445,8 @@ function pasoExpedicion() {
     historia.contar(t('expPiezaTitulo', { n: expedicion.piezas.length, total: SELLO.piezas }), t('expPieza', { ciudad: nombreEscenario(capitulo) }));
     pieza = null;
     piezaVista.colocar(null);
+    guiarA(companero, null);
   }
-  const p = pantallas[capitulo]!;
   const subido = jugador.partida.alturaMaxima;
   if (!pruebaContada && subido >= p.base + (p.meta - p.base) / 2) {
     pruebaContada = true;
@@ -611,7 +644,8 @@ mundo.escena.add(paracaidas.vela);
 let companero = crearCompanero(0, 0, 0);
 const loboVista = crearLoboVista();
 mundo.escena.add(loboVista.grupo);
-const conLobo = () => ajustes().lobo && !carrera;
+// En La Expedición va siempre (es parte de la historia y te ayuda a buscar las piezas: decisión 111).
+const conLobo = () => (ajustes().lobo || expedicion !== null) && !carrera;
 // La cámara empieza entre el escalador y el centro del pozo, mirando a la pared (fuera: a la montaña).
 const empiezaFuera = fuera(salida.x, salida.z, salida.y);
 const camara = crearCamaraTerceraPersona(
@@ -1836,7 +1870,7 @@ const bucle = crearBucle({
         audio.sonar('moneda');
       }
     }
-    pasoExpedicion();
+    pasoExpedicion(paso);
     const toques = sonidosDelPaso(oido, r, jugador.escalador, paso);
     audio.sonarTodos(recordEnEstePaso ? toques.map((t) => (t.sonido === 'derrota' ? { ...t, sonido: 'record' as const } : t)) : toques);
     carrera?.despuesDelPaso(paso, jugador, r);
@@ -1855,6 +1889,12 @@ const bucle = crearBucle({
         particulas.soltar('polvo', l.x, l.y + 0.05, l.z, 10, colorPolvo(l.x, l.y, l.z));
       }
       if (lobo.aterriza) particulas.soltar('polvo', l.x, l.y + 0.05, l.z, 6, colorPolvo(l.x, l.y, l.z));
+      // Te ha llevado a la pieza (La Expedición): escarba y lo dice.
+      if (lobo.enLaGuia) {
+        audio.sonar('aullido', 0.7);
+        particulas.soltar('polvo', l.x, l.y + 0.05, l.z, 10, colorPolvo(l.x, l.y, l.z));
+        historia.contar(t('expLoboTitulo'), t('expLoboAqui'));
+      }
     }
 
     // Un águila que pasa cerca se oye venir (un chillido más flojo que el del golpe).
@@ -2069,7 +2109,7 @@ const bucle = crearBucle({
     const segundos = partida.tiempo + alfa * (1 / 60);
     fragmentos.animar(segundos);
     monedas.animar(segundos);
-    piezaVista.animar(segundos);
+    if (pieza) piezaVista.animar(segundos, Math.hypot(pieza.x - jugador.escalador.x, pieza.z - jugador.escalador.z, pieza.y - jugador.escalador.y));
     murcielagos.actualizar(segundos, mundo.camara.position);
     // Las águilas, solo por fuera (en la cueva no se ven y no gastan; en Valencia no hay).
     aguilas.grupo.visible = !enCiudad && pintado.y > BASE_LADERA - 30;
@@ -2172,6 +2212,32 @@ if (import.meta.env.DEV) Object.assign(window, {
       const m = pantallas[capitulo]!.puntoDeMeta;
       Object.assign(jugador.escalador, { x: m.x, y: m.y + 0.5, z: m.z, vx: 0, vy: 0, vz: 0, enSuelo: false });
       Object.assign(anterior, { x: m.x, y: m.y + 0.5, z: m.z });
+    },
+    /** Gira la cámara para mirar desde donde estás hacia la pieza (¿se ve desde la llegada? decisión 111). `detras`: antes se pone ese número de metros más allá de la pieza, mirando hacia atrás. */
+    mirarAPieza(detras = 0) {
+      if (!pieza) return false;
+      const e = jugador.escalador;
+      if (detras > 0) {
+        const d = Math.hypot(pieza.x - e.x, pieza.z - e.z) || 1;
+        const x = pieza.x + ((pieza.x - e.x) / d) * detras;
+        const z = pieza.z + ((pieza.z - e.z) / d) * detras;
+        const y = suelo(x, z, pieza.y + 1);
+        Object.assign(e, { x, y, z, vx: 0, vy: 0, vz: 0 });
+        Object.assign(anterior, { x, y, z });
+      }
+      camara.colocar(Math.atan2(e.x - pieza.x, e.z - pieza.z), 0.15);
+      return true;
+    },
+    /** El lobo compañero: dónde está, qué hace y adónde te lleva (decisión 111). */
+    get lobo() {
+      const l = companero.cuerpo;
+      return { x: l.x, y: l.y, z: l.z, estado: companero.estado, guia: companero.guia, quedan: companero.camino?.length ?? null };
+    },
+    /** Que el lobo te lleve a la pieza ya, sin esperar los 30 s (como pulsar L pasado ese rato). */
+    pedirLobo() {
+      buscandoPieza = Math.max(buscandoPieza, CONFIG.expedicion.esperaLobo);
+      pedirLobo();
+      return companero.guia;
     },
     irAPieza() {
       if (!pieza) return false;

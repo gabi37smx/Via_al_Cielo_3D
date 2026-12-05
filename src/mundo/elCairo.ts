@@ -18,7 +18,7 @@
  */
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { BORDES_EL_CAIRO, CENTRO_EL_CAIRO, CUSPIDE, GROSOR_CUSPIDE, GROSOR_TERRAZA, ESFINGE, PALMERAS_EL_CAIRO, PIRAMIDE, PUESTOS_EL_CAIRO, PORTAL_LLEGADA_EL_CAIRO, PORTAL_TOKIO, SUELO_EL_CAIRO, TERRAZAS, medioLadoPiramide, zCaraSalientePiramide, type Piramide } from '../reglas/elCairo.ts';
+import { BORDES_EL_CAIRO, CENTRO_EL_CAIRO, CUSPIDE, GROSOR_CUSPIDE, GROSOR_TERRAZA, ESFINGE, ESTELA_ESFINGE, PALMERAS_EL_CAIRO, PATAS_ESFINGE, PIRAMIDE, PUESTOS_EL_CAIRO, PORTAL_LLEGADA_EL_CAIRO, PORTAL_TOKIO, SUELO_EL_CAIRO, TERRAZAS, medioLadoPiramide, zCaraSalientePiramide, type Piramide } from '../reglas/elCairo.ts';
 import { PORTAL, type FaseApertura } from '../reglas/puerta.ts';
 import { TORRES } from '../reglas/madrid.ts';
 import { crearPortal } from './puerta.ts';
@@ -187,9 +187,9 @@ function crearEsfinge(): THREE.Group {
   roca.push(new THREE.SphereGeometry(1, 14, 10).scale(10, 9, 9).translate(E.x1 - 8, 5, cz));
   roca.push(caja(E.x0 + largo * 0.15, E.x1, 0, 3.5, E.z0, E.z1));
   // Las patas delanteras, estiradas hacia el este (las de reglas/elCairo.ts: PATAS_ESFINGE), con la punta más baja.
-  for (const dz of [-4.2, 4.2]) {
-    roca.push(caja(E.x0 - 14, E.x0 + 12, 0, 3.6, cz + dz - 1.8, cz + dz + 1.8));
-    roca.push(caja(E.x0 - 17, E.x0 - 14, 0, 2.6, cz + dz - 1.8, cz + dz + 1.8));
+  for (const p of PATAS_ESFINGE) {
+    roca.push(caja(p.x0 + 3, p.x1, 0, p.alto, p.z0, p.z1));
+    roca.push(caja(p.x0, p.x0 + 3, 0, p.alto - 1, p.z0, p.z1));
   }
   // El pecho, en cuña (más ancho abajo), que sube del arranque de las patas al cuello.
   const hx = E.x0 + 3;
@@ -210,7 +210,7 @@ function crearEsfinge(): THREE.Group {
   for (const s of [-1, 1]) tocado.push(caja(hx - 2.2, hx - 1, y0 - 4.5, y0 + 1, cz + s * 3.2 - 0.9, cz + s * 3.2 + 0.9));
   tocado.push(caja(hx + 3.5, hx + 5.5, y0 - 3, y0 + 3, cz - 1.2, cz + 1.2));
   // La estela de piedra entre las patas.
-  roca.push(caja(E.x0 - 8, E.x0 - 7, 0, 4.5, cz - 2, cz + 2));
+  roca.push(caja(ESTELA_ESFINGE.x0, ESTELA_ESFINGE.x1, 0, ESTELA_ESFINGE.alto, ESTELA_ESFINGE.z0, ESTELA_ESFINGE.z1));
   const piedra = new THREE.Mesh(juntar(roca), mate(0xcfa66e, { flatShading: true }));
   // El nemes, con sus franjas desgastadas (algo más claro) y lo oscuro de la cara.
   const tela = new THREE.Mesh(juntar(tocado), mate(0xd9b885, { flatShading: true }));

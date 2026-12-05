@@ -192,4 +192,26 @@ describe('el lobo compañero (decisión 094)', () => {
       expect(lejos / n).toBeLessThan(5);
     });
   }
+
+  it('en La Expedición te lleva a la pieza rodeando lo que le corta el paso, y allí la olfatea (decisión 111)', () => {
+    const j = crearEscalador(7, 0, 3);
+    const c = crearCompanero(0, 0, 0);
+    c.guia = { x: 10, y: 1, z: 0 };
+    const sucesos = pasos(c, j, 60 * 12);
+    const e = c.cuerpo;
+    expect(Math.hypot(e.x - 10, e.z)).toBeLessThan(CONFIG.companero.guiaLlega + 0.2);
+    expect(e.y).toBeCloseTo(0, 5); // por el suelo, no por encima de la pared
+    expect(c.estado).toBe('olfatea');
+    expect(sucesos.filter((s) => s.enLaGuia).length).toBe(1);
+  });
+
+  it('si te quedas atrás, te espera', () => {
+    const j = crearEscalador(-3, 0, 0);
+    const c = crearCompanero(0, 0, 4);
+    c.guia = { x: 40, y: 1, z: 4 };
+    pasos(c, j, 60 * 10);
+    expect(Math.hypot(c.cuerpo.x - j.x, c.cuerpo.z - j.z)).toBeLessThan(CONFIG.companero.guiaEspera + 1);
+    expect(c.estado).toBe('sentado');
+  });
 });
+
