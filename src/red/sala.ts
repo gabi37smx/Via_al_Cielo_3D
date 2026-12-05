@@ -20,6 +20,7 @@
  * secreta no se usa nunca en el juego.
  */
 import { t } from '../idiomas/idioma.ts';
+import { leerLook, type Look } from '../nucleo/tienda.ts';
 import { createClient, type RealtimeChannel } from '@supabase/supabase-js';
 import { enviosPorReserva, leerSenal } from './enlaces.ts';
 import { crearEnlaces, hayWebrtc, type Enlaces } from './webrtc.ts';
@@ -66,6 +67,8 @@ export interface Sala {
   /** Con cuántos de los otros hay enlace directo (decisión 107); el resto va por la reserva de Supabase. */
   enlaces(): { directos: number; otros: number };
   salir(): Promise<void>;
+  /** Cambia lo que llevas puesto (lo comprado en la tienda) y se lo dice a los demás. */
+  cambiarLook(look: Look): void;
 }
 
 export class ErrorSala extends Error {}
@@ -86,13 +89,13 @@ function idAleatorio(): string {
 
 /** Convierte lo que guarda Supabase en la presencia en nuestra lista de miembros. */
 function leerPresencia(canal: RealtimeChannel): Miembro[] {
-  const estado = canal.presenceState<{ nombre: string; unidoEn: number; semilla: number; aspecto?: string }>();
+  const estado = canal.presenceState<{ nombre: string; unidoEn: number; semilla: number; aspecto?: string; look?: unknown }>();
   const miembros: Miembro[] = [];
   for (const [id, metas] of Object.entries(estado)) {
     const m = metas[0];
     if (m && typeof m.nombre === 'string' && Number.isFinite(m.unidoEn) && Number.isFinite(m.semilla)) {
       // Sin aspecto (una versión anterior del juego): escalador.
-      miembros.push({ id, nombre: m.nombre, unidoEn: m.unidoEn, semilla: m.semilla, aspecto: leerAspecto(m.aspecto) });
+      miembros.push({ id, nombre: m.nombre, unidoEn: m.unidoEn, semilla: m.semilla, aspecto: leerAspecto(m.aspecto), look: leerLook(m.look) });
     }
   }
   return ordenarMiembros(miembros);
@@ -106,12 +109,16 @@ export async function unirseASala(
   aspecto: Aspecto,
   /** Sin enlaces directos: todo por Supabase, como antes (para probar la reserva: `?red=supabase`). */
   soloSupabase = false,
+  /** Lo que llevas puesto de la tienda (decisión 109). */
+  look: Look = {},
 ): Promise<Sala> {
   const cliente = createClient(config.url, config.clave, {
     auth: { persistSession: false },
     realtime: { params: { eventsPerSecond: 30 } },
   });
-  const yo: Miembro = { id: idAleatorio(), nombre, unidoEn: Date.now(), semilla: semillaPropia, aspecto };
+  const yo: Miembro = { id: idAleatorio(), nombre, unidoEn: Date.now(), semilla: semillaPropia, aspecto, look };
+  /** Lo que se publica en la presencia. */
+  const presencia = () => ({ nombre: yo.nombre, unidoEn: yo.unidoEn, semilla: yo.semilla, aspecto: yo.aspecto, look: yo.look });
   const canal = cliente.channel(`sala:${codigo}`, {
     config: { broadcast: { self: false, ack: false }, presence: { key: yo.id } },
   });
@@ -171,7 +178,7 @@ export async function unirseASala(
     });
     canal.subscribe((estado) => {
       if (estado === 'SUBSCRIBED') {
-        void canal.track({ nombre: yo.nombre, unidoEn: yo.unidoEn, semilla: yo.semilla, aspecto: yo.aspecto });
+        void canal.track(presencia());
       } else if (estado === 'CHANNEL_ERROR' || estado === 'TIMED_OUT') {
         clearTimeout(plazo);
         rechazar(new ErrorSala(t('salaRechazada')));
@@ -198,7 +205,7 @@ export async function unirseASala(
   const semilla = elegirAnfitrion(miembros)?.semilla ?? semillaPropia;
   if (semilla !== yo.semilla) {
     yo.semilla = semilla;
-    void canal.track({ nombre: yo.nombre, unidoEn: yo.unidoEn, semilla, aspecto: yo.aspecto });
+    void canal.track(presencia());
   }
 
   /** Cuándo se mandó el último estado por la reserva (ms). */
@@ -231,6 +238,10 @@ export async function unirseASala(
       const abiertos = new Set(enlaces?.abiertos() ?? []);
       const otros = miembros.filter((m) => m.id !== yo.id);
       return { directos: otros.filter((m) => abiertos.has(m.id)).length, otros: otros.length };
+    },
+    cambiarLook(nuevo) {
+      yo.look = nuevo;
+      void canal.track(presencia());
     },
     async salir() {
       enlaces?.cerrar();

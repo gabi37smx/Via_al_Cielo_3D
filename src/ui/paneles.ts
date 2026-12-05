@@ -10,6 +10,8 @@ import { rankingLocal, rankingMundial, type FilaRanking } from '../red/ranking.t
 import { descripcionPantalla, nombreEscenario, t } from '../idiomas/idioma.ts';
 import { LIMITES, ajustes, cambiarAjustes, restablecerAjustes, type Ajustes } from '../nucleo/ajustes.ts';
 import { CALIDADES, type Calidad } from '../nucleo/calidad.ts';
+import { CATALOGO, PARTES, alCambiarCartera, cartera, comprar, guardarCartera, ponerse, type Articulo, type Parte } from '../nucleo/tienda.ts';
+import type { Clave } from '../idiomas/idioma.ts';
 
 function crear<K extends keyof HTMLElementTagNameMap>(tipo: K, clase = '', texto = ''): HTMLElementTagNameMap[K] {
   const e = document.createElement(tipo);
@@ -218,4 +220,85 @@ export function panelAjustes(alVolver: () => void): HTMLElement {
   cuerpo.addEventListener('keydown', (e) => e.key !== 'Escape' && e.stopPropagation());
   repintar();
   return panel(t('ajustes'), [cuerpo], alVolver);
+}
+
+/** El nombre de cada parte y del botón «nada» (lo de serie) en la tienda. */
+const PARTE_TIENDA: Readonly<Record<Parte, { titulo: Clave; nada: Clave }>> = {
+  ropa: { titulo: 'parteRopa', nada: 'deSerie' },
+  pantalones: { titulo: 'partePantalones', nada: 'deSerie' },
+  cabeza: { titulo: 'parteCabeza', nada: 'deSerie' },
+  mochila: { titulo: 'parteMochila', nada: 'sinMochila' },
+};
+
+function nombreColor(a: Articulo): string {
+  return t(`color${a.color[0]!.toUpperCase()}${a.color.slice(1)}` as Clave);
+}
+
+/**
+ * LA TIENDA (decisión 109): cuántas monedas tienes y, por partes (camiseta,
+ * pantalones, casco o pelo, mochila), un botón de cada color con su precio.
+ * Lo que no tienes se compra (si llegan las monedas) y se pone; lo que ya es
+ * tuyo se pone o se quita con un toque. Se guarda al momento y el escalador
+ * se viste solo (main.ts escucha la cartera).
+ */
+export function panelTienda(alVolver: () => void): HTMLElement {
+  const cuerpo = crear('div', 'panel-tienda');
+  const saldo = crear('p', 'tienda-saldo');
+  saldo.setAttribute('aria-live', 'polite');
+  const mensaje = crear('p', 'tienda-mensaje');
+  mensaje.setAttribute('role', 'status');
+  cuerpo.append(saldo, crear('p', 'panel-ajuste-nota', t('tiendaNota')));
+  const pintar: (() => void)[] = [];
+  for (const parte of PARTES) {
+    const fila = crear('div', 'tienda-colores');
+    fila.setAttribute('role', 'group');
+    fila.setAttribute('aria-label', t(PARTE_TIENDA[parte].titulo));
+    const nada = crear('button', 'tienda-nada', t(PARTE_TIENDA[parte].nada));
+    nada.type = 'button';
+    nada.addEventListener('click', () => {
+      guardarCartera(ponerse(cartera(), parte, null));
+      mensaje.textContent = '';
+    });
+    pintar.push(() => nada.setAttribute('aria-pressed', String(!cartera().puesto[parte])));
+    fila.append(nada);
+    for (const a of CATALOGO.filter((x) => x.parte === parte)) {
+      const b = crear('button', 'tienda-color');
+      b.type = 'button';
+      b.style.setProperty('--muestra', a.muestra);
+      const precio = crear('span', 'tienda-precio');
+      b.append(precio);
+      b.addEventListener('click', () => {
+        const c = cartera();
+        if (c.compradas.includes(a.id)) {
+          // Ya es tuyo: se pone o, si ya lo llevas, se quita.
+          guardarCartera(ponerse(c, parte, c.puesto[parte] === a.id ? null : a.id));
+          mensaje.textContent = '';
+          return;
+        }
+        const { cartera: nueva, resultado } = comprar(c, a.id);
+        if (resultado === 'comprado') {
+          guardarCartera(nueva);
+          mensaje.textContent = t('tiendaComprado');
+        } else if (resultado === 'faltan') mensaje.textContent = t('tiendaFaltan', { n: a.precio - c.monedas });
+      });
+      pintar.push(() => {
+        const c = cartera();
+        const tuyo = c.compradas.includes(a.id);
+        precio.textContent = tuyo ? '✓' : String(a.precio);
+        b.classList.toggle('tienda-tuyo', tuyo);
+        b.classList.toggle('tienda-caro', !tuyo && c.monedas < a.precio);
+        b.setAttribute('aria-pressed', String(c.puesto[parte] === a.id));
+        b.setAttribute('aria-label', tuyo ? t('tiendaTuyo', { color: nombreColor(a) }) : t('tiendaPrecio', { color: nombreColor(a), n: a.precio }));
+      });
+      fila.append(b);
+    }
+    cuerpo.append(seccion(t(PARTE_TIENDA[parte].titulo), fila));
+  }
+  cuerpo.append(mensaje);
+  pintar.push(() => (saldo.textContent = `🪙 ${t('tiendaTienes', { n: cartera().monedas })}`));
+  const dejar = alCambiarCartera(() => pintar.forEach((f) => f()));
+  return panel(t('tienda'), [cuerpo], () => {
+    dejar();
+    alVolver();
+  });
 }

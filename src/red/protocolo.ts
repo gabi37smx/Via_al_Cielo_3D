@@ -10,6 +10,7 @@
  */
 import type { Postura } from '../jugador/control.ts';
 import { PUESTOS } from '../reglas/torre.ts';
+import type { Look } from '../nucleo/tienda.ts';
 
 /** Personas en una sala (decisión 108: 8; antes 4). Los huecos, si se quiere, los llenan rivales del ordenador. */
 export const MAX_JUGADORES = PUESTOS;
@@ -49,6 +50,8 @@ export interface Miembro {
   nombre: string;
   /** Escalador o escaladora: los rivales te ven como te has elegido. */
   aspecto: Aspecto;
+  /** Lo comprado en la tienda que lleva puesto (decisión 109): los rivales te ven vestido así. */
+  look?: Look;
   /** Cuándo entró en la sala (ms desde 1970): el más antiguo es el anfitrión. */
   unidoEn: number;
   /** Semilla de la torre que trae este jugador. */

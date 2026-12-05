@@ -32,6 +32,13 @@ export interface Personaje {
   aterrizar(fuerza: number): void;
   /** Enseña u oculta los crampones de las botas (decisión 041). */
   ponerCrampones(puestos: boolean): void;
+  /**
+   * Lo comprado en la tienda (decisión 109): los colores de la ropa (cambios de la paleta, sobre la ropa de
+   * serie) y la mochila de escalada (`mochila`: su color, o null sin mochila). Solo cambia a este personaje.
+   */
+  vestir(cambios: readonly CambioColor[], mochila: string | null): void;
+  /** Con la mochila del paracaídas puesta, la de escalada se esconde (irían en el mismo sitio). */
+  taparMochila(tapada: boolean): void;
 }
 
 /** Altura del escalador (m). */
@@ -85,20 +92,52 @@ function cambiarRopa(gltf: GLTF, cambios: readonly CambioColor[]) {
   gltf.scene.traverse((o) => {
     const malla = o as THREE.SkinnedMesh;
     if (!malla.isSkinnedMesh) return;
-    const g = malla.geometry;
-    const uv = g.attributes.uv!;
-    const indices = g.attributes.skinIndex!;
-    const pesos = g.attributes.skinWeight!;
+    const uv = malla.geometry.attributes.uv!;
+    const huesos = huesosDeVertices(malla);
     for (let i = 0; i < uv.count; i++) {
-      // El hueso que más mueve este vértice.
-      let mejor = 0;
-      for (let k = 1; k < 4; k++) if (pesos.getComponent(i, k) > pesos.getComponent(i, mejor)) mejor = k;
-      const hueso = malla.skeleton.bones[indices.getComponent(i, mejor)]?.name ?? '';
-      const [u, v] = recolocarEnPaleta(uv.getX(i), uv.getY(i), hueso, cambios);
+      const [u, v] = recolocarEnPaleta(uv.getX(i), uv.getY(i), huesos[i]!, cambios);
       uv.setXY(i, u, v);
     }
     uv.needsUpdate = true;
   });
+}
+
+/** El hueso que más mueve cada vértice de la malla (por su nombre). */
+function huesosDeVertices(malla: THREE.SkinnedMesh): string[] {
+  const indices = malla.geometry.attributes.skinIndex!;
+  const pesos = malla.geometry.attributes.skinWeight!;
+  return Array.from({ length: indices.count }, (_, i) => {
+    let mejor = 0;
+    for (let k = 1; k < 4; k++) if (pesos.getComponent(i, k) > pesos.getComponent(i, mejor)) mejor = k;
+    return malla.skeleton.bones[indices.getComponent(i, mejor)]?.name ?? '';
+  });
+}
+
+/**
+ * La mochila de escalada (decisión 109), en metros, con la espalda en z = 0 y
+ * hacia −z: el cuerpo, la tapa, un bolsillo y una cuerda enrollada encima. El
+ * color del cuerpo es el comprado; lo demás, oscuro.
+ */
+function crearMochila(): { grupo: THREE.Group; tela: THREE.MeshStandardMaterial } {
+  const tela = new THREE.MeshStandardMaterial({ color: 0xcf5250, roughness: 0.85 });
+  const oscuro = new THREE.MeshStandardMaterial({ color: 0x2b2f36, roughness: 0.8 });
+  const cuerda = new THREE.MeshStandardMaterial({ color: 0xe8c45a, roughness: 0.9 });
+  const grupo = new THREE.Group();
+  const cuerpo = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.34, 0.18), tela);
+  cuerpo.position.set(0, 0, -0.09);
+  const tapa = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.07, 0.2), oscuro);
+  tapa.position.set(0, 0.17, -0.09);
+  const bolsillo = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.16, 0.05), oscuro);
+  bolsillo.position.set(0, -0.05, -0.2);
+  // La cuerda enrollada, debajo (encima chocaría con la cabeza).
+  const rollo = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.035, 6, 14), cuerda);
+  rollo.rotation.y = Math.PI / 2;
+  rollo.position.set(0, -0.2, -0.1);
+  grupo.add(cuerpo, tapa, bolsillo, rollo);
+  grupo.traverse((o) => {
+    if ((o as THREE.Mesh).isMesh) o.castShadow = true;
+  });
+  return { grupo, tela };
 }
 
 /** Descarga cada modelo UNA vez; todos los que lo usan (tú y los rivales) lo comparten. */
@@ -126,6 +165,15 @@ export async function cargarModelos(): Promise<Record<Aspecto, GLTF>> {
  * aplicado: 30 cm de ancho y 46 de largo, centrada un poco hacia el talón.
  */
 const SUELA = { ancho: 0.3, largo: 0.46, centroZ: -0.017, alto: 0.085 } as const;
+
+/**
+ * Dónde va la mochila (m, con el escalador de pie en el origen mirando a +z):
+ * su centro, a esta altura. En estos muñecos la cabeza es enorme (de 0,7 a
+ * 1,7 m) y el torso va de 0,4 a 0,7 m: más arriba, se metería en la cabeza.
+ * Hacia atrás, se pega a lo último del torso de cada modelo (se mide: la
+ * escaladora ya trae una mochilita de serie y la nueva va encima).
+ */
+const MOCHILA = { alto: 0.55 } as const;
 
 /** Un crampón (en metros, con la planta en y = 0): se comparte entre todos. */
 let cramponModelo: THREE.Group | undefined;
@@ -255,6 +303,40 @@ export function crearPersonaje(gltf: GLTF): Personaje {
     if (o.name === 'crampon') piezasCrampon.push(o);
   });
 
+  // Lo de la tienda (decisión 109): cada personaje vestido tiene su PROPIA copia de la geometría (los demás
+  // clones comparten la del modelo), y se recolocan sus coordenadas de textura desde las de serie.
+  const mallas: { malla: THREE.SkinnedMesh; deSerie: Float32Array; huesos: string[]; propia: boolean }[] = [];
+  modelo.traverse((o) => {
+    const malla = o as THREE.SkinnedMesh;
+    if (malla.isSkinnedMesh) mallas.push({ malla, deSerie: Float32Array.from(malla.geometry.attributes.uv!.array), huesos: huesosDeVertices(malla), propia: false });
+  });
+  // La mochila, escondida hasta que se compre: pegada al hueso del torso (se mueve con él), como los crampones
+  // a las piernas. Se coloca ahora, en la postura de reposo y con el escalador en el origen.
+  const mochila = crearMochila();
+  mochila.grupo.visible = false;
+  let conMochila = false;
+  let tapada = false;
+  const torso = modelo.getObjectByName('torso');
+  if (torso) {
+    raiz.updateMatrixWorld(true); // desde la raíz: los pies, en y = 0
+    // Lo más atrasado del torso, con el esqueleto aplicado.
+    let espalda = 0;
+    const v = new THREE.Vector3();
+    for (const m of mallas) {
+      for (let i = 0; i < m.huesos.length; i++) {
+        if (m.huesos[i] !== 'torso') continue;
+        espalda = Math.min(espalda, m.malla.getVertexPosition(i, v).applyMatrix4(m.malla.matrixWorld).z);
+      }
+    }
+    const centro = new THREE.Vector3();
+    torso.getWorldPosition(centro);
+    const escalaTorso = new THREE.Vector3();
+    torso.getWorldScale(escalaTorso);
+    mochila.grupo.scale.setScalar(1 / escalaTorso.x);
+    mochila.grupo.position.copy(torso.worldToLocal(new THREE.Vector3(centro.x, MOCHILA.alto, espalda + 0.01)));
+    torso.add(mochila.grupo);
+  }
+
   let aplastado = 0;
 
   return {
@@ -293,6 +375,28 @@ export function crearPersonaje(gltf: GLTF): Personaje {
     },
     ponerCrampones(puestos) {
       for (const c of piezasCrampon) c.visible = puestos;
+    },
+    vestir(cambios, colorDeMochila) {
+      for (const m of mallas) {
+        if (!m.propia && cambios.length === 0) continue; // de serie y sin copia: ya está
+        if (!m.propia) {
+          m.malla.geometry = m.malla.geometry.clone();
+          m.propia = true;
+        }
+        const uv = m.malla.geometry.attributes.uv!;
+        for (let i = 0; i < uv.count; i++) {
+          const [u, v] = recolocarEnPaleta(m.deSerie[i * 2]!, m.deSerie[i * 2 + 1]!, m.huesos[i]!, cambios);
+          uv.setXY(i, u, v);
+        }
+        uv.needsUpdate = true;
+      }
+      conMochila = colorDeMochila !== null;
+      mochila.grupo.visible = conMochila && !tapada;
+      if (colorDeMochila) mochila.tela.color.set(colorDeMochila);
+    },
+    taparMochila(si) {
+      tapada = si;
+      mochila.grupo.visible = conMochila && !tapada;
     },
   };
 }

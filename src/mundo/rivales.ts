@@ -11,6 +11,7 @@ import type { Postura } from '../jugador/control.ts';
 import { crearPersonaje, type Personaje } from '../jugador/personaje.ts';
 import { Interpolador } from '../red/interpolacion.ts';
 import type { Aspecto, EstadoRed, Miembro } from '../red/protocolo.ts';
+import { cambiosDeLook, colorMochila } from '../nucleo/tienda.ts';
 
 /** Colores de los nombres por orden de llegada a la sala. */
 /** Uno por puesto (8, decisión 108): bien distintos entre sí y del fondo. */
@@ -68,6 +69,12 @@ export function crearRivales(escena: THREE.Scene, modelos: Record<Aspecto, GLTF>
   const delOrdenador = new Map<string, Personaje>();
   /** Si cada personaje lleva los crampones (se decide por dónde está). */
   const conCrampones = new WeakMap<Personaje, boolean>();
+  /** Lo comprado en la tienda (decisión 109). */
+  function vestir(p: Personaje, m: Miembro) {
+    const look = m.look ?? {};
+    p.vestir(cambiosDeLook(m.aspecto, look), colorMochila(look));
+  }
+
   function ponerCrampones(p: Personaje, x: number, y: number, z: number) {
     const ahora = crampones(x, y, z, conCrampones.get(p) ?? false);
     conCrampones.set(p, ahora);
@@ -85,9 +92,16 @@ export function crearRivales(escena: THREE.Scene, modelos: Record<Aspecto, GLTF>
         }
       }
       miembros.forEach((m, i) => {
-        if (m.id === yo || rivales.has(m.id)) return;
-        // Cada rival con el aspecto que eligió (va en su presencia).
+        const ya = rivales.get(m.id);
+        if (ya && JSON.stringify(ya.miembro.look ?? {}) !== JSON.stringify(m.look ?? {})) {
+          // Se ha cambiado de ropa en la tienda (decisión 109).
+          ya.miembro = m;
+          vestir(ya.personaje, m);
+        }
+        if (m.id === yo || ya) return;
+        // Cada rival con el aspecto que eligió y lo que lleva de la tienda (va en su presencia).
         const personaje = crearPersonaje(modelos[m.aspecto]);
+        vestir(personaje, m);
         personaje.raiz.add(etiqueta(m.nombre, COLORES_JUGADOR[i % COLORES_JUGADOR.length]!));
         personaje.raiz.visible = false; // hasta que llegue su primer estado
         escena.add(personaje.raiz);
@@ -148,6 +162,7 @@ export function crearRivales(escena: THREE.Scene, modelos: Record<Aspecto, GLTF>
       return [...rivales.values()].map((r) => ({
         nombre: r.miembro.nombre,
         aspecto: r.miembro.aspecto,
+        look: r.miembro.look ?? {},
         visible: r.personaje.raiz.visible,
         x: r.ultimo?.x ?? NaN,
         y: r.ultimo?.y ?? NaN,

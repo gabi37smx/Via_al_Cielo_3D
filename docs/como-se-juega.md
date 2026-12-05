@@ -65,6 +65,7 @@ Las pantallas se agrupan en **bloques de 3**: el bloque 1 es la naturaleza (cuev
 - **Las ratas de Nueva York**, sobre sus cuatro patas cortas y al trote, corren de un lado a otro por la avenida y por las terrazas del Empire State, justo por donde descansas. Si te pillan en el suelo, −10; si saltas cuando llegan, pasan por debajo.
 - **Los gatos de Roma** hacen lo mismo por la plaza del Coliseo, por sus cornisas, por lo alto del muro y por las plataformas del andamio (uno en cada sitio de descanso), al galope, algo más deprisa que las ratas. Si te arañan, −10; saltando, pasan por debajo. Se les oye venir: «¡miau, miau!».
 - **Los camellos de El Cairo** andan despacio por el desierto y por las terrazas de la pirámide, pero dan una coz de **−20** y son altos: solo se les pasa por encima con el doble salto. En una terraza, quédate pegado a la pirámide (o en el borde) y pasarán sin tocarte.
+- **🪙 Monedas** (decisión 109): unas 20 en cada pantalla, doradas, girando sobre algunos salientes (todos los de la misma torre las ven en el mismo sitio). Se cogen al pasar, en **todos los modos** (solo y carrera), suenan con un «cling» y van a tu **cartera** (el marcador dice cuántas tienes; se guardan en el navegador). Al volver a empezar, vuelven a estar todas. Se gastan en la **🪙 Tienda**.
 - **Fragmentos de código:** hay 3 en cada pantalla, flotando sobre un saliente. Al coger los 3 recuperas el 25 % de vida. Los 3 de Madrid, además, son **la llave del Portal**.
 - **La sombra** redonda bajo tus pies te dice dónde vas a caer.
 - **Se ve:** en Londres **llovizna** (finas rayas que caen; solo se ve, no resbala). Al aterrizar levantas **polvo** (roca, nieve o piedra, según dónde estés); cada fragmento suelta **destellos** verdes; un animal que te hiere saca **chispas**; una estrella de cima, **destellos dorados**; al llegar a una cima o a la meta, **confeti**; y los Portales abiertos desprenden **brillos** azules.
@@ -73,6 +74,7 @@ Las pantallas se agrupan en **bloques de 3**: el bloque 1 es la naturaleza (cuev
 ### Jugando solo
 
 - **El menú** (como en el juego 2D): Jugar solo, la carrera, **? Cómo se juega**, **▲ Ranking** (el mundial del juego 3D y el de este dispositivo), **★ Créditos** y **⛶ Pantalla completa** (o salir de ella).
+- **🪙 La tienda** (en el menú y en la pausa; decisión 109): con las monedas compras colores para la **camiseta** (40), los **pantalones** (30) y el **casco** (o el pelo, la escaladora) (50), y una **mochila de escalada** con su cuerda (80). Lo que ya es tuyo lleva ✓: con un toque te lo pones o te lo quitas, y «De serie» te deja como al principio. **Solo cambia cómo te ven** (en la carrera, los demás te ven vestido así): no da ventajas, así que la partida vale igual para el ranking. Cuando te pones el paracaídas, la mochila se esconde debajo.
 - **Al acabar la partida** (o desde la pausa: «Terminar y guardar en el ranking»), con tus **iniciales** (de 3 a 6 letras o números) guardas tu altura en el **ranking mundial** del juego 3D y en el de este dispositivo. Al llegar a lo más alto (la cúspide de la Gran Pirámide, en El Cairo) también sale, con «Seguir jugando».
 
 - **🐺 El lobo compañero** (decisión 094): jugando solo, un lobo gris con un pañuelo de la senyera va contigo. Te sigue por el suelo (choca con todo, como tú) y se sienta si te paras. Cuando subes por los salientes, **sigue tu rastro**: da un saltito en cada saliente, por el mismo camino que tú, y nunca se tira por un borde. Después de un viaje (la avioneta, el tren, un Portal) o del paracaídas, aparece a tu lado con un ladrido. Si hay un **fragmento cerca** que no has cogido, se para a olerlo, mirando hacia él, y **aúlla**. No te ayuda a subir ni cambia la vida: la partida vale igual para el ranking. En la carrera no sale. Se quita en ⚙ Ajustes.
@@ -122,6 +124,8 @@ Cada escena se puede abrir directamente añadiendo esto a la dirección del jueg
 |---|---|
 | El menú y la elección de escalador o escaladora | la dirección sin nada |
 | **Lo que choca** (para buscar fallos, no para el vídeo; decisión 104) | `&choques=1` en cualquier escena, o **F4** jugando: en verde lo que se pisa (y su grosor), en rojo por donde no se puede pasar, en amarillo el cuerpo del escalador |
+| El escalador vestido de la tienda | consola: `juego.darMonedas(500)` y luego `juego.comprar('ropa-rojo')`, `juego.comprar('cabeza-verde')`, `juego.comprar('mochila-amarillo')`… (los nombres son *parte-color*: `ropa`, `pantalones`, `cabeza`, `mochila`) |
+| Una moneda de cerca | `?semilla=1&altura=14` (la de encima del siguiente saliente) |
 | La cámara temblando por un golpe | consola: `juego.temblar(40)` (el número es el daño: más daño, más temblor) |
 | La cueva oscura, empezando | `?semilla=1` |
 | La grieta con la luz de arriba | `?semilla=1&altura=300` |

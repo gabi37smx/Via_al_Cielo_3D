@@ -20,6 +20,7 @@ export const SONIDOS = [
   'agarre',
   'trepar',
   'fragmento',
+  'moneda',
   'vidaExtra',
   'golpe',
   'caida',

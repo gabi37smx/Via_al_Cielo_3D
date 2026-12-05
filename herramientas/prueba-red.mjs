@@ -101,8 +101,10 @@ try {
   const url = servidor.resolvedUrls?.local[0];
   navegador = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 
-  async function jugador(nombre, aspecto) {
+  async function jugador(nombre, aspecto, cartera = null) {
     const contexto = await navegador.newContext({ locale: 'es-ES', viewport: VENTANA_JUEGO });
+    // Lo comprado en la tienda (decisión 109), ya guardado en el navegador antes de entrar.
+    if (cartera) await contexto.addInitScript((c) => localStorage.setItem('via-al-cielo-3d:cartera', c), JSON.stringify(cartera));
     const pagina = await contexto.newPage();
     pagina.on('pageerror', (e) => console.log(`[${nombre} excepción] ${e.message}`));
     pagina.on('console', (m) => {
@@ -114,7 +116,8 @@ try {
 
   console.log(`Sala de prueba: ${codigo}`);
   // Ana sube con la escaladora y Beto con el escalador: cada uno tiene que ver al otro como se eligió.
-  const ana = await jugador('Ana', 'escaladora');
+  // Ana entra ya vestida de la tienda (camiseta roja y mochila verde).
+  const ana = await jugador('Ana', 'escaladora', { monedas: 5, compradas: ['ropa-rojo', 'mochila-verde'], puesto: { ropa: 'ropa-rojo', mochila: 'mochila-verde' } });
   // 60 s: con dos navegadores sin tarjeta gráfica (SwiftShader) y Vite preparando todo la primera vez, a veces pasaba de 30.
   await ana.pagina.waitForSelector('body[data-listo]', { timeout: 60000 });
   const beto = await jugador('Beto', 'escalador');
@@ -129,6 +132,15 @@ try {
   comprobar(redAna?.anfitrion === 'Ana' && redBeto?.anfitrion === 'Ana', 'Ana es la anfitriona para los dos');
   comprobar(redBeto?.rivales[0]?.aspecto === 'escaladora', `Beto ve a Ana como escaladora (${redBeto?.rivales[0]?.aspecto})`);
   comprobar(redAna?.rivales[0]?.aspecto === 'escalador', `Ana ve a Beto como escalador (${redAna?.rivales[0]?.aspecto})`);
+  // Lo de la tienda (decisión 109): Beto ve a Ana vestida y, si Beto se cambia en la partida, Ana lo ve.
+  const vestida = JSON.stringify(redBeto?.rivales[0]?.look);
+  comprobar(vestida === JSON.stringify({ ropa: 'ropa-rojo', mochila: 'mochila-verde' }), `Beto ve a Ana con lo de la tienda (${vestida})`);
+  await beto.pagina.evaluate(() => {
+    window.juego.darMonedas(100);
+    window.juego.comprar('cabeza-verde');
+  });
+  const cambiado = await esperarRed(ana.pagina, (r) => r.rivales[0]?.look?.cabeza === 'cabeza-verde');
+  comprobar(cambiado?.rivales[0]?.look?.cabeza === 'cabeza-verde', `Ana ve que Beto se ha puesto el casco verde (${JSON.stringify(cambiado?.rivales[0]?.look)})`);
   // El enlace directo (decisión 107): abierto en los dos; con --reserva, ninguno.
   const directos = reserva ? 0 : 1;
   const enlaceAna = await esperarRed(ana.pagina, (r) => r.enlaces?.directos === directos);
