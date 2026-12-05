@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { PASO } from '../nucleo/bucle.ts';
 import { ESTACION_MADRID, HUECO_ESCALERA, OBELISCO, SUELO_MADRID, TORRES, plantaTorre } from './madrid.ts';
-import { OSOS, ZONA_OSOS, crearOsos, golpeOso, pasoOsos, type Manada, type Presa } from './osos.ts';
+import { OSOS, ZONA_OSOS, ahuyentarOso, crearOsos, golpeOso, osoCazandoCerca, pasoOsos, type Manada, type Presa } from './osos.ts';
 
 /** Avanza los osos `segundos` con el jugador quieto en `presa` (o moviéndose con `mover`). */
 function avanzar(m: Manada, segundos: number, presa: Presa | null, mover?: (p: Presa, t: number) => void) {
@@ -48,6 +48,22 @@ describe('los osos de Madrid (decisión 053)', () => {
     const inicio = presa.x;
     avanzar(m, 3, presa, (p, t) => (p.x = inicio + 6 * t));
     expect(Math.hypot(o.x - presa.x, o.z - presa.z)).toBeGreaterThan(10);
+  });
+
+  it('el lobo lo espanta (decisión 113): se aparta más rato que tras un golpe y luego vuelve', () => {
+    const m = crearOsos(7);
+    const o = m.osos[0]!;
+    const presa = enLaPlazaEn(o.x + 8, o.z);
+    avanzar(m, 0.5, presa);
+    expect(osoCazandoCerca(m, presa, 10)).toBe(o);
+    expect(osoCazandoCerca(m, presa, 1)).toBeNull();
+    const antes = Math.hypot(o.x - presa.x, o.z - presa.z);
+    ahuyentarOso(o, 6);
+    avanzar(m, 4, presa);
+    expect(o.estado).toBe('retirada');
+    expect(Math.hypot(o.x - presa.x, o.z - presa.z)).toBeGreaterThan(antes);
+    avanzar(m, 2.5, presa);
+    expect(o.estado).not.toBe('retirada');
   });
 
   it('saltando por encima no golpean; desde la trinchera tampoco', () => {

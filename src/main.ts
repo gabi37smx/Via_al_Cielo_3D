@@ -147,9 +147,10 @@ import { VIAJE_PORTAL, faseLlegadaParis } from './reglas/viajePortal.ts';
 import { crearBanderines } from './mundo/controles.ts';
 import { crearOsosVista } from './mundo/osos.ts';
 import { crearLoboVista } from './mundo/loboCompanero.ts';
-import { crearCompanero, guiarA, pasoCompanero } from './bots/companero.ts';
-import { OSOS, crearOsos, osoPersiguiendoCerca } from './reglas/osos.ts';
-import { ACECHO, crearAcecho, golpeoAcecho, pasoAcecho, reiniciarAcecho, type AnimalAcecho } from './reglas/acecho.ts';
+import { abalanzarse, crearCompanero, guiarA, pasoCompanero, sitioDetras } from './bots/companero.ts';
+import { OSOS, ahuyentarOso, crearOsos, osoCazandoCerca, osoPersiguiendoCerca } from './reglas/osos.ts';
+import { PODERES_LOBO, nivelLobo, poderesLobo, subeDeNivel, tocaAhuyentar, type PoderesLobo } from './reglas/poderesLobo.ts';
+import { ACECHO, ahuyentarAcecho, cazadorAcecho, crearAcecho, golpeoAcecho, pasoAcecho, reiniciarAcecho, type AnimalAcecho } from './reglas/acecho.ts';
 import { crearEstrellasDeCima } from './mundo/estrellas.ts';
 import { REACCIONES, crearBocadillos } from './mundo/reacciones.ts';
 import { crearTren } from './mundo/tren.ts';
@@ -407,6 +408,10 @@ let introContada = false;
 let buscandoPieza = 0;
 let loboOfrecido = false;
 const textoPista = (p: Pieza) => t(`expPista_${p.pista}` as Clave);
+/** Los poderes del lobo (decisión 113): solo en La Expedición (donde va siempre), y según las piezas encontradas. */
+const poderes = (): PoderesLobo | null => (expedicion ? poderesLobo(nivelLobo(expedicion.piezas.length)) : null);
+/** Lo que le falta al lobo para poder volver a espantar a un animal (s). */
+let recargaLobo = 0;
 /** L (o tocar la tarjeta): que el lobo te lleve a la pieza; antes de tiempo, te repite la pista. */
 function pedirLobo() {
   if (!expedicion || !pieza || carrera) return;
@@ -430,6 +435,9 @@ function empezarCapitulo() {
   buscandoPieza = 0;
   loboOfrecido = false;
   guiarA(companero, null);
+  // Los rescates del lobo (nivel 3), en cada ciudad de nuevo.
+  jugador.partida.rescatesCaida = poderes()?.rescates ?? 0;
+  recargaLobo = 0;
   if (!introContada && capitulo === 0 && expedicion.piezas.length === 0) historia.contar(t('expTitulo'), t('expIntro'));
   introContada = true;
   historia.contar(tituloCapitulo(capitulo), t(`expLlegada${capitulo}` as Clave));
@@ -459,11 +467,20 @@ function pasoExpedicion(paso: number) {
     }
   }
   if (pieza && tocaPieza(pieza, { x: e.x, y: e.y + REGLAS.centroCuerpo, z: e.z })) {
+    const antes = expedicion.piezas.length;
+    const rescatesAntes = poderes()?.rescates ?? 0;
     expedicion = encontrarPieza(expedicion, pieza.pantalla);
     guardarExpedicion(expedicion);
     particulas.soltar('estrella', pieza.x, pieza.y, pieza.z);
     audio.sonar('estrella');
     historia.contar(t('expPiezaTitulo', { n: expedicion.piezas.length, total: SELLO.piezas }), t('expPieza', { ciudad: nombreEscenario(capitulo) }));
+    // Con las piezas, el lobo sube de nivel (decisión 113): lo cuenta y, si ahora rescata, ya en esta ciudad.
+    const nivel = subeDeNivel(antes, expedicion.piezas.length);
+    if (nivel) {
+      audio.sonar('aullido', 0.8);
+      historia.contar(t('expLoboNivelTitulo', { n: nivel }), t(`expLoboNivel${nivel}` as Clave));
+      jugador.partida.rescatesCaida = (jugador.partida.rescatesCaida ?? 0) + Math.max((poderes()?.rescates ?? 0) - rescatesAntes, 0);
+    }
     pieza = null;
     piezaVista.colocar(null);
     guiarA(companero, null);
@@ -1707,6 +1724,20 @@ function atender(j: Jugada) {
       hud.destello();
       temblarCamara(j.danio);
       break;
+    case 'rescateCaida': {
+      // El lobo te rescata (decisión 113): llega corriendo a tu lado y no quita vida.
+      const e = jugador.escalador;
+      hud.avisar(t('loboRescata', { metros: Math.round(j.metros) }), 'bueno');
+      particulas.soltar('polvo', e.x, e.y + 0.05, e.z, 24, colorPolvo(e.x, e.y, e.z));
+      if (conLobo()) {
+        const s = sitioDetras(e, suelo);
+        Object.assign(companero.cuerpo, { x: s.x, y: s.y, z: s.z, vx: 0, vy: 0, vz: 0, enSuelo: true });
+        companero.salto = null;
+        particulas.soltar('polvo', s.x, s.y + 0.05, s.z, 10, colorPolvo(s.x, s.y, s.z));
+      }
+      temblarCamara(8);
+      break;
+    }
     case 'caida':
       hud.avisar(t('caida', { metros: Math.round(j.metros), danio: j.danio }), 'malo');
       particulas.soltar('polvo', jugador.escalador.x, jugador.escalador.y + 0.05, jugador.escalador.z, 40, colorPolvo(jugador.escalador.x, jugador.escalador.y, jugador.escalador.z));
@@ -1921,6 +1952,30 @@ const bucle = crearBucle({
         audio.sonar('aullido', 0.7);
         particulas.soltar('polvo', l.x, l.y + 0.05, l.z, 10, colorPolvo(l.x, l.y, l.z));
         historia.contar(t('expLoboTitulo'), t('expLoboAqui'));
+      }
+      // Nivel 2 (decisión 113): si un animal se te echa encima y el lobo está cerca, se lanza ladrando y lo espanta.
+      const pod = poderes();
+      recargaLobo = Math.max(recargaLobo - paso, 0);
+      if (pod?.ahuyenta && recargaLobo === 0) {
+        const yo = jugador.escalador;
+        const cazador = cazadorAcecho(acecho, animalesAcecho(jugador.partida.tiempo));
+        const oso = osoCazandoCerca(manada, yo, PODERES_LOBO.amenaza);
+        const dRival = (p: { x: number; z: number } | null) => (p ? Math.hypot(p.x - yo.x, p.z - yo.z) : Infinity);
+        const amenaza = dRival(oso) < dRival(cazador) ? oso : cazador;
+        if (amenaza && tocaAhuyentar(pod, recargaLobo, l, yo, amenaza)) {
+          abalanzarse(companero, amenaza, suelo, limiteConPortales);
+          audio.sonar('ladrido', 0.8);
+          particulas.soltar('polvo', amenaza.x, yo.y + 0.05, amenaza.z, 12, colorPolvo(amenaza.x, yo.y, amenaza.z));
+          let nombre = t('oso');
+          if (amenaza === oso) ahuyentarOso(oso, PODERES_LOBO.retiradaOso);
+          else {
+            ahuyentarAcecho(acecho, PODERES_LOBO.esperaEspantado);
+            const m = cazador!.manera;
+            nombre = m === ACECHO.rata ? t('rata') : m === ACECHO.gato ? t('gato') : t('camello');
+          }
+          hud.avisar(t('loboAhuyenta', { animal: nombre }), 'bueno');
+          recargaLobo = pod.recarga;
+        }
       }
     }
 
@@ -2195,7 +2250,8 @@ const bucle = crearBucle({
       fragmentos: partida.recogidos.filter((id) => Math.floor(id / 10) === enTramo).length,
       tramo: carrera ? carrera.etiqueta() : t('tramo', { n: enTramo + 1, nombre: nombreEscenario(enTramo) }),
       monedas: cartera().monedas,
-      sello: expedicion ? `${expedicion.piezas.length}/${SELLO.piezas}` : undefined,
+      // Con el nivel del lobo (decisión 113).
+      sello: expedicion ? `${expedicion.piezas.length}/${SELLO.piezas} · 🐺 ${nivelLobo(expedicion.piezas.length)}` : undefined,
     });
 
     // Aviso para herramientas/captura.mjs: la escena ya se ha pintado varias veces.
@@ -2229,10 +2285,21 @@ if (import.meta.env.DEV) Object.assign(window, {
       if (!expedicion) return;
       for (let i = 0; i <= hasta; i++) expedicion = encontrarPieza(expedicion, i);
       guardarExpedicion(expedicion);
+      jugador.partida.rescatesCaida = poderes()?.rescates ?? 0;
       if (tienePieza(expedicion, capitulo)) {
         pieza = null;
         piezaVista.colocar(null);
       }
+    },
+    /** Los poderes del lobo ahora (decisión 113): su nivel, lo que le falta para volver a espantar y los rescates que quedan. */
+    get poderesLobo() {
+      return { ...poderes(), falta: recargaLobo, quedanRescates: jugador.partida.rescatesCaida ?? 0 };
+    },
+    /** Pone al lobo detrás de ti (para probar sus poderes sin esperar a que llegue). */
+    traerLobo() {
+      const s = sitioDetras(jugador.escalador, suelo);
+      Object.assign(companero.cuerpo, { x: s.x, y: s.y, z: s.z, vx: 0, vy: 0, vz: 0, enSuelo: true });
+      companero.salto = null;
     },
     /** Arriba del todo del capítulo (de pie en su meta): para probar lo de arriba y el final. */
     irArribaDelCapitulo() {

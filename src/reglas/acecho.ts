@@ -172,6 +172,20 @@ function dejar(a: Acecho, espera?: number): void {
 }
 const ESPERA_POR_DEFECTO = 4;
 
+/** El que te persigue ahora, donde está (con su desvío); null si ninguno. */
+export function cazadorAcecho(a: Acecho, animales: readonly AnimalAcecho[]): (AnimalAcecho & { x: number; z: number }) | null {
+  if (a.cazador === null) return null;
+  const b = animales.find((x) => x.id === a.cazador);
+  if (!b) return null;
+  const d = a.desvios.get(b.id);
+  return { ...b, x: b.x + (d?.dx ?? 0), z: b.z + (d?.dz ?? 0) };
+}
+
+/** El lobo lo espanta (decisión 113): el que te perseguía vuelve a su recta y tarda `espera` s en repetir. */
+export function ahuyentarAcecho(a: Acecho, espera: number): void {
+  dejar(a, espera);
+}
+
 /** Te ha golpeado: el que te perseguía se aparta (vuelve a su recta) y espera `espera` s para repetir. */
 export function golpeoAcecho(a: Acecho, espera: number): void {
   dejar(a, espera);

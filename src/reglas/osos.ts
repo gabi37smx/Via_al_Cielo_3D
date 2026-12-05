@@ -232,6 +232,26 @@ export function osoPersiguiendoCerca(m: Manada, jugador: { x: number; z: number 
   return m.osos.some((o) => o.estado === 'caza' && Math.hypot(o.x - jugador.x, o.z - jugador.z) < radio);
 }
 
+/** El oso que te persigue más cerca de ti, a menos de `radio` m; null si ninguno. */
+export function osoCazandoCerca(m: Manada, jugador: { x: number; z: number }, radio: number): Oso | null {
+  let mejor: Oso | null = null;
+  let cerca = radio;
+  for (const o of m.osos) {
+    const d = Math.hypot(o.x - jugador.x, o.z - jugador.z);
+    if (o.estado === 'caza' && d <= cerca) {
+      mejor = o;
+      cerca = d;
+    }
+  }
+  return mejor;
+}
+
+/** El lobo lo espanta (decisión 113): se aparta de ti `segundos` (más que tras un golpe) y luego vuelve a lo suyo. */
+export function ahuyentarOso(o: Oso, segundos: number): void {
+  o.estado = 'retirada';
+  o.reloj = OSOS.retirada - segundos;
+}
+
 /**
  * ¿Le golpea algún oso? Solo uno que está persiguiendo, cerca en el suelo y
  * si el jugador no va más alto que el oso (saltando por encima, se esquiva).
