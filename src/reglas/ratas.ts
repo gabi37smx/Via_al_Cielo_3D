@@ -10,6 +10,7 @@
  * cuervos, salen solo de la semilla y del tiempo: en una sala todos ven las
  * mismas y también muerden a los rivales del ordenador.
  */
+import { conDesvio, type Desvios } from './acecho.ts';
 import { crearAzar, derivarSemilla, entre } from './azar.ts';
 import { TERRAZAS, aMundoNuevaYork, alturaSueloNuevaYorkLocal, limiteNuevaYorkLocal, type Empire } from './nuevaYork.ts';
 import { grosorEmpire } from './grosores.ts';
@@ -118,10 +119,10 @@ export function posicionRata(r: Rata, tiempo: number): PosicionRata {
  * ¿Muerde alguna rata a quien tiene los pies en (x, y, z)? Solo si está a su
  * altura (en su suelo o poco más: saltando, se le pasa por encima) y cerca.
  */
-export function muerdeRata(ratas: readonly Rata[], tiempo: number, x: number, y: number, z: number): boolean {
+export function muerdeRata(ratas: readonly Rata[], tiempo: number, x: number, y: number, z: number, desvios?: Desvios): boolean {
   for (const r of ratas) {
     if (y < r.y - 0.3 || y > r.y + RATAS.alto) continue;
-    const p = posicionRata(r, tiempo);
+    const p = conDesvio(posicionRata(r, tiempo), desvios?.get(r.id));
     if (Math.hypot(p.x - x, p.z - z) <= RATAS.radioGolpe) return true;
   }
   return false;

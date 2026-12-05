@@ -9,6 +9,7 @@
  * cada una sale de reglas/ratas.ts; esto solo dibuja.
  */
 import * as THREE from 'three';
+import { conDesvio, type Desvios } from '../reglas/acecho.ts';
 import { posicionRata, type Rata } from '../reglas/ratas.ts';
 
 /** Lo largo de una pata (m, antes de agrandar la rata): cortas, el cuerpo va cerca del suelo. */
@@ -61,9 +62,10 @@ export function crearRatas(ratas: Rata[]) {
 
   return {
     grupo,
-    actualizar(tiempo: number) {
+    /** `desvios`: los del acecho del jugador (decisión 112), si alguno ha salido de su recta a por él. */
+    actualizar(tiempo: number, desvios?: Desvios) {
       ratas.forEach((r, i) => {
-        const p = posicionRata(r, tiempo);
+        const p = conDesvio(posicionRata(r, tiempo), desvios?.get(r.id));
         giro.setFromAxisAngle(ejeY, p.rumbo);
         // Saltitos al correr.
         const salto = Math.abs(Math.sin(tiempo * 16 + r.fase * 30)) * 0.05;

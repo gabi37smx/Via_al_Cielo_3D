@@ -149,6 +149,7 @@ import { crearOsosVista } from './mundo/osos.ts';
 import { crearLoboVista } from './mundo/loboCompanero.ts';
 import { crearCompanero, guiarA, pasoCompanero } from './bots/companero.ts';
 import { OSOS, crearOsos, osoPersiguiendoCerca } from './reglas/osos.ts';
+import { ACECHO, crearAcecho, golpeoAcecho, pasoAcecho, reiniciarAcecho, type AnimalAcecho } from './reglas/acecho.ts';
 import { crearEstrellasDeCima } from './mundo/estrellas.ts';
 import { REACCIONES, crearBocadillos } from './mundo/reacciones.ts';
 import { crearTren } from './mundo/tren.ts';
@@ -373,6 +374,26 @@ const monedasTorre = generarMonedas(semilla, pantallas, peligros.fragmentos);
 const monedas = crearMonedas(monedasTorre);
 /** Las monedas cogidas en esta partida (al volver a empezar, vuelven todas). */
 let monedasCogidas = new Set<number>();
+// El acecho (decisión 112): las ratas, los gatos y los camellos que te ven salen de su recta a por ti (de uno en uno).
+// Como los osos, cada jugador el suyo: a los rivales del ordenador les siguen pasando por su recta.
+const acecho = crearAcecho();
+/** Los animales del suelo cerca del escalador, donde estarían en su recta en `t`. */
+function animalesAcecho(t: number): AnimalAcecho[] {
+  const e = jugador.escalador;
+  const lista: AnimalAcecho[] = [];
+  const meter = (id: number, p: { x: number; y: number; z: number }, manera: AnimalAcecho['manera']) => {
+    if (Math.hypot(p.x - e.x, p.z - e.z) < 40) lista.push({ id, x: p.x, y: p.y, z: p.z, manera });
+  };
+  for (const r of peligros.ratas) meter(r.id, posicionRata(r, t), ACECHO.rata);
+  for (const g of peligros.gatos) meter(g.id, posicionGato(g, t), ACECHO.gato);
+  for (const c of peligros.camellos) meter(c.id, posicionCamello(c, t), ACECHO.camello);
+  return lista;
+}
+/** ¿Puede estar un animal en (x, z), a su altura? Su mismo suelo (sin tirarse de una cornisa) y nada que choque. */
+function puedeIrAnimal(x: number, z: number, y: number): boolean {
+  const E = CONFIG.escalador;
+  return Math.abs(suelo(x, z, y + E.escalon) - y) <= E.escalon && limiteConPortales({ x, z }, y + 0.1) === null;
+}
 // La Expedición (decisión 110): la pieza del Sello del capítulo (si aún no se tiene) y las tarjetas de la historia.
 const piezaVista = crearPiezaSello();
 const historia = crearHistoria();
@@ -981,6 +1002,7 @@ function reiniciar(puestoCarrera?: number) {
   fragmentos.mostrarTodos();
   empezarCapitulo();
   monedasCogidas = new Set();
+  reiniciarAcecho(acecho);
   monedas.mostrarTodas();
   // La avioneta vuelve a esperar en la cima (o, con ?valencia=1, se empieza ya allí).
   viaje.reiniciar();
@@ -1678,6 +1700,8 @@ function atender(j: Jugada) {
         const enValenciaAhora = enValencia(jugador.escalador.x, jugador.escalador.z);
         const nombre = { murcielago: enValenciaAhora ? t('ratPenat') : t('murcielago'), aguila: t('aguila'), oso: t('oso'), gallo: t('gallo'), cuervo: t('cuervo'), rata: t('rata'), gato: t('gato'), camello: t('camello') }[j.animal];
         hud.avisar(t('golpe', { animal: nombre, danio: j.danio }), 'malo');
+        // El que te perseguía se aparta (vuelve a su recta) y tarda en volver a por ti.
+        if (j.animal === 'rata' || j.animal === 'gato' || j.animal === 'camello') golpeoAcecho(acecho, ACECHO[j.animal].espera);
         particulas.soltar('chispa', jugador.escalador.x, jugador.escalador.y + REGLAS.centroCuerpo, jugador.escalador.z);
       }
       hud.destello();
@@ -1841,7 +1865,10 @@ const bucle = crearBucle({
     // En Valencia no hay viento de montaña ni crampones (sin la ladera).
     // En la carrera, con las reglas de la etapa (su meta y sus puntos de control, con rescate).
     const pantallaJugador = carrera ? carrera.pantallaActual() : pantallas[0]!;
-    const r = pasoCorredor(jugador, ordenes, pantallaJugador, suelo, peligros, tiempo, paso, { limite: limiteConPortales, ladera: enCiudad ? undefined : ladera, rescate: carrera !== null, osos: manada });
+    // El acecho (decisión 112): los animales del suelo que te ven salen a por ti; su desvío solo cuenta para ti.
+    pasoAcecho(acecho, animalesAcecho(tiempo), jugador.escalador, paso, puedeIrAnimal);
+    const peligrosJugador = acecho.desvios.size > 0 ? { ...peligros, desvios: acecho.desvios } : peligros;
+    const r = pasoCorredor(jugador, ordenes, pantallaJugador, suelo, peligrosJugador, tiempo, paso, { limite: limiteConPortales, ladera: enCiudad ? undefined : ladera, rescate: carrera !== null, osos: manada });
     if (r.osoCaza && !avisoOso) {
       avisoOso = true;
       hud.avisar(t('osoTePersigue'), 'malo');
@@ -2116,9 +2143,9 @@ const bucle = crearBucle({
     if (aguilas.grupo.visible) aguilas.actualizar(segundos);
     if (gallos.grupo.visible) gallos.actualizar(segundos);
     if (cuervos.grupo.visible) cuervos.actualizar(segundos);
-    if (ratas.grupo.visible) ratas.actualizar(segundos);
-    if (gatos.grupo.visible) gatos.actualizar(segundos);
-    if (camellos.grupo.visible) camellos.actualizar(segundos);
+    if (ratas.grupo.visible) ratas.actualizar(segundos, acecho.desvios);
+    if (gatos.grupo.visible) gatos.actualizar(segundos, acecho.desvios);
+    if (camellos.grupo.visible) camellos.actualizar(segundos, acecho.desvios);
     rivales.pintar(performance.now(), dtReal);
     const mezcla = mezclaEscenario(pintado.y);
     // Volando por la cima ya se está fuera (el escalador va dentro de la avioneta).

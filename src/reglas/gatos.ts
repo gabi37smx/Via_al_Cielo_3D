@@ -11,6 +11,7 @@
  * del tiempo: en una sala todos ven los mismos y también arañan a los rivales
  * del ordenador.
  */
+import { conDesvio, type Desvios } from './acecho.ts';
 import { crearAzar, derivarSemilla, entre } from './azar.ts';
 import { ANDAMIO, COLISEO, DESCANSOS_ROMA, PORTAL_LLEGADA_ROMA, aMundoRoma, alturaSueloRomaLocal, limiteRomaLocal, puntoEnParada, type Coliseo } from './roma.ts';
 import { grosorColiseo } from './grosores.ts';
@@ -112,10 +113,10 @@ export function posicionGato(g: Gato, tiempo: number): PosicionGato {
 }
 
 /** ¿Araña algún gato a quien tiene los pies en (x, y, z)? Solo si está a su altura (saltando, se le pasa por encima) y cerca. */
-export function aranaGato(gatos: readonly Gato[], tiempo: number, x: number, y: number, z: number): boolean {
+export function aranaGato(gatos: readonly Gato[], tiempo: number, x: number, y: number, z: number, desvios?: Desvios): boolean {
   for (const g of gatos) {
     if (y < g.y - 0.3 || y > g.y + GATOS.alto) continue;
-    const p = posicionGato(g, tiempo);
+    const p = conDesvio(posicionGato(g, tiempo), desvios?.get(g.id));
     if (Math.hypot(p.x - x, p.z - z) <= GATOS.radioGolpe) return true;
   }
   return false;
