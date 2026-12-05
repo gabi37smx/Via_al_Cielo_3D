@@ -3,21 +3,22 @@
  * «hazlo un poco más realista, es demasiado cuadrado». Ahora con formas
  * redondeadas de pocos polígonos: el tronco (una cápsula), el pecho y la grupa
  * más anchos, el cuello, la cabeza con el hocico que se afina, las orejas de
- * punta, la cola peluda (más gorda en el medio) y las patas en dos trozos (el
- * muslo y la caña, con su rodilla) y la zarpa. El pelo, por colores en cada
+ * punta, la cola peluda (más gorda en el medio) y las patas de lobo, en tres trozos
+ * y la zarpa (decisión 116: más abajo). El pelo, por colores en cada
  * vértice: más oscuro por el lomo, gris por los lados y claro por la barriga,
  * el hocico y la punta de la cola. Ojos ámbar y, al cuello, un collar y un
  * pañuelo con las barras de la senyera (como el paracaídas: decisión 091).
  *
  * Y se mueve SUAVE: gira poco a poco hacia donde va, la zancada sigue a la
- * velocidad (sin cambios de golpe), al trote las patas en diagonal y doblando
- * la rodilla, sentado, oliendo (cabeza baja, cola contenta) y saltando
+ * velocidad (sin cambios de golpe), al trote las patas en diagonal (cada una se
+ * levanta al ir hacia delante), sentado, oliendo (cabeza baja, cola contenta) y saltando
  * (agachado al salir, estirado en el aire). Lo que hace sale de
  * bots/companero.ts; esto solo dibuja.
  */
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { Companero } from '../bots/companero.ts';
+import { PATA_DELANTERA, PATA_TRASERA, pataAndando } from './patasLobo.ts';
 
 const LOMO = new THREE.Color(0x4c4f56);
 const GRIS = new THREE.Color(0x8b8e95);
@@ -148,15 +149,40 @@ function cola(): THREE.BufferGeometry {
   return pintar(g, (n, p) => (p.z < -0.42 ? CLARO.clone() : peloLobo(n, p)));
 }
 
-/** Un muslo (desde la cadera o el hombro, el origen, hacia abajo) o una caña con su zarpa (desde la rodilla). */
-function muslo(trasero: boolean): THREE.BufferGeometry {
-  const largo = 0.26;
-  return mergeGeometries([trasero ? bola(0.1, [0.75, 1.2, 1], 0, -0.06, 0) : bola(0.075, [0.8, 1.1, 1], 0, -0.04, 0), tubo(v(0, 0, 0), v(0, -largo, 0), trasero ? 0.075 : 0.06, 0.045)]);
+/*
+ * LAS PATAS, como las de un lobo (decisión 116; Gabi: «se mueven como las de
+ * persona, no tienen rodillas»). Tres trozos y la zarpa, y no se doblan como
+ * una pierna:
+ * - Las de ATRÁS: el muslo baja hacia DELANTE hasta la rodilla; la tibia,
+ *   hacia atrás hasta el corvejón (el «talón», alto y que apunta atrás); y de
+ *   ahí el metatarso, largo y casi recto, hasta la zarpa: pisa de puntillas.
+ * - Las de DELANTE: el brazo baja hacia atrás hasta el codo (pegado al
+ *   pecho); el antebrazo, recto; y la cuartilla, algo inclinada, hasta la zarpa.
+ *   Al levantarla, la muñeca se dobla hacia atrás y la zarpa queda colgando.
+ */
+type Trozo = { largo: number; forma: () => THREE.BufferGeometry };
+const OSCURO = new THREE.Color(0x3a3b40);
+const [MUSLO, TIBIA, METATARSO] = PATA_TRASERA.largos;
+const [BRAZO, ANTEBRAZO, CUARTILLA] = PATA_DELANTERA.largos;
+const TRASERA: readonly Trozo[] = [
+  { largo: MUSLO, forma: () => mergeGeometries([bola(0.1, [0.75, 1.3, 1.15], 0, -0.06, 0), tubo(v(0, 0, 0), v(0, -MUSLO, 0), 0.075, 0.048)]) },
+  { largo: TIBIA, forma: () => mergeGeometries([bola(0.05, [0.8, 1.5, 1], 0, -0.05, -0.008), tubo(v(0, 0, 0), v(0, -TIBIA, 0), 0.046, 0.03)]) },
+  { largo: METATARSO, forma: () => mergeGeometries([bola(0.033, [1, 1, 1.1], 0, 0, 0, peloLobo, 7), tubo(v(0, 0, 0), v(0, -METATARSO, 0), 0.028, 0.025)]) },
+];
+const DELANTERA: readonly Trozo[] = [
+  { largo: BRAZO, forma: () => mergeGeometries([bola(0.08, [0.8, 1.25, 1.1], 0, -0.035, 0), tubo(v(0, 0, 0), v(0, -BRAZO, 0), 0.062, 0.045)]) },
+  { largo: ANTEBRAZO, forma: () => mergeGeometries([bola(0.044, [1, 1, 1.05], 0, 0, 0, peloLobo, 7), tubo(v(0, 0, 0), v(0, -ANTEBRAZO, 0), 0.042, 0.03)]) },
+  { largo: CUARTILLA, forma: () => mergeGeometries([bola(0.031, [1, 1, 1], 0, 0, 0, peloLobo, 7), tubo(v(0, 0, 0), v(0, -CUARTILLA, 0), 0.029, 0.027)]) },
+];
+/** La zarpa (desde el final de la pata): ovalada, con los dedos oscuros por debajo. */
+function zarpa(): THREE.BufferGeometry {
+  return bola(0.045, [1, 0.55, 1.35], 0, -0.005, 0.022, (n) => (n.y > 0.3 ? GRIS.clone() : OSCURO.clone()), 7);
 }
-const MUSLO = 0.26;
-function cana(): THREE.BufferGeometry {
-  return mergeGeometries([tubo(v(0, 0, 0), v(0, -0.2, 0), 0.042, 0.033), bola(0.045, [1, 0.55, 1.35], 0, -0.205, 0.02, (n) => (n.y > 0.3 ? GRIS.clone() : new THREE.Color(0x3a3b40)), 7)]);
-}
+/** Sentado (con el cuerpo inclinado CUERPO_SENTADO): las de atrás plegadas sobre los corvejones, las de delante rectas. */
+const SENTADO = { trasera: [-0.9, 2.02, -2.22], delantera: [0.85, -0.65, -0.05] } as const;
+const CUERPO_SENTADO = -0.4;
+/** En el aire, saltando: las de delante estiradas hacia delante y las de atrás hacia atrás. */
+const EN_EL_AIRE = { trasera: [0.6, 0.5, -0.3], delantera: [-0.7, -0.2, 0.6] } as const;
 
 /** Dónde va cada cosa (marco del lobo, pies en y = 0). */
 const NUCA = { y: 0.88, z: 0.52 };
@@ -209,15 +235,25 @@ export function crearLoboVista(): LoboVista {
   dentro.add(rabo);
   malla(cola(), rabo);
   const patas = PATAS.map((p) => {
-    const cadera = new THREE.Group();
-    cadera.position.set(p.x, p.y, p.z);
-    dentro.add(cadera);
-    malla(muslo(!p.delante), cadera);
-    const rodilla = new THREE.Group();
-    rodilla.position.set(0, -MUSLO, 0);
-    cadera.add(rodilla);
-    malla(cana(), rodilla);
-    return { cadera, rodilla };
+    // Cada articulación es un grupo hijo de la anterior, al final del trozo de arriba.
+    const juntas: THREE.Group[] = [];
+    let padre: THREE.Object3D = dentro;
+    let y = 0;
+    for (const trozo of p.delante ? DELANTERA : TRASERA) {
+      const j = new THREE.Group();
+      if (padre === dentro) j.position.set(p.x, p.y, p.z);
+      else j.position.set(0, y, 0);
+      padre.add(j);
+      malla(trozo.forma(), j);
+      juntas.push(j);
+      padre = j;
+      y = -trozo.largo;
+    }
+    const pie = new THREE.Group();
+    pie.position.set(0, y, 0);
+    padre.add(pie);
+    malla(zarpa(), pie);
+    return { juntas, pie };
   });
 
   let rumbo: number | null = null;
@@ -247,35 +283,33 @@ export function crearLoboVista(): LoboVista {
       inclinado = poco(inclinado, saltando >= 0 ? (saltando < 0.5 ? -0.3 : 0.25) : 0, 10);
       const enSalto = saltando >= 0 ? Math.sin(Math.PI * saltando) : 0;
 
-      // Al trote las zancadas van con la velocidad; corriendo, más largas.
-      fase += rapidez * dt * 2.6;
+      // El paso va con la velocidad (corriendo, más rápido, hasta un tope) y la zancada crece hasta que va al trote.
+      fase += Math.min(rapidez * 5, 26) * dt;
       const zancada = Math.min(rapidez / 5, 1) * 0.6;
-      grupo.position.set(x, y - 0.27 * sentado + Math.abs(Math.sin(fase)) * 0.03 * zancada, z);
+      const andando = Math.min(rapidez / 1.5, 1) * (1 - sentado);
+      // Al trote el cuerpo sube y baja dos veces por paso (una por cada pareja de patas).
+      const subida = (1 - Math.cos(fase * 2)) * 0.012 * andando;
+      grupo.position.set(x, y - 0.27 * sentado + subida, z);
       grupo.rotation.y = rumbo;
-      cuerpo.rotation.x = -0.5 * sentado + inclinado;
-      patas.forEach(({ cadera, rodilla }, i) => {
+      cuerpo.rotation.x = CUERPO_SENTADO * sentado + inclinado;
+      patas.forEach(({ juntas, pie }, i) => {
         const p = PATAS[i]!;
+        const lado = p.delante ? 'delantera' : 'trasera';
+        // Al trote, en diagonal: delantera izquierda con trasera derecha, y al revés (media vuelta después).
         const diagonal = (p.delante ? 1 : -1) * p.lado;
-        const s = Math.sin(fase) * diagonal;
-        // Andando: el muslo va y viene; la rodilla se dobla al levantar la pata (las de delante hacia atrás, las de atrás también).
-        let muslo = s * zancada;
-        let caña = Math.max(Math.cos(fase) * diagonal, 0) * zancada * 1.3 * (p.delante ? 1 : 1.1);
-        if (!p.delante) muslo -= 0.12 * (1 - sentado); // las de atrás, algo echadas hacia atrás
-        // Sentado: las de atrás dobladas bajo la grupa; las de delante, rectas (el cuerpo ya está inclinado).
-        if (!p.delante) {
-          muslo = muslo * (1 - sentado) - 1.25 * sentado;
-          caña = caña * (1 - sentado) + 1.9 * sentado;
-        } else {
-          muslo = muslo * (1 - sentado) + 0.5 * sentado;
-          caña *= 1 - sentado;
+        const u = fase / (2 * Math.PI) + (diagonal > 0 ? 0 : 0.5);
+        // Dónde va la zarpa (apoyada empujando o en el aire avanzando) y cómo se dobla la pata para llegar (patasLobo.ts).
+        const a: number[] = pataAndando(p.delante ? PATA_DELANTERA : PATA_TRASERA, u, 0.36 * andando, 0.09 * andando, subida);
+        const t = u - Math.floor(u);
+        const levanta = t < 0.5 ? 0 : Math.sin(Math.PI * (t - 0.5) * 2) * andando;
+        // Sentado y saltando: hacia esas posturas, poco a poco.
+        for (let k = 0; k < 3; k++) {
+          a[k] = a[k]! + (SENTADO[lado][k]! - a[k]!) * sentado;
+          if (saltando >= 0) a[k] = a[k]! + (EN_EL_AIRE[lado][k]! - a[k]!) * enSalto;
         }
-        // Saltando: estirado en el aire.
-        if (saltando >= 0) {
-          muslo = muslo * (1 - enSalto) + (p.delante ? -0.8 : 0.8) * enSalto;
-          caña = caña * (1 - enSalto) + (p.delante ? 0.5 : 0.2) * enSalto;
-        }
-        cadera.rotation.x = muslo;
-        rodilla.rotation.x = caña;
+        juntas.forEach((j, k) => (j.rotation.x = a[k]!));
+        // La zarpa, plana en el suelo (contra lo que se ha girado todo lo de arriba); levantada, cuelga un poco.
+        pie.rotation.x = -(cuerpo.rotation.x + a[0]! + a[1]! + a[2]!) * (1 - 0.5 * levanta);
       });
       // La cabeza: baja oliendo y algo arriba sentado; un leve vaivén al trote.
       nuca.rotation.x = 0.6 * oliendo + 0.4 * sentado - 0.1 + Math.sin(fase * 2) * 0.05 * zancada;
