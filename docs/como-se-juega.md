@@ -78,9 +78,9 @@ Las pantallas se agrupan en **bloques de 3**: el bloque 1 es la naturaleza (cuev
 - **🐺 El lobo compañero** (decisión 094): jugando solo, un lobo gris con un pañuelo de la senyera va contigo. Te sigue por el suelo (choca con todo, como tú) y se sienta si te paras. Cuando subes por los salientes, **sigue tu rastro**: da un saltito en cada saliente, por el mismo camino que tú, y nunca se tira por un borde. Después de un viaje (la avioneta, el tren, un Portal) o del paracaídas, aparece a tu lado con un ladrido. Si hay un **fragmento cerca** que no has cogido, se para a olerlo, mirando hacia él, y **aúlla**. No te ayuda a subir ni cambia la vida: la partida vale igual para el ranking. En la carrera no sale. Se quita en ⚙ Ajustes.
 Subir lo más alto posible. Con la vida a 0 se acaba la partida y se guarda tu **récord**; los mejores entran en el **ranking mundial**.
 
-### En red: la carrera (2-4 jugadores)
+### En red: la carrera (2-8 jugadores)
 
-- Uno crea una **sala** y dicta el código de 4 letras; los demás lo escriben y entran. Los huecos que queden los pueden rellenar **escaladores del ordenador** (Roca, Grieta y Pico). Se puede entrar en una sala que ya está jugando: apareces **en la pantalla por la que van** (no en la cueva), mirando a los demás con la cámara, y juegas desde la siguiente etapa, empezando con 0 puntos. Con el botón **«⟵ Salir de la sala»** (arriba a la izquierda) vuelves al menú cuando quieras.
+- Uno crea una **sala** y dicta el código de 4 letras; los demás lo escriben y entran. Caben **8**, cada uno con su color. Los huecos que queden los pueden rellenar **escaladores del ordenador** (Roca, Grieta, Pico, Cumbre, Sílex, Brisa y Cuarzo). En la salida vais uno al lado del otro (en la cueva y la grieta, en fila junto a la pared; en la montaña y las ciudades, en dos filas de 4). Se puede entrar en una sala que ya está jugando: apareces **en la pantalla por la que van** (no en la cueva), mirando a los demás con la cámara, y juegas desde la siguiente etapa, empezando con 0 puntos. Con el botón **«⟵ Salir de la sala»** (arriba a la izquierda) vuelves al menú cuando quieras.
 - Todos escaláis **lo mismo** (los mismos salientes) y os veis en tiempo real. No os chocáis: os atravesáis.
 - **Tipos de partida** (los elige el anfitrión en la sala de espera):
 

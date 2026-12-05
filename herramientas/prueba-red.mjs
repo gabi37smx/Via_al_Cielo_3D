@@ -167,8 +167,8 @@ try {
     if (etapa === 0) {
       comprobar(etapas === 10, `La Maratón tiene las 10 pantallas que se escalan: ${etapas}`);
       comprobar(
-        salidaBeto?.participantes.join() === 'Ana,Beto,Roca,Grieta',
-        `Los mismos corredores en los dos (2 personas + 2 del ordenador): ${salidaBeto?.participantes.join(', ')}`,
+        salidaBeto?.participantes.join() === 'Ana,Beto,Roca,Grieta,Pico,Cumbre,Sílex,Brisa',
+        `Los mismos corredores en los dos (2 personas + 6 del ordenador: 8, decisión 108): ${salidaBeto?.participantes.join(', ')}`,
       );
     }
     // Una meta en menos de 220 m / 14 m/s ≈ 16 s se rechaza (sería trampa): se espera a pasar de 17 s.

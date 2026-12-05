@@ -286,11 +286,15 @@ export function huecoEntre(a: Saliente, b: Saliente): number {
   return giro * RADIO_CAMINO - (a.ancho + b.ancho) / 2;
 }
 
+/** Cuántos puestos de salida hay: los jugadores de una carrera, personas y del ordenador (decisión 108: 8; antes 4). */
+export const PUESTOS = 8;
+
 /**
  * Dónde se empieza: en el suelo, entre el centro y la pared, un poco antes
- * del primer saliente. `puesto` separa a los jugadores de una carrera (0-3)
- * para que no salgan unos encima de otros. En los tramos de arriba no hay
- * suelo entero, solo la cornisa del rellano: se sale desde el medio de ella.
+ * del primer saliente. `puesto` separa a los jugadores de una carrera
+ * (0 a PUESTOS − 1) para que no salgan unos encima de otros: en fila a lo
+ * largo de la pared. En los tramos de arriba no hay suelo entero, solo la
+ * cornisa del rellano: se sale desde el medio de ella.
  */
 export function puntoDeSalida(tramo: Tramo, puesto = 0): { x: number; z: number; angulo: number } {
   const primero = tramo.salientes[0]!;

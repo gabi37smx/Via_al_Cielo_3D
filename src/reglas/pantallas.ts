@@ -90,6 +90,13 @@ function haciaLaPared(x: number, z: number): number {
   return Math.atan2(Math.cos(a), Math.sin(a));
 }
 
+/**
+ * Los puestos de salida fuera del pozo (decisión 108): en dos filas de 4, separados 2,4 m; la segunda,
+ * 2,4 m más atrás. `lado`: m a la derecha del centro de la fila; `atras`: m más lejos de la subida.
+ */
+const lado = (puesto: number) => ((puesto % 4) - 1.5) * 2.4;
+const atras = (puesto: number) => Math.floor(puesto / 4) * 2.4;
+
 function delPozo(t: Tramo, transicion: Transicion): Pantalla {
   return {
     indice: t.indice,
@@ -127,7 +134,7 @@ export function crearPantallas(m: Mundo): Pantalla[] {
       meta: l.rellano,
       ladera: l,
       // En la explanada, a la salida del pasillo, uno al lado del otro, mirando a la montaña.
-      salida: (puesto) => ({ ...aMundo(l, RADIO_COLINA + 3, (puesto - 1.5) * 2.4), y: l.base, orientacion: Math.atan2(e.nx, e.nz) }),
+      salida: (puesto) => ({ ...aMundo(l, RADIO_COLINA + 3 + atras(puesto), lado(puesto)), y: l.base, orientacion: Math.atan2(e.nx, e.nz) }),
       puntoDeMeta: { ...aMundo(l, dCara(l.rellano) + 4, 0), y: l.rellano },
       // A lo largo de la cima, entre la bandera y la avioneta.
       estrellas: [-15, -5, 5].map((u, i) => ({ ...aMundo(l, dCara(l.rellano) + 3, u), y: l.rellano + ESTRELLAS.alturas[i]! })),
@@ -145,7 +152,7 @@ export function crearPantallas(m: Mundo): Pantalla[] {
       base: l.rellano, // el suelo de Valencia (660), a la altura de la cima: se sube al zócalo de un salto
       meta: p.rellano,
       // En la plaza, delante del primer saliente, mirando a la cáscara (+z).
-      salida: (puesto) => ({ ...aMundoValencia(primero.u + (puesto - 1.5) * 2.4, zInterior(primero) - 9), y: l.rellano, orientacion: 0 }),
+      salida: (puesto) => ({ ...aMundoValencia(primero.u + lado(puesto), zInterior(primero) - 9 - atras(puesto)), y: l.rellano, orientacion: 0 }),
       puntoDeMeta: { ...aMundoValencia(PALAU.x, 0), y: p.rellano },
       // A lo largo del mirador.
       estrellas: [-20, 0, 20].map((dx, i) => ({ ...aMundoValencia(PALAU.x + dx, 0), y: p.rellano + ESTRELLAS.alturas[i]! })),
@@ -160,7 +167,7 @@ export function crearPantallas(m: Mundo): Pantalla[] {
       base: m.puerta.base,
       meta: m.puerta.rellano,
       // En la plaza, al pie de la cara de la torre, delante del primer saliente, mirando a la cara (+z).
-      salida: (puesto) => ({ ...aMundoMadrid(m.puerta.salientes[0]!.u + (puesto - 1.5) * 2.4, Z_CARA - 9), y: m.puerta.base, orientacion: 0 }),
+      salida: (puesto) => ({ ...aMundoMadrid(m.puerta.salientes[0]!.u + lado(puesto), Z_CARA - 9 - atras(puesto)), y: m.puerta.base, orientacion: 0 }),
       puntoDeMeta: { ...aMundoMadrid(PORTAL.x, Z_CARA + 8), y: m.puerta.rellano },
       // En la azotea, entre el borde de la subida y el Portal.
       estrellas: [-16, 0, 16].map((dx, i) => ({ ...aMundoMadrid((AZOTEA.x0 + AZOTEA.x1) / 2 + dx, Z_CARA + 9), y: m.puerta.rellano + ESTRELLAS.alturas[i]! })),
@@ -175,7 +182,7 @@ export function crearPantallas(m: Mundo): Pantalla[] {
       base: m.eiffel.base,
       meta: m.eiffel.rellano,
       // En el Campo de Marte, al pie de la pata de la izquierda, delante de su primer saliente, mirando a la torre (+z).
-      salida: (puesto) => ({ ...aMundoParis(m.eiffel.salientes[0]!.u + (puesto - 1.5) * 2.4, zCaraSaliente(m.eiffel.salientes[0]!) - 9), y: m.eiffel.base, orientacion: 0 }),
+      salida: (puesto) => ({ ...aMundoParis(m.eiffel.salientes[0]!.u + lado(puesto), zCaraSaliente(m.eiffel.salientes[0]!) - 9 - atras(puesto)), y: m.eiffel.base, orientacion: 0 }),
       // En la terraza, entre el borde de la subida y la linterna (bien dentro: a 1,5 m a cada lado sigue en la terraza).
       puntoDeMeta: { ...aMundoParis(-4, caraEiffel(m.eiffel.rellano).z + 1.5), y: m.eiffel.rellano },
       estrellas: [-8, -2.5, 3].map((x, i) => ({ ...aMundoParis(x, caraEiffel(m.eiffel.rellano).z - 0.8), y: m.eiffel.rellano + ESTRELLAS.alturas[i]! })),
@@ -198,7 +205,7 @@ export function crearPantallas(m: Mundo): Pantalla[] {
       base: m.shard.base,
       meta: m.shard.rellano,
       // En la plaza, delante de la cara sur de The Shard y de su primer saliente, mirando a la torre (+z).
-      salida: (puesto) => ({ ...aMundoLondres(m.shard.salientes[0]!.u + (puesto - 1.5) * 2.4, zCaraSalienteShard(m.shard.salientes[0]!) - 9), y: m.shard.base, orientacion: 0 }),
+      salida: (puesto) => ({ ...aMundoLondres(m.shard.salientes[0]!.u + lado(puesto), zCaraSalienteShard(m.shard.salientes[0]!) - 9 - atras(puesto)), y: m.shard.base, orientacion: 0 }),
       // En el mirador, en la franja de delante de la cara (bien dentro: a 1,5 m a cada lado sigue en el mirador).
       puntoDeMeta: { ...aMundoLondres(-4, caraShard(m.shard.rellano).z - SOBRE_EL_MIRADOR / 2), y: m.shard.rellano },
       estrellas: [-7, -1, 5].map((x, i) => ({ ...aMundoLondres(x, caraShard(m.shard.rellano).z - SOBRE_EL_MIRADOR / 2), y: m.shard.rellano + ESTRELLAS.alturas[i]! })),
@@ -218,7 +225,7 @@ export function crearPantallas(m: Mundo): Pantalla[] {
       base: m.empire.base,
       meta: m.empire.rellano,
       // En la avenida, delante de la fachada sur del Empire State y de su primer saliente, mirando a la torre (+z).
-      salida: (puesto) => ({ ...aMundoNuevaYork(m.empire.salientes[0]!.u + (puesto - 1.5) * 2.4, zCaraSalienteEmpire(m.empire.salientes[0]!) - 9), y: m.empire.base, orientacion: 0 }),
+      salida: (puesto) => ({ ...aMundoNuevaYork(m.empire.salientes[0]!.u + lado(puesto), zCaraSalienteEmpire(m.empire.salientes[0]!) - 9 - atras(puesto)), y: m.empire.base, orientacion: 0 }),
       // En el mirador, en la franja de delante de la torre de arriba.
       puntoDeMeta: { ...aMundoNuevaYork(-4, puntoEnTerraza(CIMA_NUEVA_YORK)), y: CIMA_NUEVA_YORK },
       estrellas: [-7, -1, 5].map((x, i) => ({ ...aMundoNuevaYork(x, puntoEnTerraza(CIMA_NUEVA_YORK)), y: CIMA_NUEVA_YORK + ESTRELLAS.alturas[i]! })),
@@ -238,7 +245,7 @@ export function crearPantallas(m: Mundo): Pantalla[] {
       base: m.coliseo.base,
       meta: m.coliseo.rellano,
       // En la plaza, delante de la fachada sur del Coliseo y de su primer saliente, mirando a él (+z).
-      salida: (puesto) => ({ ...aMundoRoma(m.coliseo.salientes[0]!.u + (puesto - 1.5) * 2.4, zCaraSalienteRoma(m.coliseo.salientes[0]!) - 9), y: m.coliseo.base, orientacion: 0 }),
+      salida: (puesto) => ({ ...aMundoRoma(m.coliseo.salientes[0]!.u + lado(puesto), zCaraSalienteRoma(m.coliseo.salientes[0]!) - 9 - atras(puesto)), y: m.coliseo.base, orientacion: 0 }),
       // En la plataforma de arriba del andamio, justo detrás del borde.
       puntoDeMeta: { ...aMundoRoma(-6, puntoEnParadaRoma(PARADAS_ROMA[PARADAS_ROMA.length - 1]!)), y: CIMA_ROMA },
       estrellas: [-12, -6, 0].map((x, i) => ({ ...aMundoRoma(x, puntoEnParadaRoma(PARADAS_ROMA[PARADAS_ROMA.length - 1]!) + 1), y: CIMA_ROMA + ESTRELLAS.alturas[i]! })),
@@ -258,7 +265,7 @@ export function crearPantallas(m: Mundo): Pantalla[] {
       base: m.piramide.base,
       meta: m.piramide.rellano,
       // En el desierto, delante de la cara sur y de su primer saliente, mirando a ella (+z).
-      salida: (puesto) => ({ ...aMundoElCairo(m.piramide.salientes[0]!.u + (puesto - 1.5) * 2.4, zCaraSalientePiramide(m.piramide.salientes[0]!) - 9), y: m.piramide.base, orientacion: 0 }),
+      salida: (puesto) => ({ ...aMundoElCairo(m.piramide.salientes[0]!.u + lado(puesto), zCaraSalientePiramide(m.piramide.salientes[0]!) - 9 - atras(puesto)), y: m.piramide.base, orientacion: 0 }),
       // En la cúspide, justo detrás del borde.
       puntoDeMeta: { ...aMundoElCairo(-6, puntoEnParadaElCairo(CIMA_EL_CAIRO)), y: CIMA_EL_CAIRO },
       estrellas: [-12, -6, 0].map((x, i) => ({ ...aMundoElCairo(x, puntoEnParadaElCairo(CIMA_EL_CAIRO) + 1), y: CIMA_EL_CAIRO + ESTRELLAS.alturas[i]! })),

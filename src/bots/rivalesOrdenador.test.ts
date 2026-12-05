@@ -7,11 +7,11 @@ import { altoDePantalla } from '../reglas/torre.ts';
 import { cerebroDeEtapa, crearRivalesOrdenador, pasoRivalesOrdenador } from './rivalesOrdenador.ts';
 
 /** Una etapa entera solo con los 3 rivales del ordenador (la cueva, si no se dice otra). Devuelve sus tiempos de llegada. */
-function etapa(semilla: number, ronda = 1, indice = 0) {
+function etapa(semilla: number, ronda = 1, indice = 0, cuantos = 3) {
   const mundo = crearMundo(semilla);
   const pantallas = crearPantallas(mundo);
   const p = pantallas[indice]!;
-  const rivales = crearRivalesOrdenador(semilla, ronda, pantallas[0]!, 3, 1);
+  const rivales = crearRivalesOrdenador(semilla, ronda, pantallas[0]!, cuantos, 1);
   if (indice > 0) {
     for (const r of rivales) {
       ponerEnEtapa(r.corredor, p);
@@ -30,6 +30,15 @@ describe('rivales del ordenador en la carrera', () => {
 
   it('los tres llegan a la meta de la cueva en todas las torres', () => {
     for (const r of resultados) for (const t of r) expect(t).not.toBeNull();
+  });
+
+  it('con 8 en la carrera (decisión 108), los 7 del ordenador salen de los puestos 1-7 y llegan todos, cada uno a su ritmo', () => {
+    for (const s of [1, 2026]) {
+      const llegadas = etapa(s, 1, 0, 7);
+      expect(llegadas).toHaveLength(7);
+      for (const t of llegadas) expect(t).not.toBeNull();
+      expect(new Set(llegadas.map((t) => t!.toFixed(1))).size).toBeGreaterThanOrEqual(5);
+    }
   });
 
   it('cada uno tiene su ritmo: no llegan juntos y el más tranquilo suele ser el último', () => {

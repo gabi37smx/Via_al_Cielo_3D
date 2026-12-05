@@ -9,8 +9,10 @@
  *   la torre. Si se va, lo es el siguiente (y ya tiene la misma semilla).
  */
 import type { Postura } from '../jugador/control.ts';
+import { PUESTOS } from '../reglas/torre.ts';
 
-export const MAX_JUGADORES = 4;
+/** Personas en una sala (decisión 108: 8; antes 4). Los huecos, si se quiere, los llenan rivales del ordenador. */
+export const MAX_JUGADORES = PUESTOS;
 /** Estados por segundo que envía cada jugador. */
 export const ENVIOS_POR_SEGUNDO = 10;
 
@@ -86,7 +88,7 @@ export interface EstadoRed {
 
 /*
  * Se envía como una lista de números redondeados (cm y milésimas): unas 40
- * cifras en vez de un objeto con nombres. 10 veces por segundo × 4
+ * cifras en vez de un objeto con nombres. 10 veces por segundo × 8
  * jugadores, se nota.
  */
 export function codificar(e: EstadoRed): number[] {
