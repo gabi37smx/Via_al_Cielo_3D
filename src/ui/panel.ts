@@ -11,6 +11,8 @@ export interface DatosPanel {
   postura: string;
   /** La calidad gráfica con la que se dibuja (decisión 106). */
   calidad: string;
+  /** En una sala: con cuántos hay enlace directo (decisión 107); vacío jugando solo. */
+  red: string;
 }
 
 export function crearPanel(elemento: HTMLElement, renderer: THREE.WebGLRenderer, visible = false) {
@@ -34,6 +36,7 @@ export function crearPanel(elemento: HTMLElement, renderer: THREE.WebGLRenderer,
         `altura     ${datos.altura.toFixed(1)} m`,
         `postura    ${datos.postura}`,
         `calidad    ${datos.calidad}`,
+        ...(datos.red ? [`red        ${datos.red}`] : []),
       ].join('\n');
     },
   };

@@ -14,6 +14,13 @@ import type { EstadoRed } from './protocolo.ts';
 
 /** Retardo con el que se pinta a los rivales (ms). Con 10 envíos/s, ~1,5 mensajes. */
 export const RETARDO = 150;
+/**
+ * Si los estados llegan más espaciados (por la reserva de Supabase, decisión
+ * 107: con muchos jugadores, 1-3 por segundo), el retardo crece a 1,5 veces el
+ * hueco medio entre estados, hasta este máximo (ms): siempre hay un estado
+ * «después» y el rival no se para a trompicones.
+ */
+export const RETARDO_MAX = 1000;
 /** Si deja de llegar nada, como mucho se alarga el último estado este tiempo (ms). */
 const MAX_HUECO = 500;
 /** Estados que se guardan por rival (2 s a 10/s). */
@@ -24,11 +31,20 @@ export class Interpolador {
   private desfase = Infinity;
   /** Cuándo llegó el último estado (reloj local, ms). */
   ultimoRecibido = -Infinity;
+  /** El hueco medio entre estados seguidos (ms, en el reloj del rival). */
+  private hueco = 1000 / 10;
+
+  /** Con cuánto retraso se pinta a este rival (ms): RETARDO, o más si sus estados llegan espaciados. */
+  get retardo(): number {
+    return Math.min(Math.max(this.hueco * 1.5, RETARDO), RETARDO_MAX);
+  }
 
   /** `recibidoEn`: reloj local cuando llegó el mensaje (ms). */
   anadir(e: EstadoRed, recibidoEn: number) {
     const ultimo = this.estados.at(-1);
-    if (ultimo && e.t <= ultimo.t) return; // repetido o desordenado: fuera
+    if (ultimo && e.t <= ultimo.t) return; // repetido (llegó directo y por Supabase) o desordenado: fuera
+    // Un hueco de más de 2 s es una pausa (la pestaña escondida), no el ritmo de envío.
+    if (ultimo && e.t - ultimo.t < 2000) this.hueco += (e.t - ultimo.t - this.hueco) * 0.2;
     this.estados.push(e);
     if (this.estados.length > MAX_ESTADOS) this.estados.shift();
     this.desfase = Math.min(this.desfase, recibidoEn - e.t);
@@ -43,7 +59,7 @@ export class Interpolador {
   muestrear(ahora: number): EstadoRed | null {
     const n = this.estados.length;
     if (n === 0) return null;
-    const objetivo = ahora - this.desfase - RETARDO; // en el reloj del rival
+    const objetivo = ahora - this.desfase - this.retardo; // en el reloj del rival
     const primero = this.estados[0]!;
     const ultimo = this.estados[n - 1]!;
     if (objetivo <= primero.t) return primero;

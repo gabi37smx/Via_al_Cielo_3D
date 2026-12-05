@@ -5,14 +5,24 @@
  * - Presencia (presence): quién está, con su nombre, cuándo entró y su
  *   semilla. Supabase avisa cuando alguien entra o se va (también si se le
  *   cierra el navegador). De aquí salen el anfitrión y la semilla.
- * - Difusión (broadcast): cada jugador envía su estado ~10 veces por
- *   segundo. No se guarda en ningún sitio y no vuelve al que lo envía.
+ * - Difusión (broadcast): los mensajes de la carrera (salida, meta…), las
+ *   señales para abrir los enlaces directos y, de RESERVA, el estado de quien
+ *   no tiene enlace directo. No se guarda en ningún sitio y no vuelve al que
+ *   lo envía.
+ *
+ * El estado de cada jugador (10 veces por segundo) va por ENLACES DIRECTOS
+ * entre navegadores (WebRTC, decisión 107): Supabase gratis solo deja 100
+ * mensajes por segundo para todo el proyecto y con 4 jugadores ya se pasaba.
+ * A quien no tenga enlace directo (una red que lo bloquea) le llega por
+ * Supabase, menos veces por segundo cuantos más haya (`enviosPorReserva`).
  *
  * La clave es la «publishable» (pública): puede ir en el navegador. La
  * secreta no se usa nunca en el juego.
  */
 import { t } from '../idiomas/idioma.ts';
 import { createClient, type RealtimeChannel } from '@supabase/supabase-js';
+import { enviosPorReserva, leerSenal } from './enlaces.ts';
+import { crearEnlaces, hayWebrtc, type Enlaces } from './webrtc.ts';
 import {
   MAX_JUGADORES,
   cabeEnSala,
@@ -53,6 +63,8 @@ export interface Sala {
   enviarCarrera(m: MensajeCarrera): void;
   alRecibirCarrera(cb: (id: string, m: MensajeCarrera) => void): void;
   alCambiarMiembros(cb: (miembros: Miembro[]) => void): void;
+  /** Con cuántos de los otros hay enlace directo (decisión 107); el resto va por la reserva de Supabase. */
+  enlaces(): { directos: number; otros: number };
   salir(): Promise<void>;
 }
 
@@ -92,6 +104,8 @@ export async function unirseASala(
   nombre: string,
   semillaPropia: number,
   aspecto: Aspecto,
+  /** Sin enlaces directos: todo por Supabase, como antes (para probar la reserva: `?red=supabase`). */
+  soloSupabase = false,
 ): Promise<Sala> {
   const cliente = createClient(config.url, config.clave, {
     auth: { persistSession: false },
@@ -107,10 +121,31 @@ export async function unirseASala(
   const oyentesEstado: ((id: string, e: EstadoRed) => void)[] = [];
   const oyentesCarrera: ((id: string, m: MensajeCarrera) => void)[] = [];
 
-  canal.on('broadcast', { event: 'estado' }, ({ payload }) => {
-    const id = typeof payload?.id === 'string' ? payload.id : null;
-    const e = decodificar(payload?.d);
+  /** Un estado de `id` que llega (directo o por Supabase): si es de alguien de la sala y tiene buena pinta, a los oyentes. */
+  const recibirEstado = (id: string | null, d: unknown) => {
+    const e = decodificar(d);
     if (id && e && id !== yo.id && miembros.some((m) => m.id === id)) for (const cb of oyentesEstado) cb(id, e);
+  };
+  canal.on('broadcast', { event: 'estado' }, ({ payload }) => recibirEstado(typeof payload?.id === 'string' ? payload.id : null, payload?.d));
+
+  // Los enlaces directos: sus señales van por Supabase (una oferta y una respuesta por pareja).
+  const enlaces: Enlaces | null =
+    soloSupabase || !hayWebrtc()
+      ? null
+      : crearEnlaces(
+          yo.id,
+          (senal) => void canal.send({ type: 'broadcast', event: 'senal', payload: senal }),
+          (de, texto) => {
+            try {
+              recibirEstado(de, JSON.parse(texto));
+            } catch {
+              /* no era un estado */
+            }
+          },
+        );
+  canal.on('broadcast', { event: 'senal' }, ({ payload }) => {
+    const senal = leerSenal(payload);
+    if (senal && enlaces) enlaces.recibirSenal(senal);
   });
   canal.on('broadcast', { event: 'carrera' }, ({ payload }) => {
     const id = typeof payload?.id === 'string' ? payload.id : null;
@@ -126,6 +161,7 @@ export async function unirseASala(
     let dentro = false;
     canal.on('presence', { event: 'sync' }, () => {
       miembros = leerPresencia(canal);
+      enlaces?.miembros(miembros.map((m) => m.id));
       for (const cb of oyentesMiembros) cb(miembros);
       if (!dentro && miembros.some((m) => m.id === yo.id)) {
         dentro = true;
@@ -146,11 +182,13 @@ export async function unirseASala(
   try {
     await listo;
   } catch (e) {
+    enlaces?.cerrar();
     await cliente.removeChannel(canal);
     throw e;
   }
 
   if (!cabeEnSala(miembros, yo.id)) {
+    enlaces?.cerrar();
     await cliente.removeChannel(canal);
     throw new ErrorSala(t('salaLlena', { codigo, max: MAX_JUGADORES }));
   }
@@ -163,6 +201,9 @@ export async function unirseASala(
     void canal.track({ nombre: yo.nombre, unidoEn: yo.unidoEn, semilla, aspecto: yo.aspecto });
   }
 
+  /** Cuándo se mandó el último estado por la reserva (ms). */
+  let ultimaReserva = -Infinity;
+
   return {
     codigo,
     yo,
@@ -170,7 +211,15 @@ export async function unirseASala(
     miembros: () => miembros,
     anfitrion: () => elegirAnfitrion(miembros),
     enviarEstado(e) {
-      void canal.send({ type: 'broadcast', event: 'estado', payload: { id: yo.id, d: codificar(e) } });
+      const d = codificar(e);
+      const llegan = enlaces?.enviar(JSON.stringify(d)) ?? new Set<string>();
+      // ¿Queda alguien sin enlace directo? Entonces también por Supabase, con el ritmo de la reserva.
+      // (Al que ya le llegó directo, el repetido se descarta: mismo `t`.)
+      if (!miembros.some((m) => m.id !== yo.id && !llegan.has(m.id))) return;
+      const ahora = performance.now();
+      if (ahora - ultimaReserva < 1000 / enviosPorReserva(miembros.length) - 20) return;
+      ultimaReserva = ahora;
+      void canal.send({ type: 'broadcast', event: 'estado', payload: { id: yo.id, d } });
     },
     alRecibirEstado: (cb) => void oyentesEstado.push(cb),
     enviarCarrera(m) {
@@ -178,7 +227,13 @@ export async function unirseASala(
     },
     alRecibirCarrera: (cb) => void oyentesCarrera.push(cb),
     alCambiarMiembros: (cb) => void oyentesMiembros.push(cb),
+    enlaces() {
+      const abiertos = new Set(enlaces?.abiertos() ?? []);
+      const otros = miembros.filter((m) => m.id !== yo.id);
+      return { directos: otros.filter((m) => abiertos.has(m.id)).length, otros: otros.length };
+    },
     async salir() {
+      enlaces?.cerrar();
       await canal.untrack();
       await cliente.removeChannel(canal);
     },
