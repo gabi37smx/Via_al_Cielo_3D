@@ -151,6 +151,7 @@ import { crearContadorFps } from './ui/fps.ts';
 import { crearHud } from './ui/hud.ts';
 import { crearPanel } from './ui/panel.ts';
 import { crearVerChoques } from './mundo/verChoques.ts';
+import { traumaDeDanio } from './mundo/temblor.ts';
 
 /*
  * Parámetros de la dirección (útiles para probar y para la captura):
@@ -1459,6 +1460,11 @@ let esperaGraznido = 0;
 let esperaChillido = 0;
 let esperaRugido = 0;
 
+/** Un golpe o una caída: la cámara tiembla, más cuanto más daño (decisión 105), si no se ha quitado en Ajustes. */
+function temblarCamara(danio: number) {
+  if (ajustes().temblor) camara.temblar(traumaDeDanio(danio));
+}
+
 /** Lo que se ve y se oye reacciona a las jugadas de las reglas. */
 function atender(j: Jugada) {
   switch (j.tipo) {
@@ -1482,11 +1488,13 @@ function atender(j: Jugada) {
         particulas.soltar('chispa', jugador.escalador.x, jugador.escalador.y + REGLAS.centroCuerpo, jugador.escalador.z);
       }
       hud.destello();
+      temblarCamara(j.danio);
       break;
     case 'caida':
       hud.avisar(t('caida', { metros: Math.round(j.metros), danio: j.danio }), 'malo');
       particulas.soltar('polvo', jugador.escalador.x, jugador.escalador.y + 0.05, jugador.escalador.z, 40, colorPolvo(jugador.escalador.x, jugador.escalador.y, jugador.escalador.z));
       hud.destello();
+      temblarCamara(j.danio);
       break;
     case 'fin': {
       // En la carrera no se acaba: se reaparece (lo lleva pasoCorredor).
@@ -1943,6 +1951,10 @@ if (import.meta.env.DEV) Object.assign(window, {
     /** Enseña u oculta lo que choca alrededor del escalador (decisión 104; también F4). */
     verChoques(si?: boolean) {
       verChoques.alternar(si);
+    },
+    /** Hace temblar la cámara como un golpe de `danio` puntos (decisión 105): para probarlo y grabarlo. */
+    temblar(danio = 20) {
+      camara.temblar(traumaDeDanio(danio));
     },
     danar(n: number) {
       jugador.partida.vida = Math.max(jugador.partida.vida - n, 1);

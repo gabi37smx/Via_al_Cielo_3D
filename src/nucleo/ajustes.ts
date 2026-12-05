@@ -1,7 +1,8 @@
 /*
  * Los AJUSTES del jugador (decisión 076; en el curso, la sesión 7 pide
  * «ajustes»): el volumen de la música y el de los efectos, la sensibilidad
- * de la cámara (ratón y dedo), invertir su eje vertical y enseñar los fps.
+ * de la cámara (ratón y dedo), invertir su eje vertical, enseñar los fps, el
+ * lobo compañero y el temblor de la cámara al recibir un golpe (decisión 105).
  * Se guardan en el navegador y se aplican al momento (main.ts los escucha).
  * La lectura de lo guardado es LÓGICA PURA (`leerAjustes`), con pruebas: si
  * está estropeado o viene de otra versión, lo que no valga se queda como de
@@ -19,9 +20,11 @@ export interface Ajustes {
   mostrarFps: boolean;
   /** El lobo compañero, jugando solo (decisión 094). */
   lobo: boolean;
+  /** La cámara tiembla al recibir un golpe (decisión 105); se quita si marea. */
+  temblor: boolean;
 }
 
-export const DE_FABRICA: Readonly<Ajustes> = { musica: 1, efectos: 1, sensibilidad: 1, invertirY: false, mostrarFps: true, lobo: true };
+export const DE_FABRICA: Readonly<Ajustes> = { musica: 1, efectos: 1, sensibilidad: 1, invertirY: false, mostrarFps: true, lobo: true, temblor: true };
 export const LIMITES = { sensibilidad: [0.5, 2] } as const;
 
 const CLAVE = 'via-al-cielo-3d:ajustes';
@@ -47,6 +50,7 @@ export function leerAjustes(texto: string | null): Ajustes {
     invertirY: typeof datos.invertirY === 'boolean' ? datos.invertirY : F.invertirY,
     mostrarFps: typeof datos.mostrarFps === 'boolean' ? datos.mostrarFps : F.mostrarFps,
     lobo: typeof datos.lobo === 'boolean' ? datos.lobo : F.lobo,
+    temblor: typeof datos.temblor === 'boolean' ? datos.temblor : F.temblor,
   };
 }
 

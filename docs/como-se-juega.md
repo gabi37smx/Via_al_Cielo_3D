@@ -18,13 +18,13 @@ Eres un escalador (o una escaladora) que sube **todo lo alto que puede**: empiez
 | Agarrarse y trepar | si te quedas corto y el borde queda a la altura de las manos, te agarras solo; Espacio o empujar hacia el borde = trepar; hacia atrás = soltarte | | |
 | Paracaídas | se abre solo al caer desde muy alto (te lo dan en lo alto del Palau); lleva **la senyera** y «VIA AL CEL»; se guía con W, A, D y el ratón; la cámara va detrás y, si se metería en el Palau, sube y te mira desde más arriba | stick izquierdo | joystick y el dedo |
 | Viajes (avioneta, tren) | tócalos para subir; Espacio o Enter saltan la escena | A | ⤒ |
-| Cámara | ratón (clic para capturarlo, Esc lo suelta) o Q/E; en el suelo se queda donde la dejas y vas hacia donde miras; **trepando**, si no la tocas un momento, vuelve sola detrás de ti y se aleja un poco para que veas los salientes; si va a quedar dentro de algo (un edificio, la Esfinge, un taxi), se acerca a ti | stick derecho | **arrastrar el dedo** por la pantalla |
+| Cámara | ratón (clic para capturarlo, Esc lo suelta) o Q/E; en el suelo se queda donde la dejas y vas hacia donde miras; **trepando**, si no la tocas un momento, vuelve sola detrás de ti y se aleja un poco para que veas los salientes; **tiembla** un momento cuando un animal te golpea o te haces daño al caer (más cuanto más daño; se quita en Ajustes); si va a quedar dentro de algo (un edificio, la Esfinge, un taxi), se acerca a ti | stick derecho | **arrastrar el dedo** por la pantalla |
 | Pausa y controles | P | | **⏸** (arriba, en la fila de botones) |
 | Pantalla completa / sonido | F / M | | **🔊** y **⛶** arriba, entre «Salir de la sala» y la pausa (en el menú, abajo a la derecha). En el iPhone no hay pantalla completa: solo el 🔊 |
 | En red: mirar a los demás (ya en la meta) | C | | **👁** |
 | En red: reacciones 👏 😂 😱 🔥 | 1, 2, 3, 4 | | sus botones (abajo) |
 
-**Ajustes** (decisión 076): en el menú y en la pausa, **⚙ Ajustes** deja bajar el volumen de la música y el de los efectos, cambiar la sensibilidad de la cámara, invertirla arriba y abajo, esconder los fps y quitar el **lobo compañero**. Se recuerdan.
+**Ajustes** (decisión 076): en el menú y en la pausa, **⚙ Ajustes** deja bajar el volumen de la música y el de los efectos, cambiar la sensibilidad de la cámara, invertirla arriba y abajo, esconder los fps, quitar el **lobo compañero** y quitar el **temblor de la cámara** (decisión 105). Se recuerdan.
 
 **En tres idiomas** (decisión 072): castellano, valencià e inglés. Se cambia arriba a la derecha del menú de inicio: pulsa el idioma de ahora (**ES ▾**) y elige otro de los que bajan. Se recuerda (es el mismo idioma que el del portfolio y el juego 2D). La primera vez, sale el del navegador.
 
@@ -122,6 +122,7 @@ Cada escena se puede abrir directamente añadiendo esto a la dirección del jueg
 |---|---|
 | El menú y la elección de escalador o escaladora | la dirección sin nada |
 | **Lo que choca** (para buscar fallos, no para el vídeo; decisión 104) | `&choques=1` en cualquier escena, o **F4** jugando: en verde lo que se pisa (y su grosor), en rojo por donde no se puede pasar, en amarillo el cuerpo del escalador |
+| La cámara temblando por un golpe | consola: `juego.temblar(40)` (el número es el daño: más daño, más temblor) |
 | La cueva oscura, empezando | `?semilla=1` |
 | La grieta con la luz de arriba | `?semilla=1&altura=300` |
 | El lobo compañero sentado detrás del escalador | `?semilla=1&nuevayork=1` (espera un momento y gira la cámara hacia atrás) |

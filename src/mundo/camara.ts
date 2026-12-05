@@ -22,6 +22,7 @@ import * as THREE from 'three';
 import { CONFIG } from '../config.ts';
 import { RADIO_PARED } from '../reglas/torre.ts';
 import { giroHaciaPared } from '../reglas/vistaCamara.ts';
+import { crearTemblor } from './temblor.ts';
 
 const C = CONFIG.camara;
 
@@ -73,6 +74,8 @@ export interface CamaraTerceraPersona {
    * `lejos`: con el paracaídas (se ve la vela). `trepando`: algo más lejos y mirando más arriba (decisión 102).
    */
   seguir(x: number, y: number, z: number, dt: number, acortar?: (mira: THREE.Vector3Like, camara: THREE.Vector3Like) => number, lejos?: boolean, trepando?: boolean): void;
+  /** Un golpe: la cámara tiembla un momento (`trauma` 0-1, decisión 105; mundo/temblor.ts). */
+  temblar(trauma: number): void;
 }
 
 export function crearCamaraTerceraPersona(camara: THREE.PerspectiveCamera, giroInicial = 0, inclinacionInicial: number = C.inclinacion): CamaraTerceraPersona {
@@ -94,6 +97,8 @@ export function crearCamaraTerceraPersona(camara: THREE.PerspectiveCamera, giroI
    * arriba (se sigue viendo lo de fuera). Cambia poco a poco.
    */
   let subida = 0;
+  /** El temblor al recibir un golpe (decisión 105): solo gira la cámara, no la mueve de sitio. */
+  const temblor = crearTemblor();
 
   return {
     get giro() {
@@ -177,6 +182,16 @@ export function crearCamaraTerceraPersona(camara: THREE.PerspectiveCamera, giroI
 
       camara.position.set(cx, cy, cz);
       camara.lookAt(mira);
+      temblor.avanzar(dt);
+      if (temblor.trauma > 0) {
+        const d = temblor.desvio();
+        camara.rotateY(d.giro);
+        camara.rotateX(d.inclinacion);
+        camara.rotateZ(d.ladeo);
+      }
+    },
+    temblar(trauma) {
+      temblor.golpear(trauma);
     },
   };
 }

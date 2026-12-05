@@ -20,7 +20,7 @@ Es la versión 3D de *Vía al Cielo* (2D, canvas, v73). De aquel juego se conser
 ## Cómo se juega
 
 - **Mover:** WASD o flechas, relativo a la cámara. **Saltar:** espacio; en el aire, otra vez = **doble salto** (con voltereta). Con **mando**: stick izquierdo, stick derecho y botón A.
-- **Cámara:** tercera persona, detrás y algo por encima, sigue con un pequeño retardo; el ratón la gira (clic para capturarlo, Esc lo suelta) y también Q/E. Va por dentro del pozo, mirando a la pared, y la sigue sola; pero si la giras a mano, se queda donde la dejas (decisión 090); trepando, vuelve sola detrás tras un momento sin tocarla y se aleja un poco para ver los salientes (decisión 102). Si la pared queda detrás, se acerca al escalador.
+- **Cámara:** tercera persona, detrás y algo por encima, sigue con un pequeño retardo; el ratón la gira (clic para capturarlo, Esc lo suelta) y también Q/E. Va por dentro del pozo, mirando a la pared, y la sigue sola; pero si la giras a mano, se queda donde la dejas (decisión 090); tiembla un momento al recibir un golpe (decisión 105); trepando, vuelve sola detrás tras un momento sin tocarla y se aleja un poco para ver los salientes (decisión 102). Si la pared queda detrás, se acerca al escalador.
 - **Pausa:** **P** jugando solo para el juego y abre un menú (Continuar, Salir al menú y los controles). En una carrera no se puede parar a los demás: P abre el mismo menú, pero la carrera sigue (tu escalador se queda quieto) y «Salir de la sala» te saca. **Esc** solo suelta el ratón.
 - **Salientes de un sentido:** se atraviesan desde abajo al saltar y frenan al caer encima, como en el 2D.
 - **Agarrarse y trepar:** si te quedas corto y el borde de un saliente queda delante, a la altura de las manos, te agarras y te quedas colgado. **Espacio** o empujar hacia el saliente = trepar (0,5 s); empujar hacia atrás = soltarse. Cayendo muy rápido (> 15 m/s) ya no te agarras: no salva las caídas largas.
@@ -326,6 +326,11 @@ Cada una en **su propia rama**: se prueba y, si no convence, no se fusiona y `ma
   - **verde**: la cara de arriba de lo que se pisa y, en verde claro, su grosor; **rojo**: por donde el *centro* del escalador no puede ir a la altura de sus pies (va su radio, 0,35 m, por dentro de la pared); **amarillo**: el cilindro con el que choca.
   - Se ve exactamente lo que usa el juego, en cualquier pantalla, sin una lista aparte que se pueda desajustar. Se vuelve a preguntar cada 0,4 s o al moverse una casilla: tarda de 3 a 10 ms.
   - Solo con `npm run dev`: **F4**, `?choques=1` o `juego.verChoques()`. Al probarlo salió que la losa de la azotea de Madrid se dibuja 5 cm por encima de donde se pisa (para que no parpadee con la corona): no se nota, pero tapaba el verde, que por eso va 8 cm por encima.
+- **105 · La cámara tiembla al recibir un golpe (5-dic).** Lo único del curso de Edu que faltaba (la portada lo pone en la sesión 7: «cámara que tiembla al recibir golpes»). Hace que un golpe se *sienta*, no solo que se lea en el aviso. **`mundo/temblor.ts`** (lógica pura, con pruebas), como en muchos juegos, con un **trauma** de 0 a 1:
+  - Un golpe de animal o una caída con daño lo sube según el daño (`traumaDeDanio`: 0,35 + daño/60, como mucho 0,8), y baja solo a 1,4 por segundo: un golpe flojo dura unas décimas y uno fuerte, algo más de medio segundo.
+  - La cámara tiembla con **trauma²** (lo flojo apenas se nota) y con **ondas suaves** (tres senos, unas 6 veces por segundo), no saltos al azar, que marean menos.
+  - **Solo gira** la cámara (como mucho unos 5° a los lados y 4° arriba y abajo y ladeada), no la mueve de sitio: así no se mete en ninguna pared ni deja de verse al escalador.
+  - Se quita en **Ajustes** («Temblor de la cámara al recibir un golpe», en los tres idiomas): a quien se maree, mejor sin él. Para grabarlo: `juego.temblar(40)`.
 
 ## Pendiente
 
