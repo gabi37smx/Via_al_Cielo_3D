@@ -38,6 +38,9 @@ import { crearMontana } from './mundo/montana.ts';
 import { crearEstalactitas, crearGrieta } from './mundo/grieta.ts';
 import { crearAdornos } from './mundo/adornos.ts';
 import { crearFragmentos } from './mundo/objetos.ts';
+import { crearMonedas } from './mundo/monedas.ts';
+import { cogerMonedas, generarMonedas } from './reglas/monedas.ts';
+import { alCambiarCartera, cambiosDeLook, cartera, colorMochila, comprar, guardarCartera, sumarMonedas } from './nucleo/tienda.ts';
 import { crearMurcielagos } from './mundo/murcielagos.ts';
 import { crearAguilas, crearNieve } from './mundo/aire.ts';
 import { aguilaCerca, rafagaEn } from './reglas/aire.ts';
@@ -226,7 +229,7 @@ while (eleccion.modo !== 'solo') {
     menu.innerHTML = `<div class="menu-caja"><p>${t('conectando', { codigo })}</p></div>`;
     if (!configRed) throw new ErrorSala(t('sinSupabase'));
     // ?red=supabase: sin enlaces directos, todo por la reserva (para probarla; decisión 107).
-    sala = await unirseASala(configRed, codigo, eleccion.nombre, semillaPropia, elegirAspecto(), parametros.get('red') === 'supabase');
+    sala = await unirseASala(configRed, codigo, eleccion.nombre, semillaPropia, elegirAspecto(), parametros.get('red') === 'supabase', cartera().puesto);
     menu.hidden = true;
     break;
   } catch (e) {
@@ -331,6 +334,11 @@ const montana = {
   piedra: crearTexturaRoca({ oscuro: '#b9c2cc', claro: '#f7f9fb', semilla: 23, relieve: 3 }),
 };
 const fragmentos = crearFragmentos(peligros.fragmentos);
+// Las monedas (decisión 109): sobre los salientes de las 10 pantallas, las mismas para todos los de la torre.
+const monedasTorre = generarMonedas(semilla, pantallas, peligros.fragmentos);
+const monedas = crearMonedas(monedasTorre);
+/** Las monedas cogidas en esta partida (al volver a empezar, vuelven todas). */
+let monedasCogidas = new Set<number>();
 const murcielagos = crearMurcielagos(peligros.murcielagos);
 const aguilas = crearAguilas(peligros.aguilas);
 const nieve = crearNieve();
@@ -399,7 +407,7 @@ const avioneta = crearAvioneta();
 // El tren (decisión 047): uno solo, que espera en Valencia y se queda en Madrid.
 const tren = crearTren();
 // Los fragmentos y los murciélagos, siempre (hay en la montaña y en el Palau: los rat penats).
-mundo.escena.add(...deLaMontana, valencia.grupo, madrid.grupo, paris.grupo, gallos.grupo, londres.grupo, cuervos.grupo, lluvia.objeto, nuevaYork.grupo, ratas.grupo, roma.grupo, gatos.grupo, elCairo.grupo, camellos.grupo, avioneta.grupo, tren.grupo, fragmentos.grupo, murcielagos.grupo, banderines.grupo, estrellasCima.grupo);
+mundo.escena.add(...deLaMontana, valencia.grupo, madrid.grupo, paris.grupo, gallos.grupo, londres.grupo, cuervos.grupo, lluvia.objeto, nuevaYork.grupo, ratas.grupo, roma.grupo, gatos.grupo, elCairo.grupo, camellos.grupo, avioneta.grupo, tren.grupo, fragmentos.grupo, monedas.grupo, murcielagos.grupo, banderines.grupo, estrellasCima.grupo);
 
 // Aplica un nivel de calidad gráfica a todo lo que dibuja (decisión 106): la escena (resolución y sombras),
 // las partículas, la nieve, la lluvia, los murciélagos (niveles de detalle) y las vistas lejanas de las ciudades.
@@ -486,6 +494,18 @@ const salida = sitioDeInicio();
 const modelos = await cargarModelos();
 const aspecto = elegirAspecto();
 const personaje = crearPersonaje(modelos[aspecto]);
+// Lo comprado en la tienda (decisión 109): se viste al empezar y cada vez que se cambia (también desde la pausa),
+// y en la sala se les dice a los demás.
+let lookPuesto = '';
+alCambiarCartera((c) => {
+  // La cartera cambia también con cada moneda: solo se viste (y se avisa a la sala) si cambia lo puesto.
+  const ahora = JSON.stringify(c.puesto);
+  if (ahora === lookPuesto) return;
+  const antes = lookPuesto;
+  lookPuesto = ahora;
+  personaje.vestir(cambiosDeLook(aspecto, c.puesto), colorMochila(c.puesto));
+  if (antes) sala?.cambiarLook(c.puesto);
+});
 // La voz del «¡au!» (decisión 057): la escaladora, más aguda.
 audio.ponerVoz(aspecto === 'escaladora');
 const sombra = crearSombra();
@@ -825,6 +845,8 @@ function reiniciar(puestoCarrera?: number) {
   portalQuieto = false;
   oido = crearOido();
   fragmentos.mostrarTodos();
+  monedasCogidas = new Set();
+  monedas.mostrarTodas();
   // La avioneta vuelve a esperar en la cima (o, con ?valencia=1, se empieza ya allí).
   viaje.reiniciar();
   viajeTren.reiniciar();
@@ -1687,6 +1709,19 @@ const bucle = crearBucle({
     if (r.reaparecio) Object.assign(anterior, { x: jugador.escalador.x, y: jugador.escalador.y, z: jugador.escalador.z });
     recordEnEstePaso = false;
     for (const j of r.jugadas) atender(j);
+    // Las monedas (decisión 109): se cogen al pasar cerca, en todos los modos, y van a la cartera.
+    {
+      const e = jugador.escalador;
+      const nuevas = cogerMonedas(monedasTorre, monedasCogidas, { x: e.x, y: e.y + REGLAS.centroCuerpo, z: e.z });
+      if (nuevas.length > 0) {
+        guardarCartera(sumarMonedas(cartera(), nuevas.length));
+        for (const m of nuevas) {
+          monedas.ocultar(m.id);
+          particulas.soltar('estrella', m.x, m.y, m.z, 10);
+        }
+        audio.sonar('moneda');
+      }
+    }
     const toques = sonidosDelPaso(oido, r, jugador.escalador, paso);
     audio.sonarTodos(recordEnEstePaso ? toques.map((t) => (t.sonido === 'derrota' ? { ...t, sonido: 'record' as const } : t)) : toques);
     carrera?.despuesDelPaso(paso, jugador, r);
@@ -1892,6 +1927,7 @@ const bucle = crearBucle({
     personaje.animar(e.paracaidas === 'abierto' ? 'colgado' : e.postura, Math.hypot(e.vx, e.vz), progresoPostura(e), dtReal);
     personaje.ponerCrampones(e.crampones);
     paracaidas.actualizar(pose ? 'sin' : e.paracaidas, pintado.x, pintado.y, pintado.z, e.orientacion, dtReal);
+    personaje.taparMochila(!pose && e.paracaidas === 'puesto');
     // Parpadea mientras es invulnerable; esperando a reaparecer, no se ve.
     personaje.raiz.visible =
       !pose && jugador.reaparecerEn === 0 && jugador.rescateEn === 0 && (partida.invulnerable === 0 || Math.floor(partida.invulnerable * 12) % 2 === 0);
@@ -1909,6 +1945,7 @@ const bucle = crearBucle({
 
     const segundos = partida.tiempo + alfa * (1 / 60);
     fragmentos.animar(segundos);
+    monedas.animar(segundos);
     murcielagos.actualizar(segundos, mundo.camara.position);
     // Las águilas, solo por fuera (en la cueva no se ven y no gastan; en Valencia no hay).
     aguilas.grupo.visible = !enCiudad && pintado.y > BASE_LADERA - 30;
@@ -1966,6 +2003,7 @@ const bucle = crearBucle({
       record: Math.max(leerRecord(), partida.alturaMaxima),
       fragmentos: partida.recogidos.filter((id) => Math.floor(id / 10) === enTramo).length,
       tramo: carrera ? carrera.etiqueta() : t('tramo', { n: enTramo + 1, nombre: nombreEscenario(enTramo) }),
+      monedas: cartera().monedas,
     });
 
     // Aviso para herramientas/captura.mjs: la escena ya se ha pintado varias veces.
@@ -1981,6 +2019,18 @@ audio.empezarAmbiente();
 // Solo con `npm run dev`: en el juego publicado no hay `juego` (serían trampas; decisión 062).
 if (import.meta.env.DEV) Object.assign(window, {
   juego: {
+    /** La tienda (decisión 109): `juego.darMonedas(500)`, `juego.comprar('ropa-rojo')` (la compra y se la pone) y `juego.monedas` (las de la torre y cuántas cogidas). */
+    darMonedas(n: number) {
+      guardarCartera(sumarMonedas(cartera(), n));
+    },
+    comprar(id: string) {
+      const r = comprar(cartera(), id);
+      guardarCartera(r.cartera);
+      return r.resultado;
+    },
+    get monedas() {
+      return { torre: monedasTorre.length, cogidas: monedasCogidas.size, cartera: cartera().monedas };
+    },
     get partida() {
       return jugador.partida;
     },

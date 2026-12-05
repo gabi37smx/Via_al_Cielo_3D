@@ -12,6 +12,8 @@ export interface DatosHud {
   record: number;
   fragmentos: number;
   tramo: string;
+  /** Las monedas de la cartera (decisión 109). */
+  monedas: number;
 }
 
 export function crearHud(raiz: HTMLElement) {
@@ -20,6 +22,7 @@ export function crearHud(raiz: HTMLElement) {
     <div class="hud-linea"><span>${t('altura')}</span><b class="altura"></b></div>
     <div class="hud-linea"><span>${t('record')}</span><b class="record"></b></div>
     <div class="hud-linea"><span>${t('fragmentos')}</span><b class="fragmentos"></b></div>
+    <div class="hud-linea"><span>${t('monedas')}</span><b class="monedas"></b></div>
     <div class="hud-tramo"></div>`;
   const $ = <T extends HTMLElement>(sel: string) => raiz.querySelector<T>(sel)!;
   const relleno = $('.relleno');
@@ -28,13 +31,14 @@ export function crearHud(raiz: HTMLElement) {
   const record = $('.record');
   const fragmentos = $('.fragmentos');
   const tramo = $('.hud-tramo');
+  const monedas = $('.monedas');
   const avisos = document.querySelector<HTMLElement>('#avisos')!;
   const destello = document.querySelector<HTMLElement>('#destello')!;
   let ultimo = '';
 
   return {
     actualizar(d: DatosHud) {
-      const clave = `${d.vida}|${Math.floor(d.altura)}|${Math.floor(d.record)}|${d.fragmentos}|${d.tramo}`;
+      const clave = `${d.vida}|${Math.floor(d.altura)}|${Math.floor(d.record)}|${d.fragmentos}|${d.tramo}|${d.monedas}`;
       if (clave === ultimo) return;
       ultimo = clave;
       relleno.style.width = `${d.vida}%`;
@@ -45,6 +49,7 @@ export function crearHud(raiz: HTMLElement) {
       const n = REGLAS.fragmentosPorTramo;
       fragmentos.textContent = '◆'.repeat(d.fragmentos) + '◇'.repeat(Math.max(n - d.fragmentos, 0));
       tramo.textContent = d.tramo;
+      monedas.textContent = `🪙 ${d.monedas}`;
     },
     /** Aviso en el centro que sube y desaparece. */
     avisar(texto: string, tipo: 'bueno' | 'malo' | 'info' = 'info') {

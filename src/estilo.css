@@ -1549,3 +1549,59 @@ body,
     padding: 3px 10px;
   }
 }
+
+/* La tienda de aspectos (decisión 109). */
+.tienda-saldo {
+  font-size: 1.15em;
+  font-weight: bold;
+  color: #ffd54a;
+}
+.tienda-colores {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.tienda-nada {
+  padding: 6px 10px;
+  border: 1px solid rgba(230, 237, 243, 0.3);
+  border-radius: 6px;
+  background: transparent;
+  color: #e6edf3;
+  cursor: pointer;
+}
+.tienda-color {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  border: 2px solid rgba(255, 255, 255, 0.25);
+  border-radius: 8px;
+  background: var(--muestra);
+  cursor: pointer;
+}
+.tienda-precio {
+  position: absolute;
+  right: 2px;
+  bottom: 1px;
+  padding: 0 3px;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.6);
+  color: #ffd54a;
+  font-size: 11px;
+  font-weight: bold;
+}
+.tienda-tuyo .tienda-precio {
+  color: #7ee787;
+}
+.tienda-caro {
+  opacity: 0.45;
+}
+.tienda-nada[aria-pressed='true'],
+.tienda-color[aria-pressed='true'] {
+  outline: 3px solid #ffd54a;
+  outline-offset: 2px;
+}
+.tienda-mensaje {
+  min-height: 1.3em;
+  color: #ffd54a;
+}
