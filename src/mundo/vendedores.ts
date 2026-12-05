@@ -1,10 +1,16 @@
 /*
  * Los VENDEDORES de La Expedición, dibujados (decisión 114): el PNJ, con el
  * mismo muñeco que el escalador (o la escaladora) pero con su ropa de
- * trabajo y un gorro de cocinero, detrás de su PUESTO: el mostrador, cuatro
- * palos, un toldo de rayas con los colores de la ciudad, un letrero con lo
- * que vende y lo que cuesta, y la comida encima del mostrador. Mira hacia
- * donde se llega y, si te acercas, se gira hacia ti.
+ * trabajo y un gorro de cocinero, subido a un taburete detrás de su PUESTO:
+ * el mostrador, cuatro palos, un toldo de rayas con los colores de la
+ * ciudad, un letrero con lo que vende y lo que cuesta, y la comida encima
+ * del mostrador. Mira hacia donde se llega y, si te acercas, se gira hacia
+ * ti. Al comprar, te da la comida: sale del mostrador y vuela hasta tus manos.
+ *
+ * El gorro va colgado del hueso de la cabeza (se mueve con ella: Gabi, «el
+ * gorro está flotando encima del casco»). El casco del escalador es parte de
+ * la malla de la cabeza y no se puede quitar: se pinta de blanco y queda
+ * como la banda del gorro.
  *
  * Solo se ve el de la ciudad en la que se juega (un personaje animado pesa:
  * no tiene sentido tener siete). Dónde está y qué vende sale de
@@ -19,12 +25,12 @@ import { VENDEDORES, type Comida, type Vendedor } from '../reglas/vendedores.ts'
 
 /** Cómo es cada puesto: quién vende, con qué ropa, los colores del toldo y del mostrador. */
 const ESTILO: Record<Comida, { aspecto: Aspecto; look: Look; toldo: [string, string]; frente: number }> = {
-  horchata: { aspecto: 'escaladora', look: { ropa: 'ropa-blanco', pantalones: 'pantalones-verde', cabeza: 'cabeza-naranja' }, toldo: ['#ffffff', '#ff8a2a'], frente: 0xf2efe6 },
-  calamares: { aspecto: 'escalador', look: { ropa: 'ropa-blanco', pantalones: 'pantalones-negro', cabeza: 'cabeza-rojo' }, toldo: ['#ffffff', '#c8302c'], frente: 0x9c2a26 },
-  crepe: { aspecto: 'escaladora', look: { ropa: 'ropa-negro', pantalones: 'pantalones-gris', cabeza: 'cabeza-rojo' }, toldo: ['#ffffff', '#2b4fa8'], frente: 0x2b4fa8 },
+  horchata: { aspecto: 'escaladora', look: { ropa: 'ropa-blanco', pantalones: 'pantalones-verde' }, toldo: ['#ffffff', '#ff8a2a'], frente: 0xf2efe6 },
+  calamares: { aspecto: 'escalador', look: { ropa: 'ropa-rojo', pantalones: 'pantalones-negro', cabeza: 'cabeza-blanco' }, toldo: ['#ffffff', '#c8302c'], frente: 0x9c2a26 },
+  crepe: { aspecto: 'escaladora', look: { ropa: 'ropa-negro', pantalones: 'pantalones-gris' }, toldo: ['#ffffff', '#2b4fa8'], frente: 0x2b4fa8 },
   fishchips: { aspecto: 'escalador', look: { ropa: 'ropa-esmeralda', pantalones: 'pantalones-negro', cabeza: 'cabeza-blanco' }, toldo: ['#1d2c55', '#c8302c'], frente: 0x1d2c55 },
   perrito: { aspecto: 'escalador', look: { ropa: 'ropa-rojo', pantalones: 'pantalones-gris', cabeza: 'cabeza-blanco' }, toldo: ['#ffd23a', '#2a62c8'], frente: 0xb8bcc4 },
-  pizza: { aspecto: 'escaladora', look: { ropa: 'ropa-blanco', pantalones: 'pantalones-rojo', cabeza: 'cabeza-verde' }, toldo: ['#2f9a4a', '#ffffff'], frente: 0xc8302c },
+  pizza: { aspecto: 'escaladora', look: { ropa: 'ropa-verde', pantalones: 'pantalones-rojo' }, toldo: ['#2f9a4a', '#ffffff'], frente: 0xc8302c },
   falafel: { aspecto: 'escalador', look: { ropa: 'ropa-naranja', pantalones: 'pantalones-marron', cabeza: 'cabeza-blanco' }, toldo: ['#f2c14a', '#8a4a22'], frente: 0x8a5a32 },
 };
 
@@ -171,16 +177,52 @@ function puesto(c: Comida, textoLetrero: string): THREE.Group {
   return g;
 }
 
-/** El gorro de cocinero (en el marco del personaje: los pies en y = 0; la cabeza de estos muñecos llega a 1,7 m). */
-function gorro(): THREE.Group {
+/**
+ * Le pone el gorro de cocinero: se mide la cabeza (con el muñeco quieto, de
+ * pie en el origen), se hace el gorro a su medida, encajado en lo alto de la
+ * cabeza (sin hueco), y se cuelga del hueso de la cabeza: se mueve con ella.
+ */
+function ponerGorro(p: Personaje): void {
+  p.raiz.position.set(0, 0, 0);
+  p.raiz.rotation.set(0, 0, 0);
+  p.raiz.updateMatrixWorld(true);
+  const malla = p.raiz.getObjectByName('head-mesh');
+  const hueso = p.raiz.getObjectByName('head');
+  if (!malla || !hueso) return;
+  const caja = new THREE.Box3().setFromObject(malla, true);
+  const ancho = Math.min(caja.max.x - caja.min.x, caja.max.z - caja.min.z);
+  const cx = (caja.min.x + caja.max.x) / 2;
+  const cz = (caja.min.z + caja.max.z) / 2;
   const blanco = mate(0xf8f8f4, 0.9);
   const g = new THREE.Group();
-  const banda = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.16, 18), blanco);
-  banda.position.y = 1.66;
-  const copa = new THREE.Mesh(new THREE.SphereGeometry(0.36, 16, 10).scale(1, 0.6, 1), blanco);
-  copa.position.y = 1.86;
+  // La banda: rodea lo alto de la cabeza (baja 12 cm para que no quede hueco).
+  const radio = ancho * 0.36;
+  const banda = new THREE.Mesh(new THREE.CylinderGeometry(radio, radio, 0.2, 20), blanco);
+  banda.position.set(cx, caja.max.y - 0.02, cz);
+  // La copa, ahuecada y más ancha que la banda.
+  const copa = new THREE.Mesh(new THREE.SphereGeometry(radio * 1.25, 18, 12).scale(1, 0.62, 1), blanco);
+  copa.position.set(cx, caja.max.y + 0.17, cz);
   g.add(banda, copa);
   for (const m of [banda, copa]) m.castShadow = true;
+  hueso.attach(g);
+}
+
+/** El taburete: asiento redondo y tres patas, de `alto` m. */
+function taburete(alto: number): THREE.Group {
+  const madera = mate(0x6e4a2a);
+  const g = new THREE.Group();
+  const asiento = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.06, 16), madera);
+  asiento.position.y = alto - 0.03;
+  g.add(asiento);
+  for (let i = 0; i < 3; i++) {
+    const a = (i / 3) * Math.PI * 2;
+    const pata = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.035, alto - 0.06, 6), madera);
+    pata.position.set(Math.cos(a) * 0.2, (alto - 0.06) / 2, Math.sin(a) * 0.2);
+    g.add(pata);
+  }
+  g.traverse((o) => {
+    if ((o as THREE.Mesh).isMesh) o.castShadow = true;
+  });
   return g;
 }
 
@@ -190,11 +232,25 @@ export function crearVendedores(modelos: Record<Aspecto, GLTF>, textoLetrero: (c
   grupo.visible = false;
   const personas: Record<Aspecto, Personaje> = { escalador: crearPersonaje(modelos.escalador), escaladora: crearPersonaje(modelos.escaladora) };
   for (const p of Object.values(personas)) {
-    p.raiz.add(gorro());
+    ponerGorro(p);
     p.raiz.visible = false;
     grupo.add(p.raiz);
   }
   let actual: { v: Vendedor; persona: Personaje; puesto: THREE.Group; mira: number } | null = null;
+  /** La comida que te está dando: sale del mostrador y vuela hasta ti (`t` de 0 a 1 en `dura` s). */
+  let entrega: { cosa: THREE.Group; desde: THREE.Vector3; t: number } | null = null;
+  const DURA_ENTREGA = 0.8;
+  function quitarEntrega() {
+    if (!entrega) return;
+    grupo.remove(entrega.cosa);
+    entrega.cosa.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (!m.isMesh) return;
+      m.geometry.dispose();
+      (m.material as THREE.Material).dispose();
+    });
+    entrega = null;
+  }
 
   function quitarPuesto() {
     if (!actual) return;
@@ -209,6 +265,7 @@ export function crearVendedores(modelos: Record<Aspecto, GLTF>, textoLetrero: (c
     });
     actual.persona.raiz.visible = false;
     actual = null;
+    quitarEntrega();
   }
 
   return {
@@ -222,15 +279,39 @@ export function crearVendedores(modelos: Record<Aspecto, GLTF>, textoLetrero: (c
       const persona = personas[e.aspecto];
       persona.vestir(cambiosDeLook(e.aspecto, e.look), null);
       persona.raiz.visible = true;
-      persona.colocar(v.x, v.y, v.z, v.orientacion);
+      persona.colocar(v.x, v.y + VENDEDORES.taburete, v.z, v.orientacion);
       const p = puesto(v.comida, textoLetrero(v.comida));
+      p.add(taburete(VENDEDORES.taburete));
       p.position.set(v.x, v.y, v.z);
       p.rotation.y = v.orientacion;
       grupo.add(p);
       actual = { v, persona, puesto: p, mira: v.orientacion };
     },
-    /** Cada fotograma: respira (la animación de quieto) y, si estás cerca, se gira hacia ti. */
-    actualizar(dt: number, jugador: { x: number; z: number }) {
+    /** Te da la comida (al comprar): sale de encima del mostrador. */
+    dar() {
+      if (!actual) return;
+      quitarEntrega();
+      const { v } = actual;
+      const cosa = comida(v.comida);
+      const delante = VENDEDORES.mostrador.desde + VENDEDORES.mostrador.fondo / 2;
+      const desde = new THREE.Vector3(v.x + Math.sin(v.orientacion) * delante, v.y + VENDEDORES.mostrador.alto + 0.05, v.z + Math.cos(v.orientacion) * delante);
+      cosa.position.copy(desde);
+      cosa.rotation.y = v.orientacion;
+      grupo.add(cosa);
+      entrega = { cosa, desde, t: 0 };
+    },
+    /** Cada fotograma: respira (la animación de quieto), si estás cerca se gira hacia ti y, si te está dando la comida, vuela hasta ti. */
+    actualizar(dt: number, jugador: { x: number; y: number; z: number }) {
+      if (entrega) {
+        entrega.t = Math.min(entrega.t + dt / DURA_ENTREGA, 1);
+        const f = entrega.t;
+        // Hasta el pecho del escalador, en un arco; menguando al final (se la come).
+        const hasta = new THREE.Vector3(jugador.x, jugador.y + 1, jugador.z);
+        entrega.cosa.position.lerpVectors(entrega.desde, hasta, f);
+        entrega.cosa.position.y += Math.sin(Math.PI * f) * 0.6;
+        entrega.cosa.scale.setScalar(f < 0.75 ? 1.6 : 1.6 * (1 - (f - 0.75) / 0.25));
+        if (f >= 1) quitarEntrega();
+      }
       if (!actual) return;
       const { v, persona } = actual;
       const cerca = Math.hypot(jugador.x - v.x, jugador.z - v.z) < 8;
@@ -241,7 +322,7 @@ export function crearVendedores(modelos: Record<Aspecto, GLTF>, textoLetrero: (c
       const objetivo = v.orientacion + d;
       const falta = Math.atan2(Math.sin(objetivo - actual.mira), Math.cos(objetivo - actual.mira));
       actual.mira += falta * Math.min(dt * 4, 1);
-      persona.colocar(v.x, v.y, v.z, actual.mira);
+      persona.colocar(v.x, v.y + VENDEDORES.taburete, v.z, actual.mira);
       persona.animar('quieto', 0, 0, dt);
     },
   };

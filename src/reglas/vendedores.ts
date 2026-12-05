@@ -28,7 +28,7 @@ import { aMundoParis } from './paris.ts';
 import { llegadaPortalParis } from './portalParis.ts';
 import { llegadaPortalRoma } from './roma.ts';
 import { aMundoRoma } from './romaMarco.ts';
-import { aMundoValencia, aLocalValencia, llegadaValencia } from './valencia.ts';
+import { aMundoValencia, ESTANQUES } from './valencia.ts';
 
 export type Comida = 'horchata' | 'calamares' | 'crepe' | 'fishchips' | 'perrito' | 'pizza' | 'falafel';
 
@@ -45,7 +45,9 @@ export const VENDEDORES = {
   puesto: { atras: -0.5, delante: 1.35, ancho: 2.2 },
   /** El mostrador: dónde empieza delante del vendedor, su fondo y su alto (m); y lo alto del toldo. */
   mostrador: { desde: 0.6, fondo: 0.7, alto: 1.05 },
-  toldo: 2.5,
+  toldo: 2.9,
+  /** El vendedor, subido a un taburete (m): que se le vea bien la cara por encima del mostrador (Gabi). */
+  taburete: 0.45,
 } as const;
 
 export interface Vendedor {
@@ -61,28 +63,27 @@ export interface Vendedor {
 
 type AMundo = (x: number, z: number) => { x: number; z: number };
 
-/** Cada ciudad: su comida, su marco, dónde va el vendedor (local) y desde dónde se llega (local: el vendedor mira hacia ahí). */
-const SITIOS: Record<number, { comida: Comida; aMundo: AMundo; x: number; z: number; llegada: { x: number; z: number } }> = {
-  3: { comida: 'horchata', aMundo: aMundoValencia, x: -89.3, z: 6.1, llegada: llegadaLocalValencia() },
-  4: { comida: 'calamares', aMundo: aMundoMadrid, x: 3.5, z: -170.4, llegada: { x: 0, z: HUECO_ESCALERA.z1 + 1.5 } },
-  5: { comida: 'crepe', aMundo: aMundoParis, x: -6.1, z: -158.6, llegada: llegadaPortalParis() },
-  6: { comida: 'fishchips', aMundo: aMundoLondres, x: 6.1, z: -103.5, llegada: llegadaPortalLondres() },
-  7: { comida: 'perrito', aMundo: aMundoNuevaYork, x: -5.2, z: -109, llegada: llegadaPortalNuevaYork() },
-  8: { comida: 'pizza', aMundo: aMundoRoma, x: 6.1, z: -273.6, llegada: llegadaPortalRoma() },
-  9: { comida: 'falafel', aMundo: aMundoElCairo, x: -4.9, z: -282.1, llegada: llegadaPortalElCairo() },
+/**
+ * Cada ciudad: su comida, su marco, dónde va el vendedor (local) y hacia dónde mira (local): hacia donde se
+ * llega o, en Valencia, al paseo entre los dos estanques que lleva al Hemisfèric (Gabi: «entre los dos lagos,
+ * no tan cerca del avión»), a la orilla del de la derecha.
+ */
+const SITIOS: Record<number, { comida: Comida; aMundo: AMundo; x: number; z: number; mira: { x: number; z: number } }> = {
+  3: { comida: 'horchata', aMundo: aMundoValencia, x: -62, z: ESTANQUES[1]!.z0 - 2, mira: { x: -62, z: 0 } },
+  4: { comida: 'calamares', aMundo: aMundoMadrid, x: 3.5, z: -170.4, mira: { x: 0, z: HUECO_ESCALERA.z1 + 1.5 } },
+  5: { comida: 'crepe', aMundo: aMundoParis, x: -6.1, z: -158.6, mira: llegadaPortalParis() },
+  6: { comida: 'fishchips', aMundo: aMundoLondres, x: 6.1, z: -103.5, mira: llegadaPortalLondres() },
+  7: { comida: 'perrito', aMundo: aMundoNuevaYork, x: -5.2, z: -109, mira: llegadaPortalNuevaYork() },
+  8: { comida: 'pizza', aMundo: aMundoRoma, x: 6.1, z: -273.6, mira: llegadaPortalRoma() },
+  9: { comida: 'falafel', aMundo: aMundoElCairo, x: -4.9, z: -282.1, mira: llegadaPortalElCairo() },
 };
-
-function llegadaLocalValencia(): { x: number; z: number } {
-  const l = llegadaValencia();
-  return aLocalValencia(l.x, l.z);
-}
 
 /** El vendedor de una pantalla, con los pies a la altura `base` de su suelo; null si allí no hay (la cueva, la grieta, la montaña). */
 export function vendedorDe(pantalla: number, base: number): Vendedor | null {
   const s = SITIOS[pantalla];
   if (!s) return null;
   const p = s.aMundo(s.x, s.z);
-  const l = s.aMundo(s.llegada.x, s.llegada.z);
+  const l = s.aMundo(s.mira.x, s.mira.z);
   return { pantalla, comida: s.comida, x: p.x, y: base, z: p.z, orientacion: Math.atan2(l.x - p.x, l.z - p.z) };
 }
 
@@ -97,7 +98,8 @@ function enSuMarco(v: Vendedor, x: number, z: number): { lado: number; frente: n
 
 /**
  * ¿Choca el cuerpo en (x, z) a la altura `y` con el puesto? Como los demás
- * límites: la normal (hacia fuera, en el mundo) por donde empuja, o null.
+ * límites (reglas/ladera.ts): SACA el punto `p` de dentro (lo deja tocando
+ * el borde) y devuelve la normal (hacia fuera, en el mundo); si no choca, null.
  */
 export function chocaPuesto(v: Vendedor, p: { x: number; z: number }, y: number): { nx: number; nz: number } | null {
   if (y >= v.y + VENDEDORES.toldo || y < v.y - 1) return null;
@@ -128,9 +130,16 @@ export function chocaPuesto(v: Vendedor, p: { x: number; z: number }, y: number)
   const largo = Math.hypot(nl, nf);
   nl /= largo;
   nf /= largo;
+  // Fuera: el punto del borde más cercano, a un radio del cuerpo (dentro del todo, el del lado por donde sale).
+  const bl = d < 1e-6 ? (nl !== 0 ? nl * medio : lado) : cl;
+  const bf = d < 1e-6 ? (nf > 0 ? P.delante : nf < 0 ? P.atras : frente) : cf;
+  const fueraL = bl + nl * r;
+  const fueraF = bf + nf * r;
   // Del marco del vendedor al mundo.
   const s = Math.sin(v.orientacion);
   const c = Math.cos(v.orientacion);
+  p.x = v.x + fueraL * c + fueraF * s;
+  p.z = v.z - fueraL * s + fueraF * c;
   return { nx: nl * c + nf * s, nz: -nl * s + nf * c };
 }
 

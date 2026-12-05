@@ -433,6 +433,8 @@ function comprarAlVendedor() {
     hud.avisar(t('vendeComido', { comida, vida: VENDEDORES.vida }), 'bueno');
     audio.sonar('vidaExtra');
     particulas.soltar('vida', e.x, e.y + REGLAS.centroCuerpo, e.z);
+    // Te la da: sale del mostrador y vuela hasta tus manos.
+    vendedoresVista.dar();
   } else if (r.resultado === 'faltan') hud.avisar(t('vendeFaltan', { n: VENDEDORES.precio - cartera().monedas }), 'malo');
   else hud.avisar(t('vendeLleno'), 'info');
 }

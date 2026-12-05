@@ -4,6 +4,8 @@ import { crearPantallas } from './pantallas.ts';
 import { esconditesCiudad, recorrerAndando, sueloLibre } from './sello.ts';
 import { VENDEDORES, aLaVenta, chocaPuesto, comprarComida, vendedorDe, type Vendedor } from './vendedores.ts';
 import type { Limite } from './ladera.ts';
+import { crearEscalador, pasoEscalador } from '../jugador/control.ts';
+import { CONFIG } from '../config.ts';
 
 /** Un punto delante del vendedor (a `m` m de él, hacia donde mira) y a un lado (`lado` m). */
 function delante(v: Vendedor, m: number, lado = 0) {
@@ -54,6 +56,33 @@ describe('los vendedores de La Expedición (decisión 114)', () => {
     const n = chocaPuesto(g, { x: VENDEDORES.puesto.delante + 0.2, z: 0 }, 0.5)!;
     expect(n.nx).toBeCloseTo(1);
     expect(n.nz).toBeCloseTo(0);
+  });
+
+  it('andando (y saltando) contra el puesto no se atraviesa, venga de donde venga (Gabi: «el puesto se atraviesa»)', () => {
+    const v: Vendedor = { pantalla: 7, comida: 'perrito', x: 10, y: 0, z: -5, orientacion: 0.7 };
+    const P = VENDEDORES.puesto;
+    const r = CONFIG.escalador.radio;
+    const sueloLlano = Object.assign(() => 0, {});
+    const conPuesto: Limite = (q, y) => chocaPuesto(v, q, y);
+    for (let i = 0; i < 16; i++) {
+      // Desde un punto a 4 m alrededor del puesto, andando hacia él (con la cámara girada `a` se anda hacia −sen a, −cos a) y saltando a ratos.
+      const a = (i / 16) * Math.PI * 2;
+      const e = crearEscalador(v.x + Math.sin(a) * 4, 0, v.z + 0.4 + Math.cos(a) * 4);
+      e.enSuelo = true;
+      for (let k = 0; k < 60 * 3; k++) {
+        pasoEscalador(e, { moverX: 0, moverY: 1, saltar: k % 50 === 0, giroCamara: a, correrSolo: true }, sueloLlano, 1 / 60, conPuesto);
+        const dx = e.x - v.x;
+        const dz = e.z - v.z;
+        const s = Math.sin(v.orientacion);
+        const c = Math.cos(v.orientacion);
+        const lado = dx * c - dz * s;
+        const frente = dx * s + dz * c;
+        // Lo que le separa del rectángulo del puesto: el cuerpo (un círculo) no se mete en él más de 5 cm.
+        const fuera = Math.hypot(Math.max(Math.abs(lado) - P.ancho / 2, 0), Math.max(P.atras - frente, frente - P.delante, 0));
+        const dentro = fuera < r - 0.05;
+        expect(dentro && e.y < VENDEDORES.toldo, `desde ${i}, paso ${k}: dentro del puesto (${lado.toFixed(2)}, ${frente.toFixed(2)})`).toBe(false);
+      }
+    }
   });
 
   it('comprar: con monedas y sin la vida llena, da vida; si faltan monedas o vas lleno, no gasta', () => {
