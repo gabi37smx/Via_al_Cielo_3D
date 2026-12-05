@@ -32,6 +32,7 @@ export const EN: Textos = {
   ajInvertir: 'Invert camera (up and down)',
   ajFps: 'Show fps',
   ajLobo: 'Wolf companion (solo play)',
+  ajTemblor: 'Camera shake when you get hit',
   loboHuele: '🐺 Your wolf smells a fragment nearby',
   ajRestablecer: 'Reset',
   teclasMenu: 'While playing: <b>P</b> pause · <b>Esc</b> releases the mouse · <b>F</b> fullscreen · <b>M</b> sound',
