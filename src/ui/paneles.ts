@@ -12,6 +12,8 @@ import { LIMITES, ajustes, cambiarAjustes, restablecerAjustes, type Ajustes } fr
 import { CALIDADES, type Calidad } from '../nucleo/calidad.ts';
 import { CATALOGO, PARTES, alCambiarCartera, cartera, comprar, guardarCartera, ponerse, type Articulo, type Parte } from '../nucleo/tienda.ts';
 import type { Clave } from '../idiomas/idioma.ts';
+import { expedicionGuardada } from '../nucleo/expedicion.ts';
+import { SELLO } from '../reglas/sello.ts';
 
 function crear<K extends keyof HTMLElementTagNameMap>(tipo: K, clase = '', texto = ''): HTMLElementTagNameMap[K] {
   const e = document.createElement(tipo);
@@ -301,4 +303,42 @@ export function panelTienda(alVolver: () => void): HTMLElement {
     dejar();
     alVolver();
   });
+}
+
+/**
+ * LA EXPEDICIÓN (decisión 110), en el menú: de qué va, que no va al ranking,
+ * las piezas del Sello que llevas y los 10 capítulos (se juega cualquiera de
+ * los ya abiertos, para buscar las piezas que falten), «Seguir» por el último
+ * y «Empezar de nuevo» (con otra torre; pregunta antes).
+ */
+export function panelExpedicion(alElegir: (pantalla: number, nueva: boolean) => void, alVolver: () => void): HTMLElement {
+  const e = expedicionGuardada();
+  const cuerpo = crear('div', 'panel-expedicion');
+  cuerpo.append(crear('p', '', t('expIntro')), crear('p', 'panel-ajuste-nota', t('expNoRanking')));
+  const seguir = crear('button', 'expedicion-seguir', e ? t('expSeguir', { ciudad: nombreEscenario(e.alcanzada) }) : t('expEmpezar'));
+  seguir.type = 'button';
+  seguir.addEventListener('click', () => alElegir(e ? e.alcanzada : 0, !e));
+  cuerpo.append(seguir);
+  if (e) {
+    cuerpo.append(crear('p', 'tienda-saldo', `✦ ${t('expPiezas', { n: e.piezas.length, total: SELLO.piezas })}${e.completada ? ` · ${t('expCompletada')}` : ''}`));
+    const lista = crear('div', 'expedicion-capitulos');
+    for (let i = 0; i < SELLO.piezas; i++) {
+      const tiene = e.piezas.includes(i);
+      const b = crear('button', tiene ? 'con-pieza' : '', `${i + 1} · ${nombreEscenario(i)} ${i <= e.alcanzada ? (tiene ? '✦' : '·') : '🔒'}`);
+      b.type = 'button';
+      b.disabled = i > e.alcanzada;
+      b.setAttribute('aria-label', `${t('expCapitulo', { n: i + 1, ciudad: nombreEscenario(i) })}: ${tiene ? t('expConPieza') : i <= e.alcanzada ? t('expSinPiezaCorto') : t('expCerrado')}`);
+      b.addEventListener('click', () => alElegir(i, false));
+      lista.append(b);
+    }
+    const nueva = crear('button', 'expedicion-nueva', t('expNueva'));
+    nueva.type = 'button';
+    nueva.addEventListener('click', () => {
+      if (nueva.dataset.seguro === 'si') return alElegir(0, true);
+      nueva.dataset.seguro = 'si';
+      nueva.textContent = t('expNuevaSeguro');
+    });
+    cuerpo.append(seccion(t('expCapitulos'), lista), nueva);
+  }
+  return panel(t('expTitulo'), [cuerpo], alVolver);
 }

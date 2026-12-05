@@ -74,6 +74,7 @@ Las pantallas se agrupan en **bloques de 3**: el bloque 1 es la naturaleza (cuev
 ### Jugando solo
 
 - **El menú** (como en el juego 2D): Jugar solo, la carrera, **? Cómo se juega**, **▲ Ranking** (el mundial del juego 3D y el de este dispositivo), **★ Créditos** y **⛶ Pantalla completa** (o salir de ella).
+- **🧭 La Expedición · El Sello del Cielo** (decisión 110): la misma subida, pero con historia. Un sello de piedra y luz que guardaba el camino al cielo se rompió en **diez piezas**, una en cada pantalla, **escondidas por el suelo de abajo, lejos de la salida** (detrás de un monumento, al otro lado de la plaza…): un trozo de anillo dorado con una runa azul que brilla. Cada ciudad es un **capítulo**: al llegar, a media subida y arriba salen **tarjetas** con lo que pasa (se van solas o tocándolas). Con las diez, en la cúspide de El Cairo se enciende el **Portal hacia Tokio**: ¡Expedición completada! **Si te quedas sin vida, vuelves al principio de la ciudad**, con la vida llena (las piezas que llevas no se pierden). Tu progreso se guarda en el navegador: en el menú, **🧭 La Expedición** te deja **seguir** por la última ciudad o **repetir** cualquiera de las que ya has abierto, para buscar las piezas que te falten. **No cuenta para el ranking.** El marcador dice cuántas piezas llevas (**Sello n/10**).
 - **🪙 La tienda** (en el menú y en la pausa; decisión 109): con las monedas compras colores para la **camiseta** (40), los **pantalones** (30) y el **casco** (o el pelo, la escaladora) (50), y una **mochila de escalada** con su cuerda (80). Lo que ya es tuyo lleva ✓: con un toque te lo pones o te lo quitas, y «De serie» te deja como al principio. **Solo cambia cómo te ven** (en la carrera, los demás te ven vestido así): no da ventajas, así que la partida vale igual para el ranking. Cuando te pones el paracaídas, la mochila se esconde debajo.
 - **Al acabar la partida** (o desde la pausa: «Terminar y guardar en el ranking»), con tus **iniciales** (de 3 a 6 letras o números) guardas tu altura en el **ranking mundial** del juego 3D y en el de este dispositivo. Al llegar a lo más alto (la cúspide de la Gran Pirámide, en El Cairo) también sale, con «Seguir jugando».
 
@@ -124,6 +125,9 @@ Cada escena se puede abrir directamente añadiendo esto a la dirección del jueg
 |---|---|
 | El menú y la elección de escalador o escaladora | la dirección sin nada |
 | **Lo que choca** (para buscar fallos, no para el vídeo; decisión 104) | `&choques=1` en cualquier escena, o **F4** jugando: en verde lo que se pisa (y su grosor), en rojo por donde no se puede pasar, en amarillo el cuerpo del escalador |
+| La Expedición: la introducción y la cueva | `?semilla=1&expedicion=0` (sin progreso guardado, empieza una nueva con esa torre) |
+| La Expedición en una ciudad, junto a su pieza | `?semilla=1&expedicion=5` y en la consola `juego.irAPieza()` (5 = París; 3 Valencia, 8 Roma…) |
+| La Expedición: el final | `?semilla=1&expedicion=9` y en la consola `juego.darPiezas()` y `juego.irArribaDelCapitulo()` |
 | El escalador vestido de la tienda | consola: `juego.darMonedas(500)` y luego `juego.comprar('ropa-rojo')`, `juego.comprar('cabeza-verde')`, `juego.comprar('mochila-amarillo')`… (los nombres son *parte-color*: `ropa`, `pantalones`, `cabeza`, `mochila`) |
 | Una moneda de cerca | `?semilla=1&altura=14` (la de encima del siguiente saliente) |
 | La cámara temblando por un golpe | consola: `juego.temblar(40)` (el número es el daño: más daño, más temblor) |
