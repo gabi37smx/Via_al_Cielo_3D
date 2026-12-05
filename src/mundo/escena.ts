@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { pixelesPorPunto, type Perfil } from '../nucleo/calidad.ts';
 
 /**
  * Cómo se ve cada escenario: fondo y niebla, luz de relleno, «sol» y la
@@ -76,15 +77,19 @@ export interface Escena {
   /** Fuera, el sol viene desde detrás de quien mira a la montaña: (nx, nz) = hacia la montaña. */
   /** `alto`: lo alto que viene el sol (m sobre el foco, a unos 17 m de lado): bajo, al atardecer. */
   orientarSol(nx: number, nz: number, alto?: number): void;
+  /**
+   * La calidad gráfica (decisión 106): la resolución, las sombras y lo nítidas que salen. Se puede
+   * cambiar jugando; el suavizado de los bordes no (se elige al crear la escena).
+   */
+  aplicarCalidad(perfil: Perfil): void;
 }
 
-export function crearEscena(lienzo: HTMLCanvasElement, ligero = false): Escena {
-  // 1 · Renderer: dibuja en el <canvas>, con sombras. En el móvil (`ligero`, decisión 069): sin suavizado de
-  // bordes, a menos resolución (un iPhone tiene 3 píxeles por punto: 9 veces más que pintar) y sin sombras
-  // del sol (queda la mancha redonda bajo los pies): gasta mucho menos y el iPhone no se queda sin memoria.
-  const renderer = new THREE.WebGLRenderer({ canvas: lienzo, antialias: !ligero, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, ligero ? 1.25 : 2));
-  renderer.shadowMap.enabled = !ligero;
+export function crearEscena(lienzo: HTMLCanvasElement, perfil: Perfil): Escena {
+  // 1 · Renderer: dibuja en el <canvas>, con sombras. Cuánto dibuja lo dice la calidad (decisión 106; antes,
+  // decisión 069, solo el móvil iba «ligero»): en Baja, sin suavizado de bordes, a menos resolución (un iPhone
+  // tiene 3 píxeles por punto: 9 veces más que pintar) y sin sombras del sol (queda la mancha redonda bajo
+  // los pies): gasta mucho menos y el iPhone no se queda sin memoria. El suavizado solo se elige aquí.
+  const renderer = new THREE.WebGLRenderer({ canvas: lienzo, antialias: perfil.suavizado, powerPreference: 'high-performance' });
   renderer.shadowMap.type = THREE.PCFShadowMap; // PCFSoftShadowMap ya no existe en three 0.187
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
 
@@ -111,7 +116,6 @@ export function crearEscena(lienzo: HTMLCanvasElement, ligero = false): Escena {
   //     sol le SIGUE al subir.
   const sol = new THREE.DirectionalLight(0xdfe8ff, 3.2);
   sol.castShadow = true;
-  sol.shadow.mapSize.set(1024, 1024);
   sol.shadow.camera.left = sol.shadow.camera.bottom = -14;
   sol.shadow.camera.right = sol.shadow.camera.top = 14;
   sol.shadow.camera.near = 1;
@@ -207,7 +211,29 @@ export function crearEscena(lienzo: HTMLCanvasElement, ligero = false): Escena {
     solFuera.set(-nx * 14 - nz * 9, alto, -nz * 14 + nx * 9);
   }
 
+  let perfilAhora: Perfil | null = null;
+  function aplicarCalidad(p: Perfil) {
+    renderer.setPixelRatio(pixelesPorPunto(p, window.devicePixelRatio));
+    if (p.mapaSombras !== sol.shadow.mapSize.x) {
+      // Un mapa de sombras de otro tamaño: se tira el de antes y three hace el nuevo al pintar.
+      sol.shadow.mapSize.set(p.mapaSombras, p.mapaSombras);
+      sol.shadow.map?.dispose();
+      sol.shadow.map = null;
+    }
+    if (perfilAhora && perfilAhora.sombras !== p.sombras) {
+      // Encender o apagar las sombras cambia los programas de TODOS los materiales: se rehacen (un tirón, solo al cambiar).
+      escena.traverse((o) => {
+        const m = (o as THREE.Mesh).material as THREE.Material | THREE.Material[] | undefined;
+        for (const x of Array.isArray(m) ? m : m ? [m] : []) x.needsUpdate = true;
+      });
+    }
+    renderer.shadowMap.enabled = p.sombras;
+    perfilAhora = p;
+    anchoHecho = 0; // que el siguiente fotograma vuelva a ajustar el tamaño con la resolución nueva
+  }
+
+  aplicarCalidad(perfil);
   redimensionar();
   ambientar(0);
-  return { renderer, escena, camara, redimensionar, pintar, ambientar, orientarSol };
+  return { renderer, escena, camara, redimensionar, pintar, ambientar, orientarSol, aplicarCalidad };
 }

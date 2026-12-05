@@ -2,12 +2,15 @@
  * Los AJUSTES del jugador (decisión 076; en el curso, la sesión 7 pide
  * «ajustes»): el volumen de la música y el de los efectos, la sensibilidad
  * de la cámara (ratón y dedo), invertir su eje vertical, enseñar los fps, el
- * lobo compañero y el temblor de la cámara al recibir un golpe (decisión 105).
+ * lobo compañero, el temblor de la cámara al recibir un golpe (decisión 105)
+ * y la calidad gráfica (decisión 106).
  * Se guardan en el navegador y se aplican al momento (main.ts los escucha).
  * La lectura de lo guardado es LÓGICA PURA (`leerAjustes`), con pruebas: si
  * está estropeado o viene de otra versión, lo que no valga se queda como de
  * fábrica.
  */
+import { CALIDADES, type Calidad } from './calidad.ts';
+
 export interface Ajustes {
   /** Volumen de la música y de los efectos (0-1). */
   musica: number;
@@ -22,9 +25,11 @@ export interface Ajustes {
   lobo: boolean;
   /** La cámara tiembla al recibir un golpe (decisión 105); se quita si marea. */
   temblor: boolean;
+  /** La calidad gráfica (decisión 106): `auto`, `baja`, `media` o `alta`. */
+  calidad: Calidad;
 }
 
-export const DE_FABRICA: Readonly<Ajustes> = { musica: 1, efectos: 1, sensibilidad: 1, invertirY: false, mostrarFps: true, lobo: true, temblor: true };
+export const DE_FABRICA: Readonly<Ajustes> = { musica: 1, efectos: 1, sensibilidad: 1, invertirY: false, mostrarFps: true, lobo: true, temblor: true, calidad: 'auto' };
 export const LIMITES = { sensibilidad: [0.5, 2] } as const;
 
 const CLAVE = 'via-al-cielo-3d:ajustes';
@@ -51,6 +56,7 @@ export function leerAjustes(texto: string | null): Ajustes {
     mostrarFps: typeof datos.mostrarFps === 'boolean' ? datos.mostrarFps : F.mostrarFps,
     lobo: typeof datos.lobo === 'boolean' ? datos.lobo : F.lobo,
     temblor: typeof datos.temblor === 'boolean' ? datos.temblor : F.temblor,
+    calidad: CALIDADES.includes(datos.calidad as Calidad) ? (datos.calidad as Calidad) : F.calidad,
   };
 }
 

@@ -91,3 +91,27 @@ describe('el murciélago (decisión 098)', () => {
     }
   });
 });
+
+describe('el murciélago de lejos (niveles de detalle, decisión 106)', () => {
+  const triangulos = (g: THREE.BufferGeometry) => (g.index ? g.index.count : g.attributes.position!.count) / 3;
+
+  it('tiene muchos menos triángulos que el de cerca (menos de la mitad)', () => {
+    const cerca = triangulos(geometriaCuerpo()) + 2 * (triangulos(geometriaBrazo()) + triangulos(geometriaMano()));
+    const lejos = triangulos(geometriaCuerpo('lejos')) + 2 * (triangulos(geometriaBrazo('lejos')) + triangulos(geometriaMano('lejos')));
+    expect(lejos).toBeLessThan(cerca / 2);
+  });
+
+  it('mide lo mismo: de lejos no cambia de tamaño al pasar de un nivel a otro', () => {
+    for (const [a, b] of [
+      [geometriaCuerpo(), geometriaCuerpo('lejos')],
+      [geometriaBrazo(), geometriaBrazo('lejos')],
+      [geometriaMano(), geometriaMano('lejos')],
+    ] as const) {
+      const ca = caja(a);
+      const cb = caja(b);
+      // El ancho de las alas, igual; el cuerpo, sin la cola ni la nariz, algo más corto, pero no más grande.
+      expect(cb.max.x).toBeCloseTo(ca.max.x, 1);
+      expect(cb.max.y).toBeLessThanOrEqual(ca.max.y + 1e-6);
+    }
+  });
+});

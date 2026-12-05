@@ -9,6 +9,8 @@ export interface DatosPanel {
   semilla: number;
   altura: number;
   postura: string;
+  /** La calidad gráfica con la que se dibuja (decisión 106). */
+  calidad: string;
 }
 
 export function crearPanel(elemento: HTMLElement, renderer: THREE.WebGLRenderer, visible = false) {
@@ -31,6 +33,7 @@ export function crearPanel(elemento: HTMLElement, renderer: THREE.WebGLRenderer,
         `semilla    ${datos.semilla}`,
         `altura     ${datos.altura.toFixed(1)} m`,
         `postura    ${datos.postura}`,
+        `calidad    ${datos.calidad}`,
       ].join('\n');
     },
   };

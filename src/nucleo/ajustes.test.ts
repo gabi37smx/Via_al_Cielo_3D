@@ -4,11 +4,11 @@ import { DE_FABRICA, LIMITES, leerAjustes } from './ajustes.ts';
 describe('los ajustes (decisión 076)', () => {
   it('sin nada guardado, los de fábrica (todo al máximo, sensibilidad normal, fps a la vista)', () => {
     expect(leerAjustes(null)).toEqual(DE_FABRICA);
-    expect(DE_FABRICA).toEqual({ musica: 1, efectos: 1, sensibilidad: 1, invertirY: false, mostrarFps: true, lobo: true, temblor: true });
+    expect(DE_FABRICA).toEqual({ musica: 1, efectos: 1, sensibilidad: 1, invertirY: false, mostrarFps: true, lobo: true, temblor: true, calidad: 'auto' });
   });
 
   it('lee lo guardado', () => {
-    expect(leerAjustes(JSON.stringify({ musica: 0.3, efectos: 0, sensibilidad: 1.5, invertirY: true, mostrarFps: false, temblor: false }))).toEqual({
+    expect(leerAjustes(JSON.stringify({ musica: 0.3, efectos: 0, sensibilidad: 1.5, invertirY: true, mostrarFps: false, temblor: false, calidad: 'baja' }))).toEqual({
       musica: 0.3,
       efectos: 0,
       sensibilidad: 1.5,
@@ -16,7 +16,14 @@ describe('los ajustes (decisión 076)', () => {
       mostrarFps: false,
       lobo: true,
       temblor: false,
+      calidad: 'baja',
     });
+  });
+
+  it('la calidad gráfica (decisión 106): solo auto, baja, media o alta; otra cosa, auto', () => {
+    for (const c of ['auto', 'baja', 'media', 'alta']) expect(leerAjustes(JSON.stringify({ calidad: c })).calidad).toBe(c);
+    expect(leerAjustes(JSON.stringify({ calidad: 'ultra' })).calidad).toBe('auto');
+    expect(leerAjustes(JSON.stringify({ calidad: 2 })).calidad).toBe('auto');
   });
 
   it('lo que se sale de sus límites, al límite', () => {

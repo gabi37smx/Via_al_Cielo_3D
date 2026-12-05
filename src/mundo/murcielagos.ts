@@ -19,13 +19,22 @@
  *   bajar se abre del todo. El cuerpo sube un poco en cada golpe hacia abajo.
  *
  * Los ojos siguen siendo rojos y brillantes: en la oscuridad de la cueva es lo
- * que se ve primero. Todo con instancias: 4 llamadas de dibujo (cuerpo, brazos,
- * manos y ojos) para los 41. Dónde está cada uno lo deciden reglas/partida.ts
+ * que se ve primero. Todo con instancias: como mucho 7 llamadas de dibujo
+ * (cuerpo, brazos y manos de cerca y de lejos, y los ojos) para todos. Dónde está cada uno lo deciden reglas/partida.ts
  * y reglas/ratpenat.ts; esto solo dibuja.
+ *
+ * NIVELES DE DETALLE (LOD, decisión 106): antes se dibujaban los 56 siempre,
+ * con su sombra, aunque estuvieran a cientos de metros (en Londres se pintaban
+ * los de la cueva: 110 000 triángulos, la mitad de la pantalla). Ahora, según
+ * la calidad gráfica, cerca de la cámara van con todo el detalle; más lejos,
+ * uno sencillo (la silueta: el cuerpo con pocas caras, las orejas y las
+ * membranas, sin huesos ni ojos); y más lejos aún, no se dibujan. Solo
+ * proyectan sombra en Alta (pequeños y lejos de la pared, casi no se nota).
  */
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { posicionMurcielago, rumboMurcielago, type Murcielago } from '../reglas/partida.ts';
+import { PERFILES, detalleA, type Perfil } from '../nucleo/calidad.ts';
 
 const PELO = new THREE.Color(0x5e4b40);
 const BARRIGA = new THREE.Color(0x86705e);
@@ -107,11 +116,18 @@ function membrana(puntos: [number, number][], color: Color = liso(MEMBRANA)): TH
 /** El pelo: más claro por la barriga. */
 const pelo: Color = (n) => (n.y < -0.3 ? PELO.clone().lerp(BARRIGA, Math.min((-n.y - 0.3) / 0.4, 1)) : PELO.clone());
 
-/** El cuerpo, mirando a +z (el centro en el origen): el tronco, la cabeza, el hocico, las orejas, las patas y el uropatagio. */
-export function geometriaCuerpo(): THREE.BufferGeometry {
+/** Con todo el detalle (cerca de la cámara) o sencillo (lejos: decisión 106). */
+export type Detalle = 'cerca' | 'lejos';
+
+/**
+ * El cuerpo, mirando a +z (el centro en el origen): el tronco, la cabeza, el hocico, las orejas, las patas
+ * y el uropatagio. `lejos`: con menos caras y sin la nariz, las patas ni la cola (de lejos no se ven).
+ */
+export function geometriaCuerpo(detalle: Detalle = 'cerca'): THREE.BufferGeometry {
+  const lejos = detalle === 'lejos';
   const oreja = (lado: number) =>
     pintar(
-      new THREE.ConeGeometry(0.03, 0.11, 6)
+      new THREE.ConeGeometry(0.03, 0.11, lejos ? 3 : 6)
         .scale(1, 1, 0.45) // aplastada: abierta hacia delante
         .rotateX(-0.3) // echada hacia atrás
         .rotateZ(-lado * 0.38) // y hacia fuera
@@ -119,6 +135,15 @@ export function geometriaCuerpo(): THREE.BufferGeometry {
       (n) => (n.z > 0.35 ? OREJA_DENTRO.clone() : PELO.clone()),
     );
   const pata = (lado: number) => hueso(v(lado * 0.03, -0.025, -0.08), v(lado * 0.045, -0.005, -0.14), 0.013, 0.008);
+  if (lejos) {
+    return mergeGeometries([
+      bola(0.1, [0.72, 0.68, 1.45], 0, 0, -0.01, pelo, 5),
+      bola(0.07, [1.05, 0.85, 1], 0, 0.01, 0.08, pelo, 4),
+      bola(0.06, [1, 0.92, 1.05], 0, 0.025, 0.16, pelo, 4),
+      oreja(-1),
+      oreja(1),
+    ]);
+  }
   return mergeGeometries([
     bola(0.1, [0.72, 0.68, 1.45], 0, 0, -0.01, pelo, 10), // el tronco, fino y largo
     bola(0.07, [1.05, 0.85, 1], 0, 0.01, 0.08, pelo), // los hombros y el pecho
@@ -143,34 +168,38 @@ export function geometriaCuerpo(): THREE.BufferGeometry {
   ]);
 }
 
-/** El brazo del ala izquierda (desde el hombro): la membrana del costado al tobillo y los huesos del brazo y el antebrazo. */
-export function geometriaBrazo(): THREE.BufferGeometry {
+/** El brazo del ala izquierda (desde el hombro): la membrana del costado al tobillo y los huesos del brazo y el antebrazo (`lejos`: solo la membrana). */
+export function geometriaBrazo(detalle: Detalle = 'cerca'): THREE.BufferGeometry {
   const { hombro, codo, muneca, dedo5, tobillo } = ALA;
+  const piel = membrana([
+    [hombro.x, hombro.z],
+    [muneca.x, muneca.z],
+    [dedo5.x, dedo5.z],
+    [0.18, -0.15], // el festón entre el último dedo y el tobillo
+    [tobillo.x, tobillo.z],
+  ]);
+  if (detalle === 'lejos') return piel;
   return mergeGeometries([
-    membrana([
-      [hombro.x, hombro.z],
-      [muneca.x, muneca.z],
-      [dedo5.x, dedo5.z],
-      [0.18, -0.15], // el festón entre el último dedo y el tobillo
-      [tobillo.x, tobillo.z],
-    ]),
+    piel,
     hueso(hombro, codo, 0.016, 0.012), // el húmero
     hueso(codo, muneca, 0.012, 0.009), // el antebrazo
   ]);
 }
 
-/** La mano del ala izquierda (en el mismo marco que el brazo): los dedos, la membrana festoneada y el pulgar. */
-export function geometriaMano(): THREE.BufferGeometry {
+/** La mano del ala izquierda (en el mismo marco que el brazo): los dedos, la membrana festoneada y el pulgar (`lejos`: solo la membrana). */
+export function geometriaMano(detalle: Detalle = 'cerca'): THREE.BufferGeometry {
   const { muneca, dedo3, dedo4, dedo5 } = ALA;
+  const piel = membrana([
+    [muneca.x, muneca.z],
+    [dedo3.x, dedo3.z],
+    [0.59, -0.02], // festón
+    [dedo4.x, dedo4.z],
+    [0.47, -0.13], // festón
+    [dedo5.x, dedo5.z],
+  ]);
+  if (detalle === 'lejos') return piel;
   return mergeGeometries([
-    membrana([
-      [muneca.x, muneca.z],
-      [dedo3.x, dedo3.z],
-      [0.59, -0.02], // festón
-      [dedo4.x, dedo4.z],
-      [0.47, -0.13], // festón
-      [dedo5.x, dedo5.z],
-    ]),
+    piel,
     hueso(muneca, v(0.6, 0, 0.09), 0.008, 0.004), // el segundo dedo, por el borde de delante
     hueso(muneca, dedo3, 0.008, 0.004),
     hueso(muneca, dedo4, 0.008, 0.004),
@@ -216,14 +245,21 @@ export function crearMurcielagos(murcielagos: Murcielago[]) {
   const n = murcielagos.length;
   // Un brillo muy flojo: en la oscuridad de la cueva se adivina la silueta (y los ojos, rojos).
   const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, side: THREE.DoubleSide, emissive: 0x150f13 });
-  const cuerpos = new THREE.InstancedMesh(geometriaCuerpo(), material, n);
-  const brazos = new THREE.InstancedMesh(geometriaBrazo(), material, n * 2);
-  const manos = new THREE.InstancedMesh(geometriaMano(), material, n * 2);
+  /** Las piezas de un nivel de detalle: cuerpos, brazos y manos (con sitio para todos; se dibujan `count`). */
+  const nivel = (detalle: Detalle) => ({
+    cuerpos: new THREE.InstancedMesh(geometriaCuerpo(detalle), material, n),
+    brazos: new THREE.InstancedMesh(geometriaBrazo(detalle), material, n * 2),
+    manos: new THREE.InstancedMesh(geometriaMano(detalle), material, n * 2),
+  });
+  const cerca = nivel('cerca');
+  const lejos = nivel('lejos');
+  // Los ojos, solo de cerca (de lejos serían un píxel).
   const ojos = new THREE.InstancedMesh(new THREE.SphereGeometry(0.02, 6, 4), new THREE.MeshBasicMaterial({ color: 0xff3b30 }), n * 2);
-  const partes = [cuerpos, brazos, manos, ojos];
+  const proyectan = [...Object.values(cerca), ...Object.values(lejos)];
+  const partes = [...proyectan, ojos];
   for (const m of partes) {
     m.frustumCulled = false; // se mueven: la caja calculada al crearlos no sirve
-    m.castShadow = m !== ojos;
+    m.count = 0;
   }
   const grupo = new THREE.Group();
   grupo.name = 'murcielagos';
@@ -238,27 +274,52 @@ export function crearMurcielagos(murcielagos: Murcielago[]) {
   const ejeY = v(0, 1, 0);
   const pos = new THREE.Vector3();
   const tamano = v(TAMANO, TAMANO, TAMANO);
+  let perfil: Perfil = PERFILES.alta;
+
+  /** Cuántos se ven de cada nivel (para las pruebas y el panel). */
+  const vistos = { cerca: 0, lejos: 0 };
 
   return {
     grupo,
-    actualizar(tiempo: number) {
-      murcielagos.forEach((m, i) => {
+    vistos,
+    /** La calidad gráfica (decisión 106): hasta dónde se ven, con cuánto detalle y si dan sombra. */
+    calidad(p: Perfil) {
+      perfil = p;
+      for (const m of proyectan) m.castShadow = p.sombrasPequenas;
+    },
+    /** `camara`: desde dónde se mira (los lejanos, sencillos o sin dibujar). */
+    actualizar(tiempo: number, camara: THREE.Vector3Like) {
+      let kc = 0;
+      let kl = 0;
+      for (const m of murcielagos) {
         const p = posicionMurcielago(m, tiempo);
+        const detalle = detalleA(Math.hypot(p.x - camara.x, p.y - camara.y, p.z - camara.z), perfil);
+        if (detalle === 'nada') continue;
+        const piezas = detalle === 'cerca' ? cerca : lejos;
+        const i = detalle === 'cerca' ? kc++ : kl++;
         const fase = tiempo * ALETEO + m.fase;
         // Mira hacia donde vuela (la tangente de su vuelta o, en línea recta,
         // hacia donde va) y sube un poco en cada golpe de ala hacia abajo.
         giro.setFromAxisAngle(ejeY, rumboMurcielago(m, tiempo));
         base.compose(pos.set(p.x, p.y - 0.05 * TAMANO * Math.cos(fase), p.z), giro, tamano);
-        cuerpos.setMatrixAt(i, base);
+        piezas.cuerpos.setMatrixAt(i, base);
         for (const lado of [1, -1] as const) {
           const j = i * 2 + (lado > 0 ? 0 : 1);
           matricesAla(base, fase, lado, brazo, mano);
-          brazos.setMatrixAt(j, brazo);
-          manos.setMatrixAt(j, mano);
-          ojos.setMatrixAt(j, tmp.multiplyMatrices(base, ojo.makeTranslation(lado * OJO.x, OJO.y, OJO.z)));
+          piezas.brazos.setMatrixAt(j, brazo);
+          piezas.manos.setMatrixAt(j, mano);
+          if (detalle === 'cerca') ojos.setMatrixAt(j, tmp.multiplyMatrices(base, ojo.makeTranslation(lado * OJO.x, OJO.y, OJO.z)));
         }
-      });
-      for (const m of partes) m.instanceMatrix.needsUpdate = true;
+      }
+      cerca.cuerpos.count = kc;
+      cerca.brazos.count = cerca.manos.count = ojos.count = kc * 2;
+      lejos.cuerpos.count = kl;
+      lejos.brazos.count = lejos.manos.count = kl * 2;
+      vistos.cerca = kc;
+      vistos.lejos = kl;
+      // Ninguno cerca: el grupo, fuera (ni llamadas de dibujo ni sombras).
+      grupo.visible = kc + kl > 0;
+      for (const m of partes) if (m.count > 0) m.instanceMatrix.needsUpdate = true;
     },
   };
 }
