@@ -210,12 +210,18 @@ export function crearParticulas() {
   puntos.name = 'particulas';
   puntos.frustumCulled = false; // van por todo el mundo
   puntos.renderOrder = 2;
+  /** Parte de las partículas de cada efecto que se sueltan (la calidad gráfica, decisión 106). */
+  let parte = 1;
 
   return {
     objeto: puntos as THREE.Object3D,
     /** Suelta un efecto en (x, y, z); `colores` cambia los de la receta (el polvo, según el sitio). */
     soltar(efecto: Efecto, x: number, y: number, z: number, cuantas?: number, colores?: readonly number[]) {
-      emitir(e, RECETAS[efecto], x, y, z, Math.random, cuantas ?? RECETAS[efecto].cuantas, colores);
+      emitir(e, RECETAS[efecto], x, y, z, Math.random, Math.max(1, Math.round((cuantas ?? RECETAS[efecto].cuantas) * parte)), colores);
+    },
+    /** Qué parte de cada efecto se suelta (0-1; la calidad gráfica, decisión 106). */
+    cantidad(f: number) {
+      parte = f;
     },
     /** Cada fotograma: las mueve y apaga, y avisa a la tarjeta gráfica. `altoPantalla`: para el tamaño de los puntos. */
     actualizar(dt: number, altoPantalla: number, camara: THREE.PerspectiveCamera) {

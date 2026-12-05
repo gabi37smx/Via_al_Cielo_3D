@@ -9,6 +9,7 @@ import { ESCENARIOS } from '../reglas/torre.ts';
 import { rankingLocal, rankingMundial, type FilaRanking } from '../red/ranking.ts';
 import { descripcionPantalla, nombreEscenario, t } from '../idiomas/idioma.ts';
 import { LIMITES, ajustes, cambiarAjustes, restablecerAjustes, type Ajustes } from '../nucleo/ajustes.ts';
+import { CALIDADES, type Calidad } from '../nucleo/calidad.ts';
 
 function crear<K extends keyof HTMLElementTagNameMap>(tipo: K, clase = '', texto = ''): HTMLElementTagNameMap[K] {
   const e = document.createElement(tipo);
@@ -183,6 +184,20 @@ export function panelAjustes(alVolver: () => void): HTMLElement {
     fila.append(entrada, crear('span', '', texto));
     cuerpo.append(fila);
   };
+  /** La calidad gráfica (decisión 106): un desplegable con Auto, Baja, Media y Alta, y una nota debajo. */
+  const desplegableCalidad = () => {
+    const fila = crear('label', 'panel-ajuste');
+    const entrada = document.createElement('select');
+    const nombres: Record<Calidad, string> = { auto: t('calidadAuto'), baja: t('calidadBaja'), media: t('calidadMedia'), alta: t('calidadAlta') };
+    for (const c of CALIDADES) entrada.append(new Option(nombres[c], c));
+    entrada.addEventListener('change', () => {
+      cambiarAjustes({ calidad: entrada.value as Calidad });
+      repintar();
+    });
+    pintar.push(() => (entrada.value = ajustes().calidad));
+    fila.append(crear('span', '', t('ajCalidad')), entrada);
+    cuerpo.append(fila, crear('p', 'panel-ajuste-nota', t('ajCalidadNota')));
+  };
   const porCiento = (v: number) => `${Math.round(v * 100)} %`;
   barra(t('ajMusica'), 'musica', 0, 1, 0.05, porCiento);
   barra(t('ajEfectos'), 'efectos', 0, 1, 0.05, porCiento);
@@ -191,6 +206,7 @@ export function panelAjustes(alVolver: () => void): HTMLElement {
   casilla(t('ajFps'), 'mostrarFps');
   casilla(t('ajLobo'), 'lobo');
   casilla(t('ajTemblor'), 'temblor');
+  desplegableCalidad();
   const restablecer = crear('button', 'panel-ajustes-restablecer', t('ajRestablecer'));
   restablecer.type = 'button';
   restablecer.addEventListener('click', () => {

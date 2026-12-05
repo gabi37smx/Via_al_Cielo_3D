@@ -35,6 +35,8 @@ export function crearLluvia() {
   const ry = (CAIDA.abajo / v) * CAIDA.largo;
   /** Lo deja dentro de la caja centrada en `c` (lo que sale por un lado entra por el otro). */
   const envolver = (x: number, c: number, lado: number) => x - lado * Math.floor((x - c) / lado + 0.5);
+  /** Cuántas gotas se mueven y se dibujan (la calidad gráfica, decisión 106). */
+  let n = GOTAS;
 
   return {
     objeto: lineas as THREE.Object3D,
@@ -44,7 +46,7 @@ export function crearLluvia() {
       if (!lineas.visible) return;
       (lineas.material as THREE.LineBasicMaterial).opacity = 0.4 * cuanto;
       const paso = Math.min(dt, 0.1);
-      for (let i = 0; i < GOTAS; i++) {
+      for (let i = 0; i < n; i++) {
         const x = envolver(gotas[i * 3]! + CAIDA.lado * paso, camara.x, CAJA.ancho);
         const y = envolver(gotas[i * 3 + 1]! - CAIDA.abajo * paso, camara.y, CAJA.alto);
         const z = envolver(gotas[i * 3 + 2]!, camara.z, CAJA.ancho);
@@ -54,6 +56,11 @@ export function crearLluvia() {
         pos.set([x, y, z, x - rx, y + ry, z], i * 6);
       }
       atr.needsUpdate = true;
+    },
+    /** Qué parte de las gotas cae (0-1; la calidad gráfica, decisión 106). */
+    cantidad(f: number) {
+      n = Math.round(GOTAS * Math.min(Math.max(f, 0), 1));
+      g.setDrawRange(0, n * 2);
     },
   };
 }

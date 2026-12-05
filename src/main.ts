@@ -30,6 +30,7 @@ import { crearMenuPausa } from './ui/pausa.ts';
 import { ESCENARIOS, posicionSaliente, puntoDeSalida, tramoEnAltura } from './reglas/torre.ts';
 import { aplicarALaPagina, nombreEscenario, t } from './idiomas/idioma.ts';
 import { ajustes, alCambiarAjustes } from './nucleo/ajustes.ts';
+import { CALIDADES, PERFILES, empezarAuto, nivelInicial, pasoAuto, type Calidad, type Nivel } from './nucleo/calidad.ts';
 import { crearCamaraTerceraPersona, giroHaciaPared } from './mundo/camara.ts';
 import { crearCueva } from './mundo/cueva.ts';
 import { crearEscena, mezclaEscenario, mezclaExterior } from './mundo/escena.ts';
@@ -238,7 +239,12 @@ const puesto = sala ? Math.max(sala.miembros().findIndex((m) => m.id === sala.yo
 
 const lienzo = document.querySelector<HTMLCanvasElement>('#lienzo')!;
 // En el móvil (pantalla táctil): la escena más ligera y los controles en la pantalla (decisión 069).
-const mundo = crearEscena(lienzo, tactil);
+// La calidad gráfica (decisión 106): la de Ajustes o, para probar, ?calidad=baja|media|alta|auto (no se guarda).
+const calidadUrl = parametros.get('calidad') as Calidad | null;
+const calidadPedida = (): Calidad => (calidadUrl && CALIDADES.includes(calidadUrl) ? calidadUrl : ajustes().calidad);
+let nivelGrafico: Nivel = nivelInicial(calidadPedida(), tactil);
+let calidadAuto = empezarAuto(tactil);
+const mundo = crearEscena(lienzo, PERFILES[nivelGrafico]);
 const entrada = crearEntrada(lienzo);
 const controlesTactiles = tactil
   ? crearControlesTactiles(document.querySelector<HTMLElement>('#tactil')!, {
@@ -393,6 +399,33 @@ const avioneta = crearAvioneta();
 const tren = crearTren();
 // Los fragmentos y los murciélagos, siempre (hay en la montaña y en el Palau: los rat penats).
 mundo.escena.add(...deLaMontana, valencia.grupo, madrid.grupo, paris.grupo, gallos.grupo, londres.grupo, cuervos.grupo, lluvia.objeto, nuevaYork.grupo, ratas.grupo, roma.grupo, gatos.grupo, elCairo.grupo, camellos.grupo, avioneta.grupo, tren.grupo, fragmentos.grupo, murcielagos.grupo, banderines.grupo, estrellasCima.grupo);
+
+// Aplica un nivel de calidad gráfica a todo lo que dibuja (decisión 106): la escena (resolución y sombras),
+// las partículas, la nieve, la lluvia, los murciélagos (niveles de detalle) y las vistas lejanas de las ciudades.
+const vistasLejanas: THREE.Object3D[] = [];
+mundo.escena.traverse((o) => {
+  if (o.name.startsWith('vistas-')) vistasLejanas.push(o);
+});
+function aplicarNivelGrafico(nivel: Nivel) {
+  nivelGrafico = nivel;
+  const p = PERFILES[nivel];
+  mundo.aplicarCalidad(p);
+  particulas.cantidad(p.particulas);
+  nieve.cantidad(p.particulas);
+  lluvia.cantidad(p.particulas);
+  murcielagos.calidad(p);
+  for (const v of vistasLejanas) v.visible = p.vistasLejanas;
+}
+aplicarNivelGrafico(nivelGrafico);
+// Al cambiarla en Ajustes, al momento (en Auto, se vuelve a empezar desde el nivel del dispositivo).
+let calidadAntes = calidadPedida();
+alCambiarAjustes(() => {
+  const ahora = calidadPedida();
+  if (ahora === calidadAntes) return;
+  calidadAntes = ahora;
+  calidadAuto = empezarAuto(tactil);
+  aplicarNivelGrafico(nivelInicial(ahora, tactil));
+});
 /**
  * Enseña la montaña, Valencia, Madrid o París (nunca dos a la vez: están
  * lejos y gastaría). `palau`: en Valencia, junto al costado de la subida.
@@ -1875,7 +1908,7 @@ const bucle = crearBucle({
 
     const segundos = partida.tiempo + alfa * (1 / 60);
     fragmentos.animar(segundos);
-    murcielagos.actualizar(segundos);
+    murcielagos.actualizar(segundos, mundo.camara.position);
     // Las águilas, solo por fuera (en la cueva no se ven y no gastan; en Valencia no hay).
     aguilas.grupo.visible = !enCiudad && pintado.y > BASE_LADERA - 30;
     if (aguilas.grupo.visible) aguilas.actualizar(segundos);
@@ -1918,7 +1951,12 @@ const bucle = crearBucle({
     // Las luces (y la caja de las sombras) siguen al escalador o, volando, a la avioneta.
     mundo.pintar(pose ?? pintado);
     fps.contar(dtReal);
-    panel.actualizar(dtReal, { semilla, altura: e.y, postura: e.postura });
+    // En Auto, la calidad baja (o sube) según los fps de verdad (decisión 106).
+    if (calidadPedida() === 'auto') {
+      const nuevo = pasoAuto(calidadAuto, dtReal);
+      if (nuevo) aplicarNivelGrafico(nuevo);
+    }
+    panel.actualizar(dtReal, { semilla, altura: e.y, postura: e.postura, calidad: calidadPedida() === 'auto' ? `${nivelGrafico} (auto)` : nivelGrafico });
     // Los fragmentos son por tramo (3 en cada uno): se cuentan los del tramo en el que estás.
     const enTramo = tramoEnAltura(e.y, lugar);
     hud.actualizar({
@@ -2081,6 +2119,42 @@ if (import.meta.env.DEV) Object.assign(window, {
       particulas.soltar(efecto, e.x, e.y + (efecto === 'polvo' ? 0.05 : 1.5), e.z, cuantas, efecto === 'polvo' ? colorPolvo(e.x, e.y, e.z) : undefined);
     },
     /** Lo que ocupa cada parte de la escena en la tarjeta gráfica (MB de geometría; decisión 069, para el móvil). */
+    /**
+     * Lo que cuesta dibujar cada parte de lo que se ve (decisión 106): apaga una a una las partes de cada
+     * grupo visible de la escena, vuelve a pintar y apunta cuántas llamadas y triángulos se ahorran (y,
+     * aparte, cuántos solo de su sombra). `grupo/parte` = el nombre de la parte (o su número en el `grupo.add(…)`).
+     */
+    costePorParte() {
+      const medir = () => {
+        mundo.renderer.render(mundo.escena, mundo.camara);
+        const { calls, triangles } = mundo.renderer.info.render;
+        return { calls, triangles };
+      };
+      const total = medir();
+      const partes: { parte: string; llamadas: number; triangulos: number; sombraLlamadas: number; sombraTriangulos: number }[] = [];
+      mundo.escena.children.forEach((hijo, i) => {
+        if (!hijo.visible) return;
+        const nombre = hijo.name || `${hijo.type}${i}`;
+        const piezas = hijo.children.length > 1 ? hijo.children : [hijo];
+        piezas.forEach((p, j) => {
+          if (!p.visible) return;
+          p.visible = false;
+          const sin = medir();
+          p.visible = true;
+          // Y solo su sombra: sin que la proyecte (lo que se ahorra en la pasada de las sombras).
+          const proyectan: THREE.Object3D[] = [];
+          p.traverse((o) => {
+            if (o.castShadow) proyectan.push(o);
+          });
+          for (const o of proyectan) o.castShadow = false;
+          const sinSombra = medir();
+          for (const o of proyectan) o.castShadow = true;
+          const ahorro = { llamadas: total.calls - sin.calls, triangulos: total.triangles - sin.triangles, sombraLlamadas: total.calls - sinSombra.calls, sombraTriangulos: total.triangles - sinSombra.triangles };
+          if (ahorro.llamadas > 0 || ahorro.triangulos > 0) partes.push({ parte: piezas.length > 1 ? `${nombre}/${p.name || j}` : nombre, ...ahorro });
+        });
+      });
+      return { total, partes: partes.sort((a, b) => b.triangulos - a.triangulos) };
+    },
     memoria() {
       const mb: Record<string, number> = {};
       const vistas = new Set<THREE.BufferGeometry>();

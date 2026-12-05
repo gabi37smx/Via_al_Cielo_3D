@@ -24,7 +24,7 @@ Eres un escalador (o una escaladora) que sube **todo lo alto que puede**: empiez
 | En red: mirar a los demás (ya en la meta) | C | | **👁** |
 | En red: reacciones 👏 😂 😱 🔥 | 1, 2, 3, 4 | | sus botones (abajo) |
 
-**Ajustes** (decisión 076): en el menú y en la pausa, **⚙ Ajustes** deja bajar el volumen de la música y el de los efectos, cambiar la sensibilidad de la cámara, invertirla arriba y abajo, esconder los fps, quitar el **lobo compañero** y quitar el **temblor de la cámara** (decisión 105). Se recuerdan.
+**Ajustes** (decisión 076): en el menú y en la pausa, **⚙ Ajustes** deja bajar el volumen de la música y el de los efectos, cambiar la sensibilidad de la cámara, invertirla arriba y abajo, esconder los fps, quitar el **lobo compañero**, quitar el **temblor de la cámara** (decisión 105) y elegir la **calidad gráfica** (decisión 106): **Auto** (de fábrica: se ajusta sola, baja si el juego va a tirones), **Baja** (para un PC viejo: sin sombras ni vistas lejanas, menos partículas y algo menos nítido), **Media** o **Alta**. Se recuerdan.
 
 **En tres idiomas** (decisión 072): castellano, valencià e inglés. Se cambia arriba a la derecha del menú de inicio: pulsa el idioma de ahora (**ES ▾**) y elige otro de los que bajan. Se recuerda (es el mismo idioma que el del portfolio y el juego 2D). La primera vez, sale el del navegador.
 

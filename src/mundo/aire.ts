@@ -162,9 +162,16 @@ export function crearNieve() {
   grupo.name = 'nieve';
   grupo.add(copos, lineas);
   let reloj = 0;
+  /** Cuántos copos se mueven y se dibujan (la calidad gráfica, decisión 106). */
+  let n = COPOS;
 
   return {
     grupo,
+    /** Qué parte de los copos cae (0-1; la calidad gráfica, decisión 106). */
+    cantidad(f: number) {
+      n = Math.round(COPOS * Math.min(Math.max(f, 0), 1));
+      geometria.setDrawRange(0, n);
+    },
     /**
      * `centro`: la cámara. `viento`: velocidad del aire (m/s, ya con su
      * fuerza). `rafaga`: 0-1, cuánto sopla. `fuera`: 0-1, cuánto se está al
@@ -178,7 +185,7 @@ export function crearNieve() {
       // Los copos van con el aire: un poco más deprisa que el viento de verdad, para que se note.
       const vx = 0.4 + viento.x * 2.2;
       const vz = 0.2 + viento.z * 2.2;
-      for (let i = 0; i < COPOS; i++) {
+      for (let i = 0; i < n; i++) {
         const k = i * 3;
         const mecerse = Math.sin(reloj * 1.3 + fases[i]!) * 0.35;
         posiciones[k] = envolver(posiciones[k]! + (vx + mecerse) * dt, centro.x, CAJA.ancho);
