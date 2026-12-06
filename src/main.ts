@@ -18,7 +18,7 @@ import { crearAudio } from './sonido/audio.ts';
 import { crearOido, sonidosDelPaso } from './sonido/sucesos.ts';
 import { crearBucle } from './nucleo/bucle.ts';
 import { crearEntrada } from './nucleo/entrada.ts';
-import { REGLAS, murcielagoCerca, type Jugada } from './reglas/partida.ts';
+import { REGLAS, avesCerca, murcielagoCerca, type Jugada } from './reglas/partida.ts';
 import { BASE_LADERA, CIMA, TUNEL, aLocal, aMundo, alturaEnSaliente, centroSaliente, conCrampones, dCara, ejes, salidaLadera, type Limite } from './reglas/ladera.ts';
 import { crearCorredor, pasoCorredor, ponerEnEtapa, type Corredor } from './reglas/carrera.ts';
 import { crearMundo } from './reglas/mundo.ts';
@@ -147,11 +147,13 @@ import { VIAJE_PORTAL, faseLlegadaParis } from './reglas/viajePortal.ts';
 import { crearBanderines } from './mundo/controles.ts';
 import { crearOsosVista } from './mundo/osos.ts';
 import { crearLoboVista } from './mundo/loboCompanero.ts';
+import { crearOndasAullido } from './mundo/ondasAullido.ts';
 import { abalanzarse, crearCompanero, guiarA, pasoCompanero, sitioDetras } from './bots/companero.ts';
 import { OSOS, ahuyentarOso, crearOsos, osoCazandoCerca, osoPersiguiendoCerca } from './reglas/osos.ts';
 import { VENDEDORES, aLaVenta, chocaPuesto, comprarComida, vendedorDe, type Vendedor } from './reglas/vendedores.ts';
 import { crearVendedores } from './mundo/vendedores.ts';
 import { PODERES_LOBO, nivelLobo, poderesLobo, subeDeNivel, tocaAhuyentar, type PoderesLobo } from './reglas/poderesLobo.ts';
+import { ESPANTO, espantar, olvidarHuidas, type Espantadas } from './reglas/espanto.ts';
 import { ACECHO, ahuyentarAcecho, cazadorAcecho, crearAcecho, golpeoAcecho, pasoAcecho, reiniciarAcecho, type AnimalAcecho } from './reglas/acecho.ts';
 import { crearEstrellasDeCima } from './mundo/estrellas.ts';
 import { REACCIONES, crearBocadillos } from './mundo/reacciones.ts';
@@ -398,6 +400,8 @@ let monedasCogidas = new Set<number>();
 // El acecho (decisión 112): las ratas, los gatos y los camellos que te ven salen de su recta a por ti (de uno en uno).
 // Como los osos, cada jugador el suyo: a los rivales del ordenador les siguen pasando por su recta.
 const acecho = crearAcecho();
+// Las aves que ha espantado el lobo aullando (decisión 118): mientras huyen, no golpean.
+const espantadas: Espantadas = new Map();
 /** Los animales del suelo cerca del escalador, donde estarían en su recta en `t`. */
 function animalesAcecho(t: number): AnimalAcecho[] {
   const e = jugador.escalador;
@@ -744,6 +748,9 @@ mundo.escena.add(paracaidas.vela);
 let companero = crearCompanero(0, 0, 0);
 const loboVista = crearLoboVista();
 mundo.escena.add(loboVista.grupo);
+// Las ondas del aullido, como en un estanque (decisión 118).
+const ondas = crearOndasAullido();
+mundo.escena.add(ondas.grupo);
 // Los vendedores de La Expedición (decisión 114): solo se pinta el de la ciudad en la que se juega.
 const vendedoresVista = crearVendedores(modelos, (c) => t('vendeLetrero', { comida: t(`comida_${c}` as Clave), precio: VENDEDORES.precio }));
 mundo.escena.add(vendedoresVista.grupo);
@@ -1087,6 +1094,7 @@ function reiniciar(puestoCarrera?: number) {
   empezarCapitulo();
   monedasCogidas = new Set();
   reiniciarAcecho(acecho);
+  espantadas.clear();
   monedas.mostrarTodas();
   // La avioneta vuelve a esperar en la cima (o, con ?valencia=1, se empieza ya allí).
   viaje.reiniciar();
@@ -1965,7 +1973,8 @@ const bucle = crearBucle({
     const pantallaJugador = carrera ? carrera.pantallaActual() : pantallas[0]!;
     // El acecho (decisión 112): los animales del suelo que te ven salen a por ti; su desvío solo cuenta para ti.
     pasoAcecho(acecho, animalesAcecho(tiempo), jugador.escalador, paso, puedeIrAnimal);
-    const peligrosJugador = acecho.desvios.size > 0 ? { ...peligros, desvios: acecho.desvios } : peligros;
+    olvidarHuidas(espantadas, jugador.partida.tiempo);
+    const peligrosJugador = acecho.desvios.size > 0 || espantadas.size > 0 ? { ...peligros, desvios: acecho.desvios, espantadas } : peligros;
     const r = pasoCorredor(jugador, ordenes, pantallaJugador, suelo, peligrosJugador, tiempo, paso, { limite: limiteConPortales, ladera: enCiudad ? undefined : ladera, rescate: carrera !== null, osos: manada });
     if (r.osoCaza && !avisoOso) {
       avisoOso = true;
@@ -2041,6 +2050,19 @@ const bucle = crearBucle({
             nombre = m === ACECHO.rata ? t('rata') : m === ACECHO.gato ? t('gato') : t('camello');
           }
           hud.avisar(t('loboAhuyenta', { animal: nombre }), 'bueno');
+          recargaLobo = pod.recarga;
+        }
+        // Las aves (decisión 118): si una se te echa encima, el lobo aúlla y huyen todas las de alrededor.
+        const centro = { x: yo.x, y: yo.y + REGLAS.centroCuerpo, z: yo.z };
+        const ave = recargaLobo === 0 ? (avesCerca(peligros, jugador.partida.tiempo, centro, PODERES_LOBO.amenaza)[0] ?? null) : null;
+        if (ave && tocaAhuyentar(pod, recargaLobo, l, yo, ave)) {
+          const huyen = avesCerca({ ...peligros, espantadas }, jugador.partida.tiempo, centro, ESPANTO.radio);
+          for (const a of huyen) espantar(espantadas, a.clave, jugador.partida.tiempo, a, yo);
+          loboVista.aullar();
+          ondas.soltar(l.x, l.y + 0.9, l.z);
+          audio.sonar('aullido', 0.9);
+          const nombre = { murcielago: enValencia(yo.x, yo.z) ? t('ratPenat') : t('murcielago'), aguila: t('aguila'), gallo: t('gallo'), cuervo: t('cuervo') }[ave.tipo];
+          hud.avisar(huyen.length > 1 ? t('loboAhuyentaAves', { animal: nombre, n: huyen.length - 1 }) : t('loboAhuyenta', { animal: nombre }), 'bueno');
           recargaLobo = pod.recarga;
         }
       }
@@ -2264,12 +2286,12 @@ const bucle = crearBucle({
     fragmentos.animar(segundos);
     monedas.animar(segundos);
     if (pieza) piezaVista.animar(segundos, Math.hypot(pieza.x - jugador.escalador.x, pieza.z - jugador.escalador.z, pieza.y - jugador.escalador.y));
-    murcielagos.actualizar(segundos, mundo.camara.position);
+    murcielagos.actualizar(segundos, mundo.camara.position, espantadas);
     // Las águilas, solo por fuera (en la cueva no se ven y no gastan; en Valencia no hay).
     aguilas.grupo.visible = !enCiudad && pintado.y > BASE_LADERA - 30;
-    if (aguilas.grupo.visible) aguilas.actualizar(segundos);
-    if (gallos.grupo.visible) gallos.actualizar(segundos);
-    if (cuervos.grupo.visible) cuervos.actualizar(segundos);
+    if (aguilas.grupo.visible) aguilas.actualizar(segundos, espantadas);
+    if (gallos.grupo.visible) gallos.actualizar(segundos, espantadas);
+    if (cuervos.grupo.visible) cuervos.actualizar(segundos, espantadas);
     if (ratas.grupo.visible) ratas.actualizar(segundos, acecho.desvios);
     if (gatos.grupo.visible) gatos.actualizar(segundos, acecho.desvios);
     if (camellos.grupo.visible) camellos.actualizar(segundos, acecho.desvios);
@@ -2292,6 +2314,7 @@ const bucle = crearBucle({
     elCairo.actualizar(mundo.camara.position, performance.now() / 1000, faseLlegadaParis(tLlegadaElCairo), faseApertura(tPortalTokio));
     brillosDePortales(dtReal);
     particulas.actualizar(dtReal, mundo.renderer.domElement.height, mundo.camara);
+    ondas.actualizar(dtReal);
     const enEtapa = carrera && carrera.estado.fase !== 'esperando' && carrera.estado.fase !== 'terminada';
     banderines.actualizar(enEtapa ? carrera.pantallaActual().indice : -1, partida.alturaMaxima);
     estrellasCima.actualizar(carrera?.estado.fase === 'enCurso' ? carrera.pantallaActual().indice : -1, carrera?.misEstrellas() ?? new Set(), segundos);
@@ -2469,6 +2492,28 @@ if (import.meta.env.DEV) Object.assign(window, {
       Object.assign(jugador.escalador, { x, y: p.y + 0.05, z, vx: 0, vy: 0, vz: 0, enSuelo: false });
       Object.assign(anterior, { x, y: p.y + 0.05, z });
       return p.rumbo;
+    },
+    /** Pone al escalador en un saliente por debajo de un ave, a 1-2,5 m de ella (para ver el aullido, decisión 118): su altura, o null si no hay. */
+    irBajoUnAve() {
+      const t = jugador.partida.tiempo;
+      for (const a of avesCerca(peligros, t, { x: 0, y: jugador.escalador.y + 60, z: 0 }, 400)) {
+        const y = suelo(a.x, a.z, a.y - 1);
+        if (!Number.isFinite(y) || a.y - y < 1 || a.y - y > 2.5) continue;
+        Object.assign(jugador.escalador, { x: a.x, y, z: a.z, vx: 0, vy: 0, vz: 0, enSuelo: true });
+        Object.assign(anterior, { x: a.x, y, z: a.z });
+        return y;
+      }
+      return null;
+    },
+    /** El lobo aúlla ya y espanta a las aves que tengas cerca (decisión 118; sin esperar a que se te echen encima): cuántas huyen. */
+    aullar() {
+      const yo = jugador.escalador;
+      const huyen = avesCerca({ ...peligros, espantadas }, jugador.partida.tiempo, { x: yo.x, y: yo.y + REGLAS.centroCuerpo, z: yo.z }, ESPANTO.radio);
+      for (const a of huyen) espantar(espantadas, a.clave, jugador.partida.tiempo, a, yo);
+      loboVista.aullar();
+      ondas.soltar(companero.cuerpo.x, companero.cuerpo.y + 0.9, companero.cuerpo.z);
+      audio.sonar('aullido', 0.9);
+      return huyen.length;
     },
     /** Pone al escalador dentro de la grieta, a 440 m, delante de la entrada del pasillo (para probar la salida). */
     irAlPasillo() {

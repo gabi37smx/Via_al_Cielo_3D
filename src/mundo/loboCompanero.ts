@@ -197,6 +197,8 @@ const PATAS = [
 export interface LoboVista {
   grupo: THREE.Group;
   pintar(c: Companero, alfa: number, dt: number): void;
+  /** Aúlla (decisión 118): alza el morro un rato. */
+  aullar(): void;
 }
 
 /** El ángulo `a` acercado a `b` por el camino corto, como mucho la fracción `f`. */
@@ -263,8 +265,14 @@ export function crearLoboVista(): LoboVista {
   let oliendo = 0;
   let alegria = 0;
   let inclinado = 0;
+  /** Lo que le queda aullando (s) y lo alzado que tiene el morro (0-1). */
+  let aullido = 0;
+  let morro = 0;
   return {
     grupo,
+    aullar() {
+      aullido = 1.9; // lo que dura el aullido que suena (2,2 s), sin la cola
+    },
     pintar(c, alfa, dt) {
       const e = c.cuerpo;
       const x = c.antes.x + (e.x - c.antes.x) * alfa;
@@ -312,7 +320,9 @@ export function crearLoboVista(): LoboVista {
         pie.rotation.x = -(cuerpo.rotation.x + a[0]! + a[1]! + a[2]!) * (1 - 0.5 * levanta);
       });
       // La cabeza: baja oliendo y algo arriba sentado; un leve vaivén al trote.
-      nuca.rotation.x = 0.6 * oliendo + 0.4 * sentado - 0.1 + Math.sin(fase * 2) * 0.05 * zancada;
+      aullido = Math.max(aullido - dt, 0);
+      morro = poco(morro, aullido > 0 ? 1 : 0, 7);
+      nuca.rotation.x = (0.6 * oliendo + 0.4 * sentado - 0.1 + Math.sin(fase * 2) * 0.05 * zancada) * (1 - morro) - 0.85 * morro;
       // La cola: caída paseando, más alta oliendo (contento), en el suelo sentado; se mueve de lado.
       rabo.rotation.x = -0.75 + 0.55 * sentado + 0.65 * oliendo - 0.15 * zancada;
       rabo.rotation.y = Math.sin(alegria) * (0.12 + 0.45 * oliendo);

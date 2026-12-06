@@ -11,6 +11,7 @@
  */
 import * as THREE from 'three';
 import { posicionCuervo, type Cuervo } from '../reglas/cuervos.ts';
+import { claveAve, desvioHuida, rumboHuida, type Espantadas } from '../reglas/espanto.ts';
 
 /** Triángulos en el plano x-z (y = 0), de una lista de puntos [x, z] de tres en tres. */
 function plano(puntos: readonly (readonly [number, number])[]): THREE.BufferGeometry {
@@ -123,11 +124,19 @@ export function crearCuervos(cuervos: Cuervo[]) {
 
   return {
     grupo,
-    actualizar(tiempo: number) {
+    /** `espantadas`: los que huyen del lobo (decisión 118). */
+    actualizar(tiempo: number, espantadas?: Espantadas) {
       cuervos.forEach((c, i) => {
-        const p = posicionCuervo(c, tiempo);
-        // Mira hacia donde vuela (de lado) y, en el picado, con el pico hacia abajo (luego remonta).
-        giro.setFromAxisAngle(ejeY, p.sentido > 0 ? Math.PI / 2 : -Math.PI / 2);
+        const p = { ...posicionCuervo(c, tiempo) };
+        const clave = claveAve('cuervo', i);
+        const huye = desvioHuida(espantadas, clave, tiempo);
+        if (huye) {
+          p.x += huye.x;
+          p.y += huye.y;
+          p.z += huye.z;
+        }
+        // Mira hacia donde vuela (de lado; huyendo, hacia donde huye) y, en el picado, con el pico hacia abajo (luego remonta).
+        giro.setFromAxisAngle(ejeY, rumboHuida(espantadas, clave, tiempo) ?? (p.sentido > 0 ? Math.PI / 2 : -Math.PI / 2));
         const s = Math.sin(tiempo * 0.9 + c.fase * 7);
         cabeceo.setFromAxisAngle(ejeX, 0.55 * p.picado * (s > 0 ? 1 : 0.6));
         giro.multiply(cabeceo);

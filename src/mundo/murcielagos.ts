@@ -34,6 +34,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { posicionMurcielago, rumboMurcielago, type Murcielago } from '../reglas/partida.ts';
+import { claveAve, desvioHuida, rumboHuida, type Espantadas } from '../reglas/espanto.ts';
 import { PERFILES, detalleA, type Perfil } from '../nucleo/calidad.ts';
 
 const PELO = new THREE.Color(0x5e4b40);
@@ -287,12 +288,19 @@ export function crearMurcielagos(murcielagos: Murcielago[]) {
       perfil = p;
       for (const m of proyectan) m.castShadow = p.sombrasPequenas;
     },
-    /** `camara`: desde dónde se mira (los lejanos, sencillos o sin dibujar). */
-    actualizar(tiempo: number, camara: THREE.Vector3Like) {
+    /** `camara`: desde dónde se mira (los lejanos, sencillos o sin dibujar). `espantadas`: los que huyen del lobo (decisión 118). */
+    actualizar(tiempo: number, camara: THREE.Vector3Like, espantadas?: Espantadas) {
       let kc = 0;
       let kl = 0;
-      for (const m of murcielagos) {
-        const p = posicionMurcielago(m, tiempo);
+      for (const [n, m] of murcielagos.entries()) {
+        const p = { ...posicionMurcielago(m, tiempo) };
+        const clave = claveAve('murcielago', n);
+        const huye = desvioHuida(espantadas, clave, tiempo);
+        if (huye) {
+          p.x += huye.x;
+          p.y += huye.y;
+          p.z += huye.z;
+        }
         const detalle = detalleA(Math.hypot(p.x - camara.x, p.y - camara.y, p.z - camara.z), perfil);
         if (detalle === 'nada') continue;
         const piezas = detalle === 'cerca' ? cerca : lejos;
@@ -300,7 +308,7 @@ export function crearMurcielagos(murcielagos: Murcielago[]) {
         const fase = tiempo * ALETEO + m.fase;
         // Mira hacia donde vuela (la tangente de su vuelta o, en línea recta,
         // hacia donde va) y sube un poco en cada golpe de ala hacia abajo.
-        giro.setFromAxisAngle(ejeY, rumboMurcielago(m, tiempo));
+        giro.setFromAxisAngle(ejeY, rumboHuida(espantadas, clave, tiempo) ?? rumboMurcielago(m, tiempo));
         base.compose(pos.set(p.x, p.y - 0.05 * TAMANO * Math.cos(fase), p.z), giro, tamano);
         piezas.cuerpos.setMatrixAt(i, base);
         for (const lado of [1, -1] as const) {

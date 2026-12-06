@@ -24,7 +24,8 @@ describe('los vendedores de La Expedición (decisión 114)', () => {
     expect(comidas).toEqual(['horchata', 'calamares', 'crepe', 'fishchips', 'perrito', 'pizza', 'falafel']);
   });
 
-  it('su puesto está en sitio libre, se llega andando delante del mostrador y no tapa ningún escondite', { timeout: 60_000 }, () => {
+  // Lenta (busca andando en cada ciudad: ~20 s sola); con todas las pruebas a la vez, el ordenador cargado pasaba de 60 s.
+  it('su puesto está en sitio libre, se llega andando delante del mostrador y no tapa ningún escondite', { timeout: 120_000 }, () => {
     for (const p of pantallas.slice(3)) {
       const v = vendedorDe(p.indice, p.base)!;
       // Libre: en todo el sitio del puesto se podría estar de pie (no se mete en ningún edificio).
