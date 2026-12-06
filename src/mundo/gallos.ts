@@ -7,6 +7,7 @@
  */
 import * as THREE from 'three';
 import { posicionGallo, type Gallo } from '../reglas/gallos.ts';
+import { claveAve, desvioHuida, rumboHuida, type Espantadas } from '../reglas/espanto.ts';
 
 /** Un ala: un abanico plano (en el plano x-z), desde el hombro hacia fuera. */
 function geometriaAla(): THREE.BufferGeometry {
@@ -54,11 +55,19 @@ export function crearGallos(gallos: Gallo[]) {
 
   return {
     grupo,
-    actualizar(tiempo: number) {
+    /** `espantadas`: los que huyen del lobo (decisión 118). */
+    actualizar(tiempo: number, espantadas?: Espantadas) {
       gallos.forEach((g, i) => {
-        const p = posicionGallo(g, tiempo);
-        // Mira hacia donde vuela (de lado: +x o −x).
-        giro.setFromAxisAngle(ejeY, p.sentido > 0 ? Math.PI / 2 : -Math.PI / 2);
+        const p = { ...posicionGallo(g, tiempo) };
+        const clave = claveAve('gallo', i);
+        const huye = desvioHuida(espantadas, clave, tiempo);
+        if (huye) {
+          p.x += huye.x;
+          p.y += huye.y;
+          p.z += huye.z;
+        }
+        // Mira hacia donde vuela (de lado: +x o −x; huyendo, hacia donde huye).
+        giro.setFromAxisAngle(ejeY, rumboHuida(espantadas, clave, tiempo) ?? (p.sentido > 0 ? Math.PI / 2 : -Math.PI / 2));
         base.compose(pos.set(p.x, p.y, p.z), giro, tamano);
         cuerpos.setMatrixAt(i, tmp.multiplyMatrices(base, cuerpoForma));
         cabezas.setMatrixAt(i, tmp.multiplyMatrices(base, cabeza));

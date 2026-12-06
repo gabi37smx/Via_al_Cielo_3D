@@ -7,6 +7,7 @@
  */
 import * as THREE from 'three';
 import { posicionAguila, type Aguila } from '../reglas/aire.ts';
+import { claveAve, desvioHuida, rumboHuida, type Espantadas } from '../reglas/espanto.ts';
 
 /* ---------- Las águilas ---------- */
 
@@ -64,13 +65,21 @@ export function crearAguilas(aguilas: Aguila[]) {
 
   return {
     grupo,
-    actualizar(tiempo: number) {
+    /** `espantadas`: las que huyen del lobo (decisión 118). */
+    actualizar(tiempo: number, espantadas?: Espantadas) {
       aguilas.forEach((a, i) => {
-        const p = posicionAguila(a, tiempo);
+        const p = { ...posicionAguila(a, tiempo) };
+        const clave = claveAve('aguila', i);
+        const huye = desvioHuida(espantadas, clave, tiempo);
+        if (huye) {
+          p.x += huye.x;
+          p.y += huye.y;
+          p.z += huye.z;
+        }
         // Mira hacia donde vuela: a lo largo de la cara (T = (−sen, cos) del ángulo del pasillo).
         const dx = -Math.sin(a.angulo) * p.sentido;
         const dz = Math.cos(a.angulo) * p.sentido;
-        giro.setFromAxisAngle(ejeY, Math.atan2(dx, dz));
+        giro.setFromAxisAngle(ejeY, rumboHuida(espantadas, clave, tiempo) ?? Math.atan2(dx, dz));
         base.compose(pos.set(p.x, p.y, p.z), giro, tamano);
 
         cuerpos.setMatrixAt(i, tmp.multiplyMatrices(base, cuerpoForma));

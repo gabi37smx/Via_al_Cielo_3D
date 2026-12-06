@@ -19,6 +19,7 @@ import { CUERVOS, posicionCuervo, type Cuervo } from './cuervos.ts';
 import { RATAS, muerdeRata, type Rata } from './ratas.ts';
 import { GATOS, aranaGato, type Gato } from './gatos.ts';
 import { CAMELLOS, golpeaCamello, type Camello } from './camellos.ts';
+import { claveAve, huyendo, type Espantadas, type TipoAve } from './espanto.ts';
 
 export const REGLAS = {
   vidaInicial: 100,
@@ -254,6 +255,41 @@ export interface Peligros {
   camellos?: Camello[];
   /** Lo que se han desviado de su recta a por este jugador las ratas, los gatos y los camellos (su acecho, decisión 112); sin él, ninguno. */
   desvios?: Desvios;
+  /** Las aves que ha espantado el lobo de este jugador (decisión 118): mientras huyen, no golpean. Sin ellas, ninguna. */
+  espantadas?: Espantadas;
+}
+
+/** Un ave que pasa cerca: cuál es y dónde está. */
+export interface AveCerca {
+  tipo: TipoAve;
+  clave: string;
+  x: number;
+  y: number;
+  z: number;
+  distancia: number;
+}
+
+/**
+ * Las aves (murciélagos, águilas, gallos y cuervos) a menos de `radio` m de
+ * `punto`, de la más cerca a la más lejos, sin las que ya huyen (decisión 118).
+ */
+export function avesCerca(mundo: Peligros, tiempo: number, punto: Punto, radio: number): AveCerca[] {
+  const hay: AveCerca[] = [];
+  const mirar = <T extends { y: number }>(tipo: TipoAve, lista: readonly T[] | undefined, posicion: (a: T, t: number) => Punto) => {
+    (lista ?? []).forEach((a, i) => {
+      if (Math.abs(a.y - punto.y) > radio + 3) return;
+      const clave = claveAve(tipo, i);
+      if (huyendo(mundo.espantadas, clave, tiempo)) return;
+      const p = posicion(a, tiempo);
+      const d = distancia(punto, p);
+      if (d <= radio) hay.push({ tipo, clave, x: p.x, y: p.y, z: p.z, distancia: d });
+    });
+  };
+  mirar('murcielago', mundo.murcielagos, posicionMurcielago);
+  mirar('aguila', mundo.aguilas, posicionAguila);
+  mirar('gallo', mundo.gallos, posicionGallo);
+  mirar('cuervo', mundo.cuervos, posicionCuervo);
+  return hay.sort((a, b) => a.distancia - b.distancia);
 }
 
 export function crearPartida(): Partida {
@@ -330,8 +366,9 @@ export function pasoPartida(p: Partida, s: Situacion, mundo: Peligros, paso: num
 
   // Murciélagos: un golpe y 1,5 s de invulnerabilidad.
   if (p.invulnerable === 0) {
-    for (const m of mundo.murcielagos) {
+    for (const [i, m] of mundo.murcielagos.entries()) {
       if (Math.abs(m.y - cuerpo.y) > 3) continue; // lejos en altura: ni se calcula
+      if (huyendo(mundo.espantadas, claveAve('murcielago', i), p.tiempo)) continue; // espantado por el lobo (decisión 118)
       if (distancia(cuerpo, posicionMurcielago(m, p.tiempo)) <= REGLAS.radioGolpe) {
         danar(p, REGLAS.danioMurcielago);
         p.invulnerable = REGLAS.invulnerabilidad;
@@ -344,8 +381,9 @@ export function pasoPartida(p: Partida, s: Situacion, mundo: Peligros, paso: num
 
   // Águilas: igual, pero quitan más (15, como en el 2D).
   if (p.invulnerable === 0) {
-    for (const a of mundo.aguilas ?? []) {
+    for (const [i, a] of (mundo.aguilas ?? []).entries()) {
       if (Math.abs(a.y - cuerpo.y) > 3) continue;
+      if (huyendo(mundo.espantadas, claveAve('aguila', i), p.tiempo)) continue;
       if (distancia(cuerpo, posicionAguila(a, p.tiempo)) <= AIRE.radioGolpeAguila) {
         danar(p, AIRE.danioAguila);
         p.invulnerable = REGLAS.invulnerabilidad;
@@ -358,8 +396,9 @@ export function pasoPartida(p: Partida, s: Situacion, mundo: Peligros, paso: num
 
   // Gallos: igual (10, como en el 2D).
   if (p.invulnerable === 0) {
-    for (const g of mundo.gallos ?? []) {
+    for (const [i, g] of (mundo.gallos ?? []).entries()) {
       if (Math.abs(g.y - cuerpo.y) > 3) continue;
+      if (huyendo(mundo.espantadas, claveAve('gallo', i), p.tiempo)) continue;
       if (distancia(cuerpo, posicionGallo(g, p.tiempo)) <= GALLOS.radioGolpe) {
         danar(p, GALLOS.danio);
         p.invulnerable = REGLAS.invulnerabilidad;
@@ -372,8 +411,9 @@ export function pasoPartida(p: Partida, s: Situacion, mundo: Peligros, paso: num
 
   // Cuervos (decisión 065): igual, 10. Se lanzan en picado desde arriba: se miran también los que vuelan algo más alto.
   if (p.invulnerable === 0) {
-    for (const c of mundo.cuervos ?? []) {
+    for (const [i, c] of (mundo.cuervos ?? []).entries()) {
       if (c.y - cuerpo.y > 5 || cuerpo.y - c.y > 3) continue;
+      if (huyendo(mundo.espantadas, claveAve('cuervo', i), p.tiempo)) continue;
       if (distancia(cuerpo, posicionCuervo(c, p.tiempo)) <= CUERVOS.radioGolpe) {
         danar(p, CUERVOS.danio);
         p.invulnerable = REGLAS.invulnerabilidad;
