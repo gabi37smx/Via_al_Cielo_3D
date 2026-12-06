@@ -297,35 +297,83 @@ function rugido(ctx: Contexto, destino: AudioNode, t0: number, f0: number, fuerz
 }
 
 /**
- * El AULLIDO del lobo compañero (decisión 094): una voz limpia que sube
- * despacio, se sostiene temblando (vibrato) y cae, con un armónico suave
- * encima y el aliento por debajo: «auuuuuu».
+ * El AULLIDO del lobo compañero (decisiones 094 y 118). Gabi: «hace tipo
+ * uuuuooo, le faltaría un AAuuuuuuu, como hacen los lobos». Un lobo de verdad
+ * abre con una «A» grave y sube de golpe de tono; luego cierra la boca en una
+ * «U» larga que se sostiene (subiendo un poco y temblando cada vez más) y al
+ * final cae despacio, apagándose. Aquí:
+ * - la voz es rica en armónicos (diente de sierra) y pasa por dos FORMANTES,
+ *   los filtros de la boca, que van de los de la «A» (abierta: 800 y 1250 Hz)
+ *   a los de la «U» (cerrada: 380 y 800 Hz); debajo, la fundamental limpia;
+ * - el tono: grave al empezar, sube rápido (el «AA»), se sostiene subiendo un
+ *   poco (el «uuuu») y cae al final;
+ * - el temblor (vibrato) empieza en nada y crece, como quien sostiene la nota;
+ * - el volumen: sube con la «A», se mantiene y baja mientras cae el tono;
+ * - y el aliento, un soplo suave por debajo.
  */
 function aullido(ctx: Contexto, destino: AudioNode, t0: number, f0: number, fuerza: number) {
-  const dur = 2.2;
-  const salida = envolvente(ctx, destino, t0, dur, 0.3 * fuerza, 0.35);
+  const dur = 3;
+  const A = 0.45; // lo que dura la «A» hasta cerrarse en «U» (s)
+  const salida = ctx.createGain();
+  const vol = 0.42 * fuerza;
+  salida.gain.setValueAtTime(0.0001, t0);
+  salida.gain.linearRampToValueAtTime(vol * 0.7, t0 + 0.12);
+  salida.gain.linearRampToValueAtTime(vol, t0 + A + 0.1);
+  salida.gain.linearRampToValueAtTime(vol * 0.85, t0 + 2);
+  // La caída se oye: baja de tono aún sonando y se apaga en el último cuarto de segundo.
+  salida.gain.linearRampToValueAtTime(vol * 0.35, t0 + 2.75);
+  salida.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  salida.connect(destino);
+
+  // El temblor: 5,5 veces por segundo, de nada a un 3 % del tono.
   const vibrato = ctx.createOscillator();
   vibrato.frequency.value = 5.5;
   const cuanto = ctx.createGain();
-  cuanto.gain.value = f0 * 0.025;
+  cuanto.gain.setValueAtTime(0, t0);
+  cuanto.gain.linearRampToValueAtTime(0, t0 + A);
+  cuanto.gain.linearRampToValueAtTime(f0 * 0.03, t0 + 1.6);
   vibrato.connect(cuanto);
-  for (const [mult, forma, vol] of [[1, 'sine', 1], [2, 'triangle', 0.18]] as const) {
-    const voz = ctx.createOscillator();
-    voz.type = forma;
-    voz.frequency.setValueAtTime(f0 * 0.75 * mult, t0);
-    voz.frequency.linearRampToValueAtTime(f0 * 1.2 * mult, t0 + 0.55);
-    voz.frequency.linearRampToValueAtTime(f0 * 1.15 * mult, t0 + 1.4);
-    voz.frequency.exponentialRampToValueAtTime(f0 * 0.7 * mult, t0 + dur);
-    cuanto.connect(voz.frequency);
+  const tonoDe = (o: OscillatorNode, mult: number) => {
+    o.frequency.setValueAtTime(f0 * 0.6 * mult, t0);
+    o.frequency.exponentialRampToValueAtTime(f0 * mult, t0 + A); // el «AA»: sube de golpe
+    o.frequency.linearRampToValueAtTime(f0 * 1.08 * mult, t0 + 1.9); // el «uuuu»: algo más arriba
+    o.frequency.exponentialRampToValueAtTime(f0 * 0.62 * mult, t0 + dur); // y cae
+    cuanto.connect(o.frequency);
+  };
+
+  // La garganta (diente de sierra) por la boca: dos formantes que van de la «A» a la «U».
+  const garganta = ctx.createOscillator();
+  garganta.type = 'sawtooth';
+  tonoDe(garganta, 1);
+  for (const [a, u, q, v] of [
+    [800, 380, 5, 0.55],
+    [1250, 800, 7, 0.3],
+  ] as const) {
+    const boca = ctx.createBiquadFilter();
+    boca.type = 'bandpass';
+    boca.Q.value = q;
+    boca.frequency.setValueAtTime(a, t0);
+    boca.frequency.setValueAtTime(a, t0 + 0.08);
+    boca.frequency.exponentialRampToValueAtTime(u, t0 + A + 0.15);
     const g = ctx.createGain();
-    g.gain.value = vol;
-    voz.connect(g).connect(salida);
-    voz.start(t0);
-    voz.stop(t0 + dur + 0.05);
+    g.gain.value = v;
+    garganta.connect(boca).connect(g).connect(salida);
   }
-  soplo(ctx, destino, { filtro: 'bandpass', desde: 900, hasta: 700, q: 2, t0, dur: dur * 0.9, vol: 0.03 * fuerza, ataque: 0.3 });
-  vibrato.start(t0);
-  vibrato.stop(t0 + dur + 0.05);
+  // La fundamental, limpia: le da cuerpo a la «U».
+  const voz = ctx.createOscillator();
+  voz.type = 'sine';
+  tonoDe(voz, 1);
+  const gVoz = ctx.createGain();
+  gVoz.gain.setValueAtTime(0.25, t0);
+  gVoz.gain.linearRampToValueAtTime(0.6, t0 + A + 0.2);
+  voz.connect(gVoz).connect(salida);
+
+  // El aliento, por debajo (más al abrir la boca).
+  soplo(ctx, destino, { filtro: 'bandpass', desde: 1000, hasta: 600, q: 2, t0, dur: dur * 0.85, vol: 0.035 * fuerza, ataque: 0.1 });
+  for (const o of [garganta, voz, vibrato]) {
+    o.start(t0);
+    o.stop(t0 + dur + 0.05);
+  }
 }
 
 /** Campanita: un tono con un armónico «inarmónico» (como un cristal). */
@@ -378,7 +426,7 @@ export const DURACION: Record<Sonido, number> = {
   rata: 0.5,
   gato: 1.3,
   camello: 1.3,
-  aullido: 2.4,
+  aullido: 3.2,
   ladrido: 0.45,
   au: 0.55,
 };
@@ -596,7 +644,7 @@ export function tocar(ctx: Contexto, destino: AudioNode, sonido: Sonido, t0: num
       break;
     case 'aullido':
       // El lobo compañero huele un fragmento (decisión 094): «auuuuuu».
-      aullido(ctx, destino, t0, 470 * v, fuerza);
+      aullido(ctx, destino, t0, 520 * v, fuerza);
       break;
     case 'ladrido':
       // El lobo compañero llega a tu lado (decisión 094): «¡guau, guau!», dos ladridos cortos y roncos.
