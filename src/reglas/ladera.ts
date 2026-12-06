@@ -23,7 +23,7 @@
  */
 import { CONFIG } from '../config.ts';
 import { crearAzar, derivarSemilla, entre, type Azar } from './azar.ts';
-import { METROS_POR_TRAMO, RADIO_PARED, TIPOS, type TipoSaliente, HUECO_GIRO, LIBRE_SOBRE_GIRO, SUBIDA_TRAS_GIRO } from './torre.ts';
+import { METROS_POR_TRAMO, RADIO_PARED, TIPOS, type TipoSaliente, HUECO_GIRO, LIBRE_SOBRE_GIRO, SUBIDA_TRAS_GIRO, grosorSinCaberDebajo } from './torre.ts';
 
 /** El tramo de la ladera es el tercero (índice 2): de 440 a 660 m. */
 export const INDICE_LADERA = 2;
@@ -217,7 +217,8 @@ export function generarLadera(semilla: number): Ladera {
     // queda casi encima del de abajo y un salto de lado cae encima.
     const fondo = Math.min(Math.min(entre(azar, m.fondo[0], m.fondo[1]), 2.6) + subida * PENDIENTE, FONDO_MAX);
     // Tras el giro, su cara de abajo a más de un cuerpo del descansillo: si no sube bastante, más fino (decisión 085).
-    const grosor = Math.min(entre(azar, m.grosor[0], m.grosor[1]), girar && anterior ? Math.max(y - anterior.y - LIBRE_SOBRE_GIRO, 0.2) : Infinity);
+    // …y que no se quepa debajo de él (decisión 117): entre las dos cosas, su cara de abajo queda entre 1,85 y 2,3 m sobre el descansillo.
+    const grosor = grosorSinCaberDebajo(subida, Math.min(entre(azar, m.grosor[0], m.grosor[1]), girar && anterior ? Math.max(y - anterior.y - LIBRE_SOBRE_GIRO, 0.2) : Infinity));
 
     let u: number;
     if (!anterior) {

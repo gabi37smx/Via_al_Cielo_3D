@@ -8,7 +8,7 @@
  * si `techosQueTapan` no devuelve nada. LÓGICA PURA.
  */
 import { CONFIG } from '../config.ts';
-import { ASOMA_BAJO_PARADA } from './torre.ts';
+import { ASOMA_BAJO_PARADA, CARA_DE_ABAJO_MAX } from './torre.ts';
 
 const C = CONFIG.escalador;
 
@@ -87,3 +87,30 @@ export function techosQueTapan(losas: readonly Losa[], subidaFinal = 3, vuelta?:
   });
   return tapones;
 }
+
+/** Un saliente (`a`, el índice en la subida) bajo el que se cabe desde el anterior: su cara de abajo, `debajo` m por encima. */
+export interface Hueco {
+  a: number;
+  debajo: number;
+}
+
+/**
+ * Los salientes bajo los que se CABE saltando desde el anterior (decisión
+ * 117): su cara de abajo queda a más de CARA_DE_ABAJO_MAX m de donde se
+ * salta. Desde el borde, con la tecla de avanzar, el cuerpo se mete debajo y
+ * se da con la cabeza: ni sube ni se agarra. Las paradas no cuentan (se
+ * llega a ellas por encima de su borde, decisión 088). Una subida está bien
+ * si no devuelve nada.
+ */
+export function salientesBajoLosQueSeCabe(losas: readonly Losa[]): Hueco[] {
+  const hay: Hueco[] = [];
+  for (let k = 1; k < losas.length; k++) {
+    const antes = losas[k - 1]!;
+    const s = losas[k]!;
+    if (s.parada || s.y <= antes.y) continue;
+    const debajo = s.y - s.grosor - antes.y;
+    if (debajo > CARA_DE_ABAJO_MAX + 1e-9) hay.push({ a: k, debajo });
+  }
+  return hay;
+}
+
