@@ -305,38 +305,39 @@ function rugido(ctx: Contexto, destino: AudioNode, t0: number, f0: number, fuerz
  * - la voz es rica en armónicos (diente de sierra) y pasa por dos FORMANTES,
  *   los filtros de la boca, que van de los de la «A» (abierta: 800 y 1250 Hz)
  *   a los de la «U» (cerrada: 380 y 800 Hz); debajo, la fundamental limpia;
- * - el tono: grave al empezar, sube rápido (el «AA»), se sostiene subiendo un
- *   poco (el «uuuu») y cae al final;
- * - el temblor (vibrato) empieza en nada y crece, como quien sostiene la nota;
+ * - el tono: grave al empezar, sube rápido (el «AA»), se sostiene poco (el
+ *   «uu») y cae al final;
+ * - casi sin temblor (Gabi: «al vibrar parece un fantasma asustando, no un
+ *   lobo»): solo una ondulación lenta y pequeña, y más voz de garganta que
+ *   tono limpio (el tono limpio es lo que sonaba a fantasma);
  * - el volumen: sube con la «A», se mantiene y baja mientras cae el tono;
  * - y el aliento, un soplo suave por debajo.
  */
 function aullido(ctx: Contexto, destino: AudioNode, t0: number, f0: number, fuerza: number) {
-  const dur = 3;
-  const A = 0.45; // lo que dura la «A» hasta cerrarse en «U» (s)
+  const dur = 2.2;
+  const A = 0.38; // lo que dura la «A» hasta cerrarse en «U» (s)
   const salida = ctx.createGain();
   const vol = 0.42 * fuerza;
   salida.gain.setValueAtTime(0.0001, t0);
   salida.gain.linearRampToValueAtTime(vol * 0.7, t0 + 0.12);
   salida.gain.linearRampToValueAtTime(vol, t0 + A + 0.1);
-  salida.gain.linearRampToValueAtTime(vol * 0.85, t0 + 2);
+  salida.gain.linearRampToValueAtTime(vol * 0.9, t0 + 1.05);
   // La caída se oye: baja de tono aún sonando y se apaga en el último cuarto de segundo.
-  salida.gain.linearRampToValueAtTime(vol * 0.35, t0 + 2.75);
+  salida.gain.linearRampToValueAtTime(vol * 0.35, t0 + 1.95);
   salida.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
   salida.connect(destino);
 
-  // El temblor: 5,5 veces por segundo, de nada a un 3 % del tono.
+  // Una ondulación lenta y pequeña (3 veces por segundo, un 0,7 % del tono), no un temblor.
   const vibrato = ctx.createOscillator();
-  vibrato.frequency.value = 5.5;
+  vibrato.frequency.value = 3;
   const cuanto = ctx.createGain();
   cuanto.gain.setValueAtTime(0, t0);
-  cuanto.gain.linearRampToValueAtTime(0, t0 + A);
-  cuanto.gain.linearRampToValueAtTime(f0 * 0.03, t0 + 1.6);
+  cuanto.gain.linearRampToValueAtTime(f0 * 0.007, t0 + 1);
   vibrato.connect(cuanto);
   const tonoDe = (o: OscillatorNode, mult: number) => {
     o.frequency.setValueAtTime(f0 * 0.6 * mult, t0);
     o.frequency.exponentialRampToValueAtTime(f0 * mult, t0 + A); // el «AA»: sube de golpe
-    o.frequency.linearRampToValueAtTime(f0 * 1.08 * mult, t0 + 1.9); // el «uuuu»: algo más arriba
+    o.frequency.linearRampToValueAtTime(f0 * 1.05 * mult, t0 + 1.05); // el «uu»: algo más arriba, corto
     o.frequency.exponentialRampToValueAtTime(f0 * 0.62 * mult, t0 + dur); // y cae
     cuanto.connect(o.frequency);
   };
@@ -346,8 +347,8 @@ function aullido(ctx: Contexto, destino: AudioNode, t0: number, f0: number, fuer
   garganta.type = 'sawtooth';
   tonoDe(garganta, 1);
   for (const [a, u, q, v] of [
-    [800, 380, 5, 0.55],
-    [1250, 800, 7, 0.3],
+    [800, 400, 4, 0.8],
+    [1250, 820, 6, 0.4],
   ] as const) {
     const boca = ctx.createBiquadFilter();
     boca.type = 'bandpass';
@@ -364,8 +365,8 @@ function aullido(ctx: Contexto, destino: AudioNode, t0: number, f0: number, fuer
   voz.type = 'sine';
   tonoDe(voz, 1);
   const gVoz = ctx.createGain();
-  gVoz.gain.setValueAtTime(0.25, t0);
-  gVoz.gain.linearRampToValueAtTime(0.6, t0 + A + 0.2);
+  gVoz.gain.setValueAtTime(0.12, t0);
+  gVoz.gain.linearRampToValueAtTime(0.3, t0 + A + 0.2);
   voz.connect(gVoz).connect(salida);
 
   // El aliento, por debajo (más al abrir la boca).
@@ -426,7 +427,7 @@ export const DURACION: Record<Sonido, number> = {
   rata: 0.5,
   gato: 1.3,
   camello: 1.3,
-  aullido: 3.2,
+  aullido: 2.4,
   ladrido: 0.45,
   au: 0.55,
 };

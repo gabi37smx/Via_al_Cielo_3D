@@ -271,7 +271,7 @@ export function crearLoboVista(): LoboVista {
   return {
     grupo,
     aullar() {
-      aullido = 2.6; // lo que dura el aullido que suena (3 s), sin la cola
+      aullido = 1.9; // lo que dura el aullido que suena (2,2 s), sin la cola
     },
     pintar(c, alfa, dt) {
       const e = c.cuerpo;

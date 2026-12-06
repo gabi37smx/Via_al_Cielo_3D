@@ -147,6 +147,7 @@ import { VIAJE_PORTAL, faseLlegadaParis } from './reglas/viajePortal.ts';
 import { crearBanderines } from './mundo/controles.ts';
 import { crearOsosVista } from './mundo/osos.ts';
 import { crearLoboVista } from './mundo/loboCompanero.ts';
+import { crearOndasAullido } from './mundo/ondasAullido.ts';
 import { abalanzarse, crearCompanero, guiarA, pasoCompanero, sitioDetras } from './bots/companero.ts';
 import { OSOS, ahuyentarOso, crearOsos, osoCazandoCerca, osoPersiguiendoCerca } from './reglas/osos.ts';
 import { VENDEDORES, aLaVenta, chocaPuesto, comprarComida, vendedorDe, type Vendedor } from './reglas/vendedores.ts';
@@ -747,6 +748,9 @@ mundo.escena.add(paracaidas.vela);
 let companero = crearCompanero(0, 0, 0);
 const loboVista = crearLoboVista();
 mundo.escena.add(loboVista.grupo);
+// Las ondas del aullido, como en un estanque (decisión 118).
+const ondas = crearOndasAullido();
+mundo.escena.add(ondas.grupo);
 // Los vendedores de La Expedición (decisión 114): solo se pinta el de la ciudad en la que se juega.
 const vendedoresVista = crearVendedores(modelos, (c) => t('vendeLetrero', { comida: t(`comida_${c}` as Clave), precio: VENDEDORES.precio }));
 mundo.escena.add(vendedoresVista.grupo);
@@ -2055,6 +2059,7 @@ const bucle = crearBucle({
           const huyen = avesCerca({ ...peligros, espantadas }, jugador.partida.tiempo, centro, ESPANTO.radio);
           for (const a of huyen) espantar(espantadas, a.clave, jugador.partida.tiempo, a, yo);
           loboVista.aullar();
+          ondas.soltar(l.x, l.y + 0.9, l.z);
           audio.sonar('aullido', 0.9);
           const nombre = { murcielago: enValencia(yo.x, yo.z) ? t('ratPenat') : t('murcielago'), aguila: t('aguila'), gallo: t('gallo'), cuervo: t('cuervo') }[ave.tipo];
           hud.avisar(huyen.length > 1 ? t('loboAhuyentaAves', { animal: nombre, n: huyen.length - 1 }) : t('loboAhuyenta', { animal: nombre }), 'bueno');
@@ -2309,6 +2314,7 @@ const bucle = crearBucle({
     elCairo.actualizar(mundo.camara.position, performance.now() / 1000, faseLlegadaParis(tLlegadaElCairo), faseApertura(tPortalTokio));
     brillosDePortales(dtReal);
     particulas.actualizar(dtReal, mundo.renderer.domElement.height, mundo.camara);
+    ondas.actualizar(dtReal);
     const enEtapa = carrera && carrera.estado.fase !== 'esperando' && carrera.estado.fase !== 'terminada';
     banderines.actualizar(enEtapa ? carrera.pantallaActual().indice : -1, partida.alturaMaxima);
     estrellasCima.actualizar(carrera?.estado.fase === 'enCurso' ? carrera.pantallaActual().indice : -1, carrera?.misEstrellas() ?? new Set(), segundos);
@@ -2505,6 +2511,7 @@ if (import.meta.env.DEV) Object.assign(window, {
       const huyen = avesCerca({ ...peligros, espantadas }, jugador.partida.tiempo, { x: yo.x, y: yo.y + REGLAS.centroCuerpo, z: yo.z }, ESPANTO.radio);
       for (const a of huyen) espantar(espantadas, a.clave, jugador.partida.tiempo, a, yo);
       loboVista.aullar();
+      ondas.soltar(companero.cuerpo.x, companero.cuerpo.y + 0.9, companero.cuerpo.z);
       audio.sonar('aullido', 0.9);
       return huyen.length;
     },
