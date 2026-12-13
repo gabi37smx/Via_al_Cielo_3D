@@ -1,6 +1,6 @@
 /*
  * El escalador y la escaladora (idea I5), de Kenney Mini Characters (CC0),
- * con brazos, piernas y sus propias animaciones (ver docs/creditos.md):
+ * con brazos, piernas y sus propias animaciones (ver CREDITOS.md):
  * - escalador: el «trabajador», con casco de obra;
  * - escaladora: `character-female-f`, la única con pelo largo, con la ropa
  *   cambiada a rosa (jugador/paleta.ts). Los dos tienen el mismo esqueleto

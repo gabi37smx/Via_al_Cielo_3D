@@ -31,9 +31,9 @@ src/
   tienda/    la tienda «La Cordada» (decisión 115): sala3d.ts (la sala, lo expuesto y la tendera) y jugarTienda.ts (la pantalla: se carga aparte, con su escena, sus mandos y su cartel; `?tienda`)
   ui/        menús, HUD, contador de fps, paneles.ts (cómo se juega, el ranking y los créditos, para el menú y la pausa), fin.ts (el fin con el ranking), historia.ts (las tarjetas de la historia de La Expedición), tactil.ts (los controles táctiles del móvil: joystick, saltar, cámara con el dedo)
 public/modelos/ escalador.glb y escaladora.glb (Kenney, CC0) y su textura
-public/musica/  la música de cada zona (generada por Gabi con Gemini; ver docs/creditos.md). El Cairo aún no tiene: suena la compuesta
+public/musica/  la música de cada zona (generada por Gabi con Gemini; ver CREDITOS.md). El Cairo aún no tiene: suena la compuesta
 herramientas/  captura.mjs, medir.mjs, simular.ts, lobo.ts, prueba-red.mjs, prueba-ocho.mjs, sonidos.mjs
-docs/          diseno.md, como-se-juega.md, creditos.md, sesiones/
+docs/          diseno.md, como-se-juega.md, sesiones/ (los créditos, en CREDITOS.md)
 ```
 
 - La **lógica avanza a paso fijo** de 1/60 s (`src/nucleo/bucle.ts`). Nunca se mueve nada con «velocidad × dt del fotograma»: se usa el `paso` que recibe `actualizar`, y en `pintar` solo se interpola con `alfa`.
@@ -76,13 +76,13 @@ Parámetros de la dirección del juego (los atajos —`altura`, `valencia`, `mad
 - Antes de la PR: `npm run build`, `npm test` y `npm run captura` sin errores.
 - Cada sesión deja `docs/sesiones/sesion-0N.md`: qué se hizo, qué se le pidió a la IA y qué falló.
 - **`docs/como-se-juega.md`** explica las reglas para jugadores (para la presentación y el vídeo): **cada cambio que se note jugando lo actualiza** (y su tabla de escenas, si hay una forma nueva de llegar a algo).
-- Todo modelo, textura o sonido de fuera se apunta en `docs/creditos.md` con su origen y licencia.
+- Todo modelo, textura o sonido de fuera se apunta en `CREDITOS.md` con su origen y licencia.
 - **Pantallas nuevas (decisión 085): nada se atraviesa.** Lo más alto que un escalón es pared y los salientes chocan de lado y con la cabeza. Al diseñar una subida: tras cada giro del zigzag, el saliente siguiente va **al lado** del descansillo (nunca encima) y ningún saliente puede quedar encima de otro tapando el salto. **No se cabe debajo del siguiente** (decisión 117): la cara de abajo de cada saliente queda como mucho a `CARA_DE_ABAJO_MAX` (2,3 m) por encima de donde se salta; para eso, el grosor sale de `grosorSinCaberDebajo` (los que suben mucho son bloques gruesos). **Las paradas que sobresalen tienen grosor** (decisión 088): el último saliente de cada trozo asoma `ASOMA_BAJO_PARADA` por delante de su borde y queda `huecoBajoParada` por debajo (en `trozoEnCara`, pasándole la parada); la parada va también en `subidas.ts`, con su grosor en `grosores.ts`. Se añade la pantalla a `reglas/subidas.ts` y tiene que pasar las dos pruebas «REGLA DE DISEÑO» de `reglas/techos.test.ts` (ningún techo tapa un salto y no se cabe debajo del siguiente), y `npm run simular` con 20 de 20.
 
 ## Lo que no se toca
 
 - **Nada de Minecraft**: ni Steve, ni su aspecto, ni sus texturas o sonidos.
-- **Recursos de fuera, solo con licencia libre (CC0)** y apuntados en `docs/creditos.md`. Nada de Mixamo (decisión 023).
+- **Recursos de fuera, solo con licencia libre (CC0)** y apuntados en `CREDITOS.md`. Nada de Mixamo (decisión 023).
 - **Escenarios sin repetir**: una cueva oscura, una clara y luego exterior (decisión 024).
 - **No se recrea otro juego existente** (nombre, personajes, arte, música, niveles).
 - **La escala de metros y la velocidad máxima** (< 14 m/s; las pantallas de la montaña miden 220 m y las de las ciudades 150, en la tabla `BASE_PANTALLA` de `reglas/torre.ts`, decisión 097): la API del ranking (`api-via-al-cielo`) valida que `(s − 2)·220 ≤ p ≤ s·220` y la velocidad, y rechazaría la partida; `puntuacion` (red/ranking.ts) ajusta `s` para que siempre cuadre.
