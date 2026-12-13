@@ -1,6 +1,6 @@
 # Vía al Cielo 3D
 
-Juego de escalada vertical en 3D con **carrera multijugador por etapas**, hecho sesión a sesión con un agente de IA. **Versión 1.0.0.**
+Juego de escalada vertical en 3D con **carrera multijugador por etapas**, hecho sesión a sesión con un agente de IA. **Versión 1.1.0.**
 
 Es la versión 3D de [Vía al Cielo](https://gabi37smx.github.io/mi-web/juego.html) (2D, canvas), para el Proyecto 3 «Juego 3D multijugador» del Curso de Programación con IA.
 
@@ -8,21 +8,26 @@ Es la versión 3D de [Vía al Cielo](https://gabi37smx.github.io/mi-web/juego.ht
 - **Diseño y decisiones:** [docs/diseno.md](docs/diseno.md)
 - **Instrucciones para la IA:** [AGENTS.md](AGENTS.md)
 - **Diario de sesiones** (qué se hizo, qué se le pidió a la IA y qué falló): [docs/sesiones/](docs/sesiones/)
-- **Créditos y licencias:** [docs/creditos.md](docs/creditos.md)
+- **Créditos y licencias:** [CREDITOS.md](CREDITOS.md)
 - **Autor:** Gabriel Vidal Badia · 1º DAM
 
-## Qué tiene la versión 1.0
+## Qué tiene la versión 1.1
 
-- **8 pantallas, 1760 m de subida**: la cueva, la grieta y la montaña; Valencia (el Palau de les Arts), Madrid (la Puerta de Europa), París (la Torre Eiffel), Londres (The Shard) y Nueva York (el Empire State). Entre ellas, una avioneta, un tren y los **Portales**, que se abren con los 3 fragmentos de cada ciudad.
-- **Animales en cada pantalla** (murciélagos, águilas, rat penats, osos, gallos, cuervos y ratas), viento, hielo y caídas que quitan vida.
-- **Carrera de 2 a 8 jugadores en red**, por etapas y con puntos, con rivales del ordenador para rellenar, estrellas de cima, modo espectador, reacciones y la posibilidad de entrar con la carrera empezada.
+- **10 pantallas, 1710 m de subida**: la cueva, la grieta y la montaña; Valencia (el Palau de les Arts), Madrid (la Puerta de Europa), París (la Torre Eiffel), Londres (The Shard), Nueva York (el Empire State), Roma (el Coliseo, también por dentro) y El Cairo (la Gran Pirámide). Entre ellas, una avioneta, un tren y los **Portales**, que se abren con los 3 fragmentos de cada ciudad.
+- **Animales en cada pantalla** (murciélagos, águilas, rat penats, osos, gallos, cuervos, ratas, gatos y camellos): los del suelo te ven y van a por ti, y los que vuelan pasan entre los salientes. Viento, hielo y caídas que quitan vida.
+- **Nada se atraviesa**: ni los salientes (de lado ni con la cabeza), ni las paredes, los bordillos, los coches o las barandillas.
+- **🧭 La Expedición · El Sello del Cielo**: la misma subida con historia. Busca las 10 piezas del Sello, escondidas una en cada pantalla, con la ayuda de **tu lobo**, que crece contigo: te lleva a la pieza, espanta a los animales y te rescata de las caídas. En cada ciudad, un vendedor de comida típica. El progreso se guarda.
+- **Monedas y la tienda «La Cordada»**: una sala donde se entra para comprar ropa y cascos para el escalador.
+- **Carrera de 2 a 8 jugadores en red**, por etapas y con puntos, con **enlaces directos entre navegadores** (WebRTC) y rivales del ordenador para rellenar, estrellas de cima, modo espectador, reacciones y la posibilidad de entrar con la carrera empezada.
 - **Ranking mundial** del juego 3D y ranking del dispositivo.
 - **En el móvil**: joystick, botón de saltar y cámara con el dedo.
 - **En tres idiomas**: castellano, valencià e inglés.
-- **Ajustes**: volúmenes, sensibilidad de la cámara, invertirla y los fps.
+- **Ajustes**: volúmenes, sensibilidad de la cámara, invertirla, que tiemble con los golpes, la **calidad gráfica** (Auto, Baja, Media y Alta, para ordenadores viejos), el lobo y los fps.
 - **Sonido** fabricado con Web Audio y la música de Gabi.
 
-**Tecnología:** Vite + TypeScript + Three.js, y Supabase Realtime para la carrera. Las físicas (el suelo y los choques) son lógica propia, sin Rapier (decisión 019; el profesor confirmó que no es obligatorio, decisión 103). Hay 368 pruebas de la lógica con Vitest y pruebas en el navegador con Playwright.
+Lo que trajo cada versión: [docs/sesiones/](docs/sesiones/) (la 1.0, en la sesión 8; la 1.1, en la sesión 9).
+
+**Tecnología:** Vite + TypeScript + Three.js, y Supabase Realtime para la carrera. Las físicas (el suelo y los choques) son lógica propia, sin Rapier (decisión 019; el profesor confirmó que no es obligatorio, decisión 103). Hay 604 pruebas de la lógica con Vitest y pruebas en el navegador con Playwright.
 
 ## Probarlo en local
 
@@ -39,12 +44,13 @@ Y abrir la dirección que sale (normalmente http://localhost:5173).
 |---|---|---|---|
 | Moverse | WASD o flechas | stick izquierdo | joystick (abajo a la izquierda) |
 | Correr solo (por el suelo) | mantener pulsada W, A, S o D | — | — |
+| La Expedición: que el lobo te lleve a la pieza / comprar al vendedor | L / B | — | tocar su tarjeta |
 | Saltar / doble salto | Espacio (otra vez en el aire) | A | ⤒ (abajo a la derecha) |
 | Girar la cámara | ratón (clic para capturarlo, Esc lo suelta) o Q/E | stick derecho | arrastrar el dedo |
 | Pausa | P | — | ⏸ |
 | Pantalla completa / sonido | F / M | — | 🔊 · ⛶ (arriba) |
 | En red: mirar a los demás / reacciones | C / 1, 2, 3, 4 | — | 👁 y sus botones |
-| Panel de datos | F3 | — | — |
+| Panel de datos / ver los choques | F3 / F4 | — | — |
 
 ### Carrera (2-8 jugadores)
 
@@ -77,7 +83,9 @@ Los demás abren `http://<la IP del ordenador>:4173` (la del cable de clase; las
 | `npm run captura` | Guardar una captura del juego en `capturas/captura.png` (la primera vez: `npx playwright install chromium`) |
 | `npm run simular` | Simular subidas con el escalador del ordenador (para el equilibrio) |
 | `npm run lobo` | El lobo probador: sube y pasea por las 10 pantallas y escribe en `informes/lobo.md` lo que falla |
-| `npm run prueba-red` | La carrera de 8 etapas con dos navegadores automáticos (~12 min) |
+| `npm run medir` | Lo que cuesta dibujar cada pantalla (llamadas de dibujo, triángulos, ms) |
+| `npm run prueba-red` | La carrera de 10 etapas con dos navegadores automáticos (~12 min) |
+| `npm run prueba-ocho` | Ocho navegadores en una sala, con sus 28 enlaces directos (~2 min) |
 | `npm run prueba-tarde` | Entrar con la carrera ya empezada |
 | `npm run prueba-movil` | El juego en un iPhone simulado (Chromium y WebKit) |
 | `npm run sonidos` | Medir que ningún sonido salga mudo, saturado o cortado |

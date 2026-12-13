@@ -124,7 +124,7 @@ export function panelRanking(alVolver: () => void): HTMLElement {
   );
 }
 
-/** LOS CRÉDITOS (los de docs/creditos.md). */
+/** LOS CRÉDITOS (los de CREDITOS.md). */
 export function panelCreditos(alVolver: () => void): HTMLElement {
   return panel(
     t('creditos'),
