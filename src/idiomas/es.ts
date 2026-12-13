@@ -371,6 +371,11 @@ export const ES = {
   y: ' y ',
   estrellaDeCima: '⭐ Estrella de cima: +1',
   sala: 'Sala {codigo} · {n}/{max}',
+  // Decisión 119: cuando se corta la conexión con la sala.
+  salaSinConexion: '📡 Sin conexión · reconectando…',
+  sinSenal: 'No llega nada de este jugador: se le ha cortado la conexión',
+  conexionPerdida: 'Sin conexión: sigues jugando, reconectando…',
+  conexionVuelta: '¡De vuelta en la sala!',
 
   // Los viajes
   rumboValencia: '✈ Rumbo a Valencia',

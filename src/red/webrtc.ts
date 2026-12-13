@@ -35,6 +35,15 @@ export interface Enlaces {
   enviar(texto: string): Set<string>;
   /** Con quién hay enlace directo abierto. */
   abiertos(): string[];
+  /**
+   * Vuelvo tras perder la conexión (decisión 119): se tiran todos los enlaces
+   * (los que siguen abiertos también: el otro puede haberme dado por ido y
+   * cerrado su lado) y se vuelve a llamar a quien me toca, como si fueran
+   * nuevos. Los que fallaron mientras no había red vuelven a tener sus intentos.
+   */
+  reiniciar(): void;
+  /** `otro` ha vuelto tras perder la conexión: se rehace el enlace con él desde cero (con todos sus intentos). */
+  rehacer(otro: string): void;
   cerrar(): void;
 }
 
@@ -174,6 +183,18 @@ export function crearEnlaces(yo: string, enviarSenal: (s: Senal) => void, alReci
       return llegan;
     },
     abiertos: () => [...enlaces].filter(([, e]) => e.canal.readyState === 'open').map(([id]) => id),
+    reiniciar() {
+      if (cerrado) return;
+      for (const otro of [...enlaces.keys()]) quitar(otro);
+      fallos.clear();
+      for (const otro of vivos) if (llamoYo(yo, otro)) void llamar(otro);
+    },
+    rehacer(otro) {
+      if (cerrado || otro === yo) return;
+      quitar(otro);
+      fallos.delete(otro);
+      if (vivos.has(otro) && llamoYo(yo, otro)) void llamar(otro);
+    },
     cerrar() {
       cerrado = true;
       for (const otro of [...enlaces.keys()]) quitar(otro);

@@ -1019,6 +1019,9 @@ if (sala) {
   s.alCambiarMiembros((m) => rivales.sincronizar(m, s.yo.id));
   s.alRecibirEstado((id, e) => rivales.recibir(id, e, performance.now()));
   window.addEventListener('pagehide', () => void s.salir());
+  // Si se corta la conexión (decisión 119), se sigue jugando: un aviso al perderla y otro al volver
+  // (y, mientras tanto, la línea roja de la lista de la sala).
+  s.alCambiarConexion((conectada) => hud.avisar(t(conectada ? 'conexionVuelta' : 'conexionPerdida'), conectada ? 'bueno' : 'malo'));
 }
 /** Cada cuántos pasos de lógica se envía el estado (60/10 = cada 6). */
 const PASOS_POR_ENVIO = Math.round(60 / ENVIOS_POR_SEGUNDO);
@@ -2324,7 +2327,7 @@ const bucle = crearBucle({
     if (sala && lista && carrera) {
       carrera.pintar(alfa, dtReal, jugador, e.y);
       const alturas = new Map([...rivales.alturas(), ...carrera.alturasDelOrdenador(), [sala.yo.id, e.y]]);
-      lista.actualizar([...sala.miembros(), ...carrera.delOrdenadorEnLista()], sala.yo.id, sala.anfitrion()?.id, alturas);
+      lista.actualizar([...sala.miembros(), ...carrera.delOrdenadorEnLista()], sala.yo.id, sala.anfitrion()?.id, alturas, sala.conectada(), rivales.sinSenal(performance.now()));
     }
 
     // Las luces (y la caja de las sombras) siguen al escalador o, volando, a la avioneta.
@@ -2751,6 +2754,9 @@ if (import.meta.env.DEV) Object.assign(window, {
         rivales: rivales.vistos(),
         /** Con cuántos hay enlace directo (WebRTC) y cuántos otros hay en la sala (decisión 107). */
         enlaces: sala.enlaces(),
+        /** ¿Hay conexión con la sala? Y de quién no llega nada (decisión 119). */
+        conectada: sala.conectada(),
+        sinSenal: [...rivales.sinSenal(performance.now())].map((id) => sala!.miembros().find((m) => m.id === id)?.nombre ?? id),
       };
     },
   },

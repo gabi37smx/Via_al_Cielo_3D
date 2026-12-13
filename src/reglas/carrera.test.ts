@@ -15,6 +15,7 @@ import {
   ponerEnEtapa,
   puntosDeEtapa,
   quedaDeCierre,
+  queHacerConSalida,
   sePuedeMover,
   type Participante,
   type SucesoCarrera,
@@ -223,5 +224,22 @@ describe('clasificación', () => {
   it('el tiempo se enseña como minutos:segundos,décimas', () => {
     expect(formatearTiempo(83.44)).toBe('1:23,4');
     expect(formatearTiempo(5.06)).toBe('0:05,1');
+  });
+});
+
+describe('la salida que repite el anfitrión (decisiones 067 y 119)', () => {
+  const mia = { ronda: 2, etapa: 3 };
+  it('una etapa posterior o una carrera nueva: se empieza', () => {
+    expect(queHacerConSalida(mia, { ronda: 2, etapa: 4 })).toBe('empezar');
+    expect(queHacerConSalida(mia, { ronda: 3, etapa: 0 })).toBe('empezar');
+    expect(queHacerConSalida(mia, { ronda: 2, etapa: 5, enMarcha: {} })).toBe('empezar');
+  });
+  it('mi etapa con lo que ha pasado en ella (vuelvo tras un corte): ponerse al día sin volver a la salida', () => {
+    expect(queHacerConSalida(mia, { ronda: 2, etapa: 3, enMarcha: {} })).toBe('ponerseAlDia');
+  });
+  it('mi etapa sin nada nuevo, o una ya pasada: se ignora', () => {
+    expect(queHacerConSalida(mia, { ronda: 2, etapa: 3 })).toBe('ignorar');
+    expect(queHacerConSalida(mia, { ronda: 2, etapa: 2, enMarcha: {} })).toBe('ignorar');
+    expect(queHacerConSalida(mia, { ronda: 1, etapa: 7 })).toBe('ignorar');
   });
 });

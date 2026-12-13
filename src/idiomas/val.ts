@@ -361,6 +361,11 @@ export const VAL: Textos = {
   y: ' i ',
   estrellaDeCima: '⭐ Estrela de cim: +1',
   sala: 'Sala {codigo} · {n}/{max}',
+  // Decisió 119: quan es talla la connexió amb la sala.
+  salaSinConexion: '📡 Sense connexió · reconnectant…',
+  sinSenal: 'No arriba res d’este jugador: se li ha tallat la connexió',
+  conexionPerdida: 'Sense connexió: continues jugant, reconnectant…',
+  conexionVuelta: 'De nou en la sala!',
 
   rumboValencia: '✈ Rumb a València',
   saltarVuelo: 'Espai o Enter: saltar el vol',

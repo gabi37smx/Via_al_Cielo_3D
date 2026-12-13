@@ -26,6 +26,12 @@
  * lleva, los puntos y las llegadas): así la ve en su pantalla, siguiendo a
  * otro con la cámara, y no se queda en la sala de espera (decisión 067).
  *
+ * Si se te corta la conexión (decisión 119), al volver preguntas `comoVa` con
+ * `vuelvo` (unas cuantas veces, por si se pierde) y vuelves a mandar tu
+ * llegada y tus estrellas (por si se perdieron). El anfitrión te repite la
+ * salida de la etapa en curso con lo que ha pasado y, si ya se ha acabado,
+ * con cómo acabó: te pones al día sin volver a la salida.
+ *
  * Mientras se espera (ya en la meta, o mirando), con C la cámara pasa de un
  * rival a otro (el ESPECTADOR). Con 1-4 se mandan REACCIONES (emojis) que
  * ven todos, en cualquier momento.
@@ -33,7 +39,7 @@
 import { cerebroDeEtapa, crearRivalesOrdenador, pasoRivalesOrdenador, type RivalOrdenador } from '../bots/rivalesOrdenador.ts';
 import { progresoPostura } from '../jugador/control.ts';
 import type { RivalesEnEscena } from '../mundo/rivales.ts';
-import type { Miembro, MensajeCarrera } from '../red/protocolo.ts';
+import type { FinDeEtapa, Miembro, MensajeCarrera } from '../red/protocolo.ts';
 import { PASO } from '../nucleo/bucle.ts';
 import { MAX_JUGADORES, cabeEnSala } from '../red/protocolo.ts';
 import type { Sala } from '../red/sala.ts';
@@ -49,6 +55,7 @@ import {
   ponerEnEtapa,
   puntosDeEtapa,
   quedaDeCierre,
+  queHacerConSalida,
   sePuedeMover,
   type Corredor,
   type Llegada,
@@ -112,6 +119,18 @@ export function crearCarreraEnSala(op: OpcionesCarrera) {
   /** Puntos de cada uno en la última etapa acabada y en toda la carrera. */
   let puntosEtapa = new Map<string, number>();
   let totales = new Map<string, number>();
+  /**
+   * Los totales y los puntos del bloque al empezar la etapa en curso: acabarla
+   * suma a esto, así que si el fin llega dos veces (al volver de un corte) no
+   * se suma doble (decisión 119).
+   */
+  let totalesAlSalir = new Map<string, number>();
+  let bloqueAlSalir = new Map<string, number>();
+  /** Cómo acabó la etapa en curso (para contárselo a quien vuelve), o null si no ha acabado. */
+  let ultimoFin: { puntos: [string, number][]; bonus: string[] } | null = null;
+  /** Al volver tras un corte: cuántas veces más preguntar `comoVa` y cuánto falta para la siguiente (s). */
+  let pedirAlVolver = 0;
+  let siguientePeticion = 0;
   /** Lo de la última etapa acabada, para el marcador. */
   let filasEtapa: { id: string; tiempo: number | null; altura: number }[] = [];
   /** Las estrellas de cima que ha cogido cada uno en esta etapa (cuáles: 0-2). */
@@ -193,6 +212,9 @@ export function crearCarreraEnSala(op: OpcionesCarrera) {
       puntosBloque = new Map();
     }
     for (const p of participantes) if (!totales.has(p.id)) totales.set(p.id, 0);
+    totalesAlSalir = new Map(totales);
+    bloqueAlSalir = new Map(puntosBloque);
+    ultimoFin = null;
     llegadas = [];
     contadorLlegadas = 0;
     maximas = new Map();
@@ -218,27 +240,59 @@ export function crearCarreraEnSala(op: OpcionesCarrera) {
     vista.numero('');
     totales = new Map(em.totales);
     for (const p of participantes) if (!totales.has(p.id)) totales.set(p.id, 0);
+    totalesAlSalir = new Map(totales);
     for (const [id, tiempo] of em.llegadas) apuntarLlegada(id, tiempo);
     const pasos = Math.floor(em.tiempo / PASO);
     for (let k = 1; k <= pasos; k++) pasoRivalesOrdenador(delOrdenador, actual(), mundo, k * PASO, PASO);
     estado.tiempo = pasos * PASO;
     anteriores = delOrdenador.map((r) => ({ x: r.corredor.escalador.x, y: r.corredor.escalador.y, z: r.corredor.escalador.z }));
-    mirando = participantes.find((p) => p.id !== yo() && p.persona)?.id ?? participantes.find((p) => p.id !== yo())?.id ?? null;
+    // Mirando (no juego esta etapa), la cámara sigue a otro.
+    if (!juego) mirando = participantes.find((p) => p.id !== yo() && p.persona)?.id ?? participantes.find((p) => p.id !== yo())?.id ?? null;
+    if (em.fin) terminarComoElAnfitrion(em.fin);
+  }
+
+  /**
+   * Vuelvo de un corte y el anfitrión me repite MI etapa (decisión 119): las
+   * llegadas que me perdí, los puntos de antes y, si ya se acabó, cómo acabó.
+   * Sin tocar dónde estoy ni el reloj.
+   */
+  function ponerseAlDiaEnMiEtapa(em: NonNullable<Extract<MensajeCarrera, { tipo: 'salida' }>['enMarcha']>) {
+    totalesAlSalir = new Map(em.totales);
+    for (const p of participantes) if (!totalesAlSalir.has(p.id)) totalesAlSalir.set(p.id, 0);
+    if (estado.fase === 'enCurso' || estado.fase === 'cuentaAtras') totales = new Map(totalesAlSalir);
+    for (const [id, tiempo] of em.llegadas) apuntarLlegada(id, tiempo);
+    if (em.fin) terminarComoElAnfitrion(em.fin);
+  }
+
+  /** La etapa acabó como dice el anfitrión: sus puntos y lo que queda de espera hasta la siguiente. */
+  function terminarComoElAnfitrion(fin: FinDeEtapa) {
+    if (estado.fase === 'cuentaAtras') estado.fase = 'enCurso';
+    acabarEtapa(fin.puntos, fin.bonus);
+    if (estado.fase === 'entreEtapas') espera = Math.min(espera, fin.espera);
   }
 
   /** Se acaba la etapa: se suman sus puntos (y el bonus, si cierra bloque) y empieza la espera (marcador y viaje) o el final. */
   function acabarEtapa(puntos: [string, number][], bonus: string[]) {
-    if (estado.fase !== 'enCurso') return;
-    const alturas = new Map(participantes.map((p) => [p.id, maximas.get(p.id) ?? 0]));
-    filasEtapa = clasificar(participantes, llegadas, alturas).map((f) => ({ id: f.id, tiempo: f.tiempo, altura: f.altura }));
-    estrellasEtapa = new Map([...estrellas].map(([id, s]) => [id, s.size]));
+    // Ya acabada aquí (volviendo de un corte, o siendo yo el anfitrión mientras no tenía conexión): se
+    // vuelven a hacer las cuentas con los puntos que manda el anfitrión, sin sumar doble ni volver a sonar.
+    const yaAcabada = estado.fase === 'entreEtapas' || estado.fase === 'terminada';
+    if (estado.fase !== 'enCurso' && !yaAcabada) return;
+    if (!yaAcabada) {
+      const alturas = new Map(participantes.map((p) => [p.id, maximas.get(p.id) ?? 0]));
+      filasEtapa = clasificar(participantes, llegadas, alturas).map((f) => ({ id: f.id, tiempo: f.tiempo, altura: f.altura }));
+      estrellasEtapa = new Map([...estrellas].map(([id, s]) => [id, s.size]));
+    }
+    ultimoFin = { puntos, bonus };
     puntosEtapa = new Map(puntos);
     for (const id of bonus) puntosEtapa.set(id, (puntosEtapa.get(id) ?? 0) + PUNTOS.bloque);
+    totales = new Map(totalesAlSalir);
     for (const [id, n] of puntosEtapa) totales.set(id, (totales.get(id) ?? 0) + n);
+    puntosBloque = new Map(bloqueAlSalir);
     for (const [id, n] of puntos) puntosBloque.set(id, (puntosBloque.get(id) ?? 0) + n);
     bonusEtapa = bonus;
     cerroBloque = cierraBloque(secuencia, estado.etapa);
     if (cerroBloque) puntosBloque = new Map();
+    if (yaAcabada) return;
     if (ultima()) {
       estado.fase = 'terminada';
       const ganador = clasificacionTotal()[0];
@@ -288,6 +342,18 @@ export function crearCarreraEnSala(op: OpcionesCarrera) {
     darSalida(estado.ronda + 1, 0);
   }
 
+  // Vuelvo tras un corte (decisión 119): a preguntar cómo va, y otra vez mi llegada y mis estrellas de esta
+  // etapa, por si se perdieron (quien ya las tenía no las cuenta dos veces).
+  sala.alCambiarConexion((conectada) => {
+    if (!conectada) return;
+    pedirAlVolver = CARRERA.preguntasAlVolver;
+    siguientePeticion = 0;
+    if (estado.fase !== 'enCurso' || !juego) return;
+    const mia = llegadas.find((l) => l.id === yo());
+    if (mia) sala.enviarCarrera({ tipo: 'meta', ronda: estado.ronda, etapa: estado.etapa, tiempo: mia.tiempo });
+    for (const cual of estrellas.get(yo()) ?? []) sala.enviarCarrera({ tipo: 'estrella', ronda: estado.ronda, etapa: estado.etapa, cual });
+  });
+
   sala.alRecibirCarrera((id, m) => {
     if (m.tipo === 'reaccion') {
       reaccionRecibida = { id, cual: m.cual };
@@ -296,21 +362,30 @@ export function crearCarreraEnSala(op: OpcionesCarrera) {
     }
     if (m.tipo === 'comoVa') {
       // Alguien acaba de entrar: si hay una carrera en marcha, el anfitrión le repite la salida de la etapa en curso.
-      if (!soyAnfitrion() || !ultimaSalida || (estado.fase !== 'enCurso' && estado.fase !== 'cuentaAtras')) return;
+      // A quien vuelve de un corte (decisión 119), también entre etapas y con la carrera acabada: con cómo acabó.
+      if (!soyAnfitrion() || !ultimaSalida) return;
+      const enMarcha = estado.fase === 'enCurso' || estado.fase === 'cuentaAtras';
+      const acabada = (estado.fase === 'entreEtapas' || estado.fase === 'terminada') && ultimoFin !== null;
+      if (!enMarcha && !(acabada && m.vuelvo)) return;
       sala.enviarCarrera({
         ...ultimaSalida,
         enMarcha: {
-          tiempo: estado.fase === 'enCurso' ? estado.tiempo : 0,
-          totales: [...totales],
+          tiempo: estado.fase === 'cuentaAtras' ? 0 : estado.tiempo,
+          totales: [...totalesAlSalir],
           llegadas: llegadas.map((l) => [l.id, l.tiempo] as [string, number]),
+          ...(acabada && ultimoFin ? { fin: { ...ultimoFin, espera: estado.fase === 'entreEtapas' ? Math.max(espera, 0) : 0 } } : {}),
         },
       });
       return;
     }
     if (m.tipo === 'salida') {
-      // Solo vale la salida del anfitrión, y no se repite una etapa ya empezada.
-      const despues = m.ronda > estado.ronda || (m.ronda === estado.ronda && m.etapa > estado.etapa);
-      if (id === sala.anfitrion()?.id && despues) salida(m);
+      // Solo vale la salida del anfitrión. Una etapa posterior se empieza; la mía repetida con lo que ha pasado
+      // (vuelvo de un corte), me pone al día; lo demás se ignora.
+      if (id !== sala.anfitrion()?.id) return;
+      const hacer = queHacerConSalida(estado, m);
+      if (m.enMarcha && hacer !== 'ignorar') pedirAlVolver = 0; // ya me ha contestado
+      if (hacer === 'empezar') salida(m);
+      else if (hacer === 'ponerseAlDia' && m.enMarcha) ponerseAlDiaEnMiEtapa(m.enMarcha);
       return;
     }
     if (m.ronda !== estado.ronda || m.etapa !== estado.etapa) return; // de otra carrera o de otra etapa
@@ -396,6 +471,15 @@ export function crearCarreraEnSala(op: OpcionesCarrera) {
         if (preguntar <= 0) {
           preguntar = 3;
           sala.enviarCarrera({ tipo: 'comoVa' });
+        }
+      }
+      // Volviendo de un corte: «¿cómo va?» hasta que conteste el anfitrión (o unas cuantas veces).
+      if (pedirAlVolver > 0) {
+        siguientePeticion -= paso;
+        if (siguientePeticion <= 0) {
+          pedirAlVolver--;
+          siguientePeticion = CARRERA.repetirPregunta;
+          if (!soyAnfitrion()) sala.enviarCarrera({ tipo: 'comoVa', vuelvo: true });
         }
       }
       for (const s of pasoCarrera(estado, paso)) {
