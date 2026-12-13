@@ -17,7 +17,8 @@
     "prueba-ocho": "node herramientas/prueba-ocho.mjs",
     "prueba-tarde": "node herramientas/prueba-tarde.mjs",
     "prueba-movil": "node herramientas/prueba-movil.mjs",
-    "sonidos": "node herramientas/sonidos.mjs"
+    "sonidos": "node herramientas/sonidos.mjs",
+    "prueba-corte": "node herramientas/prueba-corte.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.119.2",

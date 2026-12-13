@@ -632,6 +632,16 @@ body {
   gap: 12px;
 }
 
+/* Decisión 119: sin conexión con la sala, y los rivales de los que no llega nada. */
+.sala-sin-conexion {
+  color: #ff6b6b;
+  font-weight: 600;
+}
+
+.sala-fila.sin-senal {
+  opacity: 0.55;
+}
+
 .sala-fila b {
   font-variant-numeric: tabular-nums;
 }

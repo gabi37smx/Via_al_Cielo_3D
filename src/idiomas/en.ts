@@ -361,6 +361,11 @@ export const EN: Textos = {
   y: ' and ',
   estrellaDeCima: '⭐ Summit star: +1',
   sala: 'Room {codigo} · {n}/{max}',
+  // Decision 119: when the connection to the room drops.
+  salaSinConexion: '📡 Offline · reconnecting…',
+  sinSenal: 'Nothing is arriving from this player: their connection dropped',
+  conexionPerdida: 'Connection lost: keep playing, reconnecting…',
+  conexionVuelta: 'Back in the room!',
 
   rumboValencia: '✈ Flying to Valencia',
   saltarVuelo: 'Space or Enter: skip the flight',

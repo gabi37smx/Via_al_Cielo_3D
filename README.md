@@ -18,7 +18,7 @@ Es la versión 3D de [Vía al Cielo](https://gabi37smx.github.io/mi-web/juego.ht
 - **Nada se atraviesa**: ni los salientes (de lado ni con la cabeza), ni las paredes, los bordillos, los coches o las barandillas.
 - **🧭 La Expedición · El Sello del Cielo**: la misma subida con historia. Busca las 10 piezas del Sello, escondidas una en cada pantalla, con la ayuda de **tu lobo**, que crece contigo: te lleva a la pieza, espanta a los animales y te rescata de las caídas. En cada ciudad, un vendedor de comida típica. El progreso se guarda.
 - **Monedas y la tienda «La Cordada»**: una sala donde se entra para comprar ropa y cascos para el escalador.
-- **Carrera de 2 a 8 jugadores en red**, por etapas y con puntos, con **enlaces directos entre navegadores** (WebRTC) y rivales del ordenador para rellenar, estrellas de cima, modo espectador, reacciones y la posibilidad de entrar con la carrera empezada.
+- **Carrera de 2 a 8 jugadores en red**, por etapas y con puntos, con **enlaces directos entre navegadores** (WebRTC) y rivales del ordenador para rellenar, estrellas de cima, modo espectador, reacciones, la posibilidad de entrar con la carrera empezada y de **volver si se corta la conexión**.
 - **Ranking mundial** del juego 3D y ranking del dispositivo.
 - **En el móvil**: joystick, botón de saltar y cámara con el dedo.
 - **En tres idiomas**: castellano, valencià e inglés.
@@ -87,6 +87,7 @@ Los demás abren `http://<la IP del ordenador>:4173` (la del cable de clase; las
 | `npm run prueba-red` | La carrera de 10 etapas con dos navegadores automáticos (~12 min) |
 | `npm run prueba-ocho` | Ocho navegadores en una sala, con sus 28 enlaces directos (~2 min) |
 | `npm run prueba-tarde` | Entrar con la carrera ya empezada |
+| `npm run prueba-corte` | Se corta la conexión a mitad de la carrera y se vuelve (~6 min) |
 | `npm run prueba-movil` | El juego en un iPhone simulado (Chromium y WebKit) |
 | `npm run sonidos` | Medir que ningún sonido salga mudo, saturado o cortado |
 

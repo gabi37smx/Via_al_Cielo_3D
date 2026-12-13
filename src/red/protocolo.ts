@@ -67,9 +67,34 @@ export function elegirAnfitrion(miembros: Miembro[]): Miembro | undefined {
   return ordenarMiembros(miembros)[0];
 }
 
+/**
+ * Cuándo dice haber entrado quien VUELVE tras perder la conexión (decisión
+ * 119): como si acabara de llegar, detrás de todos los que se quedaron. Así no
+ * vuelve a ser el anfitrión: mientras no estaba, la sala ha podido seguir sin
+ * él (otro dio etapas por acabadas, otro dio salidas) y quien manda tiene que
+ * ser uno que lo ha visto todo. No basta con «ahora»: el reloj de cada
+ * ordenador va a su aire y el de otro puede ir adelantado.
+ */
+export function unidoAlVolver(miembros: readonly Miembro[], yo: string, ahora: number): number {
+  return Math.max(ahora, ...miembros.filter((m) => m.id !== yo).map((m) => m.unidoEn + 1));
+}
+
 /** ¿Este jugador cabe? Solo los MAX_JUGADORES más antiguos juegan. */
 export function cabeEnSala(miembros: Miembro[], id: string): boolean {
   return ordenarMiembros(miembros).slice(0, MAX_JUGADORES).some((m) => m.id === id);
+}
+
+/**
+ * Sin noticias de un jugador en tanto tiempo (ms), se marca «sin señal» en la
+ * lista de la sala (decisión 119): se le ha cortado la conexión y Supabase
+ * tarda casi un minuto en darlo por ido. Los estados llegan como poco una vez
+ * por segundo (la reserva con 8), así que 4 s sin nada ya es un corte.
+ */
+export const SIN_SENAL = 4_000;
+
+/** Los jugadores de los que no llega nada desde hace más de `SIN_SENAL` ms (solo los que ya habían mandado algo). */
+export function sinSenal(ultimaVez: ReadonlyMap<string, number>, ahora: number): Set<string> {
+  return new Set([...ultimaVez].filter(([, t]) => ahora - t > SIN_SENAL).map(([id]) => id));
 }
 
 /* ---------- Estado de un escalador ---------- */
@@ -142,6 +167,9 @@ export const MAX_PANTALLAS = 27;
  *   de la etapa en curso con `enMarcha`: cuánto lleva, los puntos de cada uno
  *   y quién ha llegado ya. Así quien llega tarde la ve en su pantalla (no en
  *   la cueva) y juega desde la siguiente. Los demás ya la tienen: la ignoran.
+ *   Con `vuelvo` (decisión 119) pregunta quien vuelve tras perder la conexión:
+ *   a él se le contesta también entre etapas y con la carrera acabada, y su
+ *   `enMarcha` lleva el `fin` de la etapa si ya se ha acabado.
  */
 export interface EnMarcha {
   /** Segundos desde la salida de la etapa. */
@@ -150,11 +178,24 @@ export interface EnMarcha {
   totales: [string, number][];
   /** Quién ha llegado ya a la meta de la etapa, y en cuánto. */
   llegadas: [string, number][];
+  /**
+   * Si la etapa ya se ha acabado (decisión 119: para quien vuelve tras perder
+   * la conexión): sus puntos y su bonus, como en `finEtapa`, y los segundos
+   * que le quedan a la espera hasta la salida de la siguiente.
+   */
+  fin?: FinDeEtapa;
+}
+
+/** Cómo acabó una etapa: lo que lleva `finEtapa` y, al repetirlo, lo que queda de espera. */
+export interface FinDeEtapa {
+  puntos: [string, number][];
+  bonus: string[];
+  espera: number;
 }
 
 export type MensajeCarrera =
   | { tipo: 'salida'; ronda: number; etapa: number; pantallas: number[]; jugadores: string[]; bots: number; enMarcha?: EnMarcha }
-  | { tipo: 'comoVa' }
+  | { tipo: 'comoVa'; vuelvo?: boolean }
   | { tipo: 'meta'; ronda: number; etapa: number; tiempo: number }
   | { tipo: 'estrella'; ronda: number; etapa: number; cual: number }
   | { tipo: 'reaccion'; cual: number }
@@ -165,21 +206,35 @@ const esEntero = (v: unknown, min: number, max: number): v is number => Number.i
 /** Valida el `enMarcha` de una salida repetida para quien llega tarde. */
 function leerEnMarcha(v: unknown): EnMarcha | null {
   if (typeof v !== 'object' || v === null) return null;
-  const { tiempo, totales, llegadas } = v as Record<string, unknown>;
+  const { tiempo, totales, llegadas, fin } = v as Record<string, unknown>;
   if (typeof tiempo !== 'number' || !Number.isFinite(tiempo) || tiempo < 0 || tiempo > 3600) return null;
   const par = (max: number) => (p: unknown) => Array.isArray(p) && p.length === 2 && typeof p[0] === 'string' && p[0].length > 0 && p[0].length <= 64 && typeof p[1] === 'number' && Number.isFinite(p[1]) && p[1] >= 0 && p[1] <= max;
   if (!Array.isArray(totales) || totales.length > MAX_JUGADORES || !totales.every(par(1000))) return null;
   if (!Array.isArray(llegadas) || llegadas.length > MAX_JUGADORES || !llegadas.every(par(3600))) return null;
   const pares = (a: unknown[]) => a.map((p) => [(p as [string, number])[0], (p as [string, number])[1]] as [string, number]);
-  return { tiempo, totales: pares(totales), llegadas: pares(llegadas) };
+  const em: EnMarcha = { tiempo, totales: pares(totales), llegadas: pares(llegadas) };
+  if (fin === undefined) return em;
+  if (typeof fin !== 'object' || fin === null) return null;
+  const { puntos, bonus, espera } = fin as Record<string, unknown>;
+  const p = leerPuntos(puntos, bonus);
+  if (!p || typeof espera !== 'number' || !Number.isFinite(espera) || espera < 0 || espera > 600) return null;
+  return { ...em, fin: { ...p, espera } };
+}
+
+/** Los puntos de una etapa y quién se lleva el bonus (de `finEtapa` o del `fin` de un `enMarcha`); null si no tienen buena pinta. */
+function leerPuntos(puntos: unknown, bonus: unknown): { puntos: [string, number][]; bonus: string[] } | null {
+  const vale = (p: unknown) => Array.isArray(p) && p.length === 2 && typeof p[0] === 'string' && p[0].length <= 64 && esEntero(p[1], 0, 20);
+  if (!Array.isArray(puntos) || puntos.length > MAX_JUGADORES || !puntos.every(vale)) return null;
+  if (!Array.isArray(bonus) || bonus.length > MAX_JUGADORES || !bonus.every((b) => typeof b === 'string' && b.length > 0 && b.length <= 64)) return null;
+  return { puntos: puntos.map((p) => [p[0], p[1]] as [string, number]), bonus: [...bonus] as string[] };
 }
 
 /** Valida un mensaje de carrera que llega de la red; null si no tiene buena pinta. */
 export function leerMensajeCarrera(m: unknown): MensajeCarrera | null {
   if (typeof m !== 'object' || m === null) return null;
-  const { tipo, ronda, etapa, pantallas, jugadores, bots, tiempo, puntos, bonus, cual, enMarcha } = m as Record<string, unknown>;
+  const { tipo, ronda, etapa, pantallas, jugadores, bots, tiempo, puntos, bonus, cual, enMarcha, vuelvo } = m as Record<string, unknown>;
   if (tipo === 'reaccion') return esEntero(cual, 0, 3) ? { tipo, cual } : null;
-  if (tipo === 'comoVa') return { tipo };
+  if (tipo === 'comoVa') return vuelvo === true ? { tipo, vuelvo } : { tipo };
   if (!esEntero(ronda, 1, Number.MAX_SAFE_INTEGER) || !esEntero(etapa, 0, MAX_PANTALLAS - 1)) return null;
   if (tipo === 'salida') {
     if (!esEntero(bots, 0, MAX_JUGADORES - 1)) return null;
@@ -197,10 +252,8 @@ export function leerMensajeCarrera(m: unknown): MensajeCarrera | null {
   }
   if (tipo === 'estrella' && esEntero(cual, 0, 2)) return { tipo, ronda, etapa, cual };
   if (tipo === 'finEtapa') {
-    const vale = (p: unknown) => Array.isArray(p) && p.length === 2 && typeof p[0] === 'string' && p[0].length <= 64 && esEntero(p[1], 0, 20);
-    if (!Array.isArray(puntos) || puntos.length > MAX_JUGADORES || !puntos.every(vale)) return null;
-    if (!Array.isArray(bonus) || bonus.length > MAX_JUGADORES || !bonus.every((b) => typeof b === 'string' && b.length > 0 && b.length <= 64)) return null;
-    return { tipo, ronda, etapa, puntos: puntos.map((p) => [p[0], p[1]] as [string, number]), bonus: [...bonus] as string[] };
+    const p = leerPuntos(puntos, bonus);
+    return p ? { tipo, ronda, etapa, ...p } : null;
   }
   return null;
 }

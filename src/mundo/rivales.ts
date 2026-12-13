@@ -11,6 +11,7 @@ import type { Postura } from '../jugador/control.ts';
 import { crearPersonaje, type Personaje } from '../jugador/personaje.ts';
 import { Interpolador } from '../red/interpolacion.ts';
 import type { Aspecto, EstadoRed, Miembro } from '../red/protocolo.ts';
+import { sinSenal } from '../red/protocolo.ts';
 import { cambiosDeLook, colorMochila } from '../nucleo/tienda.ts';
 
 /** Colores de los nombres por orden de llegada a la sala. */
@@ -66,6 +67,8 @@ export type ReglaCrampones = (x: number, y: number, z: number, antes: boolean) =
 
 export function crearRivales(escena: THREE.Scene, modelos: Record<Aspecto, GLTF>, crampones: ReglaCrampones = () => false) {
   const rivales = new Map<string, Rival>();
+  /** Cuándo llegó el último estado de cada rival (ms, reloj local; decisión 119). */
+  const ultimaVez = new Map<string, number>();
   const delOrdenador = new Map<string, Personaje>();
   /** Si cada personaje lleva los crampones (se decide por dónde está). */
   const conCrampones = new WeakMap<Personaje, boolean>();
@@ -134,7 +137,15 @@ export function crearRivales(escena: THREE.Scene, modelos: Record<Aspecto, GLTF>
       }
     },
     recibir(id: string, e: EstadoRed, ahora: number) {
-      rivales.get(id)?.interpolador.anadir(e, ahora);
+      const r = rivales.get(id);
+      if (!r) return;
+      r.interpolador.anadir(e, ahora);
+      ultimaVez.set(id, ahora);
+    },
+    /** De quién no llega nada desde hace un rato: se le ha cortado la conexión (decisión 119). */
+    sinSenal(ahora: number): Set<string> {
+      for (const id of ultimaVez.keys()) if (!rivales.has(id)) ultimaVez.delete(id);
+      return sinSenal(ultimaVez, ahora);
     },
     /** Coloca y anima a todos para el instante local `ahora` (ms). */
     pintar(ahora: number, dt: number) {

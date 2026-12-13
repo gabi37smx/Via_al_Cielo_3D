@@ -40,6 +40,9 @@ export const CARRERA = {
   marcador: 5,
   /** Jugadores como mucho (personas + ordenador). */
   maxCorredores: 4,
+  /** Al volver tras un corte (decisión 119): cuántas veces se pregunta «¿cómo va?» como mucho, y cada cuántos segundos. */
+  preguntasAlVolver: 5,
+  repetirPregunta: 3,
 } as const;
 
 export type FaseCarrera = 'esperando' | 'cuentaAtras' | 'enCurso' | 'entreEtapas' | 'terminada';
@@ -333,6 +336,21 @@ export function quedaDeCierre(llegadas: Llegada[], tiempo: number): number | nul
   if (llegadas.length === 0) return null;
   const primero = Math.min(...llegadas.map((l) => l.tiempo));
   return Math.max(primero + cierre(primero) - tiempo, 0);
+}
+
+/**
+ * Qué hacer con una `salida` del anfitrión (decisiones 067 y 119):
+ * - `empezar`: es de una etapa posterior a la mía (o de otra carrera): empiezo
+ *   esa etapa (si lleva `enMarcha`, ya empezada).
+ * - `ponerseAlDia`: es la repetición de MI etapa con lo que ha pasado en ella
+ *   (`enMarcha`): vuelvo de perder la conexión y me pongo al día de llegadas,
+ *   puntos y, si ya se ha acabado, de cómo acabó, sin volver a la salida.
+ * - `ignorar`: una salida ya vieja, o la de mi etapa sin nada nuevo.
+ */
+export function queHacerConSalida(mia: { ronda: number; etapa: number }, salida: { ronda: number; etapa: number; enMarcha?: unknown }): 'empezar' | 'ponerseAlDia' | 'ignorar' {
+  if (salida.ronda > mia.ronda || (salida.ronda === mia.ronda && salida.etapa > mia.etapa)) return 'empezar';
+  if (salida.ronda === mia.ronda && salida.etapa === mia.etapa && salida.enMarcha !== undefined) return 'ponerseAlDia';
+  return 'ignorar';
 }
 
 /**

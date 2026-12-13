@@ -11,6 +11,9 @@ import {
   leerMensajeCarrera,
   limpiarNombre,
   normalizarCodigo,
+  SIN_SENAL,
+  sinSenal,
+  unidoAlVolver,
   type EstadoRed,
   type Miembro,
 } from './protocolo.ts';
@@ -218,5 +221,50 @@ describe('mensajes de la carrera', () => {
     ]) {
       expect(leerMensajeCarrera({ ...SALIDA, enMarcha: malo })).toBeNull();
     }
+  });
+
+  it('quien vuelve tras perder la conexión pregunta con «vuelvo» y se le cuenta cómo acabó la etapa (decisión 119)', () => {
+    expect(leerMensajeCarrera({ tipo: 'comoVa', vuelvo: true })).toEqual({ tipo: 'comoVa', vuelvo: true });
+    expect(leerMensajeCarrera({ tipo: 'comoVa', vuelvo: 'sí' })).toEqual({ tipo: 'comoVa' });
+    const fin = { puntos: [['ana', 7], ['beto', 3]], bonus: ['ana'], espera: 12.5 };
+    const enMarcha = { tiempo: 61, totales: [['ana', 13], ['beto', 7]], llegadas: [['ana', 38.2]], fin };
+    expect(leerMensajeCarrera({ ...SALIDA, enMarcha })).toEqual({ ...SALIDA, enMarcha });
+    for (const malo of [
+      { puntos: [['ana', 99]], bonus: [], espera: 5 },
+      { puntos: [['ana', 6]], bonus: [''], espera: 5 },
+      { puntos: [['ana', 6]], bonus: [], espera: -1 },
+      { puntos: [['ana', 6]], bonus: [], espera: 9999 },
+      { puntos: [['ana', 6]], bonus: [] },
+      'acabada',
+    ]) {
+      expect(leerMensajeCarrera({ ...SALIDA, enMarcha: { ...enMarcha, fin: malo } })).toBeNull();
+    }
+  });
+});
+
+describe('volver tras perder la conexión (decisión 119)', () => {
+  it('quien vuelve entra detrás de todos: no vuelve a ser el anfitrión', () => {
+    const sala = [miembro('ana', 100), miembro('beto', 200), miembro('carla', 300)];
+    const ana = { ...sala[0]!, unidoEn: unidoAlVolver(sala, 'ana', 150) };
+    const despues = [ana, sala[1]!, sala[2]!];
+    expect(elegirAnfitrion(despues)?.id).toBe('beto');
+    expect(ana.unidoEn).toBeGreaterThan(300);
+  });
+
+  it('aunque el reloj de los demás vaya adelantado', () => {
+    // El ordenador de Carla va 10 minutos por delante: su «ahora» es mucho mayor que el de Ana.
+    const sala = [miembro('ana', 1_000), miembro('carla', 600_000)];
+    expect(unidoAlVolver(sala, 'ana', 5_000)).toBe(600_001);
+    // Si sus relojes están bien, vale «ahora».
+    expect(unidoAlVolver(sala, 'ana', 700_000)).toBe(700_000);
+    // Sola en la sala, también.
+    expect(unidoAlVolver([miembro('ana', 1_000)], 'ana', 5_000)).toBe(5_000);
+  });
+
+  it('a quien no manda nada desde hace más de 4 s se le marca «sin señal»', () => {
+    const ultimaVez = new Map([['ana', 10_000], ['beto', 13_000], ['carla', 14_500]]);
+    expect([...sinSenal(ultimaVez, 15_000)]).toEqual(['ana']);
+    expect(sinSenal(ultimaVez, 10_000 + SIN_SENAL).size).toBe(0); // justo 4 s: aún no
+    expect(sinSenal(new Map(), 99_999).size).toBe(0);
   });
 });

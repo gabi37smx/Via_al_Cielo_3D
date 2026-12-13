@@ -16,6 +16,13 @@
  * A quien no tenga enlace directo (una red que lo bloquea) le llega por
  * Supabase, menos veces por segundo cuantos más haya (`enviosPorReserva`).
  *
+ * SI SE CORTA LA CONEXIÓN (decisión 119): Supabase se reengancha solo, pero
+ * lo que pasó mientras tanto se pierde. La sala lo nota (el canal falla, el
+ * latido no vuelve o el navegador avisa de que no hay red) y lo cuenta a quien
+ * escuche (`alCambiarConexion`). Al volver: entra en la presencia detrás de
+ * todos (`unidoAlVolver`: no vuelve a mandar), avisa a los demás para rehacer
+ * los enlaces directos y la carrera pregunta cómo va (`comoVa` con `vuelvo`).
+ *
  * La clave es la «publishable» (pública): puede ir en el navegador. La
  * secreta no se usa nunca en el juego.
  */
@@ -31,6 +38,7 @@ import {
   decodificar,
   elegirAnfitrion,
   ordenarMiembros,
+  unidoAlVolver,
   type EstadoRed,
   leerAspecto,
   leerMensajeCarrera,
@@ -67,6 +75,10 @@ export interface Sala {
   /** Con cuántos de los otros hay enlace directo (decisión 107); el resto va por la reserva de Supabase. */
   enlaces(): { directos: number; otros: number };
   salir(): Promise<void>;
+  /** ¿Hay conexión con la sala ahora? (decisión 119) */
+  conectada(): boolean;
+  /** Se ha perdido (false) o ha vuelto (true) la conexión con la sala (decisión 119). */
+  alCambiarConexion(cb: (conectada: boolean) => void): void;
   /** Cambia lo que llevas puesto (lo comprado en la tienda) y se lo dice a los demás. */
   cambiarLook(look: Look): void;
 }
@@ -82,6 +94,13 @@ const ESPERA_CONEXION = 12_000;
  * `npm run prueba-red`, 1 de cada 2-3 veces).
  */
 const ESPERA_LISTA = 1_000;
+/**
+ * Cada cuánto se manda el latido a Supabase (ms; decisión 119). Si no vuelve,
+ * se da la conexión por perdida. Con el de fábrica (25 s) se tardaba ~40 s en
+ * notar un corte; con 5 s, unos 5-10. Es un mensaje pequeño cada 5 s por
+ * jugador: nada al lado de los estados.
+ */
+const LATIDO = 5_000;
 
 function idAleatorio(): string {
   return crypto.randomUUID?.() ?? Math.random().toString(36).slice(2) + Date.now().toString(36);
@@ -114,7 +133,7 @@ export async function unirseASala(
 ): Promise<Sala> {
   const cliente = createClient(config.url, config.clave, {
     auth: { persistSession: false },
-    realtime: { params: { eventsPerSecond: 30 } },
+    realtime: { params: { eventsPerSecond: 30 }, heartbeatIntervalMs: LATIDO },
   });
   const yo: Miembro = { id: idAleatorio(), nombre, unidoEn: Date.now(), semilla: semillaPropia, aspecto, look };
   /** Lo que se publica en la presencia. */
@@ -127,6 +146,30 @@ export async function unirseASala(
   const oyentesMiembros: ((m: Miembro[]) => void)[] = [];
   const oyentesEstado: ((id: string, e: EstadoRed) => void)[] = [];
   const oyentesCarrera: ((id: string, m: MensajeCarrera) => void)[] = [];
+  const oyentesConexion: ((conectada: boolean) => void)[] = [];
+  /** Ya dentro de la sala (antes, un fallo es no poder entrar, no un corte). */
+  let dentro = false;
+  /** Se ha perdido la conexión y aún no ha vuelto. */
+  let cortada = false;
+  /** Saliendo de la sala: cerrar el canal no es un corte. */
+  let saliendo = false;
+
+  function perderConexion() {
+    if (!dentro || cortada || saliendo) return;
+    cortada = true;
+    for (const cb of oyentesConexion) cb(false);
+  }
+  /** Ha vuelto: detrás de todos en la presencia, enlaces de cero y a avisar. */
+  function recuperarConexion() {
+    if (!cortada || saliendo) return;
+    cortada = false;
+    yo.unidoEn = unidoAlVolver(miembros, yo.id, Date.now());
+    void canal.track(presencia());
+    // Primero el aviso (los demás rehacen su enlace conmigo) y luego mis llamadas: así no cortan la mía.
+    void canal.send({ type: 'broadcast', event: 'vuelvo', payload: { id: yo.id } });
+    enlaces?.reiniciar();
+    for (const cb of oyentesConexion) cb(true);
+  }
 
   /** Un estado de `id` que llega (directo o por Supabase): si es de alguien de la sala y tiene buena pinta, a los oyentes. */
   const recibirEstado = (id: string | null, d: unknown) => {
@@ -154,6 +197,9 @@ export async function unirseASala(
     const senal = leerSenal(payload);
     if (senal && enlaces) enlaces.recibirSenal(senal);
   });
+  canal.on('broadcast', { event: 'vuelvo' }, ({ payload }) => {
+    if (typeof payload?.id === 'string' && payload.id !== yo.id) enlaces?.rehacer(payload.id);
+  });
   canal.on('broadcast', { event: 'carrera' }, ({ payload }) => {
     const id = typeof payload?.id === 'string' ? payload.id : null;
     const m = leerMensajeCarrera(payload?.m);
@@ -165,23 +211,28 @@ export async function unirseASala(
   // se sabe quién es el anfitrión y cuál es la semilla.
   const listo = new Promise<void>((resolver, rechazar) => {
     const plazo = setTimeout(() => rechazar(new ErrorSala(t('salaSinInternet'))), ESPERA_CONEXION);
-    let dentro = false;
+    let visto = false;
     canal.on('presence', { event: 'sync' }, () => {
       miembros = leerPresencia(canal);
       enlaces?.miembros(miembros.map((m) => m.id));
       for (const cb of oyentesMiembros) cb(miembros);
-      if (!dentro && miembros.some((m) => m.id === yo.id)) {
-        dentro = true;
+      if (!visto && miembros.some((m) => m.id === yo.id)) {
+        visto = true;
         clearTimeout(plazo);
         setTimeout(resolver, ESPERA_LISTA);
       }
     });
     canal.subscribe((estado) => {
       if (estado === 'SUBSCRIBED') {
-        void canal.track(presencia());
-      } else if (estado === 'CHANNEL_ERROR' || estado === 'TIMED_OUT') {
-        clearTimeout(plazo);
-        rechazar(new ErrorSala(t('salaRechazada')));
+        // También al reengancharse Supabase tras un corte: se vuelve a la presencia.
+        if (cortada) recuperarConexion();
+        else void canal.track(presencia());
+      } else if (estado === 'CHANNEL_ERROR' || estado === 'TIMED_OUT' || estado === 'CLOSED') {
+        if (dentro) perderConexion();
+        else if (estado !== 'CLOSED') {
+          clearTimeout(plazo);
+          rechazar(new ErrorSala(t('salaRechazada')));
+        }
       }
     });
   });
@@ -199,6 +250,17 @@ export async function unirseASala(
     await cliente.removeChannel(canal);
     throw new ErrorSala(t('salaLlena', { codigo, max: MAX_JUGADORES }));
   }
+
+  dentro = true;
+  // El latido: si no vuelve, se ha cortado; si vuelve con el canal dentro, ha pasado el corte
+  // (un corte corto en el que Supabase no llega a cerrar el canal no avisa de otra forma).
+  cliente.realtime.onHeartbeat((estado) => {
+    if (estado === 'timeout' || estado === 'error') perderConexion();
+    else if (estado === 'ok' && canal.state === 'joined') recuperarConexion();
+  });
+  // El navegador sabe antes que nadie que se ha ido la red (el wifi, el modo avión).
+  const sinRed = () => perderConexion();
+  window.addEventListener('offline', sinRed);
 
   // La torre es la del anfitrión. Se adopta su semilla y se publica, para que
   // si el anfitrión se va, el siguiente ya tenga la misma.
@@ -243,7 +305,11 @@ export async function unirseASala(
       yo.look = nuevo;
       void canal.track(presencia());
     },
+    conectada: () => !cortada,
+    alCambiarConexion: (cb) => void oyentesConexion.push(cb),
     async salir() {
+      saliendo = true;
+      window.removeEventListener('offline', sinRed);
       enlaces?.cerrar();
       await canal.untrack();
       await cliente.removeChannel(canal);
