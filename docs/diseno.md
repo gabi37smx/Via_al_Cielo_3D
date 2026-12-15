@@ -126,6 +126,7 @@ docs/          diseno.md, como-se-juega.md, sesiones/   (los créditos, en CREDI
 | 7 | Sonido, partículas, más escenarios, ranking, móvil, ayuda y ajustes | `sesion-07` |
 | 8 | Release 1.0, publicación en el servidor del centro y defensa (30-nov: la 1.0.0, hecha; falta publicarla en `titan`) | `v1.0.0` |
 | 9 | Roma y El Cairo (10 pantallas), nada se atraviesa, el lobo probador y el lobo compañero, las ciudades a 150 m, calidad gráfica, carrera de 8 con enlaces directos, monedas y tienda, y **La Expedición** (13-dic: la 1.1.0) | `sesion-09`, `v1.1.0` |
+| 10 | Volver si se corta la conexión, el juego instalable (app del navegador y .exe de Windows) y los bloques gruesos que ya no se atraviesan (15-dic: la 1.2.0) | `sesion-10`, `v1.2.0` |
 
 Cada sesión deja en `docs/sesiones/` qué se hizo, qué se le pidió a la IA y qué falló.
 
