@@ -112,6 +112,7 @@ export const ES = {
   expPrueba9: 'Los camellos dan coces: solo el doble salto te libra de ellos.',
   expArriba9: 'La cúspide. Aquí está el Portal hacia Tokio, el que nunca se ha encendido.',
   botonTienda: '🪙 Tienda',
+  botonInstalar: '📲 Instalar',
   tienda: 'Tienda',
   monedas: 'Monedas',
   tiendaTienes: 'Tienes {n} monedas',

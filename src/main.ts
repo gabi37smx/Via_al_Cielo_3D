@@ -13,6 +13,7 @@ import { crearRivales } from './mundo/rivales.ts';
 import { crearListaJugadores } from './ui/jugadores.ts';
 import { aspectoGuardado, mostrarMenu, type Eleccion } from './ui/menu.ts';
 import { crearPantallaCompleta } from './ui/pantallaCompleta.ts';
+import { prepararInstalacion } from './nucleo/instalar.ts';
 import { crearBotonSonido } from './ui/botonSonido.ts';
 import { crearAudio } from './sonido/audio.ts';
 import { crearOido, sonidosDelPaso } from './sonido/sucesos.ts';
@@ -216,7 +217,9 @@ const menu = document.querySelector<HTMLElement>('#menu')!;
 const pantallaCompleta = crearPantallaCompleta(document.querySelector<HTMLButtonElement>('#pantalla-completa')!);
 // ¿Se juega con los dedos? (móvil o tablet: controles en la pantalla y todo más ligero, decisión 069)
 const tactil = esTactil();
-const extrasMenu = { pantallaCompleta, tactil };
+// La app instalable (decisión 120): el trabajador que guarda el juego y el botón «📲 Instalar» del menú.
+const instalacion = prepararInstalacion();
+const extrasMenu = { pantallaCompleta, tactil, instalacion };
 // Sonido (botón y tecla M): también en el menú, para que el primer clic ya lo active.
 const audio = crearAudio();
 crearBotonSonido(document.querySelector<HTMLButtonElement>('#sonido')!, audio);

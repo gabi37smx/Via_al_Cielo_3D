@@ -27,7 +27,7 @@ Es la versión 3D de [Vía al Cielo](https://gabi37smx.github.io/mi-web/juego.ht
 
 Lo que trajo cada versión: [docs/sesiones/](docs/sesiones/) (la 1.0, en la sesión 8; la 1.1, en la sesión 9).
 
-**Tecnología:** Vite + TypeScript + Three.js, y Supabase Realtime para la carrera. Las físicas (el suelo y los choques) son lógica propia, sin Rapier (decisión 019; el profesor confirmó que no es obligatorio, decisión 103). Hay 604 pruebas de la lógica con Vitest y pruebas en el navegador con Playwright.
+**Tecnología:** Vite + TypeScript + Three.js, y Supabase Realtime para la carrera. Las físicas (el suelo y los choques) son lógica propia, sin Rapier (decisión 019; el profesor confirmó que no es obligatorio, decisión 103). Hay 618 pruebas de la lógica con Vitest y pruebas en el navegador con Playwright.
 
 ## Probarlo en local
 
@@ -65,6 +65,11 @@ VITE_SUPABASE_CLAVE=sb_publishable_xxxxxxxx
 
 (la *Publishable key*, nunca la secreta). Sin `.env` se puede jugar solo.
 
+### Instalarlo (decisión 120)
+
+- **En el navegador (Chrome o Edge):** en el menú, **📲 Instalar**. Queda en el escritorio y en el menú Inicio, se abre en su ventana y **abre también sin red** (para jugar solo). En el móvil: «Añadir a pantalla de inicio».
+- **Programa de Windows (.exe):** `npm run exe` deja `instalables/Via-al-Cielo-3D-<versión>.exe`. No se instala: doble clic y se juega, en cualquier ordenador (también fuera del instituto). Como no está firmado, la primera vez Windows avisa: «Más información» → «Ejecutar de todas formas». La carrera va por internet, igual que en la web. La primera vez hay que bajar Electron con `npx install-electron`. Para probarlo sin empaquetar: `npm run escritorio`.
+
 ### Jugar en clase con los compañeros
 
 ```
@@ -90,5 +95,9 @@ Los demás abren `http://<la IP del ordenador>:4173` (la del cable de clase; las
 | `npm run prueba-corte` | Se corta la conexión a mitad de la carrera y se vuelve (~6 min) |
 | `npm run prueba-movil` | El juego en un iPhone simulado (Chromium y WebKit) |
 | `npm run sonidos` | Medir que ningún sonido salga mudo, saturado o cortado |
+| `npm run exe` | El programa de Windows: `instalables/Via-al-Cielo-3D-<versión>.exe` |
+| `npm run escritorio` | Abrir el juego en la ventana del programa, sin empaquetar |
+| `npm run prueba-instalable` | La app del navegador (instalable y sin red) y el programa de Windows (`-- --exe`: el .exe empaquetado), también en una sala con un navegador |
+| `npm run iconos` | Sacar los PNG de los iconos de `public/iconos/icono.svg` |
 
 Con `?semilla=1234` en la dirección se ve siempre la misma torre. Los atajos para ir a una pantalla o a una altura (`?nuevayork=1`, `?altura=…`…) solo funcionan con `npm run dev`. En el juego publicado se ignoran, para que nadie haga trampa en el ranking.

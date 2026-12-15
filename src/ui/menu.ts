@@ -10,11 +10,14 @@ import { ASPECTOS, leerAspecto, limpiarNombre, normalizarCodigo, type Aspecto } 
 import { IDIOMAS, SIGLAS, idioma, ponerIdioma, t } from '../idiomas/idioma.ts';
 import { panelAjustes, panelAyuda, panelCreditos, panelExpedicion, panelRanking } from './paneles.ts';
 import { textoPantallaCompleta, type PantallaCompleta } from './pantallaCompleta.ts';
+import type { Instalacion } from '../nucleo/instalar.ts';
 
-/** Lo que el menú necesita saber de fuera: la pantalla completa y si se juega con los dedos. */
+/** Lo que el menú necesita saber de fuera: la pantalla completa, si se juega con los dedos y si se puede instalar. */
 export interface ExtrasMenu {
   pantallaCompleta: PantallaCompleta;
   tactil: boolean;
+  /** La app instalable (decisión 120): «📲 Instalar» sale solo si el navegador lo deja. */
+  instalacion?: Instalacion;
 }
 
 export type Eleccion =
@@ -99,6 +102,7 @@ export function mostrarMenu(raiz: HTMLElement, hayRed: boolean, error = '', extr
         <button type="button" class="menu-pantalla"></button>
         <button type="button" class="menu-ajustes">${t('botonAjustes')}</button>
         <button type="button" class="menu-tienda">${t('botonTienda')}</button>
+        <button type="button" class="menu-instalar" hidden>${t('botonInstalar')}</button>
       </div>
       ${extras?.tactil ? '' : `<p class="menu-teclas">${t('teclasMenu')}</p>`}
       <p class="menu-version">v${__VERSION__}</p>
@@ -200,6 +204,19 @@ export function mostrarMenu(raiz: HTMLElement, hayRed: boolean, error = '', extr
         pintar();
         pc.alCambiar(pintar);
         pantalla.addEventListener('click', () => pc.alternar());
+      }
+      // Instalar (decisión 120): solo cuando Chrome o Edge lo dejan; al instalarlo, desaparece.
+      const instalar = $<HTMLButtonElement>('.menu-instalar');
+      const ins = extras?.instalacion;
+      if (ins) {
+        const pintar = () => {
+          const antes = !instalar.hidden;
+          instalar.hidden = !ins.disponible();
+          if (antes && instalar.hidden && document.activeElement === instalar) $<HTMLButtonElement>('.menu-solo').focus();
+        };
+        pintar();
+        ins.alCambiar(pintar);
+        instalar.addEventListener('click', () => void ins.instalar());
       }
 
       const terminar = (e: Eleccion) => {
