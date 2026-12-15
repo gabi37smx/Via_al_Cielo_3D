@@ -21,6 +21,7 @@
  */
 import { CONFIG } from '../config.ts';
 import { limitePozo, type Limite } from '../reglas/ladera.ts';
+import { GROSOR_MAX } from '../reglas/torre.ts';
 
 const C = CONFIG.escalador;
 export const VELOCIDAD_SALTO = Math.sqrt(2 * C.gravedad * C.alturaSalto);
@@ -43,9 +44,6 @@ export type Suelo = ((x: number, z: number, techo: number) => number) & {
    */
   grosor?: (x: number, z: number, arriba: number) => number;
 };
-
-/** Lo más grueso que puede ser un saliente (m): hasta aquí por encima de la cabeza se busca su canto. */
-const GROSOR_MAX = 1;
 
 /** El paracaídas (decisión 046): sin él, puesto (plegado a la espalda) o abierto. */
 export type Paracaidas = 'sin' | 'puesto' | 'abierto';
@@ -175,7 +173,7 @@ export function pasoEscalador(
 
   // Agarrado a un borde, el movimiento normal no cuenta.
   if (e.agarre) {
-    pasoAgarrado(e, e.agarre, o.saltar, dx, dz, paso);
+    pasoAgarrado(e, e.agarre, o.saltar, dx, dz, paso, suelo, limite);
     return sucesos;
   }
   e.sinAgarre = Math.max(e.sinAgarre - paso, 0);
@@ -293,12 +291,23 @@ export function pasoEscalador(
       e.enSuelo = false;
     }
   } else {
-    // Subiendo: con la cabeza contra la cara de abajo de un saliente, se para ahí (decisión 084).
+    // Subiendo: con la cabeza contra la cara de abajo de un saliente, se para ahí (decisión 084)…
+    // salvo que esté en su borde: entonces se le aparta un poco a un lado y sigue subiendo pegado
+    // a su canto (decisión 121). Lo mismo si solo se le mete en el saliente el borde del cuerpo:
+    // antes se colaba dentro y, ya dentro, lo atravesaba (6b no frena a quien ya está dentro).
     const techo = techoAlSubir(suelo, e.x, e.z, e.y, yNueva);
+    const yAntesDeSubir = e.y;
+    const yaMetido = metidoEnUnCanto(suelo, e.x, e.z, yAntesDeSubir);
+    e.y = yNueva;
     if (techo !== null) {
-      e.y = techo - C.alto;
+      if (!apartar(e, suelo, limite, false)) {
+        e.y = techo - C.alto;
+        e.vy = 0;
+      }
+    } else if (!yaMetido && metidoEnUnCanto(suelo, e.x, e.z, e.y) && !apartar(e, suelo, limite, false)) {
+      e.y = yAntesDeSubir;
       e.vy = 0;
-    } else e.y = yNueva;
+    }
     e.enSuelo = false;
   }
   if (!e.enSuelo) e.alturaMaxima = Math.max(e.alturaMaxima, e.y);
@@ -307,6 +316,13 @@ export function pasoEscalador(
   //      lo que choca, a la altura nueva (el lobo probador vio que, cayendo o saltando pegado a
   //      ella, se metía 10-17 cm varios pasos seguidos; decisiones 092 y 093).
   if (e.y !== yAntes) limite(e, e.y);
+  // 7c · Ni meterse en algo al bajar (decisión 121): cayendo junto a un saliente, el contorno del
+  //      cuerpo se metía en él (el suelo se mira solo en el centro) y, ya dentro, lo atravesaba.
+  //      Se le aparta a un lado (o, si no hay hueco, se queda a la altura de antes).
+  if (e.y < yAntes && hayPared(suelo, e.x, e.z, e.y) && !hayPared(suelo, e.x, e.z, yAntes) && !apartar(e, suelo, limite, e.enSuelo)) {
+    e.y = yAntes;
+    e.vy = 0;
+  }
 
   // 8 · El paracaídas: cayendo y con el suelo muy abajo, se abre solo. Abierto
   //     no hay daño por caída (se cuenta desde donde va) ni se agarra a nada.
@@ -411,6 +427,53 @@ function noMeterseEnLoAlto(e: Escalador, xAntes: number, zAntes: number, suelo: 
     e.vx = 0;
     e.vz = 0;
   }
+}
+
+/**
+ * Hacia dónde se prueba a apartar el cuerpo (16 direcciones), de 4 en 4 cm hasta lo justo para sacar
+ * el borde del cuerpo (su contorno, a 0,95 del radio). Más lejos se notaría como un tirón (el lobo
+ * probador lo apunta como empujón): si hace falta más, es que está debajo y se da con la cabeza.
+ */
+const DIRECCIONES_APARTAR: readonly (readonly [number, number])[] = Array.from({ length: 16 }, (_, k) => [Math.cos((k * Math.PI) / 8), Math.sin((k * Math.PI) / 8)] as const);
+const PASO_APARTAR = 0.04;
+const MAX_APARTAR = C.radio;
+
+/** ¿El cuerpo está metido en el canto de un saliente en algún punto de su contorno? */
+function metidoEnUnCanto(suelo: Suelo, x: number, z: number, y: number): boolean {
+  if (!suelo.grosor) return false;
+  for (const [dx, dz] of CONTORNO) if (cantoEncima(suelo, x + dx, z + dz, y + C.alto, y + C.alto + GROSOR_MAX) !== null) return true;
+  return false;
+}
+
+/**
+ * Si el cuerpo está metido en algo que no se atraviesa (`hayPared`), lo aparta
+ * lo justo hacia un lado y le quita la velocidad que empuja hacia eso
+ * (decisión 121). Con `pisando`, primero busca un sitio donde siga de pie en
+ * lo mismo (al acabar de trepar o al aterrizar: que no le tire del saliente).
+ * Devuelve false si no hay hueco a menos de su radio (y no le mueve).
+ */
+function apartar(e: Escalador, suelo: Suelo, limite: Limite, pisando: boolean): boolean {
+  if (!hayPared(suelo, e.x, e.z, e.y)) return true;
+  for (const exigirSuelo of pisando ? [true, false] : [false]) {
+    for (let d = PASO_APARTAR; d <= MAX_APARTAR + 1e-9; d += PASO_APARTAR) {
+      for (const [cx, cz] of DIRECCIONES_APARTAR) {
+        const x = e.x + cx * d;
+        const z = e.z + cz * d;
+        if (hayPared(suelo, x, z, e.y)) continue;
+        if (exigirSuelo && Math.abs(suelo(x, z, e.y + C.escalon) - e.y) > 0.05) continue;
+        e.x = x;
+        e.z = z;
+        const contra = -(e.vx * cx + e.vz * cz);
+        if (contra > 0) {
+          e.vx += contra * cx;
+          e.vz += contra * cz;
+        }
+        limite(e, e.y);
+        return true;
+      }
+    }
+  }
+  return false;
 }
 
 /**
@@ -519,7 +582,7 @@ function intentarAgarre(e: Escalador, yAntes: number, suelo: Suelo, limite: Limi
  * Colgado: salto o empujar hacia el saliente = trepar; empujar hacia atrás =
  * soltarse. Trepando: primero sube (60 % del tiempo) y luego pasa encima.
  */
-function pasoAgarrado(e: Escalador, a: Agarre, saltar: boolean, dx: number, dz: number, paso: number) {
+function pasoAgarrado(e: Escalador, a: Agarre, saltar: boolean, dx: number, dz: number, paso: number, suelo: Suelo, limite: Limite) {
   e.vx = e.vy = e.vz = 0;
 
   if (e.trepar === 0) {
@@ -534,6 +597,8 @@ function pasoAgarrado(e: Escalador, a: Agarre, saltar: boolean, dx: number, dz: 
       e.coyote = 0;
       e.alturaMaxima = e.y;
       e.postura = 'cayendo';
+      // Colgado, el cuerpo va pegado a la roca: al soltarse, fuera de ella (decisión 121).
+      apartar(e, suelo, limite, false);
       return;
     } else {
       e.postura = 'colgado';
@@ -561,6 +626,8 @@ function pasoAgarrado(e: Escalador, a: Agarre, saltar: boolean, dx: number, dz: 
     e.bufferSalto = 0;
     e.alturaMaxima = e.y;
     e.postura = 'quieto';
+    // De pie arriba, sin quedar medio metido en el saliente de al lado (decisión 121).
+    apartar(e, suelo, limite, true);
   }
 }
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ESCENARIOS } from './torre.ts';
+import { ESCENARIOS, GROSOR_MAX } from './torre.ts';
 import { subidaEnPlanta } from './subidas.ts';
 import { libreParaSaltar, salientesBajoLosQueSeCabe, techosQueTapan, type Losa } from './techos.ts';
 
@@ -30,6 +30,17 @@ describe('los techos de la subida (decisión 085)', () => {
         const s = subidaEnPlanta(indice, semilla);
         const tapones = s.trozos.flatMap((t) => techosQueTapan(t, 3, s.vuelta));
         expect(tapones, `${ESCENARIOS[indice]}, semilla ${semilla}`).toEqual([]);
+      }
+    }
+  });
+});
+
+describe('el escalador ve entero el canto de todo lo que se pisa (decisión 121)', () => {
+  it('REGLA DE DISEÑO: en las 10 pantallas, con 100 semillas, ningún saliente ni parada es más grueso que GROSOR_MAX (las nuevas, también)', () => {
+    for (let indice = 0; indice < ESCENARIOS.length; indice++) {
+      for (let semilla = 1; semilla <= 100; semilla++) {
+        const gruesos = subidaEnPlanta(indice, semilla).trozos.flat().filter((l) => l.grosor > GROSOR_MAX);
+        expect(gruesos.map((l) => `${l.y.toFixed(1)} m: ${l.grosor.toFixed(2)}`), `${ESCENARIOS[indice]}, semilla ${semilla}`).toEqual([]);
       }
     }
   });

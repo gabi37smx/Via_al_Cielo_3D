@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { CONFIG } from '../config.ts';
 import { PASO } from '../nucleo/bucle.ts';
 import { RADIO_PARED, TIPOS } from '../reglas/torre.ts';
-import { crearEscalador, cuesta, pasoEscalador, type Escalador, type Ordenes, type Suelo } from './control.ts';
+import { crearEscalador, cuesta, hayPared, pasoEscalador, type Escalador, type Ordenes, type Suelo } from './control.ts';
 
 const C = CONFIG.escalador;
 const QUIETO: Ordenes = { moverX: 0, moverY: 0, saltar: false, giroCamara: 0 };
@@ -274,6 +274,30 @@ describe('el canto de los salientes (decisión 084)', () => {
     expect(maxima).toBeCloseTo(2.1 - C.alto, 5);
     expect(e.y).toBe(0);
     expect(e.enSuelo).toBe(true);
+  });
+
+  it('un bloque grueso choca aunque su cara de arriba quede muy por encima de la cabeza (decisión 121)', () => {
+    // 1,9 m de grueso, como los bloques altos de la decisión 117: la cara de arriba a 3,2 m (1,7 por
+    // encima de la cabeza) y la de abajo a 1,3. Antes solo se buscaba el canto 1 m por encima: se atravesaba.
+    const e = andar(saliente(3.2, 1.9));
+    expect(e.x).toBeLessThanOrEqual(3);
+  });
+
+  it('saltando pegado a un bloque grueso, con medio cuerpo debajo, no se mete en él: se aparta y sube por su canto (decisión 121)', () => {
+    // El bloque, de x = 3 a 5, con la cara de arriba a 4 m y la de abajo a 2,3 (la de los altos, decisión 117).
+    // El escalador, con el centro fuera (x = 2,8) pero medio cuerpo debajo: salta y hace el doble salto.
+    const suelo = saliente(4, 1.7);
+    const e = crearEscalador(2.8, 0, 0);
+    let dentro = 0;
+    let dobleHecho = false;
+    for (let i = 0; i < 150; i++) {
+      const saltar = i === 0 || (!dobleHecho && e.vy <= 0 && i > 5);
+      if (saltar && i > 0) dobleHecho = true;
+      pasoEscalador(e, { ...QUIETO, saltar }, suelo, PASO, sinPared);
+      if (!e.agarre && hayPared(suelo, e.x, e.z, e.y)) dentro++;
+    }
+    expect(dentro).toBe(0);
+    expect(e.x).toBeLessThanOrEqual(3 - C.radio * 0.95 + 1e-6); // apartado, fuera de debajo
   });
 
   it('sin saber su grosor, como antes: solo cuenta la cara de arriba', () => {
