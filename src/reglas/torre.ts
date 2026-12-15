@@ -176,6 +176,13 @@ export function huecoBajoParada(g: number, minimo: number): number {
  * mucho son, por eso, más gruesos: bloques de roca.
  */
 export const CARA_DE_ABAJO_MAX = 2.3;
+/**
+ * Lo más grueso que puede ser un saliente o una parada en cualquier pantalla (m). El
+ * escalador busca el canto de lo que tiene encima hasta aquí por encima de la cabeza:
+ * con menos, la parte de abajo de los bloques gruesos no chocaba (decisión 121). Lo
+ * revisa la «REGLA DE DISEÑO» de reglas/techos.test.ts.
+ */
+export const GROSOR_MAX = 2;
 /** El grosor de un saliente que sube `subida` m desde donde se salta: el pedido o más, para que su cara de abajo no quede a más de CARA_DE_ABAJO_MAX. */
 export function grosorSinCaberDebajo(subida: number, grosor: number): number {
   return Math.max(grosor, subida - CARA_DE_ABAJO_MAX);
