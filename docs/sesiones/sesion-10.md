@@ -1,8 +1,8 @@
-# Sesión 10 · La reconexión, el juego instalable y los bloques gruesos (en curso)
+# Sesión 10 · Versión 1.2: la reconexión, el juego instalable y los bloques gruesos
 
-> Desde el 13-dic-2026 · decisiones 119, 120 y 121
+> Del 13 al 15-dic-2026 · etiquetas `sesion-10` y `v1.2.0` · PR #97 a #99 y la de este cierre · decisiones 119, 120 y 121
 
-La sesión 9 acabó con la versión 1.1.0. Al repasar lo que pide el curso, lo único de su versión 1.0 que faltaba era la **reconexión**: si a uno se le cortaba la conexión a mitad de la carrera, al volver se quedaba atrás.
+La sesión 9 acabó con la versión 1.1.0. Al repasar lo que pide el curso, lo único de su versión 1.0 que faltaba era la **reconexión**: si a uno se le cortaba la conexión a mitad de la carrera, al volver se quedaba atrás. Después, la tarea del curso pidió que el juego fuera **instalable**, y al probar el .exe Gabi encontró que en La Expedición los **bloques gruesos** se atravesaban. Con eso sale la **versión 1.2.0**, con el .exe adjunto en su release.
 
 ## Qué queda hecho
 
@@ -34,3 +34,12 @@ La sesión 9 acabó con la versión 1.1.0. Al repasar lo que pide el curso, lo �
 - **La música de la primera partida no se guardaba**: la página de la primera visita no pasaba por el trabajador. Ahora la toma al activarse.
 - **Electron ya no se baja con `npm install`** (desde la versión 45): hace falta `npx install-electron` la primera vez.
 - **Los bloques gruesos se atravesaban** (121). No era que Gabi saltara mal. Desde la 117 los bloques miden hasta 1,9 m, pero el escalador solo buscaba su canto 1 m por encima de la cabeza, y la cabeza solo chocaba con lo que tenía encima del centro del cuerpo. La prueba de la 117 lo daba por bueno porque, atravesando el bloque, a veces se acababa encima. Lo encontró una simulación que salta como una persona.
+
+## Lo que queda (para después de la 1.2)
+
+- **Volver tras recargar la página** (119): quien recarga entra como alguien nuevo y pierde sus puntos. Se podría guardar su id en el navegador.
+- **Publicarlo en el servidor del centro** (`titan`): falta saber cómo se suben los archivos y si su certificado deja instalar la app del navegador.
+- **Preguntar al profesor** si le vale la app del navegador como «instalable» o quiere el .exe (están las dos).
+- **Probar los enlaces directos en la red de clase.**
+- **La Fase 3 sigue**: La Expedición en red, hablar con el lobo (I15), darle de comer (I17) y la tienda a lo grande (I14).
+- **La rúbrica de la sesión 8** (release y defensa): aún sin publicar.
