@@ -1,10 +1,21 @@
 {
+  "id": "./",
   "name": "Vía al Cielo 3D",
   "short_name": "Vía al Cielo",
+  "description": "Sube de la cueva a la cima y, por los Portales, de ciudad en ciudad. Solo, en La Expedición o en carrera con hasta 8 jugadores.",
   "lang": "es",
   "start_url": "./",
+  "scope": "./",
   "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
   "orientation": "landscape",
   "background_color": "#0d1117",
-  "theme_color": "#0d1117"
+  "theme_color": "#0d1117",
+  "categories": ["games"],
+  "icons": [
+    { "src": "iconos/icono-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "iconos/icono-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "iconos/icono-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "iconos/icono.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
 }

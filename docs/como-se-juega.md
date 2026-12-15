@@ -120,6 +120,11 @@ Subir lo más alto posible. Con la vida a 0 se acaba la partida y se guarda tu *
 - Con la vida a 0 no se acaba: **reapareces** en el último punto de control a los 3 segundos.
 - **Si se te corta la conexión** (decisión 119), sigues jugando: sale «Sin conexión: sigues jugando, reconectando…» y, en la lista de la sala, una línea roja. Cuando vuelve («¡De vuelta en la sala!»), te pones al día solo: las llegadas que te perdiste, los puntos y, si la etapa ya se acabó, su marcador, sin volver a la salida. Si eras el anfitrión, ya no lo eres: manda quien se quedó. A quien se le corta a él lo ves quieto, con un **📡** junto a su nombre; si en un minuto no vuelve, sale de la sala. Si recargas la página, entras como alguien nuevo: miras la etapa en curso y juegas desde la siguiente.
 
+## Instalarlo
+
+- **Desde el navegador** (Chrome o Edge): en el menú, **📲 Instalar**. Sale solo cuando el navegador lo deja. El juego queda con su icono en el escritorio y en el menú Inicio, se abre en su propia ventana y **abre también sin conexión** para jugar solo (la carrera necesita internet). En el móvil: «Añadir a pantalla de inicio».
+- **El programa de Windows** (`Via-al-Cielo-3D-<versión>.exe`): sin instalar nada, doble clic y a jugar, en cualquier ordenador. La primera vez Windows avisa porque el programa no está firmado: «Más información» → «Ejecutar de todas formas». **F11** pone la ventana a pantalla completa. Se puede jugar en una sala con quien juega en el navegador.
+
 ## Escenas para el vídeo
 
 Cada escena se puede abrir directamente añadiendo esto a la dirección del juego (o escribiéndolo en la consola del navegador, F12). **Solo con `npm run dev`** (para grabar): en el juego publicado estos atajos no funcionan, para que nadie haga trampa. Con `&panel=1` se ve el panel de datos; sin él, la imagen queda limpia.

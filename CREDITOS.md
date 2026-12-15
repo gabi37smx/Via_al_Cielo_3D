@@ -17,4 +17,6 @@ Hecho para el juego (sin licencias de terceros): texturas de roca (canvas), frag
 - [TypeScript](https://www.typescriptlang.org/) · Apache 2.0
 - [Supabase JS](https://github.com/supabase/supabase-js) (`@supabase/supabase-js`, las salas de la carrera) · MIT
 
+El **programa de Windows** (decisión 120) lleva dentro [Electron](https://www.electronjs.org/) · MIT (con Chromium: sus licencias van en `LICENSES.chromium.html`, junto al programa) y se empaqueta con [electron-builder](https://www.electron.build/) · MIT. El icono (`public/iconos/icono.svg`) está hecho para el juego.
+
 Herramientas que no van en el juego publicado: [Vitest](https://vitest.dev/) (las pruebas) · MIT, y [Playwright](https://playwright.dev/) (las pruebas en el navegador y las capturas) · Apache 2.0.

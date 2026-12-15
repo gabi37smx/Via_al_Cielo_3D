@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- El icono de Vía al Cielo 3D (decisión 120): la montaña de noche y, en la cima, el Portal
+       dorado del Sello del Cielo. Sin bordes redondeados: los pone cada sistema. Lo importante
+       va dentro del círculo central (el 80 %), para que valga también como «maskable». -->
+  <defs>
+    <linearGradient id="cielo" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0d1117" />
+      <stop offset="0.55" stop-color="#1b2f52" />
+      <stop offset="1" stop-color="#3b5f8f" />
+    </linearGradient>
+    <linearGradient id="roca" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#55606e" />
+      <stop offset="1" stop-color="#262c35" />
+    </linearGradient>
+    <radialGradient id="brillo" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#ffe9a8" stop-opacity="0.9" />
+      <stop offset="1" stop-color="#ffb52e" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#cielo)" />
+  <g fill="#ffffff">
+    <circle cx="96" cy="110" r="3" />
+    <circle cx="150" cy="70" r="2" />
+    <circle cx="400" cy="96" r="3" />
+    <circle cx="438" cy="168" r="2" />
+    <circle cx="70" cy="200" r="2" />
+    <circle cx="352" cy="58" r="2" />
+  </g>
+  <!-- La montaña -->
+  <path d="M0 512 L0 420 L120 300 L190 350 L256 196 L330 330 L380 290 L512 410 L512 512 Z" fill="url(#roca)" />
+  <!-- La nieve de la cima -->
+  <path d="M256 196 L298 292 L276 280 L258 304 L238 282 L216 296 Z" fill="#eef3f8" />
+  <path d="M120 300 L146 326 L132 322 L118 334 L104 318 Z" fill="#d9e2ec" />
+  <path d="M380 290 L404 312 L390 310 L378 320 L366 308 Z" fill="#d9e2ec" />
+  <!-- El Portal dorado sobre la cima -->
+  <circle cx="256" cy="140" r="92" fill="url(#brillo)" />
+  <circle cx="256" cy="140" r="52" fill="none" stroke="#ffc94a" stroke-width="14" />
+  <circle cx="256" cy="140" r="36" fill="#7fd4ff" fill-opacity="0.35" />
+  <!-- El escalador, de pie en la cima -->
+  <g fill="#e8473c">
+    <circle cx="256" cy="168" r="9" />
+    <path d="M247 178 h18 l4 22 h-26 Z" />
+  </g>
+  <path d="M249 200 l-4 14 M263 200 l4 14" stroke="#1d2430" stroke-width="6" stroke-linecap="round" />
+  <!-- 3D -->
+  <text x="256" y="460" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-weight="800" font-size="92" fill="#ffffff" fill-opacity="0.92">3D</text>
+</svg>

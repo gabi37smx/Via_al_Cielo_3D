@@ -112,6 +112,7 @@ export const VAL: Textos = {
   expPrueba9: 'Els camells peguen coces: només el doble salt et lliura d’ells.',
   expArriba9: 'La cúspide. Ací està el Portal cap a Tòquio, el que mai no s’ha encés.',
   botonTienda: '🪙 Botiga',
+  botonInstalar: '📲 Instal·lar',
   tienda: 'Botiga',
   monedas: 'Monedes',
   tiendaTienes: 'Tens {n} monedes',

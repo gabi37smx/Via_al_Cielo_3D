@@ -112,6 +112,7 @@ export const EN: Textos = {
   expPrueba9: 'The camels kick: only the double jump keeps you safe.',
   expArriba9: 'The summit. Here is the Portal to Tokyo, the one that has never been lit.',
   botonTienda: '🪙 Shop',
+  botonInstalar: '📲 Install',
   tienda: 'Shop',
   monedas: 'Coins',
   tiendaTienes: 'You have {n} coins',
