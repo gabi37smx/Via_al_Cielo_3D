@@ -283,7 +283,8 @@ while (eleccion.modo === 'crear' || eleccion.modo === 'unirse') {
     vueltaAlEntrar = volverComo ? ([pestana, navegador].find((v) => v?.id === volverComo) ?? null) : null;
     // ?red=supabase: sin enlaces directos, todo por la reserva (para probarla; decisión 107).
     sala = await unirseASala(configRed, codigo, eleccion.nombre, semillaPropia, elegirAspecto(), parametros.get('red') === 'supabase', cartera().puesto, volverComo);
-    menu.hidden = true;
+    // «Conectando…» sigue delante hasta saber si hay una carrera en marcha (decisión 123): si no, se vería
+    // un momento la sala de espera de la cueva antes de saltar a la pantalla de la etapa. Lo quita `alEntrar`.
     break;
   } catch (e) {
     eleccion = await mostrarMenu(menu, configRed !== null, e instanceof Error ? e.message : String(e), extrasMenu);
@@ -1740,6 +1741,9 @@ const carrera = sala
         tipos: tiposDePartida(pantallas.length),
       }),
       alColocar: colocarEnEtapa,
+      alEntrar: () => {
+        menu.hidden = true;
+      },
       alViajar: (t) => {
         if (t === 'avioneta') viaje.empezar();
         else if (t === 'tren') viajeTren.empezar();
@@ -2354,6 +2358,8 @@ const bucle = crearBucle({
     if (ratas.grupo.visible) ratas.actualizar(segundos, acecho.desvios);
     if (gatos.grupo.visible) gatos.actualizar(segundos, acecho.desvios);
     if (camellos.grupo.visible) camellos.actualizar(segundos, acecho.desvios);
+    // Los demás, medio transparentes; al que sigue la cámara, entero (decisión 123).
+    rivales.mirar(carrera?.mirandoA(jugador)?.id ?? null);
     rivales.pintar(performance.now(), dtReal);
     const mezcla = mezclaEscenario(pintado.y);
     // Volando por la cima ya se está fuera (el escalador va dentro de la avioneta).
@@ -2378,7 +2384,8 @@ const bucle = crearBucle({
     banderines.actualizar(enEtapa ? carrera.pantallaActual().indice : -1, partida.alturaMaxima);
     estrellasCima.actualizar(carrera?.estado.fase === 'enCurso' ? carrera.pantallaActual().indice : -1, carrera?.misEstrellas() ?? new Set(), segundos);
     // La música de la escena (decisión 057): la del tramo en que se está, compuesta con la semilla de la partida.
-    audio.musicaDe(estiloDelTramo(tramoEnAltura(pintado.y, lugar)), semilla);
+    // Recién entrado en una sala, aún sin saber dónde se juega (decisión 123), sin la música de la cueva.
+    if (!carrera?.entrando()) audio.musicaDe(estiloDelTramo(tramoEnAltura(pintado.y, lugar)), semilla);
     audio.actualizar(dtReal, mezcla, exterior);
     if (sala && lista && carrera) {
       carrera.pintar(alfa, dtReal, jugador, e.y);
@@ -2815,6 +2822,10 @@ if (import.meta.env.DEV) Object.assign(window, {
         anfitrion: sala.anfitrion()?.nombre,
         miembros: sala.miembros().map((m) => m.nombre),
         rivales: rivales.vistos(),
+        /** Lo opaco que se ve cada rival (decisión 123: medio transparentes; el que sigue la cámara, 1). */
+        opacidades: Object.fromEntries([...rivales.opacidades()].map(([id, o]) => [sala!.miembros().find((m) => m.id === id)?.nombre ?? id, o])),
+        /** ¿Recién entrado, con «Conectando…» delante hasta saber si hay una carrera en marcha? (decisión 123) */
+        entrando: carrera?.entrando() ?? false,
         /** Con cuántos hay enlace directo (WebRTC) y cuántos otros hay en la sala (decisión 107). */
         enlaces: sala.enlaces(),
         /** ¿Hay conexión con la sala? Y de quién no llega nada (decisión 119). */

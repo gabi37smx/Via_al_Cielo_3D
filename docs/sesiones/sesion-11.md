@@ -1,6 +1,6 @@
 # Sesión 11 · Recargar la página sin perder la carrera
 
-> Desde el 15-dic-2026 · en curso · decisión 122
+> Desde el 15-dic-2026 · en curso · PR #101 y la de los rivales transparentes · decisiones 122 y 123
 
 La sesión 10 cerró la versión 1.2.0 con una cosa en «Lo que queda»: si a mitad de la carrera alguien **recargaba la página** (o la cerraba y volvía), entraba en la sala como alguien nuevo. Miraba la etapa en curso, jugaba desde la siguiente y perdía sus puntos. La reconexión de la 119 solo servía si se cortaba la red con la página abierta.
 
@@ -10,6 +10,8 @@ La sesión 10 cerró la versión 1.2.0 con una cosa en «Lo que queda»: si a mi
   - Si habías entrado desde el menú, la página **vuelve sola a la sala**. Si cerraste la pestaña y vuelves antes de 10 minutos, el menú trae el código ya escrito.
   - **Otra pestaña del mismo navegador es otro jugador**: antes de usar el id guardado se pregunta a las demás pestañas.
   - Con «Salir de la sala» (o desde la pausa) el juego olvida quién eras.
+- **Los rivales, medio transparentes** (123). En la carrera, tu escalador se ve entero y los demás (personas y del ordenador), medio transparentes, para que no tapen los salientes. Al que sigues con la cámara lo ves entero.
+- **Sin ver la cueva al entrar** (123). Al entrar en una sala con la carrera en marcha, «Conectando con la sala…» sigue delante hasta estar en la pantalla de la etapa. Antes se veía un momento la sala de espera de la cueva.
 
 ## Comprobaciones
 
@@ -17,16 +19,20 @@ La sesión 10 cerró la versión 1.2.0 con una cosa en «Lo que queda»: si a mi
 - [x] **`npm run prueba-recarga`** (nueva, ~4 minutos), todo bien: Beto recarga en Madrid y vuelve jugando, donde estaba y con los mismos puntos que Ana, que sigue mandando, y el enlace directo se rehace; Ana, la anfitriona, recarga ya en la meta y vuelve llegada, sin mandar, y los dos pasan a París con los mismos puntos. Otra pestaña de Beto no es Beto, y al salir con el botón lo olvida.
 - [x] Lo de antes sigue igual: `npm run prueba-corte`, `npm run prueba-tarde`, `npm run prueba-ocho` (28 de 28 enlaces) y `npm run prueba-red` (la carrera de 10 etapas).
 - [x] `npm run build` y `npm run captura` sin errores.
+- [x] Rivales transparentes y entrada sin cueva (123): `npm run prueba-tarde` con tres comprobaciones nuevas (ni un fotograma de la sala de espera al entrar; a quien sigues, entero; a los demás, a 0,4), `npm run prueba-recarga` y `npm run prueba-ocho` otra vez, todo bien. Capturas de la carrera con los del ordenador en la cueva.
 
 ## Qué se le pidió a la IA
 
 1. «Ponte con lo de recargar la página» (lo que quedaba de la sesión 10).
 2. «Lánzalas mañana»: las pruebas largas, al día siguiente y de una en una.
+3. Tras probar la 122: «cuando alguien se une a la sala… he escogido Egipto, que solo tiene una carrera; primero me muestra por una fracción de segundo la cueva y enseguida se pasa a Egipto», y «que el jugador de cada uno sea normal y los otros semitransparentes… para que no tapen tanto los bloques a los que hay que saltar».
 
 ## Qué falló y cómo se arregló
 
 - **El mismo id, dos veces a la vez.** La página nueva entra en la sala antes de que Supabase dé por ida la vieja, y la vieja decía que había llegado la primera: volvía a mandar. Ahora, en la presencia, vale la entrada más nueva.
 - **Dos pestañas con el mismo jugador.** Al duplicar una pestaña se copia lo guardado en ella, y las dos entraban como el mismo. Ahora se pregunta antes a las demás pestañas (con un `BroadcastChannel`, que funciona también sin HTTPS, como en clase).
+- **La cueva al entrar** (123): se reprodujo antes de tocar nada, con dos navegadores y la Rápida de El Cairo. Quien entraba veía la sala de espera hasta que el anfitrión contestaba «¿cómo va?».
+- **Los clones del escalador comparten materiales**: hacer transparente a un rival habría hecho transparente también al tuyo. Cada rival se hace sus propios materiales la primera vez.
 - **El PC se quedó sin memoria** lanzando todas las pruebas con navegadores seguidas. Se lanzaron al día siguiente, de una en una.
 
 ## Lo que queda

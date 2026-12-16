@@ -164,6 +164,13 @@ export const CONFIG = {
     /** Cuántos sitios mira en cada paso buscando el camino (va a trozos para no parar el juego; mientras, olfatea). */
     guiaPresupuesto: 1500,
   },
+  /**
+   * Los demás escaladores de la carrera (personas y del ordenador, decisión 123): medio transparentes, para que
+   * no tapen los salientes; el tuyo, entero. 1 = enteros; el que sigues con la cámara (C), entero.
+   */
+  rivales: {
+    opacidad: 0.4,
+  },
   camara: {
     distancia: 7,
     /** Inclinación inicial y límites (rad; 0 = horizontal, positivo = desde arriba). */

@@ -39,6 +39,11 @@ export interface Personaje {
   vestir(cambios: readonly CambioColor[], mochila: string | null): void;
   /** Con la mochila del paracaídas puesta, la de escalada se esconde (irían en el mismo sitio). */
   taparMochila(tapada: boolean): void;
+  /**
+   * Medio transparente (decisión 123: los rivales de la carrera, para que no tapen los salientes); 1 = entero.
+   * La primera vez que deja de ser entero, el personaje se hace sus propios materiales (los comparte con los demás).
+   */
+  transparentar(opacidad: number): void;
 }
 
 /** Altura del escalador (m). */
@@ -338,6 +343,30 @@ export function crearPersonaje(gltf: GLTF): Personaje {
   }
 
   let aplastado = 0;
+  /** Lo transparente (decisión 123): los materiales propios (los copia al hacerse transparente por primera vez). */
+  let opacidadActual = 1;
+  let propios: THREE.Material[] | null = null;
+  function materialesPropios(): THREE.Material[] {
+    if (propios) return propios;
+    const copias = new Map<THREE.Material, THREE.Material>();
+    const copiar = (m: THREE.Material) => {
+      let c = copias.get(m);
+      if (!c) {
+        c = m.clone();
+        copias.set(m, c);
+      }
+      return c;
+    };
+    raiz.traverse((o) => {
+      const malla = o as THREE.Mesh;
+      if (!malla.isMesh) return;
+      malla.material = Array.isArray(malla.material) ? malla.material.map(copiar) : copiar(malla.material);
+    });
+    // La tela de la mochila se tiñe al vestir: la copia.
+    mochila.tela = (copias.get(mochila.tela) as THREE.MeshStandardMaterial | undefined) ?? mochila.tela;
+    propios = [...copias.values()];
+    return propios;
+  }
 
   return {
     raiz,
@@ -397,6 +426,19 @@ export function crearPersonaje(gltf: GLTF): Personaje {
     taparMochila(si) {
       tapada = si;
       mochila.grupo.visible = conMochila && !tapada;
+    },
+    transparentar(opacidad) {
+      const o = Math.min(Math.max(opacidad, 0), 1);
+      if (o === opacidadActual) return;
+      opacidadActual = o;
+      for (const m of materialesPropios()) {
+        const antes = m.transparent;
+        m.transparent = o < 1;
+        m.opacity = o;
+        // Con depthWrite, del cuerpo solo se ve la cara de delante (no los brazos por dentro de la cabeza).
+        m.depthWrite = true;
+        if (antes !== m.transparent) m.needsUpdate = true;
+      }
     },
   };
 }

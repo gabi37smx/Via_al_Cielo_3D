@@ -4,6 +4,8 @@
  * - Los de la sala (personas): donde dice su interpolador (llegan por la red).
  * - Los del ordenador (sesión 6): donde los pone su simulación, que corre en
  *   este mismo navegador (bots/rivalesOrdenador.ts).
+ * Todos medio transparentes (decisión 123), para que no tapen los salientes;
+ * el que sigues con la cámara, entero.
  */
 import * as THREE from 'three';
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
@@ -13,6 +15,7 @@ import { Interpolador } from '../red/interpolacion.ts';
 import type { Aspecto, EstadoRed, Miembro } from '../red/protocolo.ts';
 import { sinSenal } from '../red/protocolo.ts';
 import { cambiosDeLook, colorMochila } from '../nucleo/tienda.ts';
+import { CONFIG } from '../config.ts';
 
 /** Colores de los nombres por orden de llegada a la sala. */
 /** Uno por puesto (8, decisión 108): bien distintos entre sí y del fondo. */
@@ -70,6 +73,9 @@ export function crearRivales(escena: THREE.Scene, modelos: Record<Aspecto, GLTF>
   /** Cuándo llegó el último estado de cada rival (ms, reloj local; decisión 119). */
   const ultimaVez = new Map<string, number>();
   const delOrdenador = new Map<string, Personaje>();
+  /** A quién sigue la cámara (decisión 123): ese se ve entero. */
+  let mirado: string | null = null;
+  const opacidadDe = (id: string) => (id === mirado ? 1 : CONFIG.rivales.opacidad);
   /** Si cada personaje lleva los crampones (se decide por dónde está). */
   const conCrampones = new WeakMap<Personaje, boolean>();
   /** Lo comprado en la tienda (decisión 109). */
@@ -131,6 +137,7 @@ export function crearRivales(escena: THREE.Scene, modelos: Record<Aspecto, GLTF>
         const personaje = delOrdenador.get(p.id);
         if (!personaje) continue;
         personaje.raiz.visible = p.visible;
+        personaje.transparentar(opacidadDe(p.id));
         personaje.colocar(p.x, p.y, p.z, p.orientacion);
         personaje.animar(p.postura, p.rapidez, p.progreso, dt);
         ponerCrampones(personaje, p.x, p.y, p.z);
@@ -154,10 +161,19 @@ export function crearRivales(escena: THREE.Scene, modelos: Record<Aspecto, GLTF>
         if (!e) continue;
         r.ultimo = e;
         r.personaje.raiz.visible = true;
+        r.personaje.transparentar(opacidadDe(r.miembro.id));
         r.personaje.colocar(e.x, e.y, e.z, e.orientacion);
         r.personaje.animar(e.postura, e.rapidez, e.voltereta, dt);
         ponerCrampones(r.personaje, e.x, e.y, e.z);
       }
+    },
+    /** A quién sigue la cámara (o null: a mí): ese se ve entero (decisión 123). */
+    mirar(id: string | null) {
+      mirado = id;
+    },
+    /** Lo transparente que se ve cada rival ahora mismo (para la consola y las pruebas). */
+    opacidades(): Map<string, number> {
+      return new Map([...[...rivales.keys()], ...[...delOrdenador.keys()]].map((id) => [id, opacidadDe(id)]));
     },
     /** El personaje de un rival (persona o del ordenador), para seguirlo con la cámara o ponerle una reacción; null si no se ve. */
     raizDe(id: string): THREE.Object3D | null {
