@@ -19,7 +19,9 @@
  *
  * Y (decisión 123): Beto no ve ni un momento la sala de espera de la cueva
  * («Conectando…» sigue delante hasta que está en Valencia), y ve a los demás
- * medio transparentes, salvo a quien sigue con la cámara.
+ * medio transparentes, salvo a quien sigue con la cámara. Y la lista de la
+ * sala cuenta a los que corren (8/8, no 9/8) y marca con 👁 a Beto mientras
+ * mira (decisión 124).
  *
  * Deja capturas/tarde-beto.png. Necesita el .env (Supabase).
  */
@@ -114,6 +116,13 @@ try {
   const opacasMirando = await beto.pagina.evaluate(() => window.juego.red.opacidades);
   const delOrdenadorMirando = Object.entries(opacasMirando).filter(([n]) => n !== 'Ana');
   comprobar(opacasMirando.Ana === 1 && delOrdenadorMirando.length > 0 && delOrdenadorMirando.every(([, o]) => o < 1), `Beto ve entera a Ana, a la que sigue, y medio transparentes a los demás: ${JSON.stringify(opacasMirando)}`);
+  const listaDe = (p) =>
+    p.evaluate(() => ({
+      titulo: document.querySelector('#sala .sala-titulo')?.textContent ?? '',
+      filas: [...document.querySelectorAll('#sala .sala-fila span')].map((x) => x.textContent ?? ''),
+    }));
+  const listaMirando = await listaDe(beto.pagina);
+  comprobar(listaMirando.titulo.endsWith('8/8') && listaMirando.filas.some((f) => f.startsWith('Beto') && f.includes('👁')) && listaMirando.filas.filter((f) => f.includes('👁')).length === 1, `La lista de Beto cuenta a los 8 que corren y le marca a él mirando: «${listaMirando.titulo}», ${listaMirando.filas.join(', ')}`);
   await esperar(1500);
   await mkdir(resolve(raiz, 'capturas'), { recursive: true });
   await capturar(beto.pagina, resolve(raiz, 'capturas/tarde-beto.png'));
@@ -125,6 +134,8 @@ try {
   const madridBeto = await esperarCarrera(beto.pagina, (c) => c.fase === 'enCurso' && c.etapa === 1, 60000);
   comprobar(madridAna?.pantalla === 'Madrid' && madridBeto?.pantalla === 'Madrid', `Los dos pasan a Madrid (${madridAna?.pantalla} / ${madridBeto?.pantalla})`);
   comprobar(madridBeto?.participantes.includes('Beto') && madridAna?.participantes.includes('Beto'), `En Madrid Beto ya juega: ${madridAna?.participantes.join(', ')}`);
+  const listaJugando = await listaDe(beto.pagina);
+  comprobar(listaJugando.titulo.endsWith('8/8') && listaJugando.filas.length === 8 && !listaJugando.filas.some((f) => f.includes('👁')), `En Madrid, la lista: «${listaJugando.titulo}», ${listaJugando.filas.join(', ')}`);
   const opacasJugando = await beto.pagina.evaluate(() => window.juego.red.opacidades);
   comprobar(Object.values(opacasJugando).length > 1 && Object.values(opacasJugando).every((o) => o < 1), `Jugando, Beto ve medio transparentes a todos los demás (también a Ana): ${JSON.stringify(opacasJugando)}`);
   comprobar(JSON.stringify(madridAna?.puntos) === JSON.stringify(madridBeto?.puntos), `Los dos ven los mismos puntos: ${JSON.stringify(madridBeto?.puntos)}`);

@@ -375,6 +375,7 @@ export const ES = {
   // Decisión 119: cuando se corta la conexión con la sala.
   salaSinConexion: '📡 Sin conexión · reconectando…',
   sinSenal: 'No llega nada de este jugador: se le ha cortado la conexión',
+  miraEtapa: 'Mira esta etapa: corre desde la siguiente',
   conexionPerdida: 'Sin conexión: sigues jugando, reconectando…',
   conexionVuelta: '¡De vuelta en la sala!',
 

@@ -577,6 +577,11 @@ export function crearCarreraEnSala(op: OpcionesCarrera) {
     },
     alturasDelOrdenador,
     /** Los del ordenador como filas de la lista de la sala (detrás de las personas). */
+    /** Las personas de la sala que no corren la etapa en curso: han entrado con ella en marcha y la miran (decisión 124). */
+    miranLaEtapa(): Set<string> {
+      if (estado.fase === 'esperando' || estado.fase === 'terminada') return new Set();
+      return new Set(sala.miembros().filter((m) => !participantes.some((p) => p.id === m.id)).map((m) => m.id));
+    },
     delOrdenadorEnLista(): Miembro[] {
       return delOrdenador.map((b) => ({ id: b.id, nombre: `${b.nombre} (CPU)`, unidoEn: Infinity, semilla, aspecto: b.aspecto }));
     },

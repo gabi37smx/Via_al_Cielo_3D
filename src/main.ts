@@ -2390,7 +2390,7 @@ const bucle = crearBucle({
     if (sala && lista && carrera) {
       carrera.pintar(alfa, dtReal, jugador, e.y);
       const alturas = new Map([...rivales.alturas(), ...carrera.alturasDelOrdenador(), [sala.yo.id, e.y]]);
-      lista.actualizar([...sala.miembros(), ...carrera.delOrdenadorEnLista()], sala.yo.id, sala.anfitrion()?.id, alturas, sala.conectada(), rivales.sinSenal(performance.now()));
+      lista.actualizar([...sala.miembros(), ...carrera.delOrdenadorEnLista()], sala.yo.id, sala.anfitrion()?.id, alturas, sala.conectada(), rivales.sinSenal(performance.now()), carrera.miranLaEtapa());
     }
 
     // Las luces (y la caja de las sombras) siguen al escalador o, volando, a la avioneta.

@@ -1,6 +1,6 @@
 # Sesión 11 · Recargar la página sin perder la carrera
 
-> Desde el 15-dic-2026 · en curso · PR #101 y la de los rivales transparentes · decisiones 122 y 123
+> Desde el 15-dic-2026 · en curso · PR #101 y la de los rivales transparentes · decisiones 122, 123 y 124
 
 La sesión 10 cerró la versión 1.2.0 con una cosa en «Lo que queda»: si a mitad de la carrera alguien **recargaba la página** (o la cerraba y volvía), entraba en la sala como alguien nuevo. Miraba la etapa en curso, jugaba desde la siguiente y perdía sus puntos. La reconexión de la 119 solo servía si se cortaba la red con la página abierta.
 
@@ -11,6 +11,7 @@ La sesión 10 cerró la versión 1.2.0 con una cosa en «Lo que queda»: si a mi
   - **Otra pestaña del mismo navegador es otro jugador**: antes de usar el id guardado se pregunta a las demás pestañas.
   - Con «Salir de la sala» (o desde la pausa) el juego olvida quién eras.
 - **Los rivales, medio transparentes** (123). En la carrera, tu escalador se ve entero y los demás (personas y del ordenador), medio transparentes, para que no tapen los salientes. Al que sigues con la cámara lo ves entero.
+- **La lista de la sala cuenta a los que corren** (124). Con 7 del ordenador, quien entraba con la carrera en marcha veía «9/8». Ahora pone «8/8», y quien mira la etapa sale con un 👁, sin contar.
 - **Sin ver la cueva al entrar** (123). Al entrar en una sala con la carrera en marcha, «Conectando con la sala…» sigue delante hasta estar en la pantalla de la etapa. Antes se veía un momento la sala de espera de la cueva.
 
 ## Comprobaciones
@@ -20,12 +21,14 @@ La sesión 10 cerró la versión 1.2.0 con una cosa en «Lo que queda»: si a mi
 - [x] Lo de antes sigue igual: `npm run prueba-corte`, `npm run prueba-tarde`, `npm run prueba-ocho` (28 de 28 enlaces) y `npm run prueba-red` (la carrera de 10 etapas).
 - [x] `npm run build` y `npm run captura` sin errores.
 - [x] Rivales transparentes y entrada sin cueva (123): `npm run prueba-tarde` con tres comprobaciones nuevas (ni un fotograma de la sala de espera al entrar; a quien sigues, entero; a los demás, a 0,4), `npm run prueba-recarga` y `npm run prueba-ocho` otra vez, todo bien. Capturas de la carrera con los del ordenador en la cueva.
+- [x] La lista de la sala (124), en `npm run prueba-tarde`: «8/8» y Beto con 👁 mientras mira; «8/8» y sin 👁 en Madrid.
 
 ## Qué se le pidió a la IA
 
 1. «Ponte con lo de recargar la página» (lo que quedaba de la sesión 10).
 2. «Lánzalas mañana»: las pruebas largas, al día siguiente y de una en una.
 3. Tras probar la 122: «cuando alguien se une a la sala… he escogido Egipto, que solo tiene una carrera; primero me muestra por una fracción de segundo la cueva y enseguida se pasa a Egipto», y «que el jugador de cada uno sea normal y los otros semitransparentes… para que no tapen tanto los bloques a los que hay que saltar».
+4. Sobre lo que encontró la IA: «mira las dos… lo del Cairo, en cuanto pongamos las pantallas que faltan, se soluciona… entonces sería lo de los bots, que es para 8 jugadores: arregla eso».
 
 ## Qué falló y cómo se arregló
 
