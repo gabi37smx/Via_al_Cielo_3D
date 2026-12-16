@@ -32,6 +32,11 @@
  * salida de la etapa en curso con lo que ha pasado y, si ya se ha acabado,
  * con cómo acabó: te pones al día sin volver a la salida.
  *
+ * Si recargas la página (decisión 122), entras con el mismo id (`sala.volvio`)
+ * y preguntas igual. El anfitrión te repite la salida de la etapa en curso:
+ * la juegas con tus puntos y vuelves a donde estabas (o a la meta, si ya
+ * habías llegado: `alVolver`), no a la salida.
+ *
  * Mientras se espera (ya en la meta, o mirando), con C la cámara pasa de un
  * rival a otro (el ESPECTADOR). Con 1-4 se mandan REACCIONES (emojis) que
  * ven todos, en cualquier momento.
@@ -92,6 +97,12 @@ export interface OpcionesCarrera {
   avisar?(texto: string): void;
   /** Alguien (también yo) ha mandado una reacción: sacarla encima de su cabeza. */
   alReaccion?(id: string, cual: number): void;
+  /**
+   * He recargado la página y ya me he puesto al día de la etapa en curso, que
+   * juego (decisión 122): volver a donde estaba en ella o, si ya había
+   * llegado (`llegada`: mi tiempo), a la meta.
+   */
+  alVolver?(vuelta: { ronda: number; etapa: number; llegada: number | null }): void;
 }
 
 /** Como mucho una reacción cada tanto (s): que nadie llene la pantalla de emojis. */
@@ -128,8 +139,13 @@ export function crearCarreraEnSala(op: OpcionesCarrera) {
   let bloqueAlSalir = new Map<string, number>();
   /** Cómo acabó la etapa en curso (para contárselo a quien vuelve), o null si no ha acabado. */
   let ultimoFin: { puntos: [string, number][]; bonus: string[] } | null = null;
-  /** Al volver tras un corte: cuántas veces más preguntar `comoVa` y cuánto falta para la siguiente (s). */
-  let pedirAlVolver = 0;
+  /**
+   * Al volver tras un corte (o tras recargar la página, decisión 122): cuántas veces más preguntar `comoVa` y cuánto
+   * falta para la siguiente (s).
+   */
+  let pedirAlVolver = sala.volvio ? CARRERA.preguntasAlVolver : 0;
+  /** He recargado la página y aún no me he puesto al día (decisión 122): a la primera salida, a mi sitio. */
+  let volviendoDeRecarga = sala.volvio;
   let siguientePeticion = 0;
   /** Lo de la última etapa acabada, para el marcador. */
   let filasEtapa: { id: string; tiempo: number | null; altura: number }[] = [];
@@ -226,6 +242,11 @@ export function crearCarreraEnSala(op: OpcionesCarrera) {
     op.alColocar(actual(), puesto, nueva);
     vista.cerrarCaja();
     if (enMarcha) ponerseAlDia(enMarcha);
+    // Tras recargar la página (decisión 122): con la etapa en marcha y jugándola, a donde estaba (o a la meta).
+    if (volviendoDeRecarga) {
+      volviendoDeRecarga = false;
+      if (enMarcha && juego && estado.fase === 'enCurso') op.alVolver?.({ ronda: estado.ronda, etapa: estado.etapa, llegada: llegadas.find((l) => l.id === yo())?.tiempo ?? null });
+    }
   }
 
   /**

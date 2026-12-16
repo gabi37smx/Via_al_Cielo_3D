@@ -22,6 +22,7 @@
     "prueba-movil": "node herramientas/prueba-movil.mjs",
     "sonidos": "node herramientas/sonidos.mjs",
     "prueba-corte": "node herramientas/prueba-corte.mjs",
+    "prueba-recarga": "node herramientas/prueba-recarga.mjs",
     "iconos": "node herramientas/iconos.mjs",
     "escritorio": "npm run build && electron .",
     "exe": "npm run build && electron-builder --win portable",
