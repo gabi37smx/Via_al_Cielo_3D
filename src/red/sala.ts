@@ -23,6 +23,11 @@
  * todos (`unidoAlVolver`: no vuelve a mandar), avisa a los demás para rehacer
  * los enlaces directos y la carrera pregunta cómo va (`comoVa` con `vuelvo`).
  *
+ * SI SE RECARGA LA PÁGINA (decisión 122): se entra con el id de antes
+ * (`volverComo`, guardado en el navegador por red/vuelta.ts) y se hace lo
+ * mismo que al volver de un corte: detrás de todos en la presencia, el aviso
+ * para rehacer los enlaces directos y `volvio` para que la carrera pregunte.
+ *
  * La clave es la «publishable» (pública): puede ir en el navegador. La
  * secreta no se usa nunca en el juego.
  */
@@ -64,6 +69,8 @@ export interface Sala {
   yo: Miembro;
   /** Semilla de la torre: la del anfitrión. */
   semilla: number;
+  /** Se ha entrado con el id de antes, tras recargar la página (decisión 122): la carrera pregunta cómo va. */
+  volvio: boolean;
   miembros(): Miembro[];
   anfitrion(): Miembro | undefined;
   enviarEstado(e: EstadoRed): void;
@@ -106,12 +113,17 @@ function idAleatorio(): string {
   return crypto.randomUUID?.() ?? Math.random().toString(36).slice(2) + Date.now().toString(36);
 }
 
-/** Convierte lo que guarda Supabase en la presencia en nuestra lista de miembros. */
+/**
+ * Convierte lo que guarda Supabase en la presencia en nuestra lista de miembros.
+ * Un mismo id puede estar dos veces un rato: quien recarga la página vuelve con
+ * su id antes de que Supabase dé por ida la página vieja (decisión 122). Vale
+ * la entrada más nueva: la vieja diría que llegó el primero y volvería a mandar.
+ */
 function leerPresencia(canal: RealtimeChannel): Miembro[] {
   const estado = canal.presenceState<{ nombre: string; unidoEn: number; semilla: number; aspecto?: string; look?: unknown }>();
   const miembros: Miembro[] = [];
   for (const [id, metas] of Object.entries(estado)) {
-    const m = metas[0];
+    const m = metas.filter((x) => Number.isFinite(x.unidoEn)).sort((a, b) => b.unidoEn - a.unidoEn)[0];
     if (m && typeof m.nombre === 'string' && Number.isFinite(m.unidoEn) && Number.isFinite(m.semilla)) {
       // Sin aspecto (una versión anterior del juego): escalador.
       miembros.push({ id, nombre: m.nombre, unidoEn: m.unidoEn, semilla: m.semilla, aspecto: leerAspecto(m.aspecto), look: leerLook(m.look) });
@@ -130,12 +142,14 @@ export async function unirseASala(
   soloSupabase = false,
   /** Lo que llevas puesto de la tienda (decisión 109). */
   look: Look = {},
+  /** El id con el que se estaba en esta sala antes de recargar la página (decisión 122); null: uno nuevo. */
+  volverComo: string | null = null,
 ): Promise<Sala> {
   const cliente = createClient(config.url, config.clave, {
     auth: { persistSession: false },
     realtime: { params: { eventsPerSecond: 30 }, heartbeatIntervalMs: LATIDO },
   });
-  const yo: Miembro = { id: idAleatorio(), nombre, unidoEn: Date.now(), semilla: semillaPropia, aspecto, look };
+  const yo: Miembro = { id: volverComo ?? idAleatorio(), nombre, unidoEn: Date.now(), semilla: semillaPropia, aspecto, look };
   /** Lo que se publica en la presencia. */
   const presencia = () => ({ nombre: yo.nombre, unidoEn: yo.unidoEn, semilla: yo.semilla, aspecto: yo.aspecto, look: yo.look });
   const canal = cliente.channel(`sala:${codigo}`, {
@@ -226,7 +240,11 @@ export async function unirseASala(
       if (estado === 'SUBSCRIBED') {
         // También al reengancharse Supabase tras un corte: se vuelve a la presencia.
         if (cortada) recuperarConexion();
-        else void canal.track(presencia());
+        else {
+          // Tras recargar (decisión 122): primero el aviso, para que los demás tiren el enlace con la página vieja.
+          if (volverComo && !dentro) void canal.send({ type: 'broadcast', event: 'vuelvo', payload: { id: yo.id } });
+          void canal.track(presencia());
+        }
       } else if (estado === 'CHANNEL_ERROR' || estado === 'TIMED_OUT' || estado === 'CLOSED') {
         if (dentro) perderConexion();
         else if (estado !== 'CLOSED') {
@@ -252,6 +270,14 @@ export async function unirseASala(
   }
 
   dentro = true;
+  // Tras recargar la página (decisión 122): detrás de todos, como al volver de un corte, para no volver a mandar.
+  if (volverComo) {
+    const unidoEn = unidoAlVolver(miembros, yo.id, Date.now());
+    if (unidoEn !== yo.unidoEn) {
+      yo.unidoEn = unidoEn;
+      void canal.track(presencia());
+    }
+  }
   // El latido: si no vuelve, se ha cortado; si vuelve con el canal dentro, ha pasado el corte
   // (un corte corto en el que Supabase no llega a cerrar el canal no avisa de otra forma).
   cliente.realtime.onHeartbeat((estado) => {
@@ -277,6 +303,7 @@ export async function unirseASala(
     codigo,
     yo,
     semilla,
+    volvio: volverComo !== null,
     miembros: () => miembros,
     anfitrion: () => elegirAnfitrion(miembros),
     enviarEstado(e) {

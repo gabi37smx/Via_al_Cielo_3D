@@ -9,6 +9,7 @@ import { progresoPostura, type Ordenes } from './jugador/control.ts';
 import { cargarModelos, crearPersonaje } from './jugador/personaje.ts';
 import { ENVIOS_POR_SEGUNDO, generarCodigo, leerAspecto, limpiarNombre, normalizarCodigo } from './red/protocolo.ts';
 import { ErrorSala, configuracionRed, unirseASala, type Sala } from './red/sala.ts';
+import { defenderId, guardarVuelta, idLibre, idParaVolver, olvidarVuelta, sitioParaVolver, vueltaDeLaPestana, vueltaDelNavegador, vueltaVigente, type Vuelta } from './red/vuelta.ts';
 import { crearRivales } from './mundo/rivales.ts';
 import { crearListaJugadores } from './ui/jugadores.ts';
 import { aspectoGuardado, mostrarMenu, type Eleccion } from './ui/menu.ts';
@@ -238,7 +239,11 @@ else if (parametros.has('expedicion')) eleccion = { modo: 'expedicion', pantalla
 // ?tienda: directo a la tienda (decisión 115).
 else if (parametros.has('tienda')) eleccion = { modo: 'tienda' };
 else if (['semilla', 'altura', 'solo', 'valencia', 'madrid', 'portal', 'paris', 'londres', 'nuevayork', 'roma', 'elcairo'].some((p) => parametros.has(p))) eleccion = { modo: 'solo' };
-else eleccion = await mostrarMenu(menu, configRed !== null, '', extrasMenu);
+// Se ha recargado la página estando en una sala a la que se entró desde el menú (decisión 122): de vuelta a ella.
+else if (configRed && vueltaVigente(vueltaDeLaPestana(), Date.now())) {
+  const v = vueltaDeLaPestana()!;
+  eleccion = { modo: 'unirse', codigo: v.codigo, nombre: limpiarNombre(v.nombre) };
+} else eleccion = await mostrarMenu(menu, configRed !== null, '', extrasMenu);
 
 /** Escalador o escaladora: el de la dirección (?aspecto=) o el último elegido en el menú. */
 function elegirAspecto() {
@@ -262,14 +267,22 @@ if (eleccion.modo === 'tienda') {
 }
 
 let sala: Sala | null = null;
+/** Lo guardado de la vez anterior en esta sala, si se vuelve a ella con el mismo id (decisión 122): por dónde iba. */
+let vueltaAlEntrar: Vuelta | null = null;
 while (eleccion.modo === 'crear' || eleccion.modo === 'unirse') {
   const codigo = eleccion.modo === 'crear' ? generarCodigo() : eleccion.codigo;
   try {
     menu.hidden = false;
     menu.innerHTML = `<div class="menu-caja"><p>${t('conectando', { codigo })}</p></div>`;
     if (!configRed) throw new ErrorSala(t('sinSupabase'));
+    // ¿Ya se estaba en esta sala hace poco (recargando o cerrando y volviendo)? Con el mismo id, si otra pestaña no lo usa.
+    const pestana = vueltaDeLaPestana();
+    const navegador = vueltaDelNavegador();
+    let volverComo = eleccion.modo === 'unirse' ? idParaVolver(codigo, pestana, navegador, Date.now()) : null;
+    if (volverComo && !(await idLibre(volverComo))) volverComo = null;
+    vueltaAlEntrar = volverComo ? ([pestana, navegador].find((v) => v?.id === volverComo) ?? null) : null;
     // ?red=supabase: sin enlaces directos, todo por la reserva (para probarla; decisión 107).
-    sala = await unirseASala(configRed, codigo, eleccion.nombre, semillaPropia, elegirAspecto(), parametros.get('red') === 'supabase', cartera().puesto);
+    sala = await unirseASala(configRed, codigo, eleccion.nombre, semillaPropia, elegirAspecto(), parametros.get('red') === 'supabase', cartera().puesto, volverComo);
     menu.hidden = true;
     break;
   } catch (e) {
@@ -1022,6 +1035,10 @@ if (sala) {
   s.alCambiarMiembros((m) => rivales.sincronizar(m, s.yo.id));
   s.alRecibirEstado((id, e) => rivales.recibir(id, e, performance.now()));
   window.addEventListener('pagehide', () => void s.salir());
+  // Para volver como el mismo si se recarga la página (decisión 122): quién soy aquí, y que otra pestaña no lo use.
+  defenderId(s.yo.id);
+  guardarVuelta({ codigo: s.codigo, id: s.yo.id, nombre: s.yo.nombre, hora: Date.now() });
+  if (s.volvio) hud.avisar(t('conexionVuelta'), 'bueno');
   // Si se corta la conexión (decisión 119), se sigue jugando: un aviso al perderla y otro al volver
   // (y, mientras tanto, la línea roja de la lista de la sala).
   s.alCambiarConexion((conectada) => hud.avisar(t(conectada ? 'conexionVuelta' : 'conexionPerdida'), conectada ? 'bueno' : 'malo'));
@@ -1029,6 +1046,27 @@ if (sala) {
 /** Cada cuántos pasos de lógica se envía el estado (60/10 = cada 6). */
 const PASOS_POR_ENVIO = Math.round(60 / ENVIOS_POR_SEGUNDO);
 let pasosDesdeEnvio = 0;
+/** Cada cuántos pasos se apunta en el navegador quién soy en la sala y por dónde voy (decisión 122): cada segundo. */
+const PASOS_POR_VUELTA = 60;
+let pasosDesdeVuelta = 0;
+
+/**
+ * Apunta en el navegador quién soy en la sala y, si estoy jugando la etapa y aún no he llegado, dónde estoy
+ * (decisión 122): si se recarga la página, se vuelve con el mismo id y a este sitio.
+ */
+function apuntarVuelta() {
+  if (!sala) return;
+  const c = carrera;
+  const e = jugador.escalador;
+  const jugando = c !== null && c.estado.fase === 'enCurso' && c.sePuedeMover() && jugador.llegada === null;
+  guardarVuelta({
+    codigo: sala.codigo,
+    id: sala.yo.id,
+    nombre: sala.yo.nombre,
+    hora: Date.now(),
+    ...(jugando ? { sitio: { ronda: c.estado.ronda, etapa: c.estado.etapa, x: e.x, y: e.y, z: e.z } } : {}),
+  });
+}
 
 /*
  * El jugador es un «corredor» (reglas/carrera.ts): su escalador, su partida
@@ -1725,6 +1763,16 @@ const carrera = sala
         const quien = id === sala?.yo.id ? personaje.raiz : rivales.raizDe(id);
         if (quien) bocadillos.mostrar(quien, cual);
       },
+      // Tras recargar la página (decisión 122): a la meta si ya había llegado; si no, a donde estaba.
+      alVolver: ({ ronda, etapa, llegada }) => {
+        const m = carrera?.pantallaActual().puntoDeMeta;
+        const sitio = llegada !== null && m ? { x: m.x, y: m.y + 1, z: m.z } : sitioParaVolver(vueltaAlEntrar, ronda, etapa);
+        if (llegada !== null) jugador.llegada = llegada;
+        if (!sitio) return;
+        Object.assign(jugador.escalador, { x: sitio.x, y: sitio.y, z: sitio.z, vx: 0, vy: 0, vz: 0, enSuelo: false });
+        Object.assign(anterior, { x: sitio.x, y: sitio.y, z: sitio.z });
+        jugador.partida.alturaMaxima = Math.max(jugador.partida.alturaMaxima, sitio.y);
+      },
     })
   : null;
 
@@ -1753,6 +1801,7 @@ const pausa = crearMenuPausa(document.querySelector<HTMLElement>('#pausa')!, {
   alAbrir: () => sala === null && audio.pausar(true),
   alCerrar: () => audio.pausar(false),
   async alSalir() {
+    olvidarVuelta(); // a propósito: al volver, ya no se es el mismo (decisión 122)
     try {
       await sala?.salir();
     } finally {
@@ -2245,6 +2294,10 @@ const bucle = crearBucle({
         voltereta: progresoPostura(e),
       });
     }
+    if (sala && ++pasosDesdeVuelta >= PASOS_POR_VUELTA) {
+      pasosDesdeVuelta = 0;
+      apuntarVuelta();
+    }
   },
   pintar(alfa, dtReal) {
     if (madrid.grupo.visible) ososVista.pintar(manada, alfa, dtReal);
@@ -2464,6 +2517,10 @@ if (import.meta.env.DEV) Object.assign(window, {
     },
     get escalador() {
       return jugador.escalador;
+    },
+    /** Mi tiempo de llegada a la meta de la etapa de la carrera (null: aún no). */
+    get llegada() {
+      return jugador.llegada;
     },
     /** Enseña u oculta lo que choca alrededor del escalador (decisión 104; también F4). */
     verChoques(si?: boolean) {
@@ -2752,6 +2809,9 @@ if (import.meta.env.DEV) Object.assign(window, {
         codigo: sala.codigo,
         semilla,
         yo: sala.yo.nombre,
+        /** Mi id en la sala y si he entrado con el de antes, tras recargar la página (decisión 122). */
+        id: sala.yo.id,
+        volvio: sala.volvio,
         anfitrion: sala.anfitrion()?.nombre,
         miembros: sala.miembros().map((m) => m.nombre),
         rivales: rivales.vistos(),

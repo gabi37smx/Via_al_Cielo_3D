@@ -17,6 +17,7 @@
 import { formatearTiempo, type FilaClasificacion } from '../reglas/carrera.ts';
 import type { TipoPartida } from '../reglas/pantallas.ts';
 import { nombreTipoPartida, ordinal, t } from '../idiomas/idioma.ts';
+import { olvidarVuelta } from '../red/vuelta.ts';
 
 /** Una fila del marcador: puesto por puntos, lo de la última etapa y los puntos. */
 export interface FilaMarcador {
@@ -75,7 +76,9 @@ export function crearPantallaCarrera(raiz: HTMLElement, op: OpcionesPantallaCarr
   const salir = crear('button', 'carrera-salir', t('salirSala'));
   salir.type = 'button';
   salir.addEventListener('click', () => {
-    if (window.confirm(t('confirmarSalirSala'))) location.assign(location.pathname);
+    if (!window.confirm(t('confirmarSalirSala'))) return;
+    olvidarVuelta(); // a propósito: al volver, ya no se es el mismo (decisión 122)
+    location.assign(location.pathname);
   });
   raiz.append(reloj, cierre, grande, caja, mirando, salir);
   mirando.hidden = true;

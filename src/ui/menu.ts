@@ -7,6 +7,7 @@
  * Devuelve lo que ha elegido el jugador; no sabe nada de la red.
  */
 import { ASPECTOS, leerAspecto, limpiarNombre, normalizarCodigo, type Aspecto } from '../red/protocolo.ts';
+import { codigoReciente } from '../red/vuelta.ts';
 import { IDIOMAS, SIGLAS, idioma, ponerIdioma, t } from '../idiomas/idioma.ts';
 import { panelAjustes, panelAyuda, panelCreditos, panelExpedicion, panelRanking } from './paneles.ts';
 import { textoPantallaCompleta, type PantallaCompleta } from './pantallaCompleta.ts';
@@ -73,7 +74,8 @@ function guardarNombre(n: string) {
 export function mostrarMenu(raiz: HTMLElement, hayRed: boolean, error = '', extras?: ExtrasMenu): Promise<Eleccion> {
   return new Promise((resolver) => {
     /** Pinta el menú entero (otra vez al cambiar de idioma, con lo que ya estaba escrito). */
-    const montar = (escrito = { nombre: nombreGuardado(), codigo: '' }, foco = '.menu-solo') => {
+    // El código de la última sala, si fue hace poco (decisión 122): para volver a ella como el mismo.
+    const montar = (escrito = { nombre: nombreGuardado(), codigo: codigoReciente() }, foco = '.menu-solo') => {
       raiz.innerHTML = `
     <div class="menu-caja">
       <div class="menu-idioma" role="group"></div>
