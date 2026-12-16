@@ -99,6 +99,7 @@ Subir lo más alto posible. Con la vida a 0 se acaba la partida y se guarda tu *
   | **Maratón** | todo lo que hay hecho | ✅ (10 etapas) |
 
 - **Cada pantalla es una etapa** y todos la empezáis a la vez (3, 2, 1, ¡ya!).
+- **Tu escalador se ve entero y los demás, medio transparentes** (decisión 123), personas y del ordenador: así no te tapan los salientes a los que saltas. Al que sigues con la cámara (**C**) lo ves entero.
 - Cuando llega **el primero**, empieza una **cuenta atrás de cierre** (la mitad de lo que ha tardado, entre 30 y 60 s; se ve debajo del reloj y se pone roja en los últimos 10). Al acabarse, o si llegáis todos antes, sale el **marcador** unos segundos y **pasáis todos juntos** a la siguiente: la avioneta (de la montaña a Valencia), el tren (de Valencia a Madrid) o el Portal salen con todos dentro. Nadie se queda colgado abajo.
 - **Puntos en cada etapa:**
 
@@ -119,6 +120,7 @@ Subir lo más alto posible. Con la vida a 0 se acaba la partida y se guarda tu *
 - **Puntos de control cada 55 m**, con un **banderín** gris que se pone verde al pasarlo. Si caes más de 20 m por debajo del último que pasaste, te recoge («⛑ Te recoge el punto de control») y vuelves a él **a los 2 segundos**, sin perder vida.
 - Con la vida a 0 no se acaba: **reapareces** en el último punto de control a los 3 segundos.
 - **Si se te corta la conexión** (decisión 119), sigues jugando: sale «Sin conexión: sigues jugando, reconectando…» y, en la lista de la sala, una línea roja. Cuando vuelve («¡De vuelta en la sala!»), te pones al día solo: las llegadas que te perdiste, los puntos y, si la etapa ya se acabó, su marcador, sin volver a la salida. Si eras el anfitrión, ya no lo eres: manda quien se quedó. A quien se le corta a él lo ves quieto, con un **📡** junto a su nombre; si en un minuto no vuelve, sale de la sala.
+- **Si entras en una sala con la carrera en marcha**, «Conectando con la sala…» sigue en pantalla hasta que estás en la pantalla de la etapa (decisión 123): ya no se ve un momento la sala de espera de la cueva. Esa etapa la miras: en la lista de la sala sales con un **👁** y no cuentas en el «n/8», que cuenta a los que corren (decisión 124). En la siguiente ya juegas (si la sala estaba llena con los del ordenador, sale uno para dejarte sitio).
 - **Si recargas la página** (o la cierras y vuelves antes de 10 minutos), vuelves **como el mismo** (decisión 122): con tus puntos, jugando la etapa en curso desde donde estabas (o en la meta, si ya habías llegado). Si habías entrado desde el menú, la página vuelve sola a la sala; si la cerraste, el menú trae el código ya escrito. Si eras el anfitrión, ya no lo eres. Otra pestaña del mismo navegador es otro jugador, y con «Salir de la sala» el juego olvida quién eras.
 
 ## Instalarlo

@@ -642,6 +642,11 @@ body {
   opacity: 0.55;
 }
 
+/* Decisión 124: quien ha entrado con la etapa en marcha y la mira (no corre ni cuenta en el n/8). */
+.sala-fila.mira-etapa {
+  opacity: 0.7;
+}
+
 .sala-fila b {
   font-variant-numeric: tabular-nums;
 }

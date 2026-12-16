@@ -103,6 +103,11 @@ export interface OpcionesCarrera {
    * llegado (`llegada`: mi tiempo), a la meta.
    */
   alVolver?(vuelta: { ronda: number; etapa: number; llegada: number | null }): void;
+  /**
+   * Ya se puede enseñar la escena (decisión 123): soy el anfitrión, ha llegado la salida de una carrera en marcha
+   * (ya colocado en su pantalla) o el anfitrión no ha contestado a tiempo (no hay ninguna: la sala de espera).
+   */
+  alEntrar?(): void;
 }
 
 /** Como mucho una reacción cada tanto (s): que nadie llene la pantalla de emojis. */
@@ -170,7 +175,17 @@ export function crearCarreraEnSala(op: OpcionesCarrera) {
   /** La salida de la etapa en curso (el anfitrión la repite a quien llega tarde). */
   let ultimaSalida: Extract<MensajeCarrera, { tipo: 'salida' }> | null = null;
   /** En la sala de espera, segundos hasta volver a preguntar si hay una carrera en marcha. */
-  let preguntar = 1;
+  let preguntar: number = CARRERA.primeraPregunta;
+  /**
+   * Recién entrado en la sala (decisión 123): segundos que quedan, como mucho, con «Conectando…» delante hasta
+   * saber si hay una carrera en marcha; 0: ya se ve la escena.
+   */
+  let entrando: number = CARRERA.esperaAlEntrar;
+  function acabarEntrada() {
+    if (entrando <= 0) return;
+    entrando = 0;
+    op.alEntrar?.();
+  }
   /** Entre etapas: segundos hasta la salida de la siguiente, y si ya ha empezado el viaje. */
   let espera = 0;
   let viajando = false;
@@ -473,6 +488,8 @@ export function crearCarreraEnSala(op: OpcionesCarrera) {
   return {
     estado,
     alEmpezar,
+    /** ¿Recién entrado, con «Conectando…» delante, esperando a saber si hay una carrera en marcha? (decisión 123) */
+    entrando: () => entrando > 0,
     /** ¿Obedece el jugador? En la espera, la cuenta atrás y entre etapas, no; mirando una etapa, tampoco. */
     sePuedeMover: () => sePuedeMover(estado) && (juego || estado.fase === 'terminada'),
     /** La pantalla de la etapa en curso (para las reglas del jugador). */
@@ -486,11 +503,16 @@ export function crearCarreraEnSala(op: OpcionesCarrera) {
     },
     /** Antes del paso del jugador: cuenta atrás, reloj y, entre etapas, el viaje y la salida de la siguiente. */
     antesDelPaso(paso: number) {
-      // En la sala de espera (sin ser el anfitrión), cada poco: «¿hay una carrera en marcha?».
+      // Recién entrado: se enseña la escena si mando yo, si ya estoy en una carrera en marcha o si se acaba la espera.
+      if (entrando > 0) {
+        entrando -= paso;
+        if (soyAnfitrion() || estado.fase !== 'esperando' || entrando <= 0) acabarEntrada();
+      }
+      // En la sala de espera (sin ser el anfitrión), cada poco: «¿hay una carrera en marcha?» (más a menudo al entrar).
       if (estado.fase === 'esperando' && !soyAnfitrion()) {
         preguntar -= paso;
         if (preguntar <= 0) {
-          preguntar = 3;
+          preguntar = entrando > 0 ? CARRERA.preguntarEntrando : CARRERA.repetirPregunta;
           sala.enviarCarrera({ tipo: 'comoVa' });
         }
       }
@@ -555,6 +577,11 @@ export function crearCarreraEnSala(op: OpcionesCarrera) {
     },
     alturasDelOrdenador,
     /** Los del ordenador como filas de la lista de la sala (detrás de las personas). */
+    /** Las personas de la sala que no corren la etapa en curso: han entrado con ella en marcha y la miran (decisión 124). */
+    miranLaEtapa(): Set<string> {
+      if (estado.fase === 'esperando' || estado.fase === 'terminada') return new Set();
+      return new Set(sala.miembros().filter((m) => !participantes.some((p) => p.id === m.id)).map((m) => m.id));
+    },
     delOrdenadorEnLista(): Miembro[] {
       return delOrdenador.map((b) => ({ id: b.id, nombre: `${b.nombre} (CPU)`, unidoEn: Infinity, semilla, aspecto: b.aspecto }));
     },

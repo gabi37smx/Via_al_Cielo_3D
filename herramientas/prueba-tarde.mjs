@@ -17,6 +17,12 @@
  * 4. Ana llega a la meta y la etapa se acaba para los dos; en la siguiente
  *    (Madrid), Beto ya juega.
  *
+ * Y (decisión 123): Beto no ve ni un momento la sala de espera de la cueva
+ * («Conectando…» sigue delante hasta que está en Valencia), y ve a los demás
+ * medio transparentes, salvo a quien sigue con la cámara. Y la lista de la
+ * sala cuenta a los que corren (8/8, no 9/8) y marca con 👁 a Beto mientras
+ * mira (decisión 124).
+ *
  * Deja capturas/tarde-beto.png. Necesita el .env (Supabase).
  */
 import { mkdir } from 'node:fs/promises';
@@ -68,8 +74,9 @@ try {
   await servidor.listen();
   const url = servidor.resolvedUrls?.local[0];
   navegador = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-  async function jugador(nombre) {
+  async function jugador(nombre, alArrancar) {
     const contexto = await navegador.newContext({ locale: 'es-ES', viewport: VENTANA_JUEGO });
+    if (alArrancar) await contexto.addInitScript(alArrancar);
     const pagina = await contexto.newPage();
     pagina.on('pageerror', (e) => console.log(`[${nombre} excepción] ${e.message}`));
     await pagina.goto(new URL(`?sala=${codigo}&nombre=${nombre}`, url).href);
@@ -84,8 +91,20 @@ try {
   const enValencia = await esperarCarrera(ana.pagina, (c) => c.fase === 'enCurso' && c.etapa === 0 && c.tiempo > 4, 90000);
   comprobar(enValencia?.pantalla === 'Valencia', `Ana empieza la carrera y va por Valencia (${enValencia?.pantalla}, ${enValencia?.tiempo?.toFixed(1)} s)`);
 
-  // 2 · Entra Beto, con la carrera en marcha.
-  const beto = await jugador('Beto');
+  // 2 · Entra Beto, con la carrera en marcha. Desde que arranca su página, cada fotograma: ¿se ve la sala de
+  //     espera de la cueva, sin «Conectando…» delante? (decisión 123)
+  const beto = await jugador('Beto', () => {
+    window.vistoEnEspera = false;
+    const mirar = () => {
+      const c = window.juego?.carrera;
+      if (c?.fase === 'esperando' && document.querySelector('#menu')?.hidden === true) window.vistoEnEspera = true;
+      if (c?.fase !== 'enCurso') requestAnimationFrame(mirar);
+    };
+    requestAnimationFrame(mirar);
+  });
+  await esperarCarrera(beto.pagina, (c) => c.fase === 'enCurso', 30000);
+  const vistoEnEspera = await beto.pagina.evaluate(() => window.vistoEnEspera);
+  comprobar(!vistoEnEspera, 'Beto no ve la sala de espera de la cueva al entrar («Conectando…» delante hasta estar en Valencia)');
   const vista = await esperarCarrera(beto.pagina, (c) => c.fase === 'enCurso' && c.ronda > 0, 30000);
   comprobar(vista?.fase === 'enCurso' && vista?.pantalla === 'Valencia', `Beto, al entrar, ve la carrera en curso en Valencia (no la sala de espera de la cueva): ${vista?.fase}, ${vista?.pantalla}`);
   comprobar(vista?.participantes.join() === enValencia?.participantes.join(), `Los mismos corredores para los dos: ${vista?.participantes.join(', ')}`);
@@ -93,6 +112,17 @@ try {
   const dondeBeto = await beto.pagina.evaluate(() => ({ x: window.juego.escalador.x, mirando: window.juego.carrera.mirando }));
   comprobar(dondeBeto.x > 5000 && dondeBeto.x < 7000, `Beto está en Valencia (x = ${dondeBeto.x.toFixed(0)}), no en la cueva`);
   comprobar(dondeBeto.mirando === 'Ana', `La cámara de Beto sigue a Ana: ${dondeBeto.mirando}`);
+  await esperar(500);
+  const opacasMirando = await beto.pagina.evaluate(() => window.juego.red.opacidades);
+  const delOrdenadorMirando = Object.entries(opacasMirando).filter(([n]) => n !== 'Ana');
+  comprobar(opacasMirando.Ana === 1 && delOrdenadorMirando.length > 0 && delOrdenadorMirando.every(([, o]) => o < 1), `Beto ve entera a Ana, a la que sigue, y medio transparentes a los demás: ${JSON.stringify(opacasMirando)}`);
+  const listaDe = (p) =>
+    p.evaluate(() => ({
+      titulo: document.querySelector('#sala .sala-titulo')?.textContent ?? '',
+      filas: [...document.querySelectorAll('#sala .sala-fila span')].map((x) => x.textContent ?? ''),
+    }));
+  const listaMirando = await listaDe(beto.pagina);
+  comprobar(listaMirando.titulo.endsWith('8/8') && listaMirando.filas.some((f) => f.startsWith('Beto') && f.includes('👁')) && listaMirando.filas.filter((f) => f.includes('👁')).length === 1, `La lista de Beto cuenta a los 8 que corren y le marca a él mirando: «${listaMirando.titulo}», ${listaMirando.filas.join(', ')}`);
   await esperar(1500);
   await mkdir(resolve(raiz, 'capturas'), { recursive: true });
   await capturar(beto.pagina, resolve(raiz, 'capturas/tarde-beto.png'));
@@ -104,6 +134,10 @@ try {
   const madridBeto = await esperarCarrera(beto.pagina, (c) => c.fase === 'enCurso' && c.etapa === 1, 60000);
   comprobar(madridAna?.pantalla === 'Madrid' && madridBeto?.pantalla === 'Madrid', `Los dos pasan a Madrid (${madridAna?.pantalla} / ${madridBeto?.pantalla})`);
   comprobar(madridBeto?.participantes.includes('Beto') && madridAna?.participantes.includes('Beto'), `En Madrid Beto ya juega: ${madridAna?.participantes.join(', ')}`);
+  const listaJugando = await listaDe(beto.pagina);
+  comprobar(listaJugando.titulo.endsWith('8/8') && listaJugando.filas.length === 8 && !listaJugando.filas.some((f) => f.includes('👁')), `En Madrid, la lista: «${listaJugando.titulo}», ${listaJugando.filas.join(', ')}`);
+  const opacasJugando = await beto.pagina.evaluate(() => window.juego.red.opacidades);
+  comprobar(Object.values(opacasJugando).length > 1 && Object.values(opacasJugando).every((o) => o < 1), `Jugando, Beto ve medio transparentes a todos los demás (también a Ana): ${JSON.stringify(opacasJugando)}`);
   comprobar(JSON.stringify(madridAna?.puntos) === JSON.stringify(madridBeto?.puntos), `Los dos ven los mismos puntos: ${JSON.stringify(madridBeto?.puntos)}`);
 } catch (e) {
   console.log(`✘ Error: ${e.message}`);

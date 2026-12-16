@@ -365,6 +365,7 @@ export const EN: Textos = {
   // Decision 119: when the connection to the room drops.
   salaSinConexion: '📡 Offline · reconnecting…',
   sinSenal: 'Nothing is arriving from this player: their connection dropped',
+  miraEtapa: 'Watching this stage: races from the next one',
   conexionPerdida: 'Connection lost: keep playing, reconnecting…',
   conexionVuelta: 'Back in the room!',
 

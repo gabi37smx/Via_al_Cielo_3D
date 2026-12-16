@@ -43,6 +43,14 @@ export const CARRERA = {
   /** Al volver tras un corte (decisión 119): cuántas veces se pregunta «¿cómo va?» como mucho, y cada cuántos segundos. */
   preguntasAlVolver: 5,
   repetirPregunta: 3,
+  /**
+   * Al entrar en la sala sin ser el anfitrión (decisión 123): segundos, como mucho, con «Conectando…» delante
+   * esperando a que el anfitrión diga si hay una carrera en marcha (sin enseñar la sala de espera de la cueva);
+   * la primera pregunta, a estos segundos de entrar, y luego cada `preguntarEntrando` mientras tanto.
+   */
+  esperaAlEntrar: 2.5,
+  primeraPregunta: 0.2,
+  preguntarEntrando: 0.8,
 } as const;
 
 export type FaseCarrera = 'esperando' | 'cuentaAtras' | 'enCurso' | 'entreEtapas' | 'terminada';

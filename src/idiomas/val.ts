@@ -365,6 +365,7 @@ export const VAL: Textos = {
   // Decisió 119: quan es talla la connexió amb la sala.
   salaSinConexion: '📡 Sense connexió · reconnectant…',
   sinSenal: 'No arriba res d’este jugador: se li ha tallat la connexió',
+  miraEtapa: 'Mira esta etapa: corre des de la següent',
   conexionPerdida: 'Sense connexió: continues jugant, reconnectant…',
   conexionVuelta: 'De nou en la sala!',
 
