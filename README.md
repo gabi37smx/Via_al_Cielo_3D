@@ -1,6 +1,6 @@
 # Vía al Cielo 3D
 
-Juego de escalada vertical en 3D con **carrera multijugador por etapas**, hecho sesión a sesión con un agente de IA. **Versión 1.2.0.**
+Juego de escalada vertical en 3D con **carrera multijugador por etapas**, hecho sesión a sesión con un agente de IA. **Versión 1.2.1.**
 
 Es la versión 3D de [Vía al Cielo](https://gabi37smx.github.io/mi-web/juego.html) (2D, canvas), para el Proyecto 3 «Juego 3D multijugador» del Curso de Programación con IA.
 
@@ -26,9 +26,9 @@ Es la versión 3D de [Vía al Cielo](https://gabi37smx.github.io/mi-web/juego.ht
 - **Ajustes**: volúmenes, sensibilidad de la cámara, invertirla, que tiemble con los golpes, la **calidad gráfica** (Auto, Baja, Media y Alta, para ordenadores viejos), el lobo y los fps.
 - **Sonido** fabricado con Web Audio y la música de Gabi.
 
-Lo que trajo cada versión: [docs/sesiones/](docs/sesiones/) (la 1.0, en la sesión 8; la 1.1, en la sesión 9; la 1.2, en la sesión 10).
+Lo que trajo cada versión: [docs/sesiones/](docs/sesiones/) (la 1.0, en la sesión 8; la 1.1, en la sesión 9; la 1.2, en la sesión 10; la 1.2.1, a mitad de la sesión 11).
 
-**Tecnología:** Vite + TypeScript + Three.js, y Supabase Realtime para la carrera. Las físicas (el suelo y los choques) son lógica propia, sin Rapier (decisión 019; el profesor confirmó que no es obligatorio, decisión 103). Hay 622 pruebas de la lógica con Vitest y pruebas en el navegador con Playwright.
+**Tecnología:** Vite + TypeScript + Three.js, y Supabase Realtime para la carrera. Las físicas (el suelo y los choques) son lógica propia, sin Rapier (decisión 019; el profesor confirmó que no es obligatorio, decisión 103). Hay 632 pruebas de la lógica con Vitest y pruebas en el navegador con Playwright.
 
 ## Probarlo en local
 

@@ -1,6 +1,6 @@
 # Sesión 11 · Recargar la página sin perder la carrera
 
-> Desde el 15-dic-2026 · en curso · PR #101, #102 y la de salir al menú y los bloques · decisiones 122 a 125
+> Desde el 15-dic-2026 · en curso · etiqueta `v1.2.1` · PR #101 a #103 y la de la versión 1.2.1 · decisiones 122 a 125
 
 La sesión 10 cerró la versión 1.2.0 con una cosa en «Lo que queda»: si a mitad de la carrera alguien **recargaba la página** (o la cerraba y volvía), entraba en la sala como alguien nuevo. Miraba la etapa en curso, jugaba desde la siguiente y perdía sus puntos. La reconexión de la 119 solo servía si se cortaba la red con la página abierta.
 
@@ -15,6 +15,7 @@ La sesión 10 cerró la versión 1.2.0 con una cosa en «Lo que queda»: si a mi
 - **Salir al menú jugando solo** (125). Jugando solo y en La Expedición, arriba a la izquierda, un botón **☰ Menú (P)** abre la pausa, con «← Salir al menú». Antes solo se llegaba con P, y nada lo decía.
 - **Ya no se queda atravesado en los bloques** (125): colgado de un borde, el cuerpo queda delante de la pared y no medio metido en ella (pasaba en el 14-27 % de los saltos en las ciudades); cayendo pegado a un saliente que está contra una pared inclinada (la montaña, el Palau), la pared ya no te mete dentro; y las torres KIO de Madrid chocan también a la altura de la cabeza.
 - **Sin ver la cueva al entrar** (123). Al entrar en una sala con la carrera en marcha, «Conectando con la sala…» sigue delante hasta estar en la pantalla de la etapa. Antes se veía un momento la sala de espera de la cueva.
+- **Versión 1.2.1** (17-dic), con la sesión aún abierta: lleva lo de la 122 a la 125, y su release, el .exe de Windows hecho con ese código (el .exe de la 1.2.0 era del 15-dic y no traía la transparencia ni los arreglos de los bloques).
 
 ## Comprobaciones
 
