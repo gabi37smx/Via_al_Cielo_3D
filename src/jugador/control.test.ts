@@ -324,6 +324,23 @@ describe('el canto de los salientes (decisión 084)', () => {
     expect(e.x).toBeGreaterThanOrEqual(5);
   });
 
+  it('ya rozando un escalón alto (el zócalo del Palau, la foto de Gabi), corriendo contra él no se mete (decisión 126)', () => {
+    // Un bloque hasta el suelo, de 1,2 m (más que un escalón), desde x = 3; el borde del cuerpo ya lo roza.
+    const zocalo = ((x: number, _z: number, techo: number) => (x > 3 && techo >= 1.2 ? 1.2 : techo >= 0 ? 0 : -Infinity)) as Suelo;
+    zocalo.grosor = () => 0;
+    for (const giroCamara of [-Math.PI / 2, -Math.PI / 2 + 0.6, -Math.PI / 2 - 0.6]) {
+      const e = crearEscalador(3 - C.radio * 0.95 + 0.02, 0, 0);
+      let dentro = 0;
+      for (let i = 0; i < 90; i++) {
+        pasoEscalador(e, { ...QUIETO, moverY: 1, giroCamara, correrSolo: true }, zocalo, PASO, sinPared);
+        if (macizoEnElCentro(zocalo, e.x, e.z, e.y, true) !== null) dentro++;
+      }
+      expect(dentro).toBe(0);
+      expect(e.x).toBeLessThan(3);
+      expect(e.y).toBe(0);
+    }
+  });
+
   it('nunca dentro de algo macizo (decisión 126): lo que no tiene grosor se sigue atravesando desde abajo', () => {
     const suelo = saliente(2, 0.6, false);
     expect(macizoEnElCentro(suelo, 4, 0, 1)).toBeNull();

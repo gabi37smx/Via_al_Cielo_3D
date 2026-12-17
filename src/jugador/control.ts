@@ -396,6 +396,16 @@ export function hayPared(suelo: Suelo, x: number, z: number, y: number): boolean
   return false;
 }
 
+/** Cuántos puntos del contorno del cuerpo están dentro de algo (lo mismo que mira `hayPared`). */
+function puntosDentro(suelo: Suelo, x: number, z: number, y: number): number {
+  let n = 0;
+  for (const [dx, dz] of CONTORNO) {
+    if (suelo(x + dx, z + dz, y + C.alto) > y + C.escalon + 1e-6) n++;
+    else if (suelo.grosor && cantoEncima(suelo, x + dx, z + dz, y + C.alto, y + C.alto + GROSOR_MAX) !== null) n++;
+  }
+  return n;
+}
+
 /** Como `hayPared`, pero solo con lo que tiene grosor (lo que no, se atraviesa desde abajo). */
 function hayParedSolida(suelo: Suelo, x: number, z: number, y: number): boolean {
   if (!suelo.grosor) return false;
@@ -456,11 +466,16 @@ function techoAlSubir(suelo: Suelo, x: number, z: number, y0: number, y1: number
  * no se le frena: así nunca se queda atrapado.
  */
 function noMeterseEnLoAlto(e: Escalador, xAntes: number, zAntes: number, suelo: Suelo): void {
-  if (!hayPared(suelo, e.x, e.z, e.y) || hayPared(suelo, xAntes, zAntes, e.y)) return;
-  if (!hayPared(suelo, e.x, zAntes, e.y)) {
+  if (!hayPared(suelo, e.x, e.z, e.y)) return;
+  // Si ya rozaba algo, antes no se le frenaba y, corriendo pegado al zócalo del Palau, se metía entero
+  // (la foto de Gabi, decisión 126). Ahora un paso nunca le mete MÁS de lo que ya estaba: se cuentan los
+  // puntos del contorno que quedan dentro.
+  const antes = puntosDentro(suelo, xAntes, zAntes, e.y);
+  if (puntosDentro(suelo, e.x, e.z, e.y) <= antes) return;
+  if (puntosDentro(suelo, e.x, zAntes, e.y) <= antes) {
     e.z = zAntes;
     e.vz = 0;
-  } else if (!hayPared(suelo, xAntes, e.z, e.y)) {
+  } else if (puntosDentro(suelo, xAntes, e.z, e.y) <= antes) {
     e.x = xAntes;
     e.vx = 0;
   } else {
@@ -529,7 +544,14 @@ function apartar(e: Escalador, suelo: Suelo, limite: Limite, pisando: boolean): 
  * lo que, más alto que un escalón, tiene la de abajo por debajo de la cabeza (decisión 126); null
  * si nada. Lo que no tiene grosor no cuenta: eso se atraviesa desde abajo, como siempre.
  */
-export function macizoEnElCentro(suelo: Suelo, x: number, z: number, y: number): number | null {
+export function macizoEnElCentro(suelo: Suelo, x: number, z: number, y: number, deLado = false): number | null {
+  // De pie (`deLado`), también lo que llega hasta el suelo (el zócalo del Palau, un bordillo alto): con la
+  // cara de arriba más alta que un escalón, el centro está dentro. Subiendo no: lo que no tiene grosor
+  // se atraviesa desde abajo.
+  if (deLado) {
+    const arriba = suelo(x, z, y + C.alto);
+    if (arriba > y + C.escalon + 1e-6) return arriba;
+  }
   if (!suelo.grosor) return null;
   let techo = y + C.alto + GROSOR_MAX;
   for (let k = 0; k < 4; k++) {
@@ -553,7 +575,7 @@ const PASO_SACAR = 0.05;
  * hacia dentro. Si no hay ningún sitio, lo deja.
  */
 function sacarDeLoMacizo(e: Escalador, suelo: Suelo, limite: Limite): void {
-  const arriba = macizoEnElCentro(suelo, e.x, e.z, e.y);
+  const arriba = macizoEnElCentro(suelo, e.x, e.z, e.y, e.enSuelo);
   if (arriba === null) return;
   const libre = (x: number, z: number, y: number) => !hayPared(suelo, x, z, y) && macizoEnElCentro(suelo, x, z, y) === null && libreDeLimite(limite, x, z, y);
   let mejor: { x: number; y: number; z: number; d: number } | null = null;
