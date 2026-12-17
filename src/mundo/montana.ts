@@ -37,7 +37,7 @@ import {
 } from '../reglas/ladera.ts';
 import { RADIO_PARED } from '../reglas/torre.ts';
 import { materialRoca, type TexturaRoca } from './texturas.ts';
-import { crearForma } from './torre.ts';
+import { crearForma, SEMILLAS_FORMA } from './torre.ts';
 
 export interface TexturasMontana {
   /** Roca de la colina, el pasillo y la cara de la montaña. */
@@ -296,7 +296,7 @@ function crearBalizas(l: Ladera, d: number): THREE.Group {
 function crearSalientes(l: Ladera, tex: TexturasMontana): THREE.Group {
   const grupo = new THREE.Group();
   grupo.name = 'salientes-ladera';
-  const FORMAS = 3;
+  const FORMAS = SEMILLAS_FORMA.length;
   const porForma = Array.from({ length: FORMAS }, () => [] as number[]);
   l.salientes.forEach((_, i) => porForma[i % FORMAS]!.push(i));
   const e = ejes(l);
@@ -311,7 +311,7 @@ function crearSalientes(l: Ladera, tex: TexturasMontana): THREE.Group {
   const METIDO = 0.3; // un poco metido en la cara, para que no se vea la rendija
 
   porForma.forEach((indices, forma) => {
-    const rocas = new THREE.InstancedMesh(crearForma(7 + forma * 101), material, indices.length);
+    const rocas = new THREE.InstancedMesh(crearForma(SEMILLAS_FORMA[forma]!), material, indices.length);
     rocas.castShadow = rocas.receiveShadow = true;
     indices.forEach((n, i) => {
       const s = l.salientes[n]!;

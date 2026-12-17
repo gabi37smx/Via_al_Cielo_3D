@@ -5,7 +5,7 @@
  * murciélagos?» en milisegundos.
  */
 import { generarRatPenats } from '../reglas/ratpenat.ts';
-import { crearEscalador, pasoEscalador, type Escalador, type Suelo } from '../jugador/control.ts';
+import { crearEscalador, hayPared, pasoEscalador, type Escalador, type Suelo } from '../jugador/control.ts';
 import { PASO } from '../nucleo/bucle.ts';
 import {
   crearPartida,
@@ -323,4 +323,82 @@ export function pasearPantalla(semilla: number, tramo: number, segundos: number,
     pasoEscalador(e, { moverX: 0, moverY: 1, saltar, giroCamara: giro, correrSolo: corre && e.enSuelo }, suelo, PASO, limite);
     traza(e, t, sitio);
   }
+}
+
+/** Lo que dura cada partida a lo loco (s). */
+export const PARTIDA_A_LO_LOCO = 5;
+
+/**
+ * A LO LOCO (decisión 126; Gabi: «aún jugando en la Expedición atraviesas bloques»). El cerebro
+ * de los rivales salta bien y el paseo va por el suelo; una persona no: salta a medias, se
+ * cuelga, se suelta, hace el doble salto tarde, corre contra un bloque o salta debajo de otro.
+ * Desde cada saliente de la subida (por donde pasa el cerebro), `porSaliente` partidas de
+ * `PARTIDA_A_LO_LOCO` s con teclas al azar: casi siempre hacia otro saliente de cerca (arriba o
+ * abajo), a veces a cualquier lado; andando, corriendo, quieto o hacia atrás; con salto, doble
+ * salto o sin ellos. Con la misma física y el mundo entero, como el juego. `traza` recibe cada
+ * paso y el número de partida (para empezar a mirar de nuevo en cada una).
+ */
+export function jugarALoLoco(
+  semilla: number,
+  tramo: number,
+  porSaliente: number,
+  traza: (e: Escalador, t: number, sitio: SitioSimulado, partida: number) => void,
+): number {
+  // Los salientes: donde el cerebro pisa al subir (cada vez más arriba).
+  const apoyos: { x: number; y: number; z: number }[] = [];
+  let ultimo = -Infinity;
+  simularSubida(semilla, {
+    tramo,
+    murcielagos: 0,
+    limite: 400,
+    traza: (e) => {
+      if (!e.enSuelo || e.agarre) return;
+      if (e.y > ultimo + 0.3) {
+        ultimo = e.y;
+        apoyos.push({ x: e.x, y: e.y, z: e.z });
+      } else if (e.y < ultimo - 0.3) ultimo = e.y;
+    },
+  });
+  const { base, rellano } = escenario(semilla, tramo, 0);
+  const { suelo, limite } = crearMundo(semilla);
+  const sitio = { suelo, limite, base, rellano };
+  const azar = crearAzar(semilla * 7919 + tramo * 104729 + 126);
+  let partida = 0;
+  for (const a of apoyos) {
+    const cerca = apoyos.filter((b) => b !== a && Math.abs(b.y - a.y) < 7 && Math.hypot(b.x - a.x, b.z - a.z) < 9);
+    for (let k = 0; k < porSaliente; k++, partida++) {
+      // Un poco movido del sitio, si sigue pisando lo mismo sin meterse en nada.
+      const x = a.x + entre(azar, -0.6, 0.6);
+      const z = a.z + entre(azar, -0.6, 0.6);
+      const vale = Math.abs(suelo(x, z, a.y + 0.1) - a.y) < 0.05 && !hayPared(suelo, x, z, a.y) && !limite({ x, z }, a.y);
+      const e = crearEscalador(vale ? x : a.x, a.y, vale ? z : a.z);
+      let giro = 0;
+      let adelante = 0;
+      let lado = 0;
+      let corre = false;
+      let cambio = 0;
+      let saltoEn = -1;
+      let dobleEn = -1;
+      const pasos = Math.round(PARTIDA_A_LO_LOCO / PASO);
+      for (let n = 0; n < pasos; n++) {
+        if (n >= cambio) {
+          const b = cerca.length > 0 && azar() < 0.7 ? cerca[Math.floor(azar() * cerca.length)]! : null;
+          const hacia = b ? Math.atan2(b.x - e.x, b.z - e.z) : azar() * Math.PI * 2;
+          giro = hacia + Math.PI + entre(azar, -0.3, 0.3); // la cámara, detrás
+          const r = azar();
+          adelante = r < 0.6 ? 1 : r < 0.75 ? 0.5 : r < 0.9 ? 0 : -1;
+          lado = azar() < 0.2 ? (azar() < 0.5 ? -1 : 1) : 0;
+          corre = azar() < 0.2;
+          const dura = 6 + Math.floor(azar() * 36);
+          saltoEn = azar() < 0.6 ? n + Math.floor(azar() * dura) : -1;
+          dobleEn = saltoEn >= 0 && azar() < 0.5 ? saltoEn + 6 + Math.floor(azar() * 34) : -1;
+          cambio = n + dura;
+        }
+        pasoEscalador(e, { moverX: lado, moverY: adelante, saltar: n === saltoEn || n === dobleEn, giroCamara: giro, correrSolo: corre && e.enSuelo }, suelo, PASO, limite);
+        traza(e, n * PASO, sitio, partida);
+        if (e.y < a.y - 12) break; // se ha caído lejos: otra partida
+      }
+    }
+  }
+  return partida;
 }

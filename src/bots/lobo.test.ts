@@ -45,9 +45,28 @@ describe('el lobo probador apunta lo que falla (decisión 092)', () => {
     v.mirar(e, 3 / 60);
     Object.assign(e, { x: 5.2, y: 1.2, z: 0, enSuelo: false }); // y en el paso siguiente, por debajo de lo que pisaba: lo ha atravesado
     v.mirar(e, 4 / 60);
-    expect(new Set(tipos(v))).toEqual(new Set(['caida', 'dentro', 'hundido', 'empujon']));
+    expect(new Set(tipos(v))).toEqual(new Set(['caida', 'atravesado', 'dentro', 'hundido', 'empujon']));
     // Y lo más grave, primero.
     expect(tipos(v)[0]).toBe('caida');
+  });
+
+  it('con el centro del cuerpo dentro de un bloque 3 pasos, también colgado, se ve atravesado (decisión 126); trepando, no', () => {
+    const colgado = crearVigilante(sitio());
+    const e = crearEscalador(5, 0.5, 0); // en medio del bloque
+    e.agarre = { y: 2, dx: 1, dz: 0, colgadoX: 5, colgadoY: 0.5, colgadoZ: 0, arribaX: 5.6, arribaZ: 0 };
+    for (const k of [0, 1, 2]) colgado.mirar(e, k / 60);
+    expect(tipos(colgado)).toEqual(['atravesado']);
+    // Trepando, el cuerpo pasa por encima del borde: eso no cuenta.
+    const trepando = crearVigilante(sitio());
+    e.trepar = 0.2;
+    for (const k of [0, 1, 2]) trepando.mirar(e, k / 60);
+    expect(tipos(trepando)).toEqual([]);
+    // Y pegado al bloque por fuera (el borde del cuerpo dentro, el centro fuera), tampoco.
+    const fuera = crearVigilante(sitio());
+    const f = crearEscalador(3.8, 0, 0);
+    f.enSuelo = true;
+    for (const k of [0, 1, 2]) fuera.mirar(f, k / 60);
+    expect(tipos(fuera)).not.toContain('atravesado');
   });
 
   it('sin subir 25 s es un atasco; lo mismo en el mismo sitio se apunta una vez, con las veces', () => {

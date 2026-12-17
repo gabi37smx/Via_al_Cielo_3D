@@ -852,10 +852,11 @@ const viajeElCairo = crearViajePortal({
 /** Segundos desde que se llegó a El Cairo por el Portal (−1: aún no): su Portal se cierra al poco. */
 let tLlegadaElCairo = -1;
 /** El límite del mundo sabiendo qué Portales de salida están abiertos: cerrado, su ojo no se atraviesa (decisión 089). */
-const limiteConPortales: Limite = (p, y) =>
-  // El puesto del vendedor (La Expedición, decisión 114) choca: no se atraviesa.
-  (vendedor && chocaPuesto(vendedor, p, y)) ||
-  limite(p, y, {
+const limiteConPortales: Limite = (p, y) => {
+  // El puesto del vendedor (La Expedición, decisión 114) choca: no se atraviesa. Y lo demás también,
+  // en el mismo paso: antes, mientras chocaba con el puesto, el resto del mundo no se miraba (decisión 126).
+  const puesto = vendedor ? chocaPuesto(vendedor, p, y) : null;
+  const mundo = limite(p, y, {
     madrid: faseApertura(tPortal).abierto,
     paris: faseApertura(tPortalLondres).abierto,
     londres: faseApertura(tPortalNuevaYork).abierto,
@@ -863,6 +864,8 @@ const limiteConPortales: Limite = (p, y) =>
     roma: faseApertura(tPortalElCairo).abierto,
     elCairo: faseApertura(tPortalTokio).abierto,
   });
+  return mundo ?? puesto;
+};
 
 /** El Portal hacia Tokio (decisión 079), en la cúspide de la Gran Pirámide: como el de Madrid. */
 let tPortalTokio = -1;

@@ -5,6 +5,10 @@
  * este VIGILANTE mira cada paso de la subida y apunta lo raro:
  *
  * - `atasco`: lleva un buen rato sin subir (el cerebro no encuentra por dónde).
+ * - `atravesado`: el CENTRO del cuerpo dentro de un bloque (un saliente, un
+ *   bordillo…), 3 pasos seguidos, también colgado: se ve atravesado, como
+ *   «un mago que atraviesa la materia» (decisión 126). Trepando no cuenta: el
+ *   cuerpo pasa por encima del borde.
  * - `dentro`: al acabar el paso está dentro de algo que choca, 3 pasos
  *   seguidos (dos cosas que se empujan una a la otra, o algo que lo deja
  *   metido; uno solo es normal junto a una pared inclinada, al caer).
@@ -28,10 +32,10 @@ import { limitePozo, type Ladera, type Limite } from '../reglas/ladera.ts';
 import { RADIO_PARED } from '../reglas/torre.ts';
 import { acortarDeLugar, metidoEnAlgo, trepandoParaCamara, vistaIdeal, type ChoquesDelMundo } from '../reglas/vistaCamara.ts';
 
-export type TipoIncidencia = 'atasco' | 'dentro' | 'hundido' | 'empujon' | 'caida' | 'camara';
+export type TipoIncidencia = 'atasco' | 'atravesado' | 'dentro' | 'hundido' | 'empujon' | 'caida' | 'camara';
 
 /** Lo que más importa primero (para ordenar el informe y elegir las capturas). */
-export const ORDEN_INCIDENCIAS: readonly TipoIncidencia[] = ['caida', 'atasco', 'hundido', 'dentro', 'empujon', 'camara'];
+export const ORDEN_INCIDENCIAS: readonly TipoIncidencia[] = ['caida', 'atravesado', 'atasco', 'hundido', 'dentro', 'empujon', 'camara'];
 
 export interface Incidencia {
   tipo: TipoIncidencia;
@@ -73,6 +77,12 @@ export const LOBO = {
   hundido: 0.08,
   /** Lo máximo que se puede mover en un paso andando o corriendo, con margen (m). */
   empujon: CONFIG.escalador.velocidadCorrerSolo * PASO * 3,
+  /**
+   * …más lo que aparta una pared inclinada por cada metro que se sube o se baja en el paso: cayendo
+   * pegado a la concha del Palau (o a la pirámide), resbala por fuera de ella; eso no es un tirón
+   * (decisión 126: a lo loco, cayendo a 30 m/s desde arriba del Palau, salía 0,53 m por paso).
+   */
+  resbalar: 1.2,
   /** Lo que tiene que quedar por debajo de lo que pisaba para contar que lo ha atravesado (m). */
   caida: 0.3,
   /** Celda (m) para juntar lo repetido en el mismo sitio. */
@@ -109,6 +119,25 @@ function acortarCirculo(px: number, pz: number, cx: number, cz: number, radio: n
   return Math.min((-b + Math.sqrt(b * b - 4 * a * c)) / (2 * a), 1);
 }
 
+/**
+ * ¿El centro del cuerpo (pies en `y`) está dentro de algo? Lo que tiene la cara de arriba
+ * entre un escalón y la cabeza, o un saliente con la de arriba por encima de la cabeza y la de
+ * abajo por debajo de ella (decisión 126). Medio cuerpo o más: el borde no (eso es `dentro`).
+ */
+export function centroDentro(suelo: Suelo, x: number, z: number, y: number): boolean {
+  const C = CONFIG.escalador;
+  if (suelo(x, z, y + C.alto) > y + C.escalon + 1e-6) return true;
+  if (!suelo.grosor) return false;
+  let techo = y + C.alto + 3;
+  for (let k = 0; k < 6; k++) {
+    const arriba = suelo(x, z, techo);
+    if (arriba <= y + C.alto) break;
+    if (arriba - suelo.grosor(x, z, arriba) < y + C.alto - 0.05) return true;
+    techo = arriba - 1e-3;
+  }
+  return false;
+}
+
 export interface Vigilante {
   /** Llamar después de cada paso de la subida. */
   mirar(e: Escalador, t: number): void;
@@ -128,6 +157,7 @@ export function crearVigilante(m: MundoVigilado): Vigilante {
   let pasos = 0;
   let pasosCamaraDentro = 0;
   let dentroSeguido = 0;
+  let atravesadoSeguido = 0;
 
   function apuntar(tipo: TipoIncidencia, e: { x: number; y: number; z: number }, t: number, camara?: Incidencia['camara']) {
     const k = LOBO.celda;
@@ -162,12 +192,17 @@ export function crearVigilante(m: MundoVigilado): Vigilante {
         desde = t;
       }
       if (anterior && e.y < m.suelo(e.x, e.z, anterior.y + 0.05) - LOBO.caida) apuntar('caida', e, t);
+      // El centro dentro de un bloque (también colgado; trepando, el cuerpo pasa por el borde).
+      if (!e.agarre || e.trepar === 0) {
+        atravesadoSeguido = centroDentro(m.suelo, e.x, e.z, e.y) ? atravesadoSeguido + 1 : 0;
+        if (atravesadoSeguido >= LOBO.pasosDentro) apuntar('atravesado', e, t);
+      } else atravesadoSeguido = 0;
       // Agarrado o trepando, el cuerpo pasa por el borde: eso no cuenta.
       if (!e.agarre) {
         dentroSeguido = empuje(e.x, e.z, e.y) > LOBO.dentro ? dentroSeguido + 1 : 0;
         if (dentroSeguido >= LOBO.pasosDentro) apuntar('dentro', e, t);
         if (e.enSuelo && m.suelo(e.x, e.z, e.y + CONFIG.escalador.escalon) > e.y + LOBO.hundido) apuntar('hundido', e, t);
-        if (anterior && Math.hypot(e.x - anterior.x, e.z - anterior.z) > LOBO.empujon) apuntar('empujon', e, t);
+        if (anterior && Math.hypot(e.x - anterior.x, e.z - anterior.z) > LOBO.empujon + LOBO.resbalar * Math.abs(e.y - anterior.y)) apuntar('empujon', e, t);
         const c = m.camara ? m.camara(e.x, e.y, e.z) : camaraDelJuego(m.ladera, e.x, e.y, e.z, { suelo: m.suelo, limite });
         // La cámara es un punto: un cuerpo puesto en ella se saca su radio si el punto ya
         // está pasada la pared (pegado por fuera, menos). Así, cerca de la pared no cuenta.

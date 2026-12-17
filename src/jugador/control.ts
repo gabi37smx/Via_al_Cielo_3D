@@ -178,6 +178,12 @@ export function pasoEscalador(
   }
   e.sinAgarre = Math.max(e.sinAgarre - paso, 0);
 
+  // 1b · Nunca dentro de algo macizo (decisión 126). Hasta aquí, quien ya estaba dentro de algo
+  //      (por lo que fuera: aparecer encima, un fallo de un paso) no se frenaba, y lo atravesaba.
+  //      Ahora, como en los motores de física, se le saca al sitio libre más cerca: encima si casi
+  //      lo tenía a los pies, o a un lado. Como mucho dura un paso: no se ve.
+  sacarDeLoMacizo(e, suelo, limite);
+
   // 2 · Velocidad horizontal: acelera hacia la deseada, frena al soltar. En
   //     una cuesta de hielo, la deseada lleva además el deslizamiento; en el
   //     aire, el viento (como una corriente: sin pulsar, se va con ella).
@@ -390,6 +396,16 @@ export function hayPared(suelo: Suelo, x: number, z: number, y: number): boolean
   return false;
 }
 
+/** Cuántos puntos del contorno del cuerpo están dentro de algo (lo mismo que mira `hayPared`). */
+function puntosDentro(suelo: Suelo, x: number, z: number, y: number): number {
+  let n = 0;
+  for (const [dx, dz] of CONTORNO) {
+    if (suelo(x + dx, z + dz, y + C.alto) > y + C.escalon + 1e-6) n++;
+    else if (suelo.grosor && cantoEncima(suelo, x + dx, z + dz, y + C.alto, y + C.alto + GROSOR_MAX) !== null) n++;
+  }
+  return n;
+}
+
 /** Como `hayPared`, pero solo con lo que tiene grosor (lo que no, se atraviesa desde abajo). */
 function hayParedSolida(suelo: Suelo, x: number, z: number, y: number): boolean {
   if (!suelo.grosor) return false;
@@ -450,11 +466,16 @@ function techoAlSubir(suelo: Suelo, x: number, z: number, y0: number, y1: number
  * no se le frena: así nunca se queda atrapado.
  */
 function noMeterseEnLoAlto(e: Escalador, xAntes: number, zAntes: number, suelo: Suelo): void {
-  if (!hayPared(suelo, e.x, e.z, e.y) || hayPared(suelo, xAntes, zAntes, e.y)) return;
-  if (!hayPared(suelo, e.x, zAntes, e.y)) {
+  if (!hayPared(suelo, e.x, e.z, e.y)) return;
+  // Si ya rozaba algo, antes no se le frenaba y, corriendo pegado al zócalo del Palau, se metía entero
+  // (la foto de Gabi, decisión 126). Ahora un paso nunca le mete MÁS de lo que ya estaba: se cuentan los
+  // puntos del contorno que quedan dentro.
+  const antes = puntosDentro(suelo, xAntes, zAntes, e.y);
+  if (puntosDentro(suelo, e.x, e.z, e.y) <= antes) return;
+  if (puntosDentro(suelo, e.x, zAntes, e.y) <= antes) {
     e.z = zAntes;
     e.vz = 0;
-  } else if (!hayPared(suelo, xAntes, e.z, e.y)) {
+  } else if (puntosDentro(suelo, xAntes, e.z, e.y) <= antes) {
     e.x = xAntes;
     e.vx = 0;
   } else {
@@ -516,6 +537,83 @@ function apartar(e: Escalador, suelo: Suelo, limite: Limite, pisando: boolean): 
     }
   }
   return false;
+}
+
+/**
+ * Lo macizo (con grosor) que ocupa el centro del cuerpo con los pies en `y`: la cara de arriba de
+ * lo que, más alto que un escalón, tiene la de abajo por debajo de la cabeza (decisión 126); null
+ * si nada. Lo que no tiene grosor no cuenta: eso se atraviesa desde abajo, como siempre.
+ */
+export function macizoEnElCentro(suelo: Suelo, x: number, z: number, y: number, deLado = false): number | null {
+  // De pie (`deLado`), también lo que llega hasta el suelo (el zócalo del Palau, un bordillo alto): con la
+  // cara de arriba más alta que un escalón, el centro está dentro. Subiendo no: lo que no tiene grosor
+  // se atraviesa desde abajo.
+  if (deLado) {
+    const arriba = suelo(x, z, y + C.alto);
+    if (arriba > y + C.escalon + 1e-6) return arriba;
+  }
+  if (!suelo.grosor) return null;
+  let techo = y + C.alto + GROSOR_MAX;
+  for (let k = 0; k < 4; k++) {
+    const arriba = suelo(x, z, techo);
+    if (arriba <= y + C.escalon + 1e-6) break;
+    const g = suelo.grosor(x, z, arriba);
+    if (g > 0 && arriba - g < y + C.alto - 1e-6) return arriba;
+    techo = arriba - 1e-3;
+  }
+  return null;
+}
+
+/** Hasta dónde se busca a un lado un sitio libre para sacar el cuerpo de algo macizo (m), y de cuánto en cuánto. */
+const MAX_SACAR = 1.5;
+const PASO_SACAR = 0.05;
+
+/**
+ * Si el centro del cuerpo está dentro de algo macizo, lo saca al sitio libre más cerca (decisión 126):
+ * encima, si le queda a menos de medio cuerpo de los pies, o a un lado, a la misma altura, hasta
+ * `MAX_SACAR`; y si tampoco, encima aunque quede más alto (o encima y un poco a un lado). Le quita la velocidad que le llevaba
+ * hacia dentro. Si no hay ningún sitio, lo deja.
+ */
+function sacarDeLoMacizo(e: Escalador, suelo: Suelo, limite: Limite): void {
+  const arriba = macizoEnElCentro(suelo, e.x, e.z, e.y, e.enSuelo);
+  if (arriba === null) return;
+  const libre = (x: number, z: number, y: number) => !hayPared(suelo, x, z, y) && macizoEnElCentro(suelo, x, z, y) === null && libreDeLimite(limite, x, z, y);
+  let mejor: { x: number; y: number; z: number; d: number } | null = null;
+  const subir = arriba - e.y;
+  if (subir <= C.alto / 2 && libre(e.x, e.z, arriba)) mejor = { x: e.x, y: arriba, z: e.z, d: subir };
+  for (let d = PASO_SACAR; d <= MAX_SACAR + 1e-9 && (!mejor || d < mejor.d); d += PASO_SACAR) {
+    const sitio = DIRECCIONES_APARTAR.find(([cx, cz]) => libre(e.x + cx * d, e.z + cz * d, e.y));
+    if (sitio) {
+      mejor = { x: e.x + sitio[0] * d, y: e.y, z: e.z + sitio[1] * d, d };
+      break;
+    }
+  }
+  // Muy metido (lejos de los lados y de la cara de arriba, como en una parada ancha): encima igual,
+  // y si justo encima hay algo (otro saliente a la altura de la cabeza), encima pero un poco a un lado.
+  for (let d = 0; !mejor && d <= MAX_SACAR + 1e-9; d += PASO_SACAR) {
+    const sitio = (d === 0 ? [[0, 0] as const] : DIRECCIONES_APARTAR).find(([cx, cz]) => libre(e.x + cx * d, e.z + cz * d, arriba));
+    if (sitio) mejor = { x: e.x + sitio[0] * d, y: arriba, z: e.z + sitio[1] * d, d: subir + d };
+  }
+  if (!mejor) return;
+  if (mejor.y > e.y) {
+    // Encima, de pie.
+    e.x = mejor.x;
+    e.z = mejor.z;
+    e.y = mejor.y;
+    e.vy = 0;
+    e.enSuelo = true;
+    e.alturaMaxima = Math.max(e.alturaMaxima, e.y);
+    return;
+  }
+  const nx = (mejor.x - e.x) / mejor.d;
+  const nz = (mejor.z - e.z) / mejor.d;
+  e.x = mejor.x;
+  e.z = mejor.z;
+  const contra = -(e.vx * nx + e.vz * nz);
+  if (contra > 0) {
+    e.vx += contra * nx;
+    e.vz += contra * nz;
+  }
 }
 
 /** ¿La pared deja estar el cuerpo en (x, z) a la altura `y` sin moverlo? */
