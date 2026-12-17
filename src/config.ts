@@ -53,7 +53,9 @@ export const CONFIG = {
     /** Andando, se sube solo a lo que esté hasta esto por encima de los pies (m): los peldaños de una escalera (decisión 047). */
     escalon: 0.45,
     /**
-     * Lo alto del cuerpo (m; el modelo es cabezón: con la cabeza, ~1,5).
+     * Lo alto del cuerpo (m). El muñeco mide lo mismo, casco incluido (`ALTURA` en
+     * jugador/personaje.ts la toma de aquí): antes medía 1,7 y sus 20 cm de cabeza se metían
+     * en los bloques sin chocar (decisión 126).
      * Lo que tenga su cara de arriba entre `escalon` y esto por encima de los
      * pies es una PARED: no se atraviesa andando ni en el aire (decisión 082).
      */

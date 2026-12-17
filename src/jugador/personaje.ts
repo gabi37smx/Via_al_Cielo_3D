@@ -18,6 +18,7 @@
 import * as THREE from 'three';
 import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as clonarConEsqueleto } from 'three/addons/utils/SkeletonUtils.js';
+import { CONFIG } from '../config.ts';
 import type { Aspecto } from '../red/protocolo.ts';
 import type { Postura } from './control.ts';
 import { ROPA_ESCALADORA, recolocarEnPaleta, type CambioColor } from './paleta.ts';
@@ -46,7 +47,11 @@ export interface Personaje {
   transparentar(opacidad: number): void;
 }
 
-/** Altura del escalador (m). */
+/**
+ * Altura del muñeco (m) para medir lo que se le pone (la mochila, los crampones, la voltereta).
+ * Luego, todo junto se encoge a lo alto del cuerpo que choca (`CONFIG.escalador.alto`): si no,
+ * su cabeza asomaba 20 cm por encima y se metía en los bloques sin chocar (decisión 126).
+ */
 const ALTURA = 1.7;
 /** Altura del centro de giro de la voltereta (m). */
 const CENTRO = 0.85;
@@ -251,6 +256,8 @@ export function crearPersonaje(gltf: GLTF): Personaje {
   cuerpo.position.y = CENTRO;
   cuerpo.add(modelo);
   raiz.add(cuerpo);
+  // Lo que se ve mide lo que choca (decisión 126): el muñeco y todo lo que lleva, a la vez.
+  raiz.scale.setScalar(CONFIG.escalador.alto / ALTURA);
 
   // Animaciones: una acción por clip; se pasa de una a otra con un fundido.
   const mezclador = new THREE.AnimationMixer(modelo);

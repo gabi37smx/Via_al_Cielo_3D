@@ -26,6 +26,14 @@ import { materialRoca, type TexturaRoca } from './texturas.ts';
 
 const FORMAS = 3;
 
+/** Las semillas de las formas de roca (las usan también la montaña y las pruebas). */
+export const SEMILLAS_FORMA: readonly number[] = Array.from({ length: FORMAS }, (_, forma) => 7 + forma * 101);
+
+/** `n` sin salir de [min, max]. */
+function dentroDe(n: number, min: number, max: number): number {
+  return Math.min(Math.max(n, min), max);
+}
+
 /**
  * Una roca de 1×1×1 con la cara de arriba en y = 0 (plana, sin tocar) y el
  * resto hacia abajo, deformado.
@@ -58,6 +66,10 @@ export function crearForma(semilla: number): THREE.BufferGeometry {
         ];
         // La cara pegada a la pared (z = +0,5) no se estrecha: va metida en la roca.
         if (v.z > 0.49) d[2] = 0;
+        // Irregular, pero nunca más grande que la caja que choca (decisión 126): el ruido solo
+        // mete la roca hacia dentro. Antes la parte de abajo bajaba hasta un 24 % de su grosor
+        // por debajo de lo que choca (45 cm en un bloque gordo) y se veía la cabeza dentro.
+        d = [dentroDe(v.x + d[0], -0.5, 0.5) - v.x, dentroDe(v.y + d[1], -1, 0) - v.y, dentroDe(v.z + d[2], -0.5, 0.5) - v.z];
       }
       cache.set(clave, d);
     }
@@ -86,7 +98,7 @@ export function crearTorre(tramo: Tramo, piedra: TexturaRoca): THREE.Group {
   const ejeY = new THREE.Vector3(0, 1, 0);
 
   porForma.forEach((indices, forma) => {
-    const rocas = new THREE.InstancedMesh(crearForma(7 + forma * 101), material, indices.length);
+    const rocas = new THREE.InstancedMesh(crearForma(SEMILLAS_FORMA[forma]!), material, indices.length);
     rocas.castShadow = rocas.receiveShadow = true;
     indices.forEach((n, i) => {
       const s = tramo.salientes[n]!;
