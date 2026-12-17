@@ -11,6 +11,10 @@
  * COMPLETA (o salir de ella), jugando solo TERMINAR Y GUARDAR EN EL RANKING,
  * y SALIR AL MENÚ, con «¿seguro?». Solo dibuja y avisa: quién se para y cómo
  * se sale lo decide main.ts.
+ *
+ * Jugando solo (y en La Expedición) hay además un botón «☰ Menú (P)» en la
+ * pantalla, donde en la carrera está «Salir de la sala» (decisión 125: Gabi no
+ * encontraba cómo salir sin cerrar el juego). En el móvil ya está ⏸.
  */
 import { panelAjustes, panelAyuda, panelTienda } from './paneles.ts';
 import { textoPantallaCompleta, type PantallaCompleta } from './pantallaCompleta.ts';
@@ -27,6 +31,8 @@ export interface OpcionesPausa {
   alSalir(): void;
   /** Jugando solo: acabar la partida ya y guardar la altura en el ranking. */
   alTerminar?(): void;
+  /** Enseñar el botón «☰ Menú (P)» en la pantalla mientras se juega (decisión 125). */
+  botonEnPantalla?: boolean;
 }
 
 function boton(texto: string, clase = ''): HTMLButtonElement {
@@ -76,6 +82,15 @@ export function crearMenuPausa(raiz: HTMLElement, op: OpcionesPausa) {
 
   let bloqueado = false;
   const abierto = () => !raiz.hidden;
+  // El botón de la pantalla (decisión 125): abre este menú; no se ve con el menú abierto ni con otra pantalla delante.
+  const enPantalla = op.botonEnPantalla ? boton(t('botonPausa'), 'boton-pausa') : null;
+  if (enPantalla) {
+    enPantalla.addEventListener('click', () => abrir());
+    document.body.append(enPantalla);
+  }
+  const pintarBoton = () => {
+    if (enPantalla) enPantalla.hidden = abierto() || bloqueado;
+  };
   const volverACaja = (foco: HTMLButtonElement) => {
     raiz.replaceChildren(caja);
     foco.focus();
@@ -88,11 +103,13 @@ export function crearMenuPausa(raiz: HTMLElement, op: OpcionesPausa) {
     // Soltar el ratón para poder pulsar los botones.
     if (document.pointerLockElement) document.exitPointerLock();
     continuar.focus();
+    pintarBoton();
     op.alAbrir();
   }
   function cerrar() {
     if (!abierto()) return;
     raiz.hidden = true;
+    pintarBoton();
     op.alCerrar();
   }
 
@@ -127,6 +144,7 @@ export function crearMenuPausa(raiz: HTMLElement, op: OpcionesPausa) {
     bloquear(si: boolean) {
       bloqueado = si;
       if (si) cerrar();
+      pintarBoton();
     },
   };
 }

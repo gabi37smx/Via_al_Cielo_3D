@@ -204,6 +204,7 @@ export const EN: Textos = {
   terminarYGuardar: '▲ Finish and save to the leaderboard',
   salirDeLaSala: '← Leave the room',
   salirAlMenu: '← Quit to menu',
+  botonPausa: '☰ Menu (P)',
   seguroSala: 'Are you sure you want to leave the room?',
   seguroMenu: 'Are you sure you want to quit to the menu? This game will be lost.',
   siSalir: 'Yes, quit',

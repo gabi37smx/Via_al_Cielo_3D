@@ -18,6 +18,7 @@ import {
   TORRES,
   TREN_MADRID,
   aLocalMadrid,
+  fueraDeTorres,
   aMundoMadrid,
   alturaSueloMadrid,
   enMadrid,
@@ -176,6 +177,21 @@ describe('Madrid (decisión 047)', () => {
     expect(arriba).toBeGreaterThan(20);
     expect(arriba).toBeLessThan(45);
     expect(izq0.x1 - izq0.x0).toBe(TORRES.ancho);
+  });
+
+  it('por el lado en que la torre se echa encima, la cabeza no se mete en ella (decisión 125)', () => {
+    // La cara de dentro de la torre izquierda: a la altura de la cabeza sobresale DESPLOME · alto (~40 cm) más
+    // que a la de los pies. Antes chocaba solo la planta de los pies: la cabeza se metía en la pared.
+    for (const h of [0, 40, 100]) {
+      const pies = plantaTorre(-1, h);
+      const cabeza = plantaTorre(-1, h + CONFIG.escalador.alto);
+      const p = { x: pies.x1 + CONFIG.escalador.radio + 0.1, z: 0 };
+      expect(fueraDeTorres(p, SUELO_MADRID + h)).not.toBeNull();
+      expect(p.x).toBeGreaterThanOrEqual(cabeza.x1 + CONFIG.escalador.radio - 1e-9);
+      // Por fuera la pared se aparta al subir: ahí manda la planta de los pies, como antes.
+      const fuera = { x: pies.x0 - CONFIG.escalador.radio - 0.1, z: 0 };
+      expect(fueraDeTorres(fuera, SUELO_MADRID + h)).toBeNull();
+    }
   });
 
   it('las torres, la fuente del obelisco y el oso no se atraviesan; la plaza tiene bordes', () => {

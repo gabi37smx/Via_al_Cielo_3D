@@ -10,6 +10,7 @@
 import { describe, expect, it } from 'vitest';
 import { crearEscalador, hayPared, pasoEscalador } from '../jugador/control.ts';
 import { crearMundo } from './mundo.ts';
+import { simularSubida } from '../bots/simulacion.ts';
 import { fondoCaja, generarTramo, posicionSaliente, radioCentroCaja, sobreSaliente, type Saliente } from './torre.ts';
 
 const PASO = 1 / 60;
@@ -119,4 +120,82 @@ describe('saltando a los bloques gruesos no se mete dentro (decisión 121)', () 
     }
     expect(metidos).toEqual([]);
   }, 60_000);
+});
+
+/**
+ * Los sitios donde se pisa al subir una pantalla, uno por saliente: donde se para el escalador del
+ * ordenador (bots/simulacion.ts) en cada uno. Sirven de «desde» y «hasta» para saltar como una persona.
+ */
+function apoyosDeLaSubida(semilla: number, tramo: number): { x: number; y: number; z: number }[] {
+  const lista: { x: number; y: number; z: number }[] = [];
+  let ultimo = -Infinity;
+  simularSubida(semilla, {
+    tramo,
+    murcielagos: 0,
+    traza: (e) => {
+      if (!e.enSuelo || e.agarre) return;
+      if (e.y > ultimo + 0.3) lista.push({ x: e.x, y: e.y, z: e.z });
+      if (Math.abs(e.y - ultimo) > 0.3) ultimo = e.y;
+    },
+  });
+  return lista;
+}
+
+/**
+ * Salta de `a` hacia `b` (apuntando `lado` m a un lado de `b`), con el doble salto a los `doble` s y
+ * soltando la tecla de avanzar a los `soltar` s (el salto «a medias», que no llega). Cuenta los pasos con el
+ * cuerpo metido en algo: en el aire o de pie (`dentro`) y colgado de un borde (`colgado`).
+ */
+function saltoDePersona({ suelo, limite }: ReturnType<typeof crearMundo>, a: { x: number; y: number; z: number }, b: { x: number; y: number; z: number }, lado: number, doble: number, soltar: number) {
+  const d = Math.hypot(b.x - a.x, b.z - a.z) || 1;
+  const destino = { x: b.x - ((b.z - a.z) / d) * lado, z: b.z + ((b.x - a.x) / d) * lado };
+  const e = crearEscalador(a.x, a.y, a.z);
+  let dentro = 0;
+  let colgado = 0;
+  for (let k = 0; k < 240; k++) {
+    const dx = destino.x - e.x;
+    const dz = destino.z - e.z;
+    const avanzar = Math.hypot(dx, dz) > 0.15 && (soltar < 0 || k * PASO < soltar || e.agarre !== null);
+    const saltar = k === 0 || (doble > 0 && k === Math.round(doble / PASO));
+    pasoEscalador(e, { moverX: 0, moverY: avanzar ? 1 : 0, saltar, giroCamara: Math.atan2(-dx, -dz) }, suelo, PASO, limite);
+    if (hayPared(suelo, e.x, e.z, e.y)) {
+      if (!e.agarre) dentro++;
+      else if (e.trepar === 0) colgado++;
+    }
+    if (k > 2 && e.enSuelo && !e.agarre) break;
+    if (e.y < a.y - 4) break;
+  }
+  return { dentro, colgado };
+}
+
+describe('ni colgado ni contra una pared inclinada se mete en un bloque (decisión 125)', () => {
+  // Antes, colgado de un borde, el cuerpo quedaba a un radio del borde EN LA DIRECCIÓN EN QUE SE IBA: llegando
+  // en diagonal, medio cuerpo dentro del bloque (en el 15-27 % de los saltos, hasta 46 cm). Y en la montaña y el
+  // Palau, cayendo pegado al lado de un saliente, la pared inclinada lo empujaba dentro y lo atravesaba.
+  for (const [tramo, nombre] of [
+    [2, 'la montaña'],
+    [3, 'el Palau'],
+    [6, 'The Shard'],
+  ] as const) {
+    it(`en ${nombre} (torre 1), saltando como una persona hacia cada saliente, el cuerpo nunca acaba dentro`, () => {
+      const mundo = crearMundo(1);
+      const apoyos = apoyosDeLaSubida(1, tramo);
+      const metidos: string[] = [];
+      for (let i = 0; i + 1 < apoyos.length; i++) {
+        const a = apoyos[i]!;
+        const b = apoyos[i + 1]!;
+        if (b.y - a.y > 6 || Math.hypot(b.x - a.x, b.z - a.z) > 8) continue; // de una parada a otro trozo
+        for (const [lado, doble, soltar] of [
+          [0, 0.3, -1],
+          [0.5, -1, 0.3],
+          [-0.5, 0.45, -1],
+          [0.5, 0.15, 0.3],
+        ] as const) {
+          const r = saltoDePersona(mundo, a, b, lado, doble, soltar);
+          if (r.dentro > 0 || r.colgado > 0) metidos.push(`del ${i + 1} al ${i + 2} (lado ${lado}, doble ${doble}, soltar ${soltar}): ${r.dentro} pasos dentro, ${r.colgado} colgado dentro`);
+        }
+      }
+      expect(metidos).toEqual([]);
+    }, 120_000);
+  }
 });

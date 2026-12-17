@@ -249,6 +249,11 @@ export function pasoEscalador(
 
   // 6 · Moverse en horizontal sin meterse en la roca.
   //     (La velocidad de antes de chocar, para saber hacia qué borde se iba al agarrarse.)
+  //     ¿Empieza el paso fuera de todo? Entonces lo acaba fuera (10, decisión 125).
+  const xInicio = e.x;
+  const yInicio = e.y;
+  const zInicio = e.z;
+  const fueraAlEmpezar = !hayPared(suelo, e.x, e.z, e.y);
   const vxAntes = e.vx;
   const vzAntes = e.vz;
   const xAntes = e.x;
@@ -323,6 +328,26 @@ export function pasoEscalador(
     e.y = yAntes;
     e.vy = 0;
   }
+  // 7d · Y lo de antes no basta cuando una pared inclinada (la montaña, el Palau por dentro) le empuja
+  //      contra el lado de un saliente pegado a ella: la pared le metía en el bloque a la vez a la altura
+  //      de antes y a la nueva, 7c no lo veía y, ya dentro, lo atravesaba (Gabi: «como si fuera mago que
+  //      atraviesa la materia»). Quien empezó el paso fuera de todo lo acaba fuera (decisión 125): se le
+  //      aparta y, si no hay hueco, vuelve a donde empezó el paso. Subiendo, solo cuenta lo que tiene
+  //      grosor: lo que no (un saliente sin él) se atraviesa desde abajo, como siempre.
+  const metido = e.y > yAntes ? hayParedSolida(suelo, e.x, e.z, e.y) : hayPared(suelo, e.x, e.z, e.y);
+  if (fueraAlEmpezar && metido && !apartar(e, suelo, limite, e.enSuelo)) {
+    if (!hayPared(suelo, xInicio, zInicio, e.y) && libreDeLimite(limite, xInicio, zInicio, e.y)) {
+      e.x = xInicio;
+      e.z = zInicio;
+    } else {
+      e.x = xInicio;
+      e.y = yInicio;
+      e.z = zInicio;
+      if (e.vy > 0) e.vy = 0;
+    }
+    e.vx = 0;
+    e.vz = 0;
+  }
 
   // 8 · El paracaídas: cayendo y con el suelo muy abajo, se abre solo. Abierto
   //     no hay daño por caída (se cuenta desde donde va) ni se agarra a nada.
@@ -361,6 +386,17 @@ export function hayPared(suelo: Suelo, x: number, z: number, y: number): boolean
   for (const [dx, dz] of CONTORNO) {
     if (suelo(x + dx, z + dz, y + C.alto) > y + C.escalon + 1e-6) return true;
     if (suelo.grosor && cantoEncima(suelo, x + dx, z + dz, y + C.alto, y + C.alto + GROSOR_MAX) !== null) return true;
+  }
+  return false;
+}
+
+/** Como `hayPared`, pero solo con lo que tiene grosor (lo que no, se atraviesa desde abajo). */
+function hayParedSolida(suelo: Suelo, x: number, z: number, y: number): boolean {
+  if (!suelo.grosor) return false;
+  for (const [dx, dz] of CONTORNO) {
+    const arriba = suelo(x + dx, z + dz, y + C.alto);
+    if (arriba > y + C.escalon + 1e-6 && suelo.grosor(x + dx, z + dz, arriba) > 0) return true;
+    if (cantoEncima(suelo, x + dx, z + dz, y + C.alto, y + C.alto + GROSOR_MAX) !== null) return true;
   }
   return false;
 }
@@ -437,6 +473,9 @@ function noMeterseEnLoAlto(e: Escalador, xAntes: number, zAntes: number, suelo: 
 const DIRECCIONES_APARTAR: readonly (readonly [number, number])[] = Array.from({ length: 16 }, (_, k) => [Math.cos((k * Math.PI) / 8), Math.sin((k * Math.PI) / 8)] as const);
 const PASO_APARTAR = 0.04;
 const MAX_APARTAR = C.radio;
+/** Lo que se aparta, como mucho, el sitio donde se cuelga (decisión 125): de 2 en 2 cm hasta medio metro. */
+const PASO_COLGAR = 0.02;
+const MAX_COLGAR = 0.5;
 
 /** ¿El cuerpo está metido en el canto de un saliente en algún punto de su contorno? */
 function metidoEnUnCanto(suelo: Suelo, x: number, z: number, y: number): boolean {
@@ -457,23 +496,56 @@ function apartar(e: Escalador, suelo: Suelo, limite: Limite, pisando: boolean): 
   for (const exigirSuelo of pisando ? [true, false] : [false]) {
     for (let d = PASO_APARTAR; d <= MAX_APARTAR + 1e-9; d += PASO_APARTAR) {
       for (const [cx, cz] of DIRECCIONES_APARTAR) {
-        const x = e.x + cx * d;
-        const z = e.z + cz * d;
-        if (hayPared(suelo, x, z, e.y)) continue;
-        if (exigirSuelo && Math.abs(suelo(x, z, e.y + C.escalon) - e.y) > 0.05) continue;
-        e.x = x;
-        e.z = z;
+        // El sitio, ya colocado por la pared (la del pozo, la montaña…): si la pared lo devolvía
+        // dentro del saliente, antes se daba por bueno igual (decisión 125).
+        // Pero sin que la pared lo lleve lejos (la de la avioneta lo sacaba de debajo del ala).
+        const sitio = { x: e.x + cx * d, z: e.z + cz * d };
+        limite(sitio, e.y);
+        if (Math.hypot(sitio.x - e.x, sitio.z - e.z) > MAX_APARTAR + 1e-6) continue;
+        if (hayPared(suelo, sitio.x, sitio.z, e.y)) continue;
+        if (exigirSuelo && Math.abs(suelo(sitio.x, sitio.z, e.y + C.escalon) - e.y) > 0.05) continue;
+        e.x = sitio.x;
+        e.z = sitio.z;
         const contra = -(e.vx * cx + e.vz * cz);
         if (contra > 0) {
           e.vx += contra * cx;
           e.vz += contra * cz;
         }
-        limite(e, e.y);
         return true;
       }
     }
   }
   return false;
+}
+
+/** ¿La pared deja estar el cuerpo en (x, z) a la altura `y` sin moverlo? */
+function libreDeLimite(limite: Limite, x: number, z: number, y: number): boolean {
+  const p = { x, z };
+  limite(p, y);
+  return Math.abs(p.x - x) < 1e-6 && Math.abs(p.z - z) < 1e-6;
+}
+
+/**
+ * Colgado, el cuerpo queda delante del borde, fuera de la roca y de los salientes (decisión 125).
+ * Antes se ponía a un radio del borde EN LA DIRECCIÓN EN QUE SE IBA: llegando en diagonal, medio
+ * cuerpo quedaba dentro del bloque (hasta 46 cm; Gabi: «se queda medio atravesado en el bloque»).
+ * Se busca el sitio libre más cerca, hacia fuera del saliente (no hacia él). null si no hay.
+ */
+function sitioParaColgarse(suelo: Suelo, limite: Limite, x: number, z: number, y: number, dx: number, dz: number): { x: number; z: number } | null {
+  const libre = (p: { x: number; z: number }) => {
+    limite(p, y);
+    return Math.hypot(p.x - x, p.z - z) > MAX_COLGAR + 1e-6 || hayPared(suelo, p.x, p.z, y) ? null : p;
+  };
+  const aqui = libre({ x, z });
+  if (aqui) return aqui;
+  for (let d = PASO_COLGAR; d <= MAX_COLGAR + 1e-9; d += PASO_COLGAR) {
+    for (const [cx, cz] of DIRECCIONES_APARTAR) {
+      if (cx * dx + cz * dz > 0.2) continue; // hacia el saliente, no
+      const p = libre({ x: x + cx * d, z: z + cz * d });
+      if (p) return p;
+    }
+  }
+  return null;
 }
 
 /**
@@ -539,8 +611,16 @@ function intentarAgarre(e: Escalador, yAntes: number, suelo: Suelo, limite: Limi
     if (!valeAltura(h)) continue;
     if (i === 0) return false; // ya había saliente detrás: está debajo de él
 
-    const bordeX = e.x + dx * t;
-    const bordeZ = e.z + dz * t;
+    // El borde está entre este trocito y el anterior: se afina (a 1 cm), para colgar las manos de él.
+    let fuera = t - 0.1;
+    let dentro = t;
+    for (let k = 0; k < 4; k++) {
+      const medio = (fuera + dentro) / 2;
+      if (valeAltura(suelo(e.x + dx * medio, e.z + dz * medio, techo))) dentro = medio;
+      else fuera = medio;
+    }
+    const bordeX = e.x + dx * dentro;
+    const bordeZ = e.z + dz * dentro;
     // Si en el canto, a la altura de lo que se pisa, hay una pared (una barandilla, un pretil),
     // no se trepa a través de ella (decisión 089).
     if (limite({ x: bordeX - dx * 0.1, z: bordeZ - dz * 0.1 }, h + 0.01) !== null) return false;
@@ -558,8 +638,8 @@ function intentarAgarre(e: Escalador, yAntes: number, suelo: Suelo, limite: Limi
     }
     // Colgado, con el cuerpo justo delante del borde y fuera de la roca.
     const colgadoY = h - C.alturaManos;
-    const colgado = { x: bordeX - dx * C.radio, z: bordeZ - dz * C.radio };
-    limite(colgado, colgadoY);
+    const colgado = sitioParaColgarse(suelo, limite, bordeX - dx * C.radio, bordeZ - dz * C.radio, colgadoY, dx, dz);
+    if (!colgado) return false; // no cabe colgado sin meterse en algo: no se agarra
     const colgadoX = colgado.x;
     const colgadoZ = colgado.z;
     e.agarre = { y: h, dx, dz, colgadoX, colgadoY, colgadoZ, arribaX, arribaZ };
