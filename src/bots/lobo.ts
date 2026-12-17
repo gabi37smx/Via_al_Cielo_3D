@@ -126,12 +126,14 @@ function acortarCirculo(px: number, pz: number, cx: number, cz: number, radio: n
  */
 export function centroDentro(suelo: Suelo, x: number, z: number, y: number): boolean {
   const C = CONFIG.escalador;
-  if (suelo(x, z, y + C.alto) > y + C.escalon + 1e-6) return true;
+  if (suelo(x, z, y + C.alto) > y + 0.02) return true; // por encima de los pies, aunque sea menos que un escalón (decisión 126)
   if (!suelo.grosor) return false;
   let techo = y + C.alto + 3;
   for (let k = 0; k < 6; k++) {
     const arriba = suelo(x, z, techo);
-    if (arriba <= y + C.alto) break;
+    // Con grosor, en cuanto su cara de arriba queda por encima de los pies (aunque sea a menos de un
+    // escalón: la losa en la que Gabi se quedó flotando, decisión 126).
+    if (arriba <= y + 0.02) break;
     if (arriba - suelo.grosor(x, z, arriba) < y + C.alto - 0.05) return true;
     techo = arriba - 1e-3;
   }

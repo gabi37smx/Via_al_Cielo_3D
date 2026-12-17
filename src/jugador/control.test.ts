@@ -341,6 +341,18 @@ describe('el canto de los salientes (decisión 084)', () => {
     }
   });
 
+  it('nunca flotando dentro de una losa con la cara de arriba a un escalón de los pies (la de Gabi en el Palau): sube encima (decisión 126)', () => {
+    // Una losa de 0,6 m con la cara de arriba a 2: los pies a 1,55, sin estar de pie, empujando hacia ella.
+    const losa = saliente(2, 0.6);
+    for (const o of [QUIETO, HACIA_X]) {
+      const e = crearEscalador(4, 2 - C.escalon, 0);
+      e.enSuelo = false;
+      for (let i = 0; i < 12; i++) pasoEscalador(e, o, losa, PASO, sinPared);
+      expect(e.y).toBeCloseTo(2, 6); // encima, no flotando dentro
+      expect(e.enSuelo).toBe(true);
+    }
+  });
+
   it('nunca dentro de algo macizo (decisión 126): lo que no tiene grosor se sigue atravesando desde abajo', () => {
     const suelo = saliente(2, 0.6, false);
     expect(macizoEnElCentro(suelo, 4, 0, 1)).toBeNull();

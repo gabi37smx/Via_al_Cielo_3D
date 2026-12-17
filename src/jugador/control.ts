@@ -545,18 +545,23 @@ function apartar(e: Escalador, suelo: Suelo, limite: Limite, pisando: boolean): 
  * si nada. Lo que no tiene grosor no cuenta: eso se atraviesa desde abajo, como siempre.
  */
 export function macizoEnElCentro(suelo: Suelo, x: number, z: number, y: number, deLado = false): number | null {
-  // De pie (`deLado`), también lo que llega hasta el suelo (el zócalo del Palau, un bordillo alto): con la
-  // cara de arriba más alta que un escalón, el centro está dentro. Subiendo no: lo que no tiene grosor
-  // se atraviesa desde abajo.
-  if (deLado) {
+  // Sin estar subiendo (`deLado`), también lo que llega hasta el suelo (el zócalo del Palau, un bordillo
+  // alto): con la cara de arriba por encima de los pies, el centro está dentro (aunque quede a menos de un
+  // escalón: cayendo junto al zócalo se quedaba flotando dentro). Subiendo no: lo que no tiene grosor se
+  // atraviesa desde abajo. Solo si el mundo sabe los grosores (el del juego): sin ellos, todo se trata
+  // por su cara de arriba, como antes.
+  if (deLado && suelo.grosor) {
     const arriba = suelo(x, z, y + C.alto);
-    if (arriba > y + C.escalon + 1e-6) return arriba;
+    if (arriba > y + ENCIMA_DE_LOS_PIES) return arriba;
   }
   if (!suelo.grosor) return null;
   let techo = y + C.alto + GROSOR_MAX;
   for (let k = 0; k < 4; k++) {
     const arriba = suelo(x, z, techo);
-    if (arriba <= y + C.escalon + 1e-6) break;
+    // También si su cara de arriba queda a un escalón o menos de los pies (la losa de Gabi en el Palau):
+    // saltando junto a ella se entraba como en un peldaño, sin estar de pie no se subía y, al caer, 7c le
+    // devolvía arriba: flotaba dentro. Así se le sube encima, como al peldaño.
+    if (arriba <= y + ENCIMA_DE_LOS_PIES) break;
     const g = suelo.grosor(x, z, arriba);
     if (g > 0 && arriba - g < y + C.alto - 1e-6) return arriba;
     techo = arriba - 1e-3;
@@ -564,6 +569,8 @@ export function macizoEnElCentro(suelo: Suelo, x: number, z: number, y: number, 
   return null;
 }
 
+/** Lo que tiene que quedar por encima de los pies algo macizo para estar dentro (m): menos es estar encima. */
+const ENCIMA_DE_LOS_PIES = 0.02;
 /** Hasta dónde se busca a un lado un sitio libre para sacar el cuerpo de algo macizo (m), y de cuánto en cuánto. */
 const MAX_SACAR = 1.5;
 const PASO_SACAR = 0.05;
@@ -575,13 +582,16 @@ const PASO_SACAR = 0.05;
  * hacia dentro. Si no hay ningún sitio, lo deja.
  */
 function sacarDeLoMacizo(e: Escalador, suelo: Suelo, limite: Limite): void {
-  const arriba = macizoEnElCentro(suelo, e.x, e.z, e.y, e.enSuelo);
+  const arriba = macizoEnElCentro(suelo, e.x, e.z, e.y, e.vy <= 0);
   if (arriba === null) return;
   const libre = (x: number, z: number, y: number) => !hayPared(suelo, x, z, y) && macizoEnElCentro(suelo, x, z, y) === null && libreDeLimite(limite, x, z, y);
   let mejor: { x: number; y: number; z: number; d: number } | null = null;
   const subir = arriba - e.y;
   if (subir <= C.alto / 2 && libre(e.x, e.z, arriba)) mejor = { x: e.x, y: arriba, z: e.z, d: subir };
-  for (let d = PASO_SACAR; d <= MAX_SACAR + 1e-9 && (!mejor || d < mejor.d); d += PASO_SACAR) {
+  // A un escalón o menos, siempre encima, como un peldaño: si se le sacara de lado, como eso no es pared,
+  // al paso siguiente volvía a entrar andando y se quedaba flotando en el borde (Madrid, decisión 126).
+  const peldano = mejor !== null && subir <= C.escalon + 1e-6;
+  for (let d = PASO_SACAR; !peldano && d <= MAX_SACAR + 1e-9 && (!mejor || d < mejor.d); d += PASO_SACAR) {
     const sitio = DIRECCIONES_APARTAR.find(([cx, cz]) => libre(e.x + cx * d, e.z + cz * d, e.y));
     if (sitio) {
       mejor = { x: e.x + sitio[0] * d, y: e.y, z: e.z + sitio[1] * d, d };

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { CONFIG } from '../config.ts';
 import { crearEscalador, macizoEnElCentro, pasoEscalador } from '../jugador/control.ts';
 import { PASO } from '../nucleo/bucle.ts';
 import { generarLadera } from '../reglas/ladera.ts';
@@ -38,7 +39,7 @@ describe('a lo loco, nada se atraviesa (decisión 126)', () => {
 /**
  * Y SI POR LO QUE SEA SE ACABA DENTRO, SE SALE EN UN PASO (decisión 126): la foto de Gabi en el Palau,
  * medio cuerpo dentro de un bloque. En cada saliente de cada pantalla (por `crearPantallas`: las nuevas
- * entran solas), el cuerpo metido a mano (los pies a 0,6 y a 1,2 m por debajo de la cara de arriba)
+ * entran solas), el cuerpo metido a mano (los pies a un escalón, a 0,6 y a 1,2 m por debajo de la cara de arriba)
  * no sigue dentro tras un paso de la física, empujando hacia donde sea.
  */
 describe('nunca dentro de algo macizo: se sale en un paso (decisión 126)', () => {
@@ -48,7 +49,7 @@ describe('nunca dentro de algo macizo: se sale en un paso (decisión 126)', () =
     let metidos = 0;
     const siguen: string[] = [];
     for (const a of pantallas[i]!.apoyos) {
-      for (const bajo of [0.6, 1.2]) {
+      for (const bajo of [CONFIG.escalador.escalon, 0.6, 1.2]) {
         for (const giroCamara of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) {
           const e = crearEscalador(a.x, a.y - bajo, a.z);
           e.enSuelo = false;
