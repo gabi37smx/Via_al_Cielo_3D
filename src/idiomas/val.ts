@@ -204,6 +204,7 @@ export const VAL: Textos = {
   terminarYGuardar: '▲ Acabar i guardar al rànquing',
   salirDeLaSala: '← Eixir de la sala',
   salirAlMenu: '← Eixir al menú',
+  botonPausa: '☰ Menú (P)',
   seguroSala: 'Segur que vols eixir de la sala?',
   seguroMenu: "Segur que vols eixir al menú? Es perd esta partida.",
   siSalir: 'Sí, eixir',

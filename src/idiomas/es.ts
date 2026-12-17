@@ -208,6 +208,7 @@ export const ES = {
   terminarYGuardar: '▲ Terminar y guardar en el ranking',
   salirDeLaSala: '← Salir de la sala',
   salirAlMenu: '← Salir al menú',
+  botonPausa: '☰ Menú (P)',
   seguroSala: '¿Seguro que quieres salir de la sala?',
   seguroMenu: '¿Seguro que quieres salir al menú? Se pierde esta partida.',
   siSalir: 'Sí, salir',

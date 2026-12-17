@@ -1,6 +1,6 @@
 # Sesión 11 · Recargar la página sin perder la carrera
 
-> Desde el 15-dic-2026 · en curso · PR #101 y la de los rivales transparentes · decisiones 122, 123 y 124
+> Desde el 15-dic-2026 · en curso · PR #101, #102 y la de salir al menú y los bloques · decisiones 122 a 125
 
 La sesión 10 cerró la versión 1.2.0 con una cosa en «Lo que queda»: si a mitad de la carrera alguien **recargaba la página** (o la cerraba y volvía), entraba en la sala como alguien nuevo. Miraba la etapa en curso, jugaba desde la siguiente y perdía sus puntos. La reconexión de la 119 solo servía si se cortaba la red con la página abierta.
 
@@ -12,6 +12,8 @@ La sesión 10 cerró la versión 1.2.0 con una cosa en «Lo que queda»: si a mi
   - Con «Salir de la sala» (o desde la pausa) el juego olvida quién eras.
 - **Los rivales, medio transparentes** (123). En la carrera, tu escalador se ve entero y los demás (personas y del ordenador), medio transparentes, para que no tapen los salientes. Al que sigues con la cámara lo ves entero.
 - **La lista de la sala cuenta a los que corren** (124). Con 7 del ordenador, quien entraba con la carrera en marcha veía «9/8». Ahora pone «8/8», y quien mira la etapa sale con un 👁, sin contar.
+- **Salir al menú jugando solo** (125). Jugando solo y en La Expedición, arriba a la izquierda, un botón **☰ Menú (P)** abre la pausa, con «← Salir al menú». Antes solo se llegaba con P, y nada lo decía.
+- **Ya no se queda atravesado en los bloques** (125): colgado de un borde, el cuerpo queda delante de la pared y no medio metido en ella (pasaba en el 14-27 % de los saltos en las ciudades); cayendo pegado a un saliente que está contra una pared inclinada (la montaña, el Palau), la pared ya no te mete dentro; y las torres KIO de Madrid chocan también a la altura de la cabeza.
 - **Sin ver la cueva al entrar** (123). Al entrar en una sala con la carrera en marcha, «Conectando con la sala…» sigue delante hasta estar en la pantalla de la etapa. Antes se veía un momento la sala de espera de la cueva.
 
 ## Comprobaciones
@@ -22,6 +24,7 @@ La sesión 10 cerró la versión 1.2.0 con una cosa en «Lo que queda»: si a mi
 - [x] `npm run build` y `npm run captura` sin errores.
 - [x] Rivales transparentes y entrada sin cueva (123): `npm run prueba-tarde` con tres comprobaciones nuevas (ni un fotograma de la sala de espera al entrar; a quien sigues, entero; a los demás, a 0,4), `npm run prueba-recarga` y `npm run prueba-ocho` otra vez, todo bien. Capturas de la carrera con los del ordenador en la cueva.
 - [x] La lista de la sala (124), en `npm run prueba-tarde`: «8/8» y Beto con 👁 mientras mira; «8/8» y sin 👁 en Madrid.
+- [x] Los bloques (125), con una herramienta que salta como una persona entre los salientes de las 10 pantallas (unos 7 000-15 000 saltos por pantalla): **de 4,8 % (Valencia), 8,7 % (montaña) y 14-27 % colgado a 0 en todas**, llegando igual que antes. **632 pruebas** (4 nuevas, y fallan con el código de antes). `npm run simular`, 20/20 en 9 pantallas; en Roma, 18/20, igual que con `main` (las torres 12 y 15: no es de este cambio). Capturas del botón ☰ Menú y de la pausa que abre.
 
 ## Qué se le pidió a la IA
 
@@ -29,6 +32,7 @@ La sesión 10 cerró la versión 1.2.0 con una cosa en «Lo que queda»: si a mi
 2. «Lánzalas mañana»: las pruebas largas, al día siguiente y de una en una.
 3. Tras probar la 122: «cuando alguien se une a la sala… he escogido Egipto, que solo tiene una carrera; primero me muestra por una fracción de segundo la cueva y enseguida se pasa a Egipto», y «que el jugador de cada uno sea normal y los otros semitransparentes… para que no tapen tanto los bloques a los que hay que saltar».
 4. Sobre lo que encontró la IA: «mira las dos… lo del Cairo, en cuanto pongamos las pantallas que faltan, se soluciona… entonces sería lo de los bots, que es para 8 jugadores: arregla eso».
+5. Probando el .exe 1.2.0 (18-dic): «¿por qué cuando pones jugar solo no tienes la opción de salir al menú como en los otros?», «he creado una sala y a los otros no se ven transparentes», y que en Londres, la cueva, Valencia y Madrid «se queda el personaje atravesado en medio del bloque… como si fuera mago que atraviesa la materia… si saltas a medias que no llega se queda atravesado», y que en las torres KIO «aún te metes un poco dentro».
 
 ## Qué falló y cómo se arregló
 
@@ -36,6 +40,9 @@ La sesión 10 cerró la versión 1.2.0 con una cosa en «Lo que queda»: si a mi
 - **Dos pestañas con el mismo jugador.** Al duplicar una pestaña se copia lo guardado en ella, y las dos entraban como el mismo. Ahora se pregunta antes a las demás pestañas (con un `BroadcastChannel`, que funciona también sin HTTPS, como en clase).
 - **La cueva al entrar** (123): se reprodujo antes de tocar nada, con dos navegadores y la Rápida de El Cairo. Quien entraba veía la sala de espera hasta que el anfitrión contestaba «¿cómo va?».
 - **Los clones del escalador comparten materiales**: hacer transparente a un rival habría hecho transparente también al tuyo. Cada rival se hace sus propios materiales la primera vez.
+- **«Atravesado en el bloque», sin que la física lo viera** (125). La prueba de la 121 contaba los pasos con el cuerpo dentro, pero no estando colgado: justo donde pasaba. Midiendo también colgado salió el 14-27 %. El sitio donde se cuelga se calculaba en la dirección en que se iba, no la de la pared.
+- **La pared inclinada te metía en el saliente** (125), y la vuelta atrás de la 121 no lo veía porque estabas dentro a la vez a la altura de antes y a la nueva. Además, al apartarte, la pared te colocaba sin mirar si te volvía a meter. Al arreglarlo, la pared de la avioneta sacaba de debajo del ala a quien saltaba allí (lo vio la prueba de la avioneta): ahora no se acepta que la pared te lleve más lejos de tu radio.
+- **Los rivales no se veían transparentes en el .exe**: el 1.2.0 es del 15-dic y la transparencia (123) entró el 17-dic. Hay que volver a fabricar el .exe.
 - **El PC se quedó sin memoria** lanzando todas las pruebas con navegadores seguidas. Se lanzaron al día siguiente, de una en una.
 
 ## Lo que queda

@@ -297,11 +297,23 @@ function dentroDelHueco(p: { x: number; z: number }): { nx: number; nz: number }
   return { nx: dx / d, nz: dz / d };
 }
 
-/** Saca el punto de una torre a la altura `y` (la planta de esa altura). */
+/**
+ * Saca de una torre el cuerpo con los pies a la altura `y`. Las torres están
+ * inclinadas: por el lado en que se echan encima, la pared a la altura de la
+ * cabeza sobresale ~40 cm más que a la de los pies, y la cabeza se metía en
+ * ella (Gabi: «te metes un poco dentro, no para como una pared»). Por eso
+ * choca la planta de los pies y la de la cabeza juntas (decisión 125).
+ */
 export function fueraDeTorres(p: { x: number; z: number }, y: number): { nx: number; nz: number } | null {
   const h = y - SUELO_MADRID;
   if (h < -1 || h >= TORRES.alto) return null;
-  return fueraDeRectangulo(p, plantaTorre(-1, h)) ?? fueraDeRectangulo(p, plantaTorre(1, h));
+  const cabeza = Math.min(h + CONFIG.escalador.alto, TORRES.alto);
+  const cuerpo = (lado: LadoTorre): Rectangulo => {
+    const pies = plantaTorre(lado, h);
+    const arriba = plantaTorre(lado, cabeza);
+    return { x0: Math.min(pies.x0, arriba.x0), x1: Math.max(pies.x1, arriba.x1), z0: pies.z0, z1: pies.z1 };
+  };
+  return fueraDeRectangulo(p, cuerpo(-1)) ?? fueraDeRectangulo(p, cuerpo(1));
 }
 
 /** ¿Está por debajo de la plaza, en la trinchera o en la escalera? (ahí la cámara mira algo desde arriba) */

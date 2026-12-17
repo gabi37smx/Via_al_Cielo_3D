@@ -1801,6 +1801,8 @@ const pausa = crearMenuPausa(document.querySelector<HTMLElement>('#pausa')!, {
   tactil,
   pantallaCompleta,
   alTerminar: sala || expedicion ? undefined : terminarPartida,
+  // Jugando solo, el botón «☰ Menú (P)» en la pantalla (decisión 125); en la carrera está «Salir de la sala» y en el móvil, ⏸.
+  botonEnPantalla: sala === null && !tactil,
   // En solo la pausa baja el volumen; en carrera el juego sigue y suena igual.
   alAbrir: () => sala === null && audio.pausar(true),
   alCerrar: () => audio.pausar(false),
