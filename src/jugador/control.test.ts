@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { CONFIG } from '../config.ts';
 import { PASO } from '../nucleo/bucle.ts';
 import { RADIO_PARED, TIPOS } from '../reglas/torre.ts';
-import { crearEscalador, cuesta, hayPared, pasoEscalador, type Escalador, type Ordenes, type Suelo } from './control.ts';
+import { crearEscalador, cuesta, hayPared, macizoEnElCentro, pasoEscalador, type Escalador, type Ordenes, type Suelo } from './control.ts';
 
 const C = CONFIG.escalador;
 const QUIETO: Ordenes = { moverX: 0, moverY: 0, saltar: false, giroCamara: 0 };
@@ -298,6 +298,35 @@ describe('el canto de los salientes (decisión 084)', () => {
     }
     expect(dentro).toBe(0);
     expect(e.x).toBeLessThanOrEqual(3 - C.radio * 0.95 + 1e-6); // apartado, fuera de debajo
+  });
+
+  it('nunca dentro de algo macizo (decisión 126): con los pies a medio metro de su cara de arriba (la foto de Gabi en el Palau), sale encima', () => {
+    // Un bloque de 1,9 m (de x = 3 a 5, arriba a 2): el escalador ha acabado dentro, con los pies a 1,4.
+    const suelo = saliente(2, 1.9);
+    const e = crearEscalador(4.6, 1.4, 0);
+    e.enSuelo = false;
+    pasoEscalador(e, QUIETO, suelo, PASO, sinPared);
+    expect(macizoEnElCentro(suelo, e.x, e.z, e.y)).toBeNull();
+    expect(e.y).toBeCloseTo(2, 6); // de pie encima, sin moverse de lado
+    expect(e.x).toBeCloseTo(4.6, 6);
+    expect(e.enSuelo).toBe(true);
+  });
+
+  it('nunca dentro de algo macizo (decisión 126): metido de lleno, sale por el lado más cerca y no vuelve a entrar', () => {
+    const suelo = saliente(3.2, 1.9);
+    const e = crearEscalador(4.7, 1.0, 0); // cerca del lado de x = 5, con el bloque entero por encima de los pies
+    let dentro = 0;
+    for (let i = 0; i < 120; i++) {
+      pasoEscalador(e, { ...QUIETO, moverY: 1, giroCamara: Math.PI / 2 }, suelo, PASO, sinPared); // empujando hacia dentro (−x)
+      if (macizoEnElCentro(suelo, e.x, e.z, e.y) !== null) dentro++;
+    }
+    expect(dentro).toBe(0); // fuera desde el primer paso, aunque empuje contra el bloque
+    expect(e.x).toBeGreaterThanOrEqual(5);
+  });
+
+  it('nunca dentro de algo macizo (decisión 126): lo que no tiene grosor se sigue atravesando desde abajo', () => {
+    const suelo = saliente(2, 0.6, false);
+    expect(macizoEnElCentro(suelo, 4, 0, 1)).toBeNull();
   });
 
   it('sin saber su grosor, como antes: solo cuenta la cara de arriba', () => {

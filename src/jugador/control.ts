@@ -178,6 +178,12 @@ export function pasoEscalador(
   }
   e.sinAgarre = Math.max(e.sinAgarre - paso, 0);
 
+  // 1b · Nunca dentro de algo macizo (decisión 126). Hasta aquí, quien ya estaba dentro de algo
+  //      (por lo que fuera: aparecer encima, un fallo de un paso) no se frenaba, y lo atravesaba.
+  //      Ahora, como en los motores de física, se le saca al sitio libre más cerca: encima si casi
+  //      lo tenía a los pies, o a un lado. Como mucho dura un paso: no se ve.
+  sacarDeLoMacizo(e, suelo, limite);
+
   // 2 · Velocidad horizontal: acelera hacia la deseada, frena al soltar. En
   //     una cuesta de hielo, la deseada lleva además el deslizamiento; en el
   //     aire, el viento (como una corriente: sin pulsar, se va con ella).
@@ -516,6 +522,76 @@ function apartar(e: Escalador, suelo: Suelo, limite: Limite, pisando: boolean): 
     }
   }
   return false;
+}
+
+/**
+ * Lo macizo (con grosor) que ocupa el centro del cuerpo con los pies en `y`: la cara de arriba de
+ * lo que, más alto que un escalón, tiene la de abajo por debajo de la cabeza (decisión 126); null
+ * si nada. Lo que no tiene grosor no cuenta: eso se atraviesa desde abajo, como siempre.
+ */
+export function macizoEnElCentro(suelo: Suelo, x: number, z: number, y: number): number | null {
+  if (!suelo.grosor) return null;
+  let techo = y + C.alto + GROSOR_MAX;
+  for (let k = 0; k < 4; k++) {
+    const arriba = suelo(x, z, techo);
+    if (arriba <= y + C.escalon + 1e-6) break;
+    const g = suelo.grosor(x, z, arriba);
+    if (g > 0 && arriba - g < y + C.alto - 1e-6) return arriba;
+    techo = arriba - 1e-3;
+  }
+  return null;
+}
+
+/** Hasta dónde se busca a un lado un sitio libre para sacar el cuerpo de algo macizo (m), y de cuánto en cuánto. */
+const MAX_SACAR = 1.5;
+const PASO_SACAR = 0.05;
+
+/**
+ * Si el centro del cuerpo está dentro de algo macizo, lo saca al sitio libre más cerca (decisión 126):
+ * encima, si le queda a menos de medio cuerpo de los pies, o a un lado, a la misma altura, hasta
+ * `MAX_SACAR`; y si tampoco, encima aunque quede más alto (o encima y un poco a un lado). Le quita la velocidad que le llevaba
+ * hacia dentro. Si no hay ningún sitio, lo deja.
+ */
+function sacarDeLoMacizo(e: Escalador, suelo: Suelo, limite: Limite): void {
+  const arriba = macizoEnElCentro(suelo, e.x, e.z, e.y);
+  if (arriba === null) return;
+  const libre = (x: number, z: number, y: number) => !hayPared(suelo, x, z, y) && macizoEnElCentro(suelo, x, z, y) === null && libreDeLimite(limite, x, z, y);
+  let mejor: { x: number; y: number; z: number; d: number } | null = null;
+  const subir = arriba - e.y;
+  if (subir <= C.alto / 2 && libre(e.x, e.z, arriba)) mejor = { x: e.x, y: arriba, z: e.z, d: subir };
+  for (let d = PASO_SACAR; d <= MAX_SACAR + 1e-9 && (!mejor || d < mejor.d); d += PASO_SACAR) {
+    const sitio = DIRECCIONES_APARTAR.find(([cx, cz]) => libre(e.x + cx * d, e.z + cz * d, e.y));
+    if (sitio) {
+      mejor = { x: e.x + sitio[0] * d, y: e.y, z: e.z + sitio[1] * d, d };
+      break;
+    }
+  }
+  // Muy metido (lejos de los lados y de la cara de arriba, como en una parada ancha): encima igual,
+  // y si justo encima hay algo (otro saliente a la altura de la cabeza), encima pero un poco a un lado.
+  for (let d = 0; !mejor && d <= MAX_SACAR + 1e-9; d += PASO_SACAR) {
+    const sitio = (d === 0 ? [[0, 0] as const] : DIRECCIONES_APARTAR).find(([cx, cz]) => libre(e.x + cx * d, e.z + cz * d, arriba));
+    if (sitio) mejor = { x: e.x + sitio[0] * d, y: arriba, z: e.z + sitio[1] * d, d: subir + d };
+  }
+  if (!mejor) return;
+  if (mejor.y > e.y) {
+    // Encima, de pie.
+    e.x = mejor.x;
+    e.z = mejor.z;
+    e.y = mejor.y;
+    e.vy = 0;
+    e.enSuelo = true;
+    e.alturaMaxima = Math.max(e.alturaMaxima, e.y);
+    return;
+  }
+  const nx = (mejor.x - e.x) / mejor.d;
+  const nz = (mejor.z - e.z) / mejor.d;
+  e.x = mejor.x;
+  e.z = mejor.z;
+  const contra = -(e.vx * nx + e.vz * nz);
+  if (contra > 0) {
+    e.vx += contra * nx;
+    e.vz += contra * nz;
+  }
 }
 
 /** ¿La pared deja estar el cuerpo en (x, z) a la altura `y` sin moverlo? */

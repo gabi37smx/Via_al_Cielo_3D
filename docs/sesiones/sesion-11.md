@@ -17,6 +17,7 @@ La sesión 10 cerró la versión 1.2.0 con una cosa en «Lo que queda»: si a mi
 - **Sin ver la cueva al entrar** (123). Al entrar en una sala con la carrera en marcha, «Conectando con la sala…» sigue delante hasta estar en la pantalla de la etapa. Antes se veía un momento la sala de espera de la cueva.
 - **Versión 1.2.1** (17-dic), con la sesión aún abierta: lleva lo de la 122 a la 125, y su release, el .exe de Windows hecho con ese código (el .exe de la 1.2.0 era del 15-dic y no traía la transparencia ni los arreglos de los bloques).
 - **Lo que se ve es lo que choca** (126). La roca de los salientes de la cueva, la grieta y la montaña es irregular pero ya no se sale de lo que choca (por abajo sobresalía hasta 45 cm en los bloques gordos), y el escalador se ve del alto de su cuerpo (antes la cabeza asomaba 20 cm por encima y se metía en los bloques). El puesto del vendedor de La Expedición ya no hace que, mientras lo tocas, no se mire el resto del mundo.
+- **Nunca dentro de algo macizo** (126): una ley física nueva. Si por lo que sea el cuerpo acaba dentro de un bloque (la foto de Gabi en el Palau), en el paso siguiente sale al sitio libre más cerca: encima o a un lado. Antes, quien ya estaba dentro no se frenaba y lo atravesaba.
 - **El lobo juega a lo loco** (126): `npm run lobo` también juega partidas de 5 s con teclas al azar desde cada saliente, como una persona, y apunta si el cuerpo acaba atravesado en un bloque. Una prueba lo hace en todas las pantallas de `ESCENARIOS`: las que se añadan, también.
 
 ## Comprobaciones
@@ -28,7 +29,7 @@ La sesión 10 cerró la versión 1.2.0 con una cosa en «Lo que queda»: si a mi
 - [x] Rivales transparentes y entrada sin cueva (123): `npm run prueba-tarde` con tres comprobaciones nuevas (ni un fotograma de la sala de espera al entrar; a quien sigues, entero; a los demás, a 0,4), `npm run prueba-recarga` y `npm run prueba-ocho` otra vez, todo bien. Capturas de la carrera con los del ordenador en la cueva.
 - [x] La lista de la sala (124), en `npm run prueba-tarde`: «8/8» y Beto con 👁 mientras mira; «8/8» y sin 👁 en Madrid.
 - [x] Los bloques (125), con una herramienta que salta como una persona entre los salientes de las 10 pantallas (unos 7 000-15 000 saltos por pantalla): **de 4,8 % (Valencia), 8,7 % (montaña) y 14-27 % colgado a 0 en todas**, llegando igual que antes. **632 pruebas** (4 nuevas, y fallan con el código de antes). `npm run simular`, 20/20 en 9 pantallas; en Roma, 18/20, igual que con `main` (las torres 12 y 15: no es de este cambio). Capturas del botón ☰ Menú y de la pausa que abre.
-- [x] Lo que se ve y lo que choca (126): a lo loco, **0 de 5 704 partidas** con el cuerpo dentro de un bloque en las 10 pantallas (ya con la física de la 125), pero en la cueva el 10 % tenía en algún momento la cabeza dibujada dentro (de 1,5 a 1,7 m). Las 3 rocas bajaban hasta 1,24 veces su grosor (la caja que choca, 1); ahora caben en ella. `npm run lobo -- 2`: 2/2 en las 10 pantallas, **0 atravesados en 4 296 partidas a lo loco**. **647 pruebas** (las 10 de `bots/aLoLoco.test.ts`, 4 de `mundo/torre.test.ts` y 1 del vigilante). Capturas de la cueva antes y después (el escalador, algo más pequeño y con los pies donde estaban).
+- [x] Lo que se ve y lo que choca (126): a lo loco, **0 de 5 704 partidas** con el cuerpo dentro de un bloque en las 10 pantallas (ya con la física de la 125), pero en la cueva el 10 % tenía en algún momento la cabeza dibujada dentro (de 1,5 a 1,7 m). Las 3 rocas bajaban hasta 1,24 veces su grosor (la caja que choca, 1); ahora caben en ella. `npm run lobo -- 2`: 2/2 en las 10 pantallas, **0 atravesados en 4 296 partidas a lo loco**. **660 pruebas** (las 20 de `bots/aLoLoco.test.ts`, 4 de `mundo/torre.test.ts`, 1 del vigilante y 3 de la ley nueva en `jugador/control.test.ts`). La ley nueva, en el Palau: metido a mano 388 veces, sale en el primer paso las 388; `npm run simular` y el lobo, igual que antes. Capturas de la cueva antes y después (el escalador, algo más pequeño y con los pies donde estaban).
 
 ## Qué se le pidió a la IA
 
@@ -38,6 +39,7 @@ La sesión 10 cerró la versión 1.2.0 con una cosa en «Lo que queda»: si a mi
 4. Sobre lo que encontró la IA: «mira las dos… lo del Cairo, en cuanto pongamos las pantallas que faltan, se soluciona… entonces sería lo de los bots, que es para 8 jugadores: arregla eso».
 5. Probando el .exe 1.2.0 (18-dic): «¿por qué cuando pones jugar solo no tienes la opción de salir al menú como en los otros?», «he creado una sala y a los otros no se ven transparentes», y que en Londres, la cueva, Valencia y Madrid «se queda el personaje atravesado en medio del bloque… como si fuera mago que atraviesa la materia… si saltas a medias que no llega se queda atravesado», y que en las torres KIO «aún te metes un poco dentro».
 6. Con la 1.2.1 (17-dic): «aún jugando en la Expedición atraviesas bloques; envía al lobo a jugar a todas y repasa que no se atraviesen más bloques, para que ya funcionen bien en todas, las pantallas de ahora y las futuras».
+7. Con una foto del Palau (medio cuerpo dentro de un bloque): «en Valencia sigue atravesando… habría que revisar las leyes físicas, o no sé, tú que sabes más, cómo lo evitamos».
 
 ## Qué falló y cómo se arregló
 
@@ -51,6 +53,7 @@ La sesión 10 cerró la versión 1.2.0 con una cosa en «Lo que queda»: si a mi
 - **El PC se quedó sin memoria** lanzando todas las pruebas con navegadores seguidas. Se lanzaron al día siguiente, de una en una.
 - **La física ya no dejaba meterse en nada, pero se veía** (126): lo dibujado era más grande que lo que choca (la roca por abajo, el escalador por arriba). Las pruebas miraban solo la física. Ahora una mira la roca y el escalador toma su alto del cuerpo.
 - **Hacer el cuerpo de 1,7 rompía las subidas** (126): con 20 cm más de cabeza, la regla de los techos (085) y la de los bloques gruesos (121) fallaban. Se hizo al revés: el muñeco, al alto del cuerpo.
+- **No se encontró por dónde se entra en la foto** (126): ni machacando Valencia a lo loco. En vez de seguir buscando el agujero, se cambió la ley: si estás dentro, sales en un paso, entres como entres.
 - **El lobo daba por empujón resbalar por una pared inclinada** (126): cayendo a 30 m/s pegado a la concha del Palau, la pared aparta medio metro por paso. Ahora se descuenta lo que aparta una pared así por metro de caída.
 
 ## Lo que queda
