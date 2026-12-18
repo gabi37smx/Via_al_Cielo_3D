@@ -696,7 +696,8 @@ function aplicarNivelGrafico(nivel: Nivel) {
   lluvia.cantidad(p.particulas);
   petalos.cantidad(p.particulas);
   murcielagos.calidad(p);
-  for (const v of vistasLejanas) v.visible = p.vistasLejanas;
+  // En el ordenador, los monumentos se ven también en Baja (decisión 129): son pocas llamadas, y arriba del todo es lo que se mira.
+  for (const v of vistasLejanas) v.visible = p.vistasLejanas || !tactil;
 }
 aplicarNivelGrafico(nivelGrafico);
 // Al cambiarla en Ajustes, al momento (en Auto, se vuelve a empezar desde el nivel del dispositivo).

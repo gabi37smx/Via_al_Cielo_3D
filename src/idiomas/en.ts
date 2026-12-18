@@ -471,7 +471,7 @@ export const EN: Textos = {
   cimaEmpire: 'Top of the Empire State! {metros} m',
   cimaColiseo: 'Top of the Colosseum! {metros} m',
   cimaPiramide: 'Top of the Great Pyramid! {metros} m',
-  cimaPagoda: 'Top of the Asakusa pagoda! {metros} m',
+  cimaPagoda: 'Top of the Asakusa pagoda! {metros} m · look over the railing: you can see all of Tokyo',
   subeRampa: '🌀 Go up the ramp: your 3 fragments from {ciudad} open the Portal',
   portalCerrado: '🔒 The Portal to {destino} is closed: its keys are the 3 fragments from {ciudad} (you have {n})',
   portalAbre: '🔓 The 3 fragments from {ciudad} open the Portal!',

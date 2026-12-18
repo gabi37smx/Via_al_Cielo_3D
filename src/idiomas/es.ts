@@ -484,7 +484,7 @@ export const ES = {
   cimaEmpire: '¡Cima del Empire State! {metros} m',
   cimaColiseo: '¡Lo alto del Coliseo! {metros} m',
   cimaPiramide: '¡La cúspide de la Gran Pirámide! {metros} m',
-  cimaPagoda: '¡Lo alto de la pagoda de Asakusa! {metros} m',
+  cimaPagoda: '¡Lo alto de la pagoda de Asakusa! {metros} m · asómate a la barandilla: se ve todo Tokio',
   subeRampa: '🌀 Sube por la rampa: tus 3 fragmentos de {ciudad} abren el Portal',
   portalCerrado: '🔒 El Portal a {destino} está cerrado: sus llaves son los 3 fragmentos de {ciudad} (llevas {n})',
   portalAbre: '🔓 ¡Los 3 fragmentos de {ciudad} abren el Portal!',

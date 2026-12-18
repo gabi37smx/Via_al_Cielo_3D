@@ -1,6 +1,6 @@
 # Sesión 11 · Recargar la página sin perder la carrera
 
-> Desde el 15-dic-2026 · en curso · etiquetas `v1.2.1` y `v1.2.2` · PR #101 a #107 (la versión 1.2.2) y las de la caída lenta y Tokio · decisiones 122 a 128
+> Desde el 15-dic-2026 · en curso · etiquetas `v1.2.1` y `v1.2.2` · PR #101 a #107 (la versión 1.2.2) y las de la caída lenta y Tokio · decisiones 122 a 129
 
 La sesión 10 cerró la versión 1.2.0 con una cosa en «Lo que queda»: si a mitad de la carrera alguien **recargaba la página** (o la cerraba y volvía), entraba en la sala como alguien nuevo. Miraba la etapa en curso, jugaba desde la siguiente y perdía sus puntos. La reconexión de la 119 solo servía si se cortaba la red con la página abierta.
 
@@ -22,6 +22,7 @@ La sesión 10 cerró la versión 1.2.0 con una cosa en «Lo que queda»: si a mi
 - **Versión 1.2.2** (18-dic), con la sesión aún abierta: lleva la 126 (nada se atraviesa, ni se flota dentro de una losa), que Gabi probó antes en el .exe y vio bien.
 - **Caída lenta jugando solo** (127): a partir de 6 m, la caída se frena y la cámara mira desde arriba, para buscar un saliente y agarrarse. En la carrera, no.
 - **Tokio, la pantalla 11** (128): la pagoda de Asakusa al amanecer, entre cerezos. Se descansa en sus tejados, que se pisan inclinados, y entre los salientes planean grullas. La Expedición tiene 11 piezas y acaba aquí; arriba espera el Portal hacia Río.
+- **Tokio, pulida tras probarla** (129): castillo, Shinjuku, Gran Buda, noria, bahía y tren bala; la vendedora, en kimono. La calidad Auto se recupera si el PC estaba ocupado, y en el ordenador los monumentos se ven siempre.
 
 ## Comprobaciones
 
@@ -35,6 +36,7 @@ La sesión 10 cerró la versión 1.2.0 con una cosa en «Lo que queda»: si a mi
 - [x] Lo que se ve y lo que choca (126): a lo loco, **0 de 5 704 partidas** con el cuerpo dentro de un bloque en las 10 pantallas (ya con la física de la 125), pero en la cueva el 10 % tenía en algún momento la cabeza dibujada dentro (de 1,5 a 1,7 m). Las 3 rocas bajaban hasta 1,24 veces su grosor (la caja que choca, 1); ahora caben en ella. `npm run lobo -- 2`: 2/2 en las 10 pantallas, **0 atravesados en 4 296 partidas a lo loco**. **662 pruebas** (la de flotar en la losa, nueva; las 20 de `bots/aLoLoco.test.ts`, 4 de `mundo/torre.test.ts`, 1 del vigilante y 4 de la ley nueva y el zócalo en `jugador/control.test.ts`; `rivalesOrdenador` se pasa de 30 s con todas a la vez, como en main, y sola pasa). La ley nueva, en el Palau: metido a mano 388 veces, sale en el primer paso las 388; `npm run simular` y el lobo, igual que antes. Capturas de la cueva antes y después (el escalador, algo más pequeño y con los pies donde estaban).
 - [x] La caída lenta (127): 4 pruebas nuevas en `jugador/control.test.ts` (**666**), unas 3 500 caídas medidas en las 10 pantallas (en la cueva, de 98 m de media a 27) y capturas en París y en la cueva.
 - [x] Tokio (128): `npm run simular -- 20 - 11`, 20/20; `npm run lobo -- 3 11`, 3/3 y sin fallos en 552 partidas a lo loco; 16 pruebas nuevas (`reglas/tokio.test.ts` y `reglas/grullas.test.ts`); `npm run sonidos` (la grulla y la música) y `npm run medir` (125 llamadas de dibujo, 141 000 triángulos); capturas de la llegada, la subida, los tejados, la terraza con el Portal abierto, el viaje y el puesto de dango.
+- [x] Tokio pulida (129): 2 pruebas nuevas de la calidad Auto; medido con la tarjeta gráfica de verdad, a 60 fps, pierde 1-3 fotogramas de 722 (París, 2); capturas de cada monumento y del kimono.
 
 ## Qué se le pidió a la IA
 
@@ -49,6 +51,7 @@ La sesión 10 cerró la versión 1.2.0 con una cosa en «Lo que queda»: si a mi
 8. «Acabo de probar con la 1.2.1.exe y le sigue pasando en Valencia: en el primer bloque gordo se queda metido.» Y: «borra los otros exe… con dejar el último bueno sobra, ¿no?».
 10. Con la 1.2.2 ya bien (18-dic): «cuando caes de una altura grande, que caiga como a cámara lenta, para que así puedas ver si hay peldaños a los que cogerse… por lo menos cuando juegas solo».
 11. «Empieza con Tokio» (18-dic). Entre las opciones que le di: la pagoda de Asakusa, amanecer rosa y cerezos, grullas y una pieza más del Sello, la 11.
+12. Tras probarla: «no se ve ningún monumento más de Tokio», «el tendero con traje típico, sin el casco», «se ve como a trompicones» y «sigue para que quede perfecto».
 
 ## Qué falló y cómo se arregló
 
@@ -66,6 +69,8 @@ La sesión 10 cerró la versión 1.2.0 con una cosa en «Lo que queda»: si a mi
 - **Flotando dentro de una losa** (126): el .exe con el arreglo del zócalo aún dejaba quedarse flotando con los pies un escalón por debajo de la cara de arriba de un saliente, en las 10 pantallas (2-13 % de las partidas a lo loco). Ni la ley nueva ni el lobo lo veían: los dos daban por bueno lo que quedaba a un escalón o menos. Se vio mirando la pantalla de Gabi con el juego abierto.
 - **El lobo daba por empujón resbalar por una pared inclinada** (126): cayendo a 30 m/s pegado a la concha del Palau, la pared aparta medio metro por paso. Ahora se descuenta lo que aparta una pared así por metro de caída.
 - **El juego no arrancaba** al programar la caída lenta (127): el aviso se usaba antes de declararse. Las 666 pruebas pasaban (miran la lógica, no `main.ts`); lo vio la captura.
+
+- **Los trompicones de Tokio eran de la IA** (129): mientras Gabi jugaba, corría la prueba en red en su PC. Al mirar por qué, salieron dos fallos del juego: la calidad Auto no se recuperaba nunca y, en Baja, desaparecían los monumentos.
 
 ## Lo que queda
 

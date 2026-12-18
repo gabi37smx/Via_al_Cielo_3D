@@ -523,6 +523,15 @@ Cada una en **su propia rama**: se prueba y, si no convence, no se fusiona y `ma
   - **La música:** `elcairo-tokio.mp3`, que Gabi generó el 30-nov para las dos ciudades y no se había puesto. El Cairo deja de sonar con la compuesta.
   - **Medido:** `npm run simular -- 20 - 11`: 20/20, 55 s de media, 1,9 golpes y vida final 91. `npm run lobo -- 3 11`: 3/3 y ningún fallo en 552 partidas a lo loco. `npm run medir`: 125 llamadas de dibujo y 141 000 triángulos.
 
+- **129 · Tokio, tras probarla Gabi: más monumentos, kimono y la calidad que se recupera (18-dic).** Gabi, arriba del todo: «no se ve ningún monumento más de Tokio», «el tendero con la comida, con traje típico de Tokio, sin el casco» y «se ve como a trompicones».
+  - **Por qué no se veían los monumentos:** mientras jugaba, en el mismo PC corría la prueba en red, con dos navegadores dibujando por software. La calidad Auto vio pocos fotogramas, bajó a Baja y ahí se quedó: Baja quitaba las vistas lejanas, y Auto no volvía a subir nunca a un nivel del que hubiera bajado.
+  - **Auto se recupera:** tras un minuto entero yendo sobrado, vuelve a intentar el nivel de arriba, como mucho 3 veces. Si el PC estaba ocupado con otra cosa, la calidad vuelve; si de verdad no puede, se queda donde va bien.
+  - **En el ordenador, los monumentos se ven también en Baja**, en todas las ciudades. En el móvil, no (por la memoria, 069).
+  - **Más Tokio** (`mundo/tokioLejos.ts`): el castillo del Palacio Imperial en su colina de cerezos, Shinjuku (las torres gemelas y la del capullo), la cúpula del estadio, la noria (gira), el Gran Buda, el edificio de la llama dorada, la bahía con el puente del arcoíris y el **tren bala**, que pasa cada medio minuto. Todo lo que no se mueve va en una sola llamada de dibujo, con el color en los vértices (`fundir`). Al llegar a la terraza, el aviso dice que te asomes a la barandilla.
+  - **Hana, en kimono** (`ponerKimono` en `mundo/vendedores.ts`): túnica con flores, cuello cruzado, obi con su lazo, mangas anchas y moño con palillos y una flor. Sin el gorro de cocinera.
+  - **Menos ruido en la imagen:** la pared y las tejas, con menos contraste y mejor filtrado de lejos, y el paseo, la grava y los cantos dorados, sin caras que se peleen por el mismo sitio.
+  - **Medido en el PC de Gabi** (Intel Arc, 1920×1080, calidad Alta, 12 s andando a 60 fps): Tokio pierde 1-3 fotogramas de 722; París, 2. Llamadas de dibujo, 105-125; triángulos, hasta 177 000.
+
 ## Pendiente
 
 - **Rúbrica de la sesión 8** (release y defensa): aún no está publicada. La semana que viene el profesor publicará una guía y la rúbrica irá saliendo poco a poco, como en los otros proyectos. El 13-dic, las sesiones 5 a 8 de la página del curso siguen «próximamente»: ni rúbrica ni fechas.

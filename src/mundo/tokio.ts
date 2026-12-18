@@ -44,7 +44,7 @@ import {
   type Pagoda,
   type Tejado,
 } from '../reglas/tokio.ts';
-import { barra, caja, juntar, mate, plano } from './formas.ts';
+import { barra, caja, encimaDe, juntar, mate, plano } from './formas.ts';
 import { crearPortal } from './puerta.ts';
 import { crearVistasTokio, ocupadoPorVistasTokio } from './tokioLejos.ts';
 import { crearCielo, crearCiudad } from './valencia.ts';
@@ -63,7 +63,7 @@ function lienzo(ancho: number, alto: number, pintar: (ctx: CanvasRenderingContex
   const t = new THREE.CanvasTexture(c);
   if (repetir) t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.colorSpace = THREE.SRGBColorSpace;
-  t.anisotropy = 4;
+  t.anisotropy = 16; // (three.js lo baja a lo que dé la tarjeta): de lado y de lejos, que no «baile»
   return t;
 }
 
@@ -76,20 +76,20 @@ function texturaPared(): THREE.CanvasTexture {
     ctx.fillStyle = '#f0e2cc';
     ctx.fillRect(0, 0, 256, 320);
     // La celosía verde (renji), con su marco.
-    ctx.fillStyle = '#a8281f';
+    ctx.fillStyle = '#96392d';
     ctx.fillRect(58, 120, 140, 132);
-    ctx.fillStyle = '#1e4a3a';
+    ctx.fillStyle = '#356050';
     ctx.fillRect(68, 130, 120, 112);
-    ctx.fillStyle = '#3f8064';
-    for (let x = 72; x < 186; x += 14) ctx.fillRect(x, 130, 7, 112);
+    ctx.fillStyle = '#48755f';
+    for (let x = 74; x < 186; x += 23) ctx.fillRect(x, 130, 12, 112);
     // Las vigas: abajo, sobre la celosía y arriba.
-    ctx.fillStyle = '#bd3028';
+    ctx.fillStyle = '#b04636';
     ctx.fillRect(0, 280, 256, 40);
     ctx.fillRect(0, 84, 256, 24);
     ctx.fillRect(0, 0, 256, 18);
     // Las ménsulas (tokyō): bloques escalonados rojos con el canto dorado.
     for (const cx of [64, 192]) {
-      ctx.fillStyle = '#a8281f';
+      ctx.fillStyle = '#a84a3a';
       ctx.fillRect(cx - 12, 60, 24, 24);
       ctx.fillRect(cx - 28, 42, 56, 18);
       ctx.fillRect(cx - 44, 18, 88, 24);
@@ -98,11 +98,11 @@ function texturaPared(): THREE.CanvasTexture {
     }
     // El pilar (a caballo entre dos vanos), con su luz y su sombra.
     for (const x of [-22, 234]) {
-      ctx.fillStyle = '#c8342c';
+      ctx.fillStyle = '#b8483a';
       ctx.fillRect(x, 0, 44, 320);
-      ctx.fillStyle = 'rgba(255,190,160,0.28)';
+      ctx.fillStyle = 'rgba(255,200,170,0.2)';
       ctx.fillRect(x + 8, 0, 10, 320);
-      ctx.fillStyle = 'rgba(60,0,0,0.28)';
+      ctx.fillStyle = 'rgba(60,10,0,0.18)';
       ctx.fillRect(x + 34, 0, 10, 320);
       ctx.fillStyle = '#e2b04a';
       ctx.fillRect(x, 276, 44, 6);
@@ -118,14 +118,14 @@ function texturaPared(): THREE.CanvasTexture {
 function texturaTejas(): THREE.CanvasTexture {
   return lienzo(64, 64, (ctx) => {
     const g = ctx.createLinearGradient(0, 0, 64, 0);
-    g.addColorStop(0, '#474e5a');
-    g.addColorStop(0.28, '#7d8794');
-    g.addColorStop(0.5, '#5c6571');
-    g.addColorStop(0.62, '#3c424c');
-    g.addColorStop(1, '#474e5a');
+    g.addColorStop(0, '#555d69');
+    g.addColorStop(0.28, '#727c89');
+    g.addColorStop(0.5, '#616a76');
+    g.addColorStop(0.62, '#4c535e');
+    g.addColorStop(1, '#555d69');
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, 64, 64);
-    ctx.fillStyle = 'rgba(20,24,30,0.4)';
+    ctx.fillStyle = 'rgba(20,24,30,0.22)';
     ctx.fillRect(0, 58, 64, 6);
     ctx.fillStyle = 'rgba(220,230,240,0.14)';
     ctx.fillRect(0, 0, 64, 5);
@@ -288,7 +288,7 @@ function crearPagoda(): THREE.Group {
     sombra(new THREE.Mesh(tejas.geometria(), new THREE.MeshStandardMaterial({ map: texturaTejas(), roughness: 0.75 }))),
     sombra(new THREE.Mesh(juntar(canto), mate(TEJA, { side: THREE.DoubleSide }))),
     new THREE.Mesh(juntar(debajo), mate(0x9a2c24)),
-    new THREE.Mesh(juntar(oro), mate(ORO, { metalness: 0.55, roughness: 0.4, emissive: 0x3a2604 })),
+    new THREE.Mesh(juntar(oro), encimaDe(mate(ORO, { metalness: 0.55, roughness: 0.4, emissive: 0x3a2604 }))),
     sombra(new THREE.Mesh(juntar(madera), mate(0xc49a6c))),
     sombra(new THREE.Mesh(juntar(rojo), mate(ROJO))),
   );
@@ -498,7 +498,7 @@ function crearTemplo(): THREE.Group {
     malla(juntar(gris), mate(TEJA)),
     malla(juntar(oro), mate(ORO, { metalness: 0.5, roughness: 0.45 })),
     malla(mergeGeometries(tejas), new THREE.MeshStandardMaterial({ map: texturaTejas(), roughness: 0.75 })),
-    malla(caraTienda.geometria(), new THREE.MeshStandardMaterial({ map: fachada, roughness: 0.9 })),
+    malla(caraTienda.geometria(), encimaDe(new THREE.MeshStandardMaterial({ map: fachada, roughness: 0.9 }))),
     farol,
   );
   return grupo;
@@ -519,7 +519,7 @@ function crearJardin(): THREE.Group {
   const copa = juntar([nube(0, 7.2, 0, 2.3), nube(2, 6.3, 0.7, 1.8), nube(-1.8, 6.5, 1.1, 1.9), nube(0.4, 6.4, -2, 1.8), nube(-1.5, 6.1, -1, 1.5)]);
   const troncos = new THREE.InstancedMesh(tronco, mate(0x5a4038), CEREZOS.length);
   const copas = new THREE.InstancedMesh(copa, mate(0xffffff, { flatShading: true, roughness: 0.95, emissive: 0x3a1420 }), CEREZOS.length);
-  const caidos = new THREE.InstancedMesh(new THREE.CircleGeometry(4.6, 20).rotateX(-Math.PI / 2), mate(0xf2b8c8), CEREZOS.length);
+  const caidos = new THREE.InstancedMesh(new THREE.CircleGeometry(4.6, 20).rotateX(-Math.PI / 2), encimaDe(mate(0xf2b8c8), 3), CEREZOS.length);
   const m = new THREE.Matrix4();
   const tonos = [0xf8b4ca, 0xfac8d6, 0xf49cba].map((c) => new THREE.Color(c));
   CEREZOS.forEach(([x, z], i) => {
@@ -586,8 +586,8 @@ function crearSuelo(): THREE.Group {
     return g;
   };
   const w = PAGODA.pisos[0] + PAGODA.vuelo + 4;
-  const paseo = new THREE.Mesh(mergeGeometries([enLosas(-6.5, 6.5, B.z0, -w, 0.03), enLosas(-w, w, -w, w, 0.03), enLosas(w, HONDO.cuerpo.x0, -14, 4, 0.03), enLosas(TORII.x, -w, TORII.z - 4, TORII.z + 4, 0.03)]), new THREE.MeshStandardMaterial({ map: losas, roughness: 0.95 }));
-  const grava = new THREE.Mesh(plano(B.x0, B.x1, B.z0, B.z1, 0), mate(0xd6c8c2, { roughness: 1 }));
+  const paseo = new THREE.Mesh(mergeGeometries([enLosas(-6.5, 6.5, B.z0, -w, 0.03), enLosas(-w, w, -w, w, 0.03), enLosas(w, HONDO.cuerpo.x0, -14, 4, 0.03), enLosas(TORII.x, -w, TORII.z - 4, TORII.z + 4, 0.03)]), encimaDe(new THREE.MeshStandardMaterial({ map: losas, roughness: 0.95 }), 2));
+  const grava = new THREE.Mesh(plano(B.x0, B.x1, B.z0, B.z1, 0), encimaDe(mate(0xd6c8c2, { roughness: 1 })));
   const fuera = new THREE.Mesh(plano(-HORIZONTE, HORIZONTE, -HORIZONTE, HORIZONTE, -0.06), mate(0xa89ea6, { roughness: 1 }));
   grava.receiveShadow = paseo.receiveShadow = true;
   grupo.add(grava, paseo, fuera);
@@ -631,14 +631,16 @@ export function crearTokio(t: Pagoda): EscenarioTokio {
   llegada.grupo.position.set(-PORTAL.x, -TORRES.alto, -PORTAL.z);
   giro.add(llegada.grupo);
   // El Portal hacia Río, en la terraza: sin girar, con su azotea de Madrid a esa altura.
+  const vistas = crearVistasTokio();
   const rio = crearPortal(8);
   rio.grupo.position.set(PORTAL_RIO.x - PORTAL.x, PAGODA.alto - TORRES.alto, PORTAL_RIO.z - PORTAL.z);
-  grupo.add(cielo, crearSuelo(), crearPagoda(), crearSalientes(t), crearTemplo(), crearJardin(), crearVistasTokio(), ciudad, giro, rio.grupo);
+  grupo.add(cielo, crearSuelo(), crearPagoda(), crearSalientes(t), crearTemplo(), crearJardin(), vistas.grupo, ciudad, giro, rio.grupo);
   return {
     grupo,
     actualizar(camara, tiempo, faseLlegada, faseRio) {
       if (!grupo.visible) return;
       cielo.position.set(camara.x - grupo.position.x, camara.y - grupo.position.y, camara.z - grupo.position.z);
+      vistas.actualizar(tiempo);
       llegada.animar(tiempo, faseLlegada);
       rio.animar(tiempo, faseRio);
     },

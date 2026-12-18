@@ -471,7 +471,7 @@ export const VAL: Textos = {
   cimaEmpire: 'Cim de l’Empire State! {metros} m',
   cimaColiseo: 'Dalt del Coliseu! {metros} m',
   cimaPiramide: 'Cim de la Gran Piràmide! {metros} m',
-  cimaPagoda: 'Dalt de la pagoda d’Asakusa! {metros} m',
+  cimaPagoda: 'Dalt de la pagoda d’Asakusa! {metros} m · aguaita a la barana: es veu tot Tòquio',
   subeRampa: '🌀 Puja per la rampa: els teus 3 fragments de {ciudad} obrin el Portal',
   portalCerrado: '🔒 El Portal a {destino} està tancat: les seues claus són els 3 fragments de {ciudad} (en portes {n})',
   portalAbre: '🔓 Els 3 fragments de {ciudad} obrin el Portal!',
