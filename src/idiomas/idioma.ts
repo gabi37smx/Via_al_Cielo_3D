@@ -143,11 +143,11 @@ export function nombreBloque(i: number): string {
   return esClave(c) ? t(c) : t('bloque', { n: i + 1 });
 }
 
-/** El nombre de un tipo de partida por su id (`rapida-0`, `copa-europa`, `maraton`…); si no se conoce, `porDefecto`. */
+/** El nombre de un tipo de partida por su id (`rapida-0`, `copa-origen`, `maraton`…); si no se conoce, `porDefecto`. */
 export function nombreTipoPartida(id: string, porDefecto: string): string {
   const rapida = /^rapida-(\d+)$/.exec(id);
   if (rapida) return t('rapida', { bloque: nombreBloque(Number(rapida[1])) });
-  const fijos: Record<string, Clave> = { 'copa-origen': 'copaOrigen', 'copa-europa': 'copaEuropa', 'copa-mundial': 'copaMundial', maraton: 'maraton' };
+  const fijos: Record<string, Clave> = { 'copa-origen': 'copaOrigen', 'copa-continentes': 'copaContinentes', 'copa-mundial': 'copaMundial', maraton: 'maraton' };
   const c = fijos[id];
   return c ? t(c) : porDefecto;
 }

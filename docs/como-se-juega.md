@@ -50,7 +50,7 @@ Eres un escalador (o una escaladora) que sube **todo lo alto que puede**: empiez
 
 **El Portal** es un anillo alto de piedra y metal, sobre dos soportes de acero. Se sube a él andando por una **rampa** con barandillas hasta una pasarela que lo cruza (detrás hay un balconcito). El aro, las barandillas y los soportes **no se atraviesan** (las barandillas se pueden saltar). **Al llegar está cerrado** (mientras está cerrado no se puede pasar: te paras delante) por un diafragma de láminas de metal en espiral. **Su llave son los 3 fragmentos de Madrid**: si los llevas, al acercarte a la rampa (a unos 5 m) las láminas giran y se recogen hacia el aro, sale un **chorro de energía** por encima de toda la rampa hacia ti y vuelve, y se queda abierto, con su superficie azul que se arremolina («🔓 ¡Los 3 fragmentos abren el Portal!»). Si te falta alguno, sigue cerrado y te dice cuántos te faltan: hay que volver a por ellos a la torre. **En la carrera** no hace falta la llave: lo abren los primeros que llegan a la azotea, y los demás lo encuentran ya abierto. En el aro lleva **nueve marcas** incrustadas (un triángulo de metal cobrizo que apunta al centro, con la letra de su ciudad al lado), una por ciudad, en el orden del juego y como la aguja de un reloj: empiezan abajo a la izquierda y suben por arriba hasta abajo a la derecha (abajo, donde llega la rampa, no hay ninguna para que no se tapen): **V** València, **M** Madrid, **P** París, **L** Londres, **NY** Nueva York, **R** Roma, **C** El Cairo, **T** Tokio y **RÍO** Río. **Las que ya has visitado se encienden** en naranja brillante (València y Madrid) y las siguientes esperan apagadas. Así se ve dónde has estado y lo que queda. Como todas las ciudades no caben, van **por tandas de 9**: al completar Río, el anillo pasa a la segunda tanda (Sídney, Marrakech, Machu Picchu, Rusia, Grecia, China, India, México y Canadá) y luego a la tercera (Turquía, Antártida y Alemania).
 
-Las pantallas se agrupan en **bloques de 3**: el bloque 1 es la naturaleza (cueva, grieta y montaña); el bloque 2, España y el primer salto por el Portal; el bloque 3, Europa I (Londres, Nueva York y Roma); el bloque 4, Europa II (El Cairo, Tokio y Río).
+Las pantallas se agrupan en **bloques de 3**: el bloque 1 es la naturaleza (cueva, grieta y montaña); el bloque 2, España y el primer salto por el Portal; el bloque 3, De Londres a Roma (con Nueva York en medio); el bloque 4, Mundo I (El Cairo, Tokio y Río).
 
 ## Las reglas
 
@@ -99,9 +99,9 @@ Subir lo más alto posible. Con la vida a 0 se acaba la partida y se guarda tu *
   |---|---|---|
   | **Rápida · Naturaleza** | el bloque 1: cueva, grieta y montaña (~5 min) | ✅ |
   | **Rápida · España y París** | el bloque 2: Valencia, Madrid y París (en medio, el tren y el Portal) | ✅ (3 etapas) |
-  | **Rápida · Europa I** | el bloque 3: Londres, Nueva York y Roma (en medio, los Portales) | ✅ (3 etapas) |
-  | **Rápida · Europa II** | el bloque 4: El Cairo, Tokio y Río (en medio, los Portales) | ✅ (3 etapas) |
-  | **Copa Origen / Europa / Mundial** | 3 bloques (9 pantallas) cada una | 🚧 cuando estén sus pantallas |
+  | **Rápida · De Londres a Roma** | el bloque 3: Londres, Nueva York y Roma (en medio, los Portales) | ✅ (3 etapas) |
+  | **Rápida · Mundo I** | el bloque 4: El Cairo, Tokio y Río (en medio, los Portales) | ✅ (3 etapas) |
+  | **Copa Origen / Cinco Continentes / Mundial** | 3 bloques (9 pantallas) cada una | 🚧 cuando estén sus pantallas |
   | **Maratón** | todo lo que hay hecho | ✅ (12 etapas) |
 
 - **Cada pantalla es una etapa** y todos la empezáis a la vez (3, 2, 1, ¡ya!).
