@@ -59,6 +59,8 @@ export interface Ordenes {
   giroCamara: number;
   /** Corriendo solo (manteniendo una tecla de moverse por el suelo): por el suelo, más rápido. */
   correrSolo?: boolean;
+  /** Con la ayuda de la caída lenta (jugando solo, decisión 127): las caídas grandes se frenan. */
+  caidaLenta?: boolean;
 }
 
 /** Dónde está agarrado: el borde de un saliente. */
@@ -142,6 +144,11 @@ export function crearEscalador(x: number, y: number, z: number): Escalador {
 function acercar(actual: number, objetivo: number, max: number): number {
   const d = objetivo - actual;
   return Math.abs(d) <= max ? objetivo : actual + Math.sign(d) * max;
+}
+
+/** ¿Lleva ya caído lo bastante para que la caída lenta (si está puesta) le frene? (decisión 127) */
+export function enCaidaGrande(e: Escalador): boolean {
+  return !e.enSuelo && !e.agarre && e.paracaidas !== 'abierto' && e.vy < 0 && e.alturaMaxima - e.y > C.caidaLentaDesde;
 }
 
 /** Sin viento (dentro de la cueva). */
@@ -252,6 +259,9 @@ export function pasoEscalador(
   // 5 · Gravedad. Con el paracaídas, la caída se frena hasta su velocidad.
   e.vy = Math.max(e.vy - C.gravedad * paso, -C.velocidadMaxCaida);
   if (conParacaidas && e.vy < -C.paracaidasCaida) e.vy = Math.min(e.vy + (C.paracaidasFreno + C.gravedad) * paso, -C.paracaidasCaida);
+  // 5b · La caída lenta (decisión 127): en una caída grande, también se frena. Los metros
+  //      caídos (y el daño, si llega abajo) se cuentan igual.
+  if (o.caidaLenta && enCaidaGrande(e) && e.vy < -C.caidaLentaVelocidad) e.vy = Math.min(e.vy + (C.caidaLentaFreno + C.gravedad) * paso, -C.caidaLentaVelocidad);
 
   // 6 · Moverse en horizontal sin meterse en la roca.
   //     (La velocidad de antes de chocar, para saber hacia qué borde se iba al agarrarse.)

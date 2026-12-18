@@ -5,7 +5,7 @@ import { sePuedeCorrer } from './nucleo/correrSolo.ts';
 import { quitarAtajos } from './nucleo/atajos.ts';
 import './estilo.css';
 import { CONFIG } from './config.ts';
-import { progresoPostura, type Ordenes } from './jugador/control.ts';
+import { enCaidaGrande, progresoPostura, type Ordenes } from './jugador/control.ts';
 import { cargarModelos, crearPersonaje } from './jugador/personaje.ts';
 import { ENVIOS_POR_SEGUNDO, generarCodigo, leerAspecto, limpiarNombre, normalizarCodigo } from './red/protocolo.ts';
 import { ErrorSala, configuracionRed, unirseASala, type Sala } from './red/sala.ts';
@@ -1104,8 +1104,12 @@ let enRampa = false;
 let portalQuieto = false;
 const anterior = { x: 0, y: 0, z: 0 };
 
+/** El aviso de la caída lenta (decisión 127), la primera vez de cada partida. */
+let caidaLentaAvisada = false;
+
 /** Al principio, al «volver a jugar» (solo) y en cada salida de carrera (con su puesto). */
 function reiniciar(puestoCarrera?: number) {
+  caidaLentaAvisada = false;
   // La Expedición no va al ranking (decisión 110): sin token.
   if (!sala && !expedicion) pedirTokenRanking();
   jugador = crearCorredor(pantallas[0]!, puestoCarrera ?? puesto);
@@ -1913,6 +1917,9 @@ const CC = CONFIG.camara;
 let fotogramasPintados = 0;
 const pintado = { x: 0, y: 0, z: 0 };
 
+/** La caída lenta (decisión 127): solo jugando solo o en La Expedición (en la carrera recogen los puntos de control). */
+const conCaidaLenta = () => carrera === null && ajustes().caidaLenta;
+
 const bucle = crearBucle({
   actualizar(paso) {
     const m = entrada.leer(); // se lee siempre: lo pulsado en la pausa no se guarda para luego
@@ -2008,7 +2015,13 @@ const bucle = crearBucle({
     const inclinacionIdeal = planeando ? CC.inclinacionParacaidas : enTrinchera(f.x, f.z, f.y) ? CC.inclinacionTrinchera : fEnCiudad || afuera ? CC.inclinacionFuera : undefined;
     // Trepando, vuelve sola detrás aunque se haya girado a mano (decisión 102).
     const trepando = f === e0 && !sueloParaCorrer && trepandoParaCamara(e0.x, e0.y, e0.z);
-    camara.recolocar(f.x, f.z, paso, giroIdeal, inclinacionIdeal, planeando || trepando);
+    // En la caída lenta, desde más arriba: se ven los salientes de debajo (decisión 127).
+    const despacio = f === e0 && conCaidaLenta() && enCaidaGrande(e0);
+    camara.recolocar(f.x, f.z, paso, giroIdeal, despacio ? CC.inclinacionCaidaLenta : inclinacionIdeal, planeando || trepando);
+    if (despacio && !caidaLentaAvisada) {
+      caidaLentaAvisada = true;
+      hud.avisar(t('caidaLenta'), 'info');
+    }
     anterior.x = e0.x;
     anterior.y = e0.y;
     anterior.z = e0.z;
@@ -2030,7 +2043,7 @@ const bucle = crearBucle({
     corriendoAntes = corre && !quieto;
     const ordenes = quieto
       ? { ...QUIETO, giroCamara: camara.giro }
-      : { ...mover, saltar: m.saltar, giroCamara: camara.giro, correrSolo: corre };
+      : { ...mover, saltar: m.saltar, giroCamara: camara.giro, correrSolo: corre, caidaLenta: conCaidaLenta() };
     const tiempo = carrera ? carrera.estado.tiempo : jugador.partida.tiempo;
     // En Valencia no hay viento de montaña ni crampones (sin la ladera).
     // En la carrera, con las reglas de la etapa (su meta y sus puntos de control, con rescate).
@@ -2326,7 +2339,7 @@ const bucle = crearBucle({
     verLugar(lugar === 'valencia' && !pose && giroEnValencia(pintado.x, pintado.z) === GIRO_PALAU ? 'palau' : lugar);
     personaje.colocar(pintado.x, pintado.y, pintado.z, e.orientacion);
     // Colgando del paracaídas, con los brazos arriba (en las cuerdas): como colgado de un borde.
-    personaje.animar(e.paracaidas === 'abierto' ? 'colgado' : e.postura, Math.hypot(e.vx, e.vz), progresoPostura(e), dtReal);
+    personaje.animar(e.paracaidas === 'abierto' ? 'colgado' : e.postura, Math.hypot(e.vx, e.vz), progresoPostura(e), conCaidaLenta() && enCaidaGrande(e) ? dtReal * 0.4 : dtReal);
     personaje.ponerCrampones(e.crampones);
     paracaidas.actualizar(pose ? 'sin' : e.paracaidas, pintado.x, pintado.y, pintado.z, e.orientacion, dtReal);
     personaje.taparMochila(!pose && e.paracaidas === 'puesto');

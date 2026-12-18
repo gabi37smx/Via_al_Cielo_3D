@@ -110,6 +110,17 @@ export const CONFIG = {
     paracaidasPlaneo: 6,
     /** Cuánto responde (fracción de la aceleración, como `controlAire`). */
     paracaidasControl: 0.35,
+    /*
+     * LA CAÍDA LENTA (Gabi, 18-dic; decisión 127): jugando solo, cuando ya se
+     * han caído `caidaLentaDesde` m (más que un doble salto: los saltos van
+     * como siempre), la caída se frena hasta `caidaLentaVelocidad` m/s. Da
+     * tiempo a ver los salientes de abajo y a ir hacia ellos, y como es menos
+     * que `agarreCayendo`, uno se puede agarrar.
+     */
+    caidaLentaDesde: 6,
+    caidaLentaVelocidad: 8,
+    /** Lo que frena (m/s²): se nota que se frena, no se para en seco. */
+    caidaLentaFreno: 50,
   },
   /** El LOBO COMPAÑERO (decisión 094): va contigo jugando solo. */
   /** La Expedición (decisión 110). */
@@ -201,6 +212,8 @@ export const CONFIG = {
     inclinacionTrinchera: 0.32,
     /** Con el paracaídas abierto, algo desde arriba: se ve adónde se va (rad). */
     inclinacionParacaidas: 0.22,
+    /** En la caída lenta, más desde arriba: se ven los salientes de debajo (rad; decisión 127). */
+    inclinacionCaidaLenta: 0.5,
     /** Y más lejos, mirando a media altura de las cuerdas: se ve la vela entera (m). */
     distanciaLejos: 17,
     alturaMiraLejos: 3.2,

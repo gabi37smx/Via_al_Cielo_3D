@@ -23,12 +23,12 @@ Es la versión 3D de [Vía al Cielo](https://gabi37smx.github.io/mi-web/juego.ht
 - **Ranking mundial** del juego 3D y ranking del dispositivo.
 - **En el móvil**: joystick, botón de saltar y cámara con el dedo.
 - **En tres idiomas**: castellano, valencià e inglés.
-- **Ajustes**: volúmenes, sensibilidad de la cámara, invertirla, que tiemble con los golpes, la **calidad gráfica** (Auto, Baja, Media y Alta, para ordenadores viejos), el lobo y los fps.
+- **Ajustes**: volúmenes, sensibilidad de la cámara, invertirla, que tiemble con los golpes, la caída lenta jugando solo, la **calidad gráfica** (Auto, Baja, Media y Alta, para ordenadores viejos), el lobo y los fps.
 - **Sonido** fabricado con Web Audio y la música de Gabi.
 
 Lo que trajo cada versión: [docs/sesiones/](docs/sesiones/) (la 1.0, en la sesión 8; la 1.1, en la sesión 9; la 1.2, en la sesión 10; la 1.2.1 y la 1.2.2, a mitad de la sesión 11).
 
-**Tecnología:** Vite + TypeScript + Three.js, y Supabase Realtime para la carrera. Las físicas (el suelo y los choques) son lógica propia, sin Rapier (decisión 019; el profesor confirmó que no es obligatorio, decisión 103). Hay 662 pruebas de la lógica con Vitest y pruebas en el navegador con Playwright.
+**Tecnología:** Vite + TypeScript + Three.js, y Supabase Realtime para la carrera. Las físicas (el suelo y los choques) son lógica propia, sin Rapier (decisión 019; el profesor confirmó que no es obligatorio, decisión 103). Hay 666 pruebas de la lógica con Vitest y pruebas en el navegador con Playwright.
 
 ## Probarlo en local
 

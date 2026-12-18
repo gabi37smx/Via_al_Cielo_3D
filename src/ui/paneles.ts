@@ -176,7 +176,7 @@ export function panelAjustes(alVolver: () => void): HTMLElement {
     cuerpo.append(fila);
   };
   /** Una casilla (sí o no). */
-  const casilla = (texto: string, clave: 'invertirY' | 'mostrarFps' | 'lobo' | 'temblor') => {
+  const casilla = (texto: string, clave: 'invertirY' | 'mostrarFps' | 'lobo' | 'temblor' | 'caidaLenta') => {
     const fila = crear('label', 'panel-ajuste panel-ajuste-casilla');
     const entrada = document.createElement('input');
     entrada.type = 'checkbox';
@@ -210,6 +210,7 @@ export function panelAjustes(alVolver: () => void): HTMLElement {
   casilla(t('ajFps'), 'mostrarFps');
   casilla(t('ajLobo'), 'lobo');
   casilla(t('ajTemblor'), 'temblor');
+  casilla(t('ajCaidaLenta'), 'caidaLenta');
   desplegableCalidad();
   const restablecer = crear('button', 'panel-ajustes-restablecer', t('ajRestablecer'));
   restablecer.type = 'button';
