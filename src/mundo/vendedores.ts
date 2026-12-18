@@ -32,6 +32,7 @@ const ESTILO: Record<Comida, { aspecto: Aspecto; look: Look; toldo: [string, str
   perrito: { aspecto: 'escalador', look: { ropa: 'ropa-rojo', pantalones: 'pantalones-gris', cabeza: 'cabeza-blanco' }, toldo: ['#ffd23a', '#2a62c8'], frente: 0xb8bcc4 },
   pizza: { aspecto: 'escaladora', look: { ropa: 'ropa-verde', pantalones: 'pantalones-rojo' }, toldo: ['#2f9a4a', '#ffffff'], frente: 0xc8302c },
   falafel: { aspecto: 'escalador', look: { ropa: 'ropa-naranja', pantalones: 'pantalones-marron', cabeza: 'cabeza-blanco' }, toldo: ['#f2c14a', '#8a4a22'], frente: 0x8a5a32 },
+  dango: { aspecto: 'escaladora', look: { ropa: 'ropa-rosa', pantalones: 'pantalones-negro' }, toldo: ['#f4b8cc', '#ffffff'], frente: 0xc8342c },
 };
 
 /** Una textura de rayas (para el toldo). */
@@ -128,6 +129,16 @@ function comida(c: Comida): THREE.Group {
     case 'falafel':
       poner(new THREE.CylinderGeometry(0.17, 0.12, 0.07, 14), 0x3a6ea8, 0, 0.035, 0);
       for (let i = 0; i < 6; i++) poner(new THREE.SphereGeometry(0.04, 8, 6), 0x8a5a2a, Math.cos(i) * 0.08, 0.09, Math.sin(i) * 0.08);
+      break;
+    case 'dango':
+      // Tres bolitas (rosa, blanca y verde) en cada pincho.
+      for (const x of [-0.35, 0.3]) {
+        plato(x);
+        for (const dz of [-0.06, 0.06]) {
+          poner(new THREE.CylinderGeometry(0.006, 0.006, 0.34, 5), 0xc8a064, x, 0.06, dz, [0, 0, Math.PI / 2]);
+          [0xf2a0bc, 0xfaf4ea, 0x9cc078].forEach((c, i) => poner(new THREE.SphereGeometry(0.042, 10, 8), c, x - 0.08 + i * 0.08, 0.06, dz));
+        }
+      }
       break;
   }
   return g;

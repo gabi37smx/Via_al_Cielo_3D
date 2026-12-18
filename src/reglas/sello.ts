@@ -28,6 +28,8 @@ import { adornosDelSuelo } from './adornosCueva.ts';
 import { crearAzar, derivarSemilla } from './azar.ts';
 import { CZ_ESFINGE, ESFINGE, ESTELA_ESFINGE, PUESTOS_EL_CAIRO } from './elCairo.ts';
 import { aMundoElCairo } from './elCairoMarco.ts';
+import { HONDO, KAMINARIMON, NAKAMISE } from './tokio.ts';
+import { aMundoTokio } from './tokioMarco.ts';
 import type { Limite } from './ladera.ts';
 import { CABINAS_LONDRES, PORTAL_LLEGADA_LONDRES } from './londres.ts';
 import { aMundoLondres } from './londresMarco.ts';
@@ -43,7 +45,7 @@ import { aMundoValencia, HEMISFERIC, PISTA_VALENCIA } from './valencia.ts';
 
 export const SELLO = {
   /** Cuántas piezas tiene el Sello (una por pantalla). */
-  piezas: 10,
+  piezas: 11,
   /** A qué altura sobre el suelo flota (m) y a qué distancia del centro del cuerpo se coge. */
   altura: 1,
   radio: 1.2,
@@ -81,10 +83,13 @@ export type PistaSello =
   | 'cipres'
   | 'grua'
   | 'esfinge'
-  | 'puesto';
+  | 'puesto'
+  | 'farol'
+  | 'nakamise'
+  | 'templo';
 
 export interface Pieza {
-  /** La pantalla (0-9): también es el número de la pieza. */
+  /** La pantalla (0-10): también es el número de la pieza. */
   pantalla: number;
   x: number;
   y: number;
@@ -169,6 +174,15 @@ const ESCONDITES_CIUDAD: Readonly<Record<number, { aMundo: (x: number, z: number
     sitios: [
       ['esfinge', (ESTELA_ESFINGE.x1 + ESFINGE.x0) / 2, CZ_ESFINGE],
       ['puesto', PUESTOS_EL_CAIRO[0]![0], PUESTOS_EL_CAIRO[0]![1] - 2.6],
+    ],
+  },
+  // Tokio: detrás de la Puerta del Trueno (la del gran farol), de una tienda de la calle Nakamise y del templo.
+  10: {
+    aMundo: aMundoTokio,
+    sitios: [
+      ['farol', KAMINARIMON.hueco + 2.5, KAMINARIMON.z + KAMINARIMON.fondo + 1.4],
+      ['nakamise', NAKAMISE.x1 + 1.3, (NAKAMISE.tramos[2]![0] + NAKAMISE.tramos[2]![1]) / 2],
+      ['templo', (HONDO.cuerpo.x0 + HONDO.cuerpo.x1) / 2, HONDO.cuerpo.z1 + 1.6],
     ],
   },
 };

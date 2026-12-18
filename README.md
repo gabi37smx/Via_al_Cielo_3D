@@ -13,10 +13,10 @@ Es la versión 3D de [Vía al Cielo](https://gabi37smx.github.io/mi-web/juego.ht
 
 ## Qué tiene la versión 1.2
 
-- **10 pantallas, 1710 m de subida**: la cueva, la grieta y la montaña; Valencia (el Palau de les Arts), Madrid (la Puerta de Europa), París (la Torre Eiffel), Londres (The Shard), Nueva York (el Empire State), Roma (el Coliseo, también por dentro) y El Cairo (la Gran Pirámide). Entre ellas, una avioneta, un tren y los **Portales**, que se abren con los 3 fragmentos de cada ciudad.
-- **Animales en cada pantalla** (murciélagos, águilas, rat penats, osos, gallos, cuervos, ratas, gatos y camellos): los del suelo te ven y van a por ti, y los que vuelan pasan entre los salientes. Viento, hielo y caídas que quitan vida.
+- **11 pantallas, 1860 m de subida**: la cueva, la grieta y la montaña; Valencia (el Palau de les Arts), Madrid (la Puerta de Europa), París (la Torre Eiffel), Londres (The Shard), Nueva York (el Empire State), Roma (el Coliseo, también por dentro), El Cairo (la Gran Pirámide) y Tokio (la pagoda de Asakusa). Entre ellas, una avioneta, un tren y los **Portales**, que se abren con los 3 fragmentos de cada ciudad.
+- **Animales en cada pantalla** (murciélagos, águilas, rat penats, osos, gallos, cuervos, ratas, gatos, camellos y grullas): los del suelo te ven y van a por ti, y los que vuelan pasan entre los salientes. Viento, hielo y caídas que quitan vida.
 - **Nada se atraviesa**: ni los salientes (de lado ni con la cabeza, tampoco los bloques gruesos), ni las paredes, los bordillos, los coches o las barandillas.
-- **🧭 La Expedición · El Sello del Cielo**: la misma subida con historia. Busca las 10 piezas del Sello, escondidas una en cada pantalla, con la ayuda de **tu lobo**, que crece contigo: te lleva a la pieza, espanta a los animales y te rescata de las caídas. En cada ciudad, un vendedor de comida típica. El progreso se guarda.
+- **🧭 La Expedición · El Sello del Cielo**: la misma subida con historia. Busca las 11 piezas del Sello, escondidas una en cada pantalla, con la ayuda de **tu lobo**, que crece contigo: te lleva a la pieza, espanta a los animales y te rescata de las caídas. En cada ciudad, un vendedor de comida típica. El progreso se guarda.
 - **Monedas y la tienda «La Cordada»**: una sala donde se entra para comprar ropa y cascos para el escalador.
 - **Carrera de 2 a 8 jugadores en red**, por etapas y con puntos, con **enlaces directos entre navegadores** (WebRTC) y rivales del ordenador para rellenar, estrellas de cima, modo espectador, reacciones, la posibilidad de entrar con la carrera empezada y de **volver si se corta la conexión**.
 - **Se instala**: como app del navegador (📲 Instalar, abre también sin red) o como programa de Windows (un .exe que no hace falta instalar). Ver «Instalarlo», más abajo.
@@ -88,7 +88,7 @@ Los demás abren `http://<la IP del ordenador>:4173` (la del cable de clase; las
 | `npm run build` | Comprobar tipos y generar `dist/` para publicar |
 | `npm run captura` | Guardar una captura del juego en `capturas/captura.png` (la primera vez: `npx playwright install chromium`) |
 | `npm run simular` | Simular subidas con el escalador del ordenador (para el equilibrio) |
-| `npm run lobo` | El lobo probador: sube y pasea por las 10 pantallas y escribe en `informes/lobo.md` lo que falla |
+| `npm run lobo` | El lobo probador: sube y pasea por las 11 pantallas y escribe en `informes/lobo.md` lo que falla |
 | `npm run medir` | Lo que cuesta dibujar cada pantalla (llamadas de dibujo, triángulos, ms) |
 | `npm run prueba-red` | La carrera de 10 etapas con dos navegadores automáticos (~12 min) |
 | `npm run prueba-ocho` | Ocho navegadores en una sala, con sus 28 enlaces directos (~2 min) |

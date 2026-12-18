@@ -23,7 +23,7 @@
  */
 import { crearAzar, type Azar } from '../reglas/azar.ts';
 
-export const ESTILOS = ['cueva', 'grieta', 'montana', 'valencia', 'madrid', 'paris', 'londres', 'nuevayork', 'roma', 'elcairo'] as const;
+export const ESTILOS = ['cueva', 'grieta', 'montana', 'valencia', 'madrid', 'paris', 'londres', 'nuevayork', 'roma', 'elcairo', 'tokio'] as const;
 export type Estilo = (typeof ESTILOS)[number];
 
 export type Instrumento =
@@ -348,6 +348,31 @@ export const RECETAS: Record<Estilo, Receta> = {
     swing: 0,
     volumenMelodia: 0.42,
   },
+  // Tokio (decisión 128), de reserva: la escala japonesa hirajoshi (cinco notas), el koto (punteado) despacio y con aire, sobre un arpa; en la.
+  tokio: {
+    bpm: [78, 86],
+    pulsosPorCompas: 4,
+    tonica: 57, // la
+    escala: [0, 2, 3, 7, 8],
+    progresiones: [
+      [[0, 'm'], [0, 'm'], [8, 'M'], [8, 'M'], [5, 'm'], [0, 'm'], [7, 'm'], [0, 'm']],
+      [[0, 'm'], [8, 'M'], [0, 'm'], [7, 'm'], [8, 'M'], [5, 'm'], [7, 'm'], [0, 'm']],
+    ],
+    melodia: 'pluck',
+    registro: 64,
+    motivos: [
+      [1.5, 0.5, 1, 1, 0.5, 0.5, 3],
+      [1, 1, 0.5, 0.5, 1, 1.5, 0.5, 2],
+      [2, 0.5, 0.5, 1, 1, 3],
+    ],
+    bateria: 'tranquila',
+    bajo: 'largo',
+    instrumentoBajo: 'bajo',
+    relleno: 'arpegio',
+    instrumentoRelleno: 'arpa',
+    swing: 0,
+    volumenMelodia: 0.42,
+  },
 };
 
 /** Las notas del acorde (MIDI) en todas las octavas. */
@@ -653,8 +678,9 @@ export const ARCHIVO_MUSICA: Record<Estilo, string | null> = {
   londres: 'musica/paris-londres.mp3',
   nuevayork: 'musica/nuevayork-roma.mp3',
   roma: 'musica/nuevayork-roma.mp3',
-  // El Cairo (decisión 079): Gabi aún no tiene su canción; de momento, la compuesta.
-  elcairo: null,
+  // El Cairo y Tokio (decisión 128): la canción que Gabi generó para las dos.
+  elcairo: 'musica/elcairo-tokio.mp3',
+  tokio: 'musica/elcairo-tokio.mp3',
 };
 
 /** La escena de cada tramo (0 = la cueva…). */

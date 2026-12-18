@@ -427,6 +427,7 @@ export const DURACION: Record<Sonido, number> = {
   rata: 0.5,
   gato: 1.3,
   camello: 1.3,
+  grulla: 1.05,
   aullido: 2.4,
   ladrido: 0.45,
   au: 0.55,
@@ -642,6 +643,18 @@ export function tocar(ctx: Contexto, destino: AudioNode, sonido: Sonido, t0: num
     case 'camello':
       // El bramido de un camello (decisión 079): grave, ronco y gorgoteante.
       bramido(ctx, destino, t0, 105 * v, fuerza);
+      break;
+    case 'grulla':
+      // El «¡krruuu, krruu!» de una grulla (decisión 128): un trompeteo alto y hueco que redobla (golpes de garganta muy seguidos), dos veces.
+      for (const [d, f, golpes] of [[0, 640, 10], [0.56, 580, 8]] as const) {
+        for (let k = 0; k < golpes; k++) {
+          const t = t0 + d + k * 0.045;
+          const alto = f * v * (1 + 0.14 * Math.sin((k / (golpes - 1)) * Math.PI));
+          tono(ctx, destino, { forma: 'sawtooth', desde: alto, hasta: alto * 0.94, t0: t, dur: 0.06, vol: 0.085 * fuerza, ataque: 0.008 });
+          tono(ctx, destino, { forma: 'triangle', desde: alto * 2, hasta: alto * 1.9, t0: t, dur: 0.06, vol: 0.06 * fuerza, ataque: 0.008 });
+        }
+        soplo(ctx, destino, { filtro: 'bandpass', desde: 1500, hasta: 1200, q: 3, t0: t0 + d, dur: golpes * 0.045, vol: 0.06 * fuerza, ataque: 0.02 });
+      }
       break;
     case 'aullido':
       // El lobo compañero huele un fragmento (decisión 094): «auuuuuu».
