@@ -532,6 +532,19 @@ Cada una en **su propia rama**: se prueba y, si no convence, no se fusiona y `ma
   - **Menos ruido en la imagen:** la pared y las tejas, con menos contraste y mejor filtrado de lejos, y el paseo, la grava y los cantos dorados, sin caras que se peleen por el mismo sitio.
   - **Medido en el PC de Gabi** (Intel Arc, 1920×1080, calidad Alta, 12 s andando a 60 fps): Tokio pierde 1-3 fotogramas de 722; París, 2. Llamadas de dibujo, 105-125; triángulos, hasta 177 000.
 
+- **130 · Río, el Corcovado y el Cristo (18-dic).** Gabi eligió: «el Corcovado y el Cristo», «atardecer de carnaval», «tucanes» y el puesto de **açaí**. La **pantalla 12** (1860-2010 m), la tercera del bloque «Europa II», que queda completo.
+  - **La llegada:** el Portal de la terraza de la pagoda ya lleva a Río, jugando solo y entre etapas en la carrera. Se sale en un paseo de palmeras con el suelo de olas de Copacabana; recto, por debajo de los **Arcos de Lapa** y entre casas de colores, se llega al pie de la montaña. El Portal de llegada enseña su tanda de 9 marcas **entera encendida** (`marcasPortal(visitadas, cual)`); el de arriba, ya la segunda, de Sídney en adelante.
+  - **El Corcovado** (`reglas/rio.ts`), a escala de juego: 150 m (el de verdad, 710). Un peñón de **esquinas redondas** que se estrecha (de 80 a 46 m de lado): es la primera montaña que no choca como una caja (`fueraDeRedondeado`). Se sube por la cara sur, llana por el medio, con los salientes en zigzag de siempre, en cuatro trozos con tres **miradores** para descansar.
+  - **Arriba**, una terraza con balaustrada (menos por la subida), el **Cristo** y el **Portal hacia Sídney**, con los 3 fragmentos de Río. Es lo más alto del juego por ahora. El Cristo mide 27 m con su pedestal (38 el de verdad): a más tamaño, desde la terraza no se le veía la cabeza.
+  - **Los tucanes** (`reglas/tucanes.ts`): 8 grupitos de 2 o 3 en fila, quitan 10 como en el 2D. Son lo contrario de las grullas: pequeños y **rápidos** (3,6 a 5 m/s), y tras el primero viene otro. El grupo entero quita una sola vez (quien recibe un golpe queda protegido un momento). Nunca junto a un mirador.
+  - **Las vistas** (`mundo/rioLejos.ts`), con lo aprendido en Tokio (129): algo que ver a los cuatro lados. Todo lo bajo va a más de 430 m: más cerca, desde la terraza lo tapa la balaustrada. Lo que no se mueve, en una sola llamada de dibujo; las cabinas del teleférico, el tranvía y la cascada se mueven.
+  - **La roca solo se hunde** respecto a lo que choca (126), y por la cara que se sube, como mucho 14 cm.
+  - **El ambiente**: cielo violeta y naranja, y **confeti** con el mismo código que los pétalos de Tokio (`mundo/petalos.ts`).
+  - **La Expedición, con 12 piezas:** la de Río, detrás de un pilar de los Arcos, de la carroza o del trencito. El final pasa a los pies del Cristo. La vendedora: **Dandara**, de carnaval (corona dorada, abanico de plumas, falda de volantes), sin gorro de cocinera.
+  - **La música:** `rio-sidney.mp3`, que Gabi generó el 18-dic para Río y Sídney. La samba que compone el juego queda de reserva, por si el archivo no carga.
+  - **En el móvil** (069), las texturas habían subido a 86 MB (el límite de la prueba es 80): la más grande, la vela del paracaídas (15 MB), y las pintadas de Tokio y Río van ahora a la mitad de lado. En el ordenador, igual que siempre.
+  - **Medido:** `npm run simular -- 20 - 12`: 20/20, 55 s de media, 1,9 golpes y vida final 96. `npm run lobo -- 3 12`: 3/3 y ningún fallo en 576 partidas a lo loco. `npm run medir`: 118 llamadas de dibujo y 221 000 triángulos. En el PC de Gabi, a 1920×1080, 60 fps (0-2 fotogramas perdidos de 721).
+
 ## Pendiente
 
 - **Rúbrica de la sesión 8** (release y defensa): aún no está publicada. La semana que viene el profesor publicará una guía y la rúbrica irá saliendo poco a poco, como en los otros proyectos. El 13-dic, las sesiones 5 a 8 de la página del curso siguen «próximamente»: ni rúbrica ni fechas.

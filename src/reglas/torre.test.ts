@@ -223,7 +223,7 @@ describe('generarTramo', () => {
     expect(alturaSueloTorre(tramos, 0, 0, 100)).toBe(alturaSuelo(cueva!, 0, 0, 100));
   });
 
-  it('tramoEnAltura: 0 en la cueva, 1 en la grieta, 2 en la ladera (también en la cima), 3 en Valencia, 4 en Madrid, 5 en París, 6 en Londres, 7 en Nueva York, 8 en Roma, 9 en El Cairo y 10 en Tokio', () => {
+  it('tramoEnAltura: 0 en la cueva, 1 en la grieta, 2 en la ladera (también en la cima), 3 en Valencia, 4 en Madrid, 5 en París, 6 en Londres, 7 en Nueva York, 8 en Roma, 9 en El Cairo, 10 en Tokio y 11 en Río', () => {
     expect(tramoEnAltura(0)).toBe(0);
     expect(tramoEnAltura(219.9)).toBe(0);
     expect(tramoEnAltura(220)).toBe(1);
@@ -264,7 +264,11 @@ describe('generarTramo', () => {
     expect(tramoEnAltura(5000, 'elcairo')).toBe(9);
     expect(tramoEnAltura(1710, 'tokio')).toBe(10);
     expect(ESCENARIOS[10]).toBe('Tokio');
-    expect(tramoEnAltura(5000, 'tokio')).toBe(ESCENARIOS.length - 1);
+    // En la terraza de la pagoda aún es Tokio: a Río se va por el Portal (decisión 130).
+    expect(tramoEnAltura(5000, 'tokio')).toBe(10);
+    expect(tramoEnAltura(1860, 'rio')).toBe(11);
+    expect(ESCENARIOS[11]).toBe('Río');
+    expect(tramoEnAltura(5000, 'rio')).toBe(ESCENARIOS.length - 1);
   });
 
   it('un tramo tiene entre 73 y 110 salientes: ni un paseo ni eterno', () => {

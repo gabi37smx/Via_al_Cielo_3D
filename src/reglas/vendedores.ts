@@ -5,7 +5,7 @@
  * lo típico de allí: horchata con fartons en Valencia, bocadillo de
  * calamares en Madrid, una crêpe en París, fish and chips en Londres, un
  * perrito caliente en Nueva York, una porción de pizza en Roma, falafel en
- * El Cairo y dango en Tokio. Cuesta monedas (las de la cartera, decisión 109) y da vida.
+ * El Cairo, dango en Tokio y açaí en Río. Cuesta monedas (las de la cartera, decisión 109) y da vida.
  *
  * Es una AYUDA: solo en La Expedición (Gabi: las ayudas, solo ahí). En la
  * cueva, la grieta y la montaña no hay nadie que venda.
@@ -21,6 +21,8 @@ import { llegadaPortalElCairo } from './elCairo.ts';
 import { aMundoElCairo } from './elCairoMarco.ts';
 import { llegadaPortalTokio } from './tokio.ts';
 import { aMundoTokio } from './tokioMarco.ts';
+import { llegadaPortalRio } from './rio.ts';
+import { aMundoRio } from './rioMarco.ts';
 import { llegadaPortalLondres } from './londres.ts';
 import { aMundoLondres } from './londresMarco.ts';
 import { aMundoMadrid, HUECO_ESCALERA } from './madrid.ts';
@@ -32,7 +34,7 @@ import { llegadaPortalRoma } from './roma.ts';
 import { aMundoRoma } from './romaMarco.ts';
 import { aMundoValencia, ESTANQUES } from './valencia.ts';
 
-export type Comida = 'horchata' | 'calamares' | 'crepe' | 'fishchips' | 'perrito' | 'pizza' | 'falafel' | 'dango';
+export type Comida = 'horchata' | 'calamares' | 'crepe' | 'fishchips' | 'perrito' | 'pizza' | 'falafel' | 'dango' | 'acai';
 
 export const VENDEDORES = {
   /** Lo que cuesta cada comida (monedas: hay unas 20 por pantalla) y la vida que da. */
@@ -79,6 +81,7 @@ const SITIOS: Record<number, { comida: Comida; aMundo: AMundo; x: number; z: num
   8: { comida: 'pizza', aMundo: aMundoRoma, x: 6.1, z: -273.6, mira: llegadaPortalRoma() },
   9: { comida: 'falafel', aMundo: aMundoElCairo, x: -4.9, z: -282.1, mira: llegadaPortalElCairo() },
   10: { comida: 'dango', aMundo: aMundoTokio, x: -5.6, z: -151, mira: llegadaPortalTokio() },
+  11: { comida: 'acai', aMundo: aMundoRio, x: 5.8, z: -176, mira: llegadaPortalRio() },
 };
 
 /** El vendedor de una pantalla, con los pies a la altura `base` de su suelo; null si allí no hay (la cueva, la grieta, la montaña). */

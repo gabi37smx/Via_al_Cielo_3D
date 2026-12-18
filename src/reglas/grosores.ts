@@ -24,6 +24,7 @@ import { aLocalNuevaYork, enNuevaYork, sobreSalienteEmpire, type Empire } from '
 import { aLocalRoma, enRoma, grosorParadaRoma, sobreSalienteRoma, type Coliseo } from './roma.ts';
 import { PARADAS_PIRAMIDE, aLocalElCairo, enElCairo, sobreSalientePiramide, type Piramide } from './elCairo.ts';
 import { aLocalTokio, enTokio, grosorParadaTokio, sobreSalientePagoda, type Pagoda } from './tokio.ts';
+import { aLocalRio, enRio, grosorParadaRio, sobreSalienteCorcovado, type Corcovado } from './rio.ts';
 import { grosorEnParadas } from './techos.ts';
 
 /** El grosor del primer saliente con la cara de arriba en `arriba` que esté bajo el punto (`sobre`); 0 si ninguno. */
@@ -94,4 +95,9 @@ export function grosorPagoda(t: Pagoda, x: number, z: number, arriba: number): n
   if (!enTokio(x, z)) return 0;
   const l = aLocalTokio(x, z);
   return grosorEnSalientes(t.salientes, arriba, (s) => sobreSalientePagoda(s, l.x, l.z)) || grosorParadaTokio(l.x, l.z, arriba);
+}
+export function grosorCorcovado(t: Corcovado, x: number, z: number, arriba: number): number {
+  if (!enRio(x, z)) return 0;
+  const l = aLocalRio(x, z);
+  return grosorEnSalientes(t.salientes, arriba, (s) => sobreSalienteCorcovado(s, l.x, l.z)) || grosorParadaRio(l.x, l.z, arriba);
 }

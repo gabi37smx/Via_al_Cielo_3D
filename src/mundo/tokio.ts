@@ -44,7 +44,7 @@ import {
   type Pagoda,
   type Tejado,
 } from '../reglas/tokio.ts';
-import { barra, caja, encimaDe, juntar, mate, plano } from './formas.ts';
+import { barra, caja, encimaDe, juntar, lienzo, mate, plano } from './formas.ts';
 import { crearPortal } from './puerta.ts';
 import { crearVistasTokio, ocupadoPorVistasTokio } from './tokioLejos.ts';
 import { crearCielo, crearCiudad } from './valencia.ts';
@@ -54,18 +54,6 @@ const CREMA = 0xf0e4d2;
 const TEJA = 0x59616e;
 const ORO = 0xe2b04a;
 const HORIZONTE = 1000;
-
-function lienzo(ancho: number, alto: number, pintar: (ctx: CanvasRenderingContext2D) => void, repetir = true): THREE.CanvasTexture {
-  const c = document.createElement('canvas');
-  c.width = ancho;
-  c.height = alto;
-  pintar(c.getContext('2d')!);
-  const t = new THREE.CanvasTexture(c);
-  if (repetir) t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.colorSpace = THREE.SRGBColorSpace;
-  t.anisotropy = 16; // (three.js lo baja a lo que dé la tarjeta): de lado y de lejos, que no «baile»
-  return t;
-}
 
 /** Lo que cubre la textura de la pared (m): un hueco entre pilares, de lado, y una planta de alto. */
 const VANO = { ancho: 4, alto: 5 } as const;

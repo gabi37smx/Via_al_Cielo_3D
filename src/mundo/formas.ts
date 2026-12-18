@@ -5,6 +5,7 @@
  */
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { esTactil } from '../nucleo/dispositivo.ts';
 
 /** Junta piezas en una geometría (sin índices y sin coordenadas de textura: en las vistas nada lleva textura). */
 export function juntar(piezas: THREE.BufferGeometry[]): THREE.BufferGeometry {
@@ -76,4 +77,39 @@ export function encimaDe<T extends THREE.Material>(m: T, capa = 1): T {
   m.polygonOffsetFactor = -capa;
   m.polygonOffsetUnits = -capa * 2;
   return m;
+}
+
+/** Junta mallas de color liso en una sola, con el color de cada una en los vértices: una llamada de dibujo para todas. */
+export function fundir(mallas: THREE.Mesh[]): THREE.Mesh {
+  const piezas = mallas.map((m) => {
+    const g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry;
+    g.deleteAttribute('uv');
+    const c = (m.material as THREE.MeshStandardMaterial).color;
+    const n = g.attributes.position!.count;
+    const color = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) c.toArray(color, i * 3);
+    g.setAttribute('color', new THREE.BufferAttribute(color, 3));
+    return g;
+  });
+  return new THREE.Mesh(mergeGeometries(piezas), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 }));
+}
+
+/**
+ * Una textura pintada en un lienzo de `ancho` × `alto` píxeles (`repetir`: se
+ * repite como una baldosa). En el móvil, la mitad de lado (decisión 069): se
+ * pinta con las mismas medidas, a escala.
+ */
+export function lienzo(ancho: number, alto: number, pintar: (ctx: CanvasRenderingContext2D) => void, repetir = true): THREE.CanvasTexture {
+  const c = document.createElement('canvas');
+  const escala = esTactil() ? 0.5 : 1;
+  c.width = ancho * escala;
+  c.height = alto * escala;
+  const ctx = c.getContext('2d')!;
+  ctx.scale(escala, escala);
+  pintar(ctx);
+  const t = new THREE.CanvasTexture(c);
+  if (repetir) t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 16; // (three.js lo baja a lo que dé la tarjeta): de lado y de lejos, que no «baile»
+  return t;
 }

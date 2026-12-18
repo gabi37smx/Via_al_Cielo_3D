@@ -1,39 +1,40 @@
 /*
- * Los PÉTALOS DE CEREZO de Tokio (decisión 128): motas rosas que caen despacio,
- * meciéndose de lado a lado, alrededor de la cámara, en una caja que va con
- * ella (como la lluvia de Londres: las que salen por un lado vuelven a entrar
- * por el otro). Una sola llamada de dibujo. Solo se ven.
+ * Lo que CAE del cielo alrededor de la cámara: los PÉTALOS DE CEREZO de Tokio
+ * (decisión 128) y el CONFETI de carnaval de Río (decisión 130). Motas que
+ * bajan despacio, meciéndose de lado a lado, en una caja que va con la cámara
+ * (como la lluvia de Londres: las que salen por un lado vuelven a entrar por
+ * el otro). Una sola llamada de dibujo. Solo se ven.
  */
 import * as THREE from 'three';
 
-/** Lo que mide la caja alrededor de la cámara (m) y cuántos pétalos hay. */
+/** Lo que mide la caja alrededor de la cámara (m). */
 const CAJA = { ancho: 44, alto: 30 } as const;
-const PETALOS = 420;
-/** Cómo caen (m/s): hacia abajo y llevados por la brisa; y cuánto se mecen (m/s). */
-const CAIDA = { abajo: 0.9, lado: 0.7, vaiven: 0.8 } as const;
 
-/** La forma de un pétalo: una gota redondeada con su muesca. */
-function texturaPetalo(): THREE.CanvasTexture {
+interface Caida {
+  nombre: string;
+  cuantos: number;
+  colores: readonly number[];
+  /** Lo que mide cada mota (m). */
+  tam: number;
+  /** Su forma, en blanco, en un lienzo de 32 × 32. */
+  forma: (ctx: CanvasRenderingContext2D) => void;
+  /** Cómo caen (m/s): hacia abajo y llevadas por la brisa; y cuánto se mecen (m/s). */
+  abajo: number;
+  lado: number;
+  vaiven: number;
+}
+
+function crearCaida(o: Caida) {
   const c = document.createElement('canvas');
   c.width = c.height = 32;
   const ctx = c.getContext('2d')!;
   ctx.fillStyle = '#ffffff';
-  ctx.beginPath();
-  ctx.moveTo(16, 30);
-  ctx.bezierCurveTo(2, 22, 3, 5, 12, 3);
-  ctx.lineTo(16, 8);
-  ctx.lineTo(20, 3);
-  ctx.bezierCurveTo(29, 5, 30, 22, 16, 30);
-  ctx.fill();
-  return new THREE.CanvasTexture(c);
-}
-
-export function crearPetalos() {
-  const pos = new Float32Array(PETALOS * 3);
-  const color = new Float32Array(PETALOS * 3);
-  const fase = new Float32Array(PETALOS);
-  const tonos = [0xffd0dc, 0xf8a8c0, 0xffe6ec].map((c) => new THREE.Color(c));
-  for (let i = 0; i < PETALOS; i++) {
+  o.forma(ctx);
+  const pos = new Float32Array(o.cuantos * 3);
+  const color = new Float32Array(o.cuantos * 3);
+  const fase = new Float32Array(o.cuantos);
+  const tonos = o.colores.map((x) => new THREE.Color(x));
+  for (let i = 0; i < o.cuantos; i++) {
     pos[i * 3] = (Math.random() - 0.5) * CAJA.ancho;
     pos[i * 3 + 1] = (Math.random() - 0.5) * CAJA.alto;
     pos[i * 3 + 2] = (Math.random() - 0.5) * CAJA.ancho;
@@ -45,14 +46,14 @@ export function crearPetalos() {
   atr.setUsage(THREE.DynamicDrawUsage);
   g.setAttribute('position', atr);
   g.setAttribute('color', new THREE.BufferAttribute(color, 3));
-  const puntos = new THREE.Points(g, new THREE.PointsMaterial({ size: 0.17, map: texturaPetalo(), vertexColors: true, transparent: true, opacity: 0.95, alphaTest: 0.3, depthWrite: false }));
-  puntos.name = 'petalos';
+  const puntos = new THREE.Points(g, new THREE.PointsMaterial({ size: o.tam, map: new THREE.CanvasTexture(c), vertexColors: true, transparent: true, opacity: 0.95, alphaTest: 0.3, depthWrite: false }));
+  puntos.name = o.nombre;
   puntos.frustumCulled = false;
   puntos.visible = false;
-  /** Lo deja dentro de la caja centrada en `c` (lo que sale por un lado entra por el otro). */
-  const envolver = (x: number, c: number, lado: number) => x - lado * Math.floor((x - c) / lado + 0.5);
+  /** Lo deja dentro de la caja centrada en `centro` (lo que sale por un lado entra por el otro). */
+  const envolver = (x: number, centro: number, lado: number) => x - lado * Math.floor((x - centro) / lado + 0.5);
   /** Cuántos se mueven y se dibujan (la calidad gráfica, decisión 106). */
-  let n = PETALOS;
+  let n = o.cuantos;
   let t = 0;
 
   return {
@@ -65,17 +66,57 @@ export function crearPetalos() {
       t += paso;
       for (let i = 0; i < n; i++) {
         const f = fase[i]!;
-        const mece = Math.sin(t * 1.6 + f) * CAIDA.vaiven;
-        pos[i * 3] = envolver(pos[i * 3]! + (CAIDA.lado + mece) * paso, camara.x, CAJA.ancho);
-        pos[i * 3 + 1] = envolver(pos[i * 3 + 1]! - (CAIDA.abajo + Math.cos(t * 2.1 + f) * 0.35) * paso, camara.y, CAJA.alto);
-        pos[i * 3 + 2] = envolver(pos[i * 3 + 2]! + Math.cos(t * 1.3 + f * 2) * CAIDA.vaiven * 0.6 * paso, camara.z, CAJA.ancho);
+        const mece = Math.sin(t * 1.6 + f) * o.vaiven;
+        pos[i * 3] = envolver(pos[i * 3]! + (o.lado + mece) * paso, camara.x, CAJA.ancho);
+        pos[i * 3 + 1] = envolver(pos[i * 3 + 1]! - (o.abajo + Math.cos(t * 2.1 + f) * 0.35) * paso, camara.y, CAJA.alto);
+        pos[i * 3 + 2] = envolver(pos[i * 3 + 2]! + Math.cos(t * 1.3 + f * 2) * o.vaiven * 0.6 * paso, camara.z, CAJA.ancho);
       }
       atr.needsUpdate = true;
     },
-    /** Qué parte de los pétalos cae (0-1; la calidad gráfica, decisión 106). */
+    /** Qué parte cae (0-1; la calidad gráfica, decisión 106). */
     cantidad(f: number) {
-      n = Math.round(PETALOS * Math.min(Math.max(f, 0), 1));
+      n = Math.round(o.cuantos * Math.min(Math.max(f, 0), 1));
       g.setDrawRange(0, n);
     },
   };
+}
+
+/** Los pétalos de cerezo de Tokio: una gota redondeada con su muesca, en rosas. */
+export function crearPetalos() {
+  return crearCaida({
+    nombre: 'petalos',
+    cuantos: 420,
+    colores: [0xffd0dc, 0xf8a8c0, 0xffe6ec],
+    tam: 0.17,
+    forma(ctx) {
+      ctx.beginPath();
+      ctx.moveTo(16, 30);
+      ctx.bezierCurveTo(2, 22, 3, 5, 12, 3);
+      ctx.lineTo(16, 8);
+      ctx.lineTo(20, 3);
+      ctx.bezierCurveTo(29, 5, 30, 22, 16, 30);
+      ctx.fill();
+    },
+    abajo: 0.9,
+    lado: 0.7,
+    vaiven: 0.8,
+  });
+}
+
+/** El confeti del carnaval de Río: papelitos inclinados de colores. */
+export function crearConfeti() {
+  return crearCaida({
+    nombre: 'confeti-rio',
+    cuantos: 360,
+    colores: [0xffd23a, 0x2fc46a, 0x3a8cf0, 0xf0469a, 0xff7a2a, 0xa06af0],
+    tam: 0.15,
+    forma(ctx) {
+      ctx.translate(16, 16);
+      ctx.rotate(0.6);
+      ctx.fillRect(-12, -7, 24, 14);
+    },
+    abajo: 1.1,
+    lado: 0.5,
+    vaiven: 1,
+  });
 }

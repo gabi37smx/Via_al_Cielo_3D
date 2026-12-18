@@ -24,7 +24,7 @@ import type { Aspecto } from '../red/protocolo.ts';
 import { VENDEDORES, type Comida, type Vendedor } from '../reglas/vendedores.ts';
 
 /** Cómo es cada puesto: quién vende, con qué ropa, los colores del toldo y del mostrador. */
-const ESTILO: Record<Comida, { aspecto: Aspecto; look: Look; toldo: [string, string]; frente: number; kimono?: boolean }> = {
+const ESTILO: Record<Comida, { aspecto: Aspecto; look: Look; toldo: [string, string]; frente: number; traje?: 'kimono' | 'carnaval' }> = {
   horchata: { aspecto: 'escaladora', look: { ropa: 'ropa-blanco', pantalones: 'pantalones-verde' }, toldo: ['#ffffff', '#ff8a2a'], frente: 0xf2efe6 },
   calamares: { aspecto: 'escalador', look: { ropa: 'ropa-rojo', pantalones: 'pantalones-negro', cabeza: 'cabeza-blanco' }, toldo: ['#ffffff', '#c8302c'], frente: 0x9c2a26 },
   crepe: { aspecto: 'escaladora', look: { ropa: 'ropa-negro', pantalones: 'pantalones-gris' }, toldo: ['#ffffff', '#2b4fa8'], frente: 0x2b4fa8 },
@@ -32,7 +32,8 @@ const ESTILO: Record<Comida, { aspecto: Aspecto; look: Look; toldo: [string, str
   perrito: { aspecto: 'escalador', look: { ropa: 'ropa-rojo', pantalones: 'pantalones-gris', cabeza: 'cabeza-blanco' }, toldo: ['#ffd23a', '#2a62c8'], frente: 0xb8bcc4 },
   pizza: { aspecto: 'escaladora', look: { ropa: 'ropa-verde', pantalones: 'pantalones-rojo' }, toldo: ['#2f9a4a', '#ffffff'], frente: 0xc8302c },
   falafel: { aspecto: 'escalador', look: { ropa: 'ropa-naranja', pantalones: 'pantalones-marron', cabeza: 'cabeza-blanco' }, toldo: ['#f2c14a', '#8a4a22'], frente: 0x8a5a32 },
-  dango: { aspecto: 'escaladora', look: { ropa: 'ropa-rosa', pantalones: 'pantalones-negro', cabeza: 'cabeza-negro' }, toldo: ['#f4b8cc', '#ffffff'], frente: 0xc8342c, kimono: true },
+  dango: { aspecto: 'escaladora', look: { ropa: 'ropa-rosa', pantalones: 'pantalones-negro', cabeza: 'cabeza-negro' }, toldo: ['#f4b8cc', '#ffffff'], frente: 0xc8342c, traje: 'kimono' },
+  acai: { aspecto: 'escaladora', look: { ropa: 'ropa-amarillo', pantalones: 'pantalones-verde', cabeza: 'cabeza-negro' }, toldo: ['#ffd23a', '#2f9a4a'], frente: 0x6a2f86, traje: 'carnaval' },
 };
 
 /** Una textura de rayas (para el toldo). */
@@ -140,6 +141,16 @@ function comida(c: Comida): THREE.Group {
         }
       }
       break;
+    case 'acai':
+      // El cuenco con la crema morada, las rodajas de plátano, la granola y una fresa.
+      for (const x of [-0.35, 0.3]) {
+        poner(new THREE.SphereGeometry(0.15, 16, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2).scale(1, 0.75, 1), 0xd8a870, x, 0.115, 0);
+        poner(new THREE.SphereGeometry(0.142, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.35, 1), 0x4c1f5c, x, 0.112, 0);
+        for (let i = 0; i < 4; i++) poner(new THREE.CylinderGeometry(0.03, 0.03, 0.012, 10), 0xfbe8a4, x - 0.07 + i * 0.045, 0.158, 0.045, [0.3, 0, 0]);
+        for (let i = 0; i < 8; i++) poner(new THREE.BoxGeometry(0.018, 0.014, 0.018), i % 2 ? 0xc08a44 : 0xe0b468, x - 0.07 + (i % 4) * 0.045, 0.152, -0.03 - Math.floor(i / 4) * 0.03);
+        poner(new THREE.SphereGeometry(0.026, 8, 6), 0xd8283c, x + 0.08, 0.15, 0);
+      }
+      break;
   }
   return g;
 }
@@ -245,38 +256,90 @@ function telaKimono(): THREE.CanvasTexture {
   return t;
 }
 
+type Prendas = [THREE.BufferGeometry, THREE.Material][];
+
+/**
+ * Para vestir a un muñeco con piezas sueltas: `poner(hueso, piezas)` las
+ * cuelga de ese hueso (se mueven con él). Las piezas, en las unidades del
+ * modelo en reposo, que mide 0,67 de alto y mira a +z. `puestas`: lo puesto.
+ */
+function percha(p: Personaje): { puestas: THREE.Object3D[]; poner(hueso: string, piezas: Prendas): void } {
+  p.raiz.position.set(0, 0, 0);
+  p.raiz.rotation.set(0, 0, 0);
+  const modelo = p.raiz.getObjectByName('body-mesh')?.parent;
+  const puestas: THREE.Object3D[] = [];
+  return {
+    puestas,
+    poner(hueso, piezas) {
+      const h = p.raiz.getObjectByName(hueso);
+      if (!h || !modelo) return;
+      const g = new THREE.Group();
+      for (const [geometria, material] of piezas) {
+        const m = new THREE.Mesh(geometria, material);
+        m.castShadow = true;
+        g.add(m);
+      }
+      modelo.add(g);
+      p.raiz.updateMatrixWorld(true);
+      h.attach(g);
+      puestas.push(g);
+    },
+  };
+}
+
+/**
+ * Viste de CARNAVAL (decisión 130), como en un desfile de samba: la corona
+ * dorada con su abanico de plumas, el collar ancho, las hombreras de plumas,
+ * el cinturón y la falda de volantes de colores.
+ */
+function ponerCarnaval(p: Personaje): THREE.Object3D[] {
+  const { puestas, poner } = percha(p);
+  const oro = new THREE.MeshStandardMaterial({ color: 0xffc83a, roughness: 0.35, metalness: 0.5, emissive: 0x4a3004, side: THREE.DoubleSide });
+  const plumas = [0xf0469a, 0xff8a2a, 0x2fae62, 0x2f9ae0].map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.8, side: THREE.DoubleSide }));
+  const verde = mate(0x1fa05a);
+  // Una pluma: una hoja fina y plana hacia +y.
+  const pluma = (largo: number, ancho: number) => new THREE.SphereGeometry(1, 8, 8).scale(ancho, largo / 2, 0.008).translate(0, largo / 2, 0);
+  // La falda: tres volantes, cada uno más ancho hacia abajo.
+  const volante = (r0: number, r1: number, y0: number, y1: number) => new THREE.CylinderGeometry(r1, r0, y1 - y0, 20, 1, true).scale(1, 1, 0.9).translate(0, (y0 + y1) / 2, -0.01);
+  poner('torso', [
+    [volante(0.25, 0.185, 0.05, 0.12), plumas[0]!],
+    [volante(0.225, 0.175, 0.105, 0.17), plumas[1]!],
+    [volante(0.2, 0.168, 0.155, 0.21), plumas[2]!],
+    [new THREE.CylinderGeometry(0.174, 0.178, 0.035, 20).scale(1, 1, 0.86).translate(0, 0.215, -0.01), oro],
+    // El collar, en dos vueltas, con su piedra.
+    [new THREE.CylinderGeometry(0.1, 0.16, 0.05, 20, 1, true).scale(1, 1, 0.88).translate(0, 0.365, -0.005), oro],
+    [new THREE.SphereGeometry(0.026, 10, 8).scale(1, 1.2, 0.6).translate(0, 0.325, 0.132), verde],
+  ]);
+  // Las hombreras: un manojo de plumas en cada hombro.
+  for (const s of [-1, 1]) {
+    poner(s > 0 ? 'arm-left' : 'arm-right', [0, 1, 2, 3].map((k): [THREE.BufferGeometry, THREE.Material] => [pluma(0.17, 0.034).rotateZ(-s * (0.75 + k * 0.34)).translate(s * 0.135, 0.335, -0.045 + k * 0.02), plumas[k]!]));
+  }
+  // La corona, con su piedra, y el abanico de plumas, por detrás de la cabeza.
+  const abanico = Array.from({ length: 13 }, (_, i): [THREE.BufferGeometry, THREE.Material] => {
+    const a = -1.2 + (2.4 * i) / 12;
+    return [pluma(i % 2 ? 0.3 : 0.37, 0.042).translate(0, 0.12, (i % 2) * 0.012).rotateZ(a).translate(0, 0.62, -0.12), plumas[i % plumas.length]!];
+  });
+  const picos = Array.from({ length: 5 }, (_, i): [THREE.BufferGeometry, THREE.Material] => {
+    const a = -0.9 + (1.8 * i) / 4;
+    return [new THREE.ConeGeometry(0.032, i === 2 ? 0.13 : 0.09, 4).translate(Math.sin(a) * 0.212, 0.63, Math.cos(a) * 0.2 - 0.005), oro];
+  });
+  poner('head', [[new THREE.CylinderGeometry(0.225, 0.232, 0.06, 24, 1, true).scale(1, 1, 0.95).translate(0, 0.575, -0.005), oro], [new THREE.SphereGeometry(0.028, 10, 8).translate(0, 0.585, 0.212), verde], ...picos, ...abanico]);
+  return puestas;
+}
+
 /**
  * Viste de KIMONO (decisión 129): la túnica hasta los tobillos, el cuello
  * blanco cruzado, el obi (la faja) con su lazo a la espalda, las mangas anchas
  * y el moño con sus palillos y su flor. Cada pieza, a la medida del muñeco en
- * reposo (en las unidades del modelo, que mide 0,67 de alto y mira a +z), va
- * colgada de su hueso: se mueve con él. Devuelve lo puesto, para quitarlo.
+ * reposo, va colgada de su hueso (`percha`). Devuelve lo puesto, para quitarlo.
  */
 function ponerKimono(p: Personaje): THREE.Object3D[] {
-  p.raiz.position.set(0, 0, 0);
-  p.raiz.rotation.set(0, 0, 0);
-  const modelo = p.raiz.getObjectByName('body-mesh')?.parent;
-  if (!modelo) return [];
+  const { puestas, poner } = percha(p);
   const tela = new THREE.MeshStandardMaterial({ map: telaKimono(), roughness: 0.85, side: THREE.DoubleSide });
   const blanco = mate(0xfdf8f4);
   const faja = mate(0xb8283c);
   const oro = mate(0xe8b850);
   const pelo = mate(0x221c22, 0.6);
-  const puestas: THREE.Object3D[] = [];
-  const poner = (hueso: string, piezas: [THREE.BufferGeometry, THREE.Material][]) => {
-    const h = p.raiz.getObjectByName(hueso);
-    if (!h) return;
-    const g = new THREE.Group();
-    for (const [geometria, material] of piezas) {
-      const m = new THREE.Mesh(geometria, material);
-      m.castShadow = true;
-      g.add(m);
-    }
-    modelo.add(g);
-    p.raiz.updateMatrixWorld(true);
-    h.attach(g);
-    puestas.push(g);
-  };
   // La túnica: un tubo ovalado que se abre hacia abajo. El cuello, dos tiras que se cruzan en el pecho.
   const tubo = (r0: number, r1: number, y0: number, y1: number, z = -0.012) => new THREE.CylinderGeometry(r1, r0, y1 - y0, 20).scale(1, 1, 0.84).translate(0, (y0 + y1) / 2, z);
   const tira = (x: number, giro: number) => new THREE.BoxGeometry(0.034, 0.15, 0.016).rotateZ(giro).rotateX(-0.12).translate(x, 0.312, 0.121);
@@ -335,8 +398,8 @@ export function crearVendedores(modelos: Record<Aspecto, GLTF>, textoLetrero: (c
   grupo.name = 'vendedores';
   grupo.visible = false;
   const personas: Record<Aspecto, Personaje> = { escalador: crearPersonaje(modelos.escalador), escaladora: crearPersonaje(modelos.escaladora) };
-  // La escaladora lleva el gorro de cocinera o, en Tokio, el kimono: se enseña lo que toque.
-  const kimono = ponerKimono(personas.escaladora);
+  // La escaladora lleva el gorro de cocinera o el traje de la ciudad (el kimono en Tokio, el de carnaval en Río): se enseña lo que toque.
+  const trajes = { kimono: ponerKimono(personas.escaladora), carnaval: ponerCarnaval(personas.escaladora) };
   const gorros = new Map<Personaje, THREE.Object3D[]>();
   for (const p of Object.values(personas)) {
     gorros.set(p, ponerGorro(p));
@@ -385,8 +448,8 @@ export function crearVendedores(modelos: Record<Aspecto, GLTF>, textoLetrero: (c
       const e = ESTILO[v.comida];
       const persona = personas[e.aspecto];
       persona.vestir(cambiosDeLook(e.aspecto, e.look), null);
-      for (const o of gorros.get(persona) ?? []) o.visible = !e.kimono;
-      for (const o of kimono) o.visible = e.kimono === true;
+      for (const o of gorros.get(persona) ?? []) o.visible = !e.traje;
+      for (const [cual, piezas] of Object.entries(trajes)) for (const o of piezas) o.visible = e.traje === cual;
       persona.raiz.visible = true;
       persona.colocar(v.x, v.y + VENDEDORES.taburete, v.z, v.orientacion);
       const p = puesto(v.comida, textoLetrero(v.comida));

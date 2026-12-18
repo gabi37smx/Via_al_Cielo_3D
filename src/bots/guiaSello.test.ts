@@ -16,6 +16,7 @@ import { aMundoRoma } from '../reglas/romaMarco.ts';
 import { esconditesCiudad, sitioDePieza } from '../reglas/sello.ts';
 import { llegadaValencia } from '../reglas/valencia.ts';
 import { aMundoTokio, llegadaPortalTokio } from '../reglas/tokio.ts';
+import { aMundoRio, llegadaPortalRio } from '../reglas/rio.ts';
 import { crearCompanero, guiarA, pasoCompanero } from './companero.ts';
 
 /** Dónde se aparece al llegar a cada ciudad (en el mundo, con su altura). */
@@ -30,6 +31,7 @@ function llegadas(): Record<number, { x: number; y: number; z: number }> {
     8: w(aMundoRoma, llegadaPortalRoma()),
     9: w(aMundoElCairo, llegadaPortalElCairo()),
     10: w(aMundoTokio, llegadaPortalTokio()),
+    11: w(aMundoRio, llegadaPortalRio()),
   };
 }
 

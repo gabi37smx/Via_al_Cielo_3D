@@ -196,6 +196,9 @@ describe('la subida de la Puerta de Europa (decisión 049)', () => {
     expect(rio.encendidas).toBe(0);
     expect(rio.ciudades[0]?.nombre).toBe('Sídney');
     expect(rio.ciudades[8]?.nombre).toBe('Canadá');
+    // El Portal por el que se llega a Río enseña la 1.ª, entera encendida (decisión 130).
+    expect(marcasPortal(9, 0)).toMatchObject({ tanda: 0, encendidas: 9 });
+    expect(marcasPortal(9, 0).ciudades[8]?.nombre).toBe('Río');
     // La última tanda solo tiene 3 ciudades: el resto, huecos vacíos.
     const ultima = marcasPortal(19);
     expect(ultima.tanda).toBe(2);

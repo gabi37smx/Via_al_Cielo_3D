@@ -47,6 +47,7 @@ const PANTALLAS = [
   ['roma', 'roma=1'],
   ['elcairo', 'elcairo=1'],
   ['tokio', 'tokio=1'],
+  ['rio', 'rio=1'],
 ].filter(([nombre]) => !op.solo || nombre === op.solo);
 
 /** Los fotogramas de 3 s en la página: cuánto tarda cada uno de media (ms). */

@@ -15,6 +15,7 @@ import { aMundoRoma } from './romaMarco.ts';
 import { esconditesCiudad, recorrerAndando, SELLO, sitioDePieza, sueloLibre, tocaPieza } from './sello.ts';
 import { llegadaValencia } from './valencia.ts';
 import { aMundoTokio, llegadaPortalTokio } from './tokio.ts';
+import { aMundoRio, llegadaPortalRio } from './rio.ts';
 
 const SEMILLAS = [1, 42, 2026];
 
@@ -30,11 +31,12 @@ function llegadas(): Record<number, { x: number; z: number }> {
     8: w(aMundoRoma, llegadaPortalRoma()),
     9: w(aMundoElCairo, llegadaPortalElCairo()),
     10: w(aMundoTokio, llegadaPortalTokio()),
+    11: w(aMundoRio, llegadaPortalRio()),
   };
 }
 
 describe('las piezas del Sello (decisiones 110 y 111)', () => {
-  it('hay una en cada una de las 11 pantallas: en su suelo de abajo, fuera de todo, con su pista', () => {
+  it('hay una en cada una de las 12 pantallas: en su suelo de abajo, fuera de todo, con su pista', () => {
     for (const s of SEMILLAS) {
       const m = crearMundo(s);
       const pantallas = crearPantallas(m);
@@ -62,7 +64,7 @@ describe('las piezas del Sello (decisiones 110 y 111)', () => {
     }
   });
 
-  it('cada escondite de las ciudades se pisa, se llega andando desde la salida y no se ve desde la llegada', { timeout: 120_000 }, () => {
+  it('cada escondite de las ciudades se pisa, se llega andando desde la salida y no se ve desde la llegada', { timeout: 240_000 }, () => {
     const m = crearMundo(1);
     const desde = llegadas();
     for (const p of crearPantallas(m)) {
