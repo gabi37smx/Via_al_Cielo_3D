@@ -1,6 +1,6 @@
 # Sesión 11 · Recargar la página sin perder la carrera
 
-> Desde el 15-dic-2026 · en curso · etiqueta `v1.2.1` · PR #101 a #104 y la de lo que se ve y lo que choca · decisiones 122 a 126
+> Desde el 15-dic-2026 · en curso · etiquetas `v1.2.1` y `v1.2.2` · PR #101 a #106 y la de la versión 1.2.2 · decisiones 122 a 126
 
 La sesión 10 cerró la versión 1.2.0 con una cosa en «Lo que queda»: si a mitad de la carrera alguien **recargaba la página** (o la cerraba y volvía), entraba en la sala como alguien nuevo. Miraba la etapa en curso, jugaba desde la siguiente y perdía sus puntos. La reconexión de la 119 solo servía si se cortaba la red con la página abierta.
 
@@ -19,6 +19,7 @@ La sesión 10 cerró la versión 1.2.0 con una cosa en «Lo que queda»: si a mi
 - **Lo que se ve es lo que choca** (126). La roca de los salientes de la cueva, la grieta y la montaña es irregular pero ya no se sale de lo que choca (por abajo sobresalía hasta 45 cm en los bloques gordos), y el escalador se ve del alto de su cuerpo (antes la cabeza asomaba 20 cm por encima y se metía en los bloques). El puesto del vendedor de La Expedición ya no hace que, mientras lo tocas, no se mire el resto del mundo.
 - **Nunca dentro de algo macizo** (126): una ley física nueva. Si por lo que sea el cuerpo acaba dentro de un bloque (la foto de Gabi en el Palau), en el paso siguiente sale al sitio libre más cerca: encima o a un lado. Antes, quien ya estaba dentro no se frenaba y lo atravesaba.
 - **El lobo juega a lo loco** (126): `npm run lobo` también juega partidas de 5 s con teclas al azar desde cada saliente, como una persona, y apunta si el cuerpo acaba atravesado en un bloque. Una prueba lo hace en todas las pantallas de `ESCENARIOS`: las que se añadan, también.
+- **Versión 1.2.2** (18-dic), con la sesión aún abierta: lleva la 126 (nada se atraviesa, ni se flota dentro de una losa), que Gabi probó antes en el .exe y vio bien.
 
 ## Comprobaciones
 
