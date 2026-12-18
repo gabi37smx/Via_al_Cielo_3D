@@ -542,6 +542,7 @@ Cada una en **su propia rama**: se prueba y, si no convence, no se fusiona y `ma
   - **El ambiente**: cielo violeta y naranja, y **confeti** con el mismo código que los pétalos de Tokio (`mundo/petalos.ts`).
   - **La Expedición, con 12 piezas:** la de Río, detrás de un pilar de los Arcos, de la carroza o del trencito. El final pasa a los pies del Cristo. La vendedora: **Dandara**, de carnaval (corona dorada, abanico de plumas, falda de volantes), sin gorro de cocinera.
   - **La música:** `rio-sidney.mp3`, que Gabi generó el 18-dic para Río y Sídney. La samba que compone el juego queda de reserva, por si el archivo no carga.
+  - **En el móvil** (069), las texturas habían subido a 86 MB (el límite de la prueba es 80): la más grande, la vela del paracaídas (15 MB), y las pintadas de Tokio y Río van ahora a la mitad de lado. En el ordenador, igual que siempre.
   - **Medido:** `npm run simular -- 20 - 12`: 20/20, 55 s de media, 1,9 golpes y vida final 96. `npm run lobo -- 3 12`: 3/3 y ningún fallo en 576 partidas a lo loco. `npm run medir`: 118 llamadas de dibujo y 221 000 triángulos. En el PC de Gabi, a 1920×1080, 60 fps (0-2 fotogramas perdidos de 721).
 
 ## Pendiente

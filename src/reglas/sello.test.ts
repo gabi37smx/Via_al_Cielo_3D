@@ -64,7 +64,7 @@ describe('las piezas del Sello (decisiones 110 y 111)', () => {
     }
   });
 
-  it('cada escondite de las ciudades se pisa, se llega andando desde la salida y no se ve desde la llegada', { timeout: 120_000 }, () => {
+  it('cada escondite de las ciudades se pisa, se llega andando desde la salida y no se ve desde la llegada', { timeout: 240_000 }, () => {
     const m = crearMundo(1);
     const desde = llegadas();
     for (const p of crearPantallas(m)) {

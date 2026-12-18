@@ -5,6 +5,7 @@
  */
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { esTactil } from '../nucleo/dispositivo.ts';
 
 /** Junta piezas en una geometría (sin índices y sin coordenadas de textura: en las vistas nada lleva textura). */
 export function juntar(piezas: THREE.BufferGeometry[]): THREE.BufferGeometry {
@@ -93,12 +94,19 @@ export function fundir(mallas: THREE.Mesh[]): THREE.Mesh {
   return new THREE.Mesh(mergeGeometries(piezas), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 }));
 }
 
-/** Una textura pintada en un lienzo de `ancho` × `alto` píxeles (`repetir`: se repite como una baldosa). */
+/**
+ * Una textura pintada en un lienzo de `ancho` × `alto` píxeles (`repetir`: se
+ * repite como una baldosa). En el móvil, la mitad de lado (decisión 069): se
+ * pinta con las mismas medidas, a escala.
+ */
 export function lienzo(ancho: number, alto: number, pintar: (ctx: CanvasRenderingContext2D) => void, repetir = true): THREE.CanvasTexture {
   const c = document.createElement('canvas');
-  c.width = ancho;
-  c.height = alto;
-  pintar(c.getContext('2d')!);
+  const escala = esTactil() ? 0.5 : 1;
+  c.width = ancho * escala;
+  c.height = alto * escala;
+  const ctx = c.getContext('2d')!;
+  ctx.scale(escala, escala);
+  pintar(ctx);
   const t = new THREE.CanvasTexture(c);
   if (repetir) t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.colorSpace = THREE.SRGBColorSpace;

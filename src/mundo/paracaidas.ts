@@ -11,6 +11,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { Paracaidas } from '../jugador/control.ts';
+import { esTactil } from '../nucleo/dispositivo.ts';
 
 /** Medidas de la vela (m): de punta a punta, de delante atrás, y a qué altura sobre los pies va. */
 const VELA = { envergadura: 8.4, cuerda: 2.8, grosor: 0.4, altura: 6.6, cajones: 9 } as const;
@@ -96,8 +97,10 @@ function pintarSenyera(ctx: CanvasRenderingContext2D, ancho: number, y0: number,
  */
 function texturaSenyera(): THREE.CanvasTexture {
   const lienzo = document.createElement('canvas');
-  lienzo.width = 2048;
-  lienzo.height = 1360;
+  // En el móvil, la mitad de lado: entera ocupa 15 MB, la textura más grande del juego (decisiones 069 y 130).
+  const escala = esTactil() ? 0.5 : 1;
+  lienzo.width = 2048 * escala;
+  lienzo.height = 1360 * escala;
   const ctx = lienzo.getContext('2d')!;
   pintarSenyera(ctx, lienzo.width, 0, lienzo.height / 2);
   pintarSenyera(ctx, lienzo.width, lienzo.height / 2, lienzo.height / 2);

@@ -77,6 +77,7 @@ La sesión 10 cerró la versión 1.2.0 con una cosa en «Lo que queda»: si a mi
 
 - **Los trompicones de Tokio eran de la IA** (129): mientras Gabi jugaba, corría la prueba en red en su PC. Al mirar por qué, salieron dos fallos del juego: la calidad Auto no se recuperaba nunca y, en Baja, desaparecían los monumentos.
 - **Río, al mirarlo en las capturas** (130): la roca parecía madera (la textura seguía la forma de la montaña y las vetas salían torcidas), el Cristo era tan alto (42 m) que desde la terraza no se le veían ni la cabeza ni los brazos, y la balaustrada tapaba Maracanã y la catedral. Ahora las vetas caen a plomo, el Cristo mide 27 m y lo bajo está a más de 430 m. Las pruebas no ven nada de esto: hay que mirarlo.
+- **Las texturas pesaban demasiado en el móvil** (130): 86 MB, con el límite en 80. No era solo Río: se había ido sumando y `npm run prueba-movil` no se pasaba desde hacía pantallas. La más grande era la vela del paracaídas.
 
 ## Lo que queda
 
