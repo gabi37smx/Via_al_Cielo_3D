@@ -61,7 +61,7 @@ describe('los nombres por número', async () => {
     expect(nombreBloque(1)).toBe('España y París');
     expect(nombreBloque(12)).toBe('Bloque 13');
     expect(nombreTipoPartida('rapida-1', '?')).toBe('Rápida · España y París');
-    expect(nombreTipoPartida('copa-europa', '?')).toBe('Copa Europa');
+    expect(nombreTipoPartida('copa-continentes', '?')).toBe('Copa Cinco Continentes');
     expect(nombreTipoPartida('maraton', '?')).toBe('Maratón');
     expect(nombreTipoPartida('otra', 'Otra')).toBe('Otra');
   });

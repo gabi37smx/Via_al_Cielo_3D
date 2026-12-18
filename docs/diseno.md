@@ -545,6 +545,12 @@ Cada una en **su propia rama**: se prueba y, si no convence, no se fusiona y `ma
   - **En el móvil** (069), las texturas habían subido a 86 MB (el límite de la prueba es 80): la más grande, la vela del paracaídas (15 MB), y las pintadas de Tokio y Río van ahora a la mitad de lado. En el ordenador, igual que siempre.
   - **Medido:** `npm run simular -- 20 - 12`: 20/20, 55 s de media, 1,9 golpes y vida final 96. `npm run lobo -- 3 12`: 3/3 y ningún fallo en 576 partidas a lo loco. `npm run medir`: 118 llamadas de dibujo y 221 000 triángulos. En el PC de Gabi, a 1920×1080, 60 fps (0-2 fotogramas perdidos de 721).
 
+- **131 · Los bloques se llaman por lo que llevan (18-dic).** Gabi: «no hay ninguna ciudad de Europa en Europa II, así que habría que llamarlo de otro modo… ciudades del mundo, o algo así». Los nombres venían del 2D, cuando las pantallas iban en otro orden.
+  - «Europa II» (El Cairo, Tokio y Río) es ahora **Mundo I**; las siguientes, de Mundo II a Mundo VI (antes, Europa III y Mundo I a IV).
+  - «Europa I» (Londres, Nueva York y Roma) tampoco era toda Europa: **De Londres a Roma**.
+  - «Copa Europa» (las pantallas 10 a 18) es la **Copa Cinco Continentes**: de El Cairo a China se pasa por África, Asia, América, Oceanía y Europa. Sigue apagada hasta que estén sus pantallas.
+  - Solo cambian los nombres (en los tres idiomas). Las decisiones de antes se quedan con el nombre que tenían entonces.
+
 ## Pendiente
 
 - **Rúbrica de la sesión 8** (release y defensa): aún no está publicada. La semana que viene el profesor publicará una guía y la rúbrica irá saliendo poco a poco, como en los otros proyectos. El 13-dic, las sesiones 5 a 8 de la página del curso siguen «próximamente»: ni rúbrica ni fechas.

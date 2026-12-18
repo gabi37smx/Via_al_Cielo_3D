@@ -35,8 +35,8 @@ import { aMundoValencia } from './valencia.ts';
 
 /** Pantallas por bloque. */
 export const POR_BLOQUE = 3;
-/** Los bloques del juego entero (las 27 pantallas del 2D), por su nombre. */
-export const NOMBRES_BLOQUES = ['Naturaleza', 'España y París', 'Europa I', 'Europa II', 'Europa III', 'Mundo I', 'Mundo II', 'Mundo III', 'Mundo IV'] as const;
+/** Los bloques del juego entero (las 27 pantallas del 2D), por su nombre: que diga la verdad de lo que lleva (decisión 131). */
+export const NOMBRES_BLOQUES = ['Naturaleza', 'España y París', 'De Londres a Roma', 'Mundo I', 'Mundo II', 'Mundo III', 'Mundo IV', 'Mundo V', 'Mundo VI'] as const;
 
 /**
  * Las estrellas de cima: a qué altura sobre la meta flotan (m) y desde qué
@@ -348,10 +348,11 @@ export interface TipoPartida {
   disponible: boolean;
 }
 
-/** Las 3 copas (3 bloques cada una), como en el 2D. */
+/** Las 3 copas (3 bloques cada una). */
 const COPAS = [
   { id: 'copa-origen', nombre: 'Copa Origen', desde: 0 },
-  { id: 'copa-europa', nombre: 'Copa Europa', desde: 9 },
+  // De El Cairo a China: África, Asia, América, Oceanía y Europa.
+  { id: 'copa-continentes', nombre: 'Copa Cinco Continentes', desde: 9 },
   { id: 'copa-mundial', nombre: 'Copa Mundial', desde: 18 },
 ] as const;
 

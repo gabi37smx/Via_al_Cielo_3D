@@ -1,6 +1,6 @@
 # Sesión 11 · Recargar la página sin perder la carrera
 
-> Desde el 15-dic-2026 · en curso · etiquetas `v1.2.1`, `v1.2.2` y `v1.3.0` · PR #101 a #111 (la versión 1.4.0) · decisiones 122 a 130
+> Desde el 15-dic-2026 · en curso · etiquetas `v1.2.1`, `v1.2.2` y `v1.3.0` · PR #101 a #112 (la versión 1.4.0) · decisiones 122 a 131
 
 La sesión 10 cerró la versión 1.2.0 con una cosa en «Lo que queda»: si a mitad de la carrera alguien **recargaba la página** (o la cerraba y volvía), entraba en la sala como alguien nuevo. Miraba la etapa en curso, jugaba desde la siguiente y perdía sus puntos. La reconexión de la 119 solo servía si se cortaba la red con la página abierta.
 
@@ -24,8 +24,9 @@ La sesión 10 cerró la versión 1.2.0 con una cosa en «Lo que queda»: si a mi
 - **Tokio, la pantalla 11** (128): la pagoda de Asakusa al amanecer, entre cerezos. Se descansa en sus tejados, que se pisan inclinados, y entre los salientes planean grullas. La Expedición tiene 11 piezas y acaba aquí; arriba espera el Portal hacia Río.
 - **Tokio, pulida tras probarla** (129): castillo, Shinjuku, Gran Buda, noria, bahía y tren bala; la vendedora, en kimono. La calidad Auto se recupera si el PC estaba ocupado, y en el ordenador los monumentos se ven siempre.
 - **Versión 1.3.0** (18-dic), con la sesión aún abierta: lleva Tokio (128 y 129) y la caída lenta (127), que Gabi probó antes.
-- **Río, la pantalla 12** (130): el Corcovado al atardecer de carnaval, con miradores para descansar y el Cristo arriba; tucanes rápidos, en grupitos; Dandara, la del açaí, vestida de carnaval. La Expedición tiene 12 piezas y acaba aquí; el bloque «Europa II» queda completo.
+- **Río, la pantalla 12** (130): el Corcovado al atardecer de carnaval, con miradores para descansar y el Cristo arriba; tucanes rápidos, en grupitos; Dandara, la del açaí, vestida de carnaval. La Expedición tiene 12 piezas y acaba aquí; su bloque queda completo.
 - **Versión 1.4.0** (18-dic), con la sesión aún abierta: lleva Río (130), que Gabi probó antes. Repasado el menú: todo tenía ya las 12 pantallas; solo «Cómo se juega» decía que todas miden 220 m (las ciudades, 150).
+- **Los bloques, con un nombre de verdad** (131): «Europa II» no tenía ninguna ciudad de Europa. Ahora es «Mundo I»; «Europa I», «De Londres a Roma», y la «Copa Europa», «Copa Cinco Continentes».
 
 ## Comprobaciones
 
@@ -58,6 +59,7 @@ La sesión 10 cerró la versión 1.2.0 con una cosa en «Lo que queda»: si a mi
 12. Tras probarla: «no se ve ningún monumento más de Tokio», «el tendero con traje típico, sin el casco», «se ve como a trompicones» y «sigue para que quede perfecto».
 13. «Publica la 1.3.0 y luego empieza con Río» (18-dic). Entre las opciones que le di: el Corcovado y el Cristo, atardecer de carnaval, tucanes y açaí.
 14. La canción de Río y Sídney, que generó con Gemini y dejó junto a las otras.
+15. Con la 1.4.0 casi lista: «no hay ninguna ciudad de Europa en Europa II… ciudades del mundo, o algo así, lo que se te ocurra», y publicarla después.
 
 ## Qué falló y cómo se arregló
 
