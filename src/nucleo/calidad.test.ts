@@ -79,12 +79,31 @@ describe('Auto (decisión 106)', () => {
     expect(jugar(alta, 25, 2 * (AUTO.espera + AUTO.ventana) + 0.2)).toEqual(['media', 'baja']);
   });
 
-  it('no vuelve a subir a un nivel del que tuvo que bajar (no se queda subiendo y bajando)', () => {
+  it('no vuelve a subir enseguida a un nivel del que tuvo que bajar (no se queda subiendo y bajando)', () => {
     const e = empezarAuto(false);
     jugar(e, 60, 20); // sube a Alta
     expect(jugar(e, 30, AUTO.espera + AUTO.ventana + 0.1)).toEqual(['media']); // en Alta no llega
-    expect(jugar(e, 60, 60)).toEqual([]); // en Media va sobrado, pero ya no sube
+    expect(jugar(e, 60, 60)).toEqual([]); // en Media va sobrado, pero no sube aún
     expect(e.nivel).toBe('media');
+  });
+
+  it('si el ordenador estaba ocupado un rato, se recupera: tras un minuto sobrado lo vuelve a intentar (decisión 129)', () => {
+    const e = empezarAuto(false);
+    expect(jugar(e, 25, AUTO.espera + AUTO.ventana + 0.1)).toEqual(['baja']);
+    expect(jugar(e, 60, 50)).toEqual([]);
+    expect(jugar(e, 60, 20)).toEqual(['media']);
+  });
+
+  it('si de verdad no puede con ese nivel, lo intenta 3 veces y se queda donde va bien', () => {
+    const e = empezarAuto(false);
+    let subidas = 0;
+    for (let t = 0; t < 900; ) {
+      const fps = e.nivel === 'baja' ? 60 : 25;
+      t += 1 / fps;
+      if (pasoAuto(e, 1 / fps) === 'media') subidas++;
+    }
+    expect(subidas).toBe(AUTO.reintentos);
+    expect(e.nivel).toBe('baja');
   });
 
   it('entre 40 y 58 fps se queda como está', () => {

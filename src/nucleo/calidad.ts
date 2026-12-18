@@ -5,8 +5,10 @@
  * murciélagos y con cuánto detalle (niveles de detalle, LOD).
  *
  * «Auto» empieza en Media en el ordenador: si va sobrado (58 fps o más
- * durante 10 s) sube a Alta, y si va a menos de 40 fps BAJA un nivel; nunca
- * vuelve a subir a un nivel del que ya tuvo que bajar: así no se queda
+ * durante 10 s) sube a Alta, y si va a menos de 40 fps BAJA un nivel. A un
+ * nivel del que tuvo que bajar solo lo vuelve a intentar tras un minuto
+ * entero yendo sobrado, y como mucho 3 veces: así se recupera si el
+ * ordenador estaba ocupado con otra cosa (decisión 129), pero no se queda
  * subiendo y bajando. En el móvil se queda en Baja (decisión 069: el iPhone
  * se quedaba sin memoria con las sombras).
  *
@@ -29,7 +31,7 @@ export interface Perfil {
   mapaSombras: number;
   /** También proyectan sombra los murciélagos (pequeños y lejos de la pared: casi no se nota). */
   sombrasPequenas: boolean;
-  /** Los monumentos lejanos de cada ciudad (el Sena, el Big Ben, la Estatua de la Libertad…). */
+  /** Los monumentos lejanos de cada ciudad (el Sena, el Big Ben, la Estatua de la Libertad…) también en el móvil. En el ordenador se ven siempre (decisión 129). */
   vistasLejanas: boolean;
   /** Parte de las partículas de cada efecto, de la nieve y de la lluvia (0-1). */
   particulas: number;
@@ -78,6 +80,10 @@ export const AUTO = {
   subirDe: 58,
   /** …durante tantas ventanas seguidas (10 s), se sube uno. */
   ventanasParaSubir: 5,
+  /** Yendo sobrado durante tantas ventanas seguidas (1 minuto), se vuelve a intentar el nivel del que se bajó… */
+  ventanasParaReintentar: 30,
+  /** …como mucho estas veces. */
+  reintentos: 3,
   /** Un fotograma más largo que esto (s) no cuenta: la pestaña escondida, una carga. */
   fotogramaRaro: 0.25,
 } as const;
@@ -90,11 +96,13 @@ export interface EstadoAuto {
   tiempo: number;
   fotogramas: number;
   sobrado: number;
+  /** Cuántas veces puede volver a intentar un nivel del que bajó. */
+  reintentos: number;
 }
 
 export function empezarAuto(tactil: boolean): EstadoAuto {
   const nivel = nivelInicial('auto', tactil);
-  return { nivel, techo: tactil ? 'baja' : 'alta', esperando: AUTO.espera, tiempo: 0, fotogramas: 0, sobrado: 0 };
+  return { nivel, techo: tactil ? 'baja' : 'alta', esperando: AUTO.espera, tiempo: 0, fotogramas: 0, sobrado: 0, reintentos: tactil ? 0 : AUTO.reintentos };
 }
 
 /**
@@ -115,12 +123,17 @@ export function pasoAuto(e: EstadoAuto, dt: number): Nivel | null {
   e.fotogramas = 0;
   const i = NIVELES.indexOf(e.nivel);
   if (fps < AUTO.bajarDe && i > 0) {
-    // De aquí ya no se vuelve a subir solo: va justo.
+    // De aquí ya no se sube enseguida: va justo (o el ordenador está ocupado: se reintenta más tarde).
     e.techo = NIVELES[i - 1]!;
     return cambiar(e, e.techo);
   }
   e.sobrado = fps >= AUTO.subirDe ? e.sobrado + 1 : 0;
   if (e.sobrado >= AUTO.ventanasParaSubir && i < NIVELES.indexOf(e.techo)) return cambiar(e, NIVELES[i + 1]!);
+  if (e.sobrado >= AUTO.ventanasParaReintentar && i < NIVELES.length - 1 && e.reintentos > 0) {
+    e.reintentos--;
+    e.techo = NIVELES[i + 1]!;
+    return cambiar(e, e.techo);
+  }
   return null;
 }
 

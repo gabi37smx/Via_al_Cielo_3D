@@ -289,6 +289,7 @@ export interface PortalesAbiertos {
   nuevaYork?: boolean;
   roma?: boolean;
   elCairo?: boolean;
+  tokio?: boolean;
 }
 
 /** Por dónde no se pasa: saca el punto (con los pies a `y`) de lo que choca y dice hacia dónde quedaba, o null. */

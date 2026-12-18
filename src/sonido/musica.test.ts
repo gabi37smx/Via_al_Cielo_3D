@@ -13,7 +13,8 @@ describe('la música de cada escena (decisión 057)', () => {
     expect(estiloDelTramo(7)).toBe('nuevayork');
     expect(estiloDelTramo(8)).toBe('roma');
     expect(estiloDelTramo(9)).toBe('elcairo');
-    expect(estiloDelTramo(99)).toBe('elcairo');
+    expect(estiloDelTramo(10)).toBe('tokio');
+    expect(estiloDelTramo(99)).toBe('tokio');
   });
 
   it('cada estilo, con sus instrumentos y su compás: el de la ciudad', () => {
@@ -71,17 +72,17 @@ describe('la música de cada escena (decisión 057)', () => {
     }
   }, 20000);
 
-  it('la música de Gabi: un archivo por zona (cuevas, montaña, Valencia y Madrid, París y Londres, Nueva York y Roma)', () => {
+  it('la música de Gabi: un archivo por zona (cuevas, montaña, Valencia y Madrid, París y Londres, Nueva York y Roma, El Cairo y Tokio)', () => {
     // Que existan y se decodifiquen lo comprueba `npm run sonidos` (en el navegador).
     expect(ARCHIVO_MUSICA.cueva).toBe(ARCHIVO_MUSICA.grieta);
     expect(ARCHIVO_MUSICA.valencia).toBe(ARCHIVO_MUSICA.madrid);
     expect(ARCHIVO_MUSICA.paris).toBe(ARCHIVO_MUSICA.londres);
     expect(ARCHIVO_MUSICA.nuevayork).toBe('musica/nuevayork-roma.mp3');
     expect(ARCHIVO_MUSICA.roma).toBe(ARCHIVO_MUSICA.nuevayork);
-    // El Cairo aún no tiene la suya: suena la compuesta.
-    expect(ARCHIVO_MUSICA.elcairo).toBeNull();
+    expect(ARCHIVO_MUSICA.elcairo).toBe('musica/elcairo-tokio.mp3');
+    expect(ARCHIVO_MUSICA.tokio).toBe(ARCHIVO_MUSICA.elcairo);
     const archivos = Object.values(ARCHIVO_MUSICA).filter((a) => a !== null);
-    expect(new Set(archivos).size).toBe(5);
+    expect(new Set(archivos).size).toBe(6);
     for (const a of archivos) expect(a).toMatch(/^musica\/[a-z-]+\.mp3$/);
   });
 

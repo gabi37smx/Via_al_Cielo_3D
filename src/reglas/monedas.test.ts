@@ -6,7 +6,7 @@ import { crearPantallas } from './pantallas.ts';
 const SEMILLAS = [1, 42, 2026];
 
 describe('las monedas (decisión 109)', () => {
-  it('hay unas 20 en cada una de las 10 pantallas, con id único', () => {
+  it('hay unas 20 en cada una de las 11 pantallas, con id único', () => {
     for (const s of SEMILLAS) {
       const m = crearMundo(s);
       const monedas = generarMonedas(s, crearPantallas(m), m.peligros.fragmentos);

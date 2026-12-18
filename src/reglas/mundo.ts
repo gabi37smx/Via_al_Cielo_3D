@@ -24,12 +24,14 @@ import { aMundoRoma, alturaSueloRoma, enRoma, generarColiseo, generarFragmentosC
 import { generarGatos, type Gato } from './gatos.ts';
 import { aMundoElCairo, alturaSueloElCairo, enElCairo, generarFragmentosPiramide, generarPiramide, limiteElCairo, type Piramide } from './elCairo.ts';
 import { generarCamellos, type Camello } from './camellos.ts';
+import { aMundoTokio, alturaSueloTokio, enTokio, generarFragmentosPagoda, generarPagoda, limiteTokio, type Pagoda } from './tokio.ts';
+import { generarGrullas, type Grulla } from './grullas.ts';
 import { alturaSueloTorre, generarTramo, type Tramo } from './torre.ts';
 import { aMundoValencia, alturaSueloValencia, enValencia, grosorAvionetaValencia, limiteValencia } from './valencia.ts';
 import { obstaculosCima } from './vuelo.ts';
 import { fueraDeObstaculos, grosorObstaculos, sueloObstaculos } from './obstaculos.ts';
 import { adornosDelSuelo, obstaculosCueva } from './adornosCueva.ts';
-import { grosorColiseo, grosorEiffel, grosorEmpire, grosorLadera, grosorPalau, grosorPiramide, grosorPuerta, grosorShard, grosorTorre } from './grosores.ts';
+import { grosorColiseo, grosorEiffel, grosorEmpire, grosorLadera, grosorPagoda, grosorPalau, grosorPiramide, grosorPuerta, grosorShard, grosorTorre } from './grosores.ts';
 
 export interface Mundo {
   semilla: number;
@@ -51,12 +53,14 @@ export interface Mundo {
   coliseo: Coliseo;
   /** La subida de la Gran Pirámide (El Cairo, decisión 079). */
   piramide: Piramide;
+  /** La subida de la pagoda de Asakusa (Tokio, decisión 128). */
+  pagoda: Pagoda;
   /** Dónde se pisa en (x, z) sin pasar de `techo`, en cualquier sitio del mundo (y dónde resbala: solo en el hielo de la montaña). */
   suelo: Suelo;
   /** Por dónde no se puede pasar, en cualquier sitio del mundo. */
   limite: Limite;
-  /** Fragmentos, murciélagos (en el pozo y el Palau), águilas (en la montaña), gallos (en la Torre Eiffel), cuervos (en The Shard), ratas (en Nueva York), gatos (en Roma) y camellos (en El Cairo). */
-  peligros: Peligros & { aguilas: Aguila[]; gallos: Gallo[]; cuervos: Cuervo[]; ratas: Rata[]; gatos: Gato[]; camellos: Camello[] };
+  /** Fragmentos, murciélagos (en el pozo y el Palau), águilas (en la montaña), gallos (en la Torre Eiffel), cuervos (en The Shard), ratas (en Nueva York), gatos (en Roma), camellos (en El Cairo) y grullas (en Tokio). */
+  peligros: Peligros & { aguilas: Aguila[]; gallos: Gallo[]; cuervos: Cuervo[]; ratas: Rata[]; gatos: Gato[]; camellos: Camello[]; grullas: Grulla[] };
 }
 
 export function crearMundo(semilla: number): Mundo {
@@ -69,6 +73,7 @@ export function crearMundo(semilla: number): Mundo {
   const empire = generarEmpire(semilla);
   const coliseo = generarColiseo(semilla);
   const piramide = generarPiramide(semilla);
+  const pagoda = generarPagoda(semilla);
   const limiteLadera = limiteMundo(ladera);
   // La avioneta de la cima, pieza a pieza (decisión 087): sus alas se pisan y no se atraviesan.
   const avioneta = obstaculosCima(ladera);
@@ -97,6 +102,7 @@ export function crearMundo(semilla: number): Mundo {
     empire,
     coliseo,
     piramide,
+    pagoda,
     suelo: Object.assign(
       (x: number, z: number, techo: number) =>
         enMadrid(x, z)
@@ -111,12 +117,14 @@ export function crearMundo(semilla: number): Mundo {
             ? alturaSueloRoma(coliseo, x, z, techo)
           : enElCairo(x, z)
             ? alturaSueloElCairo(piramide, x, z, techo)
+          : enTokio(x, z)
+            ? alturaSueloTokio(pagoda, x, z, techo)
           : enValencia(x, z)
             ? alturaSueloValencia(x, z, techo, palau)
             : Math.max(alturaSueloTorre(tramos, x, z, techo), alturaSueloLadera(ladera, x, z, techo), sueloAvioneta(x, z, techo)),
       // Solo hay hielo en la montaña: en las ciudades, las cuestas (la rampa del Portal) no resbalan.
       {
-        resbala: (x: number, z: number) => !enMadrid(x, z) && !enValencia(x, z) && !enParis(x, z) && !enLondres(x, z) && !enNuevaYork(x, z) && !enRoma(x, z) && !enElCairo(x, z),
+        resbala: (x: number, z: number) => !enMadrid(x, z) && !enValencia(x, z) && !enParis(x, z) && !enLondres(x, z) && !enNuevaYork(x, z) && !enRoma(x, z) && !enElCairo(x, z) && !enTokio(x, z),
         // Lo grueso de cada saliente (decisión 084): su canto choca y, saltando por debajo, la cabeza.
         grosor: (x: number, z: number, arriba: number) =>
           enMadrid(x, z)
@@ -131,13 +139,15 @@ export function crearMundo(semilla: number): Mundo {
                     ? grosorColiseo(coliseo, x, z, arriba)
                     : enElCairo(x, z)
                       ? grosorPiramide(piramide, x, z, arriba)
+                      : enTokio(x, z)
+                        ? grosorPagoda(pagoda, x, z, arriba)
                       : enValencia(x, z)
                         ? grosorPalau(palau, x, z, arriba) || grosorAvionetaValencia(x, z, arriba)
                         : grosorTorre(tramos, x, z, arriba) || grosorLadera(ladera, x, z, arriba) || grosorAvioneta(x, z, arriba),
       },
     ),
     limite: (p, y, a) =>
-      enMadrid(p.x, p.z) ? limiteMadridConPuerta(p, y, a) : enParis(p.x, p.z) ? limiteEiffelMundo(p, y, a) ?? limiteParisConPortal(p, y) : enLondres(p.x, p.z) ? limiteLondres(p, y, a) : enNuevaYork(p.x, p.z) ? limiteNuevaYork(p, y, a) : enRoma(p.x, p.z) ? limiteRoma(p, y, a) : enElCairo(p.x, p.z) ? limiteElCairo(p, y, a) : enValencia(p.x, p.z) ? limiteValencia(p, y) : limiteMontana(p, y),
+      enMadrid(p.x, p.z) ? limiteMadridConPuerta(p, y, a) : enParis(p.x, p.z) ? limiteEiffelMundo(p, y, a) ?? limiteParisConPortal(p, y) : enLondres(p.x, p.z) ? limiteLondres(p, y, a) : enNuevaYork(p.x, p.z) ? limiteNuevaYork(p, y, a) : enRoma(p.x, p.z) ? limiteRoma(p, y, a) : enElCairo(p.x, p.z) ? limiteElCairo(p, y, a) : enTokio(p.x, p.z) ? limiteTokio(p, y, a) : enValencia(p.x, p.z) ? limiteValencia(p, y) : limiteMontana(p, y),
     peligros: {
       fragmentos: [
         ...tramos.flatMap((t) => generarFragmentos(semilla, t)),
@@ -149,6 +159,7 @@ export function crearMundo(semilla: number): Mundo {
         ...generarFragmentosEmpire(semilla, empire, REGLAS.fragmentosPorTramo).map((f) => ({ ...f, ...aMundoNuevaYork(f.x, f.z) })),
         ...generarFragmentosColiseo(semilla, coliseo, REGLAS.fragmentosPorTramo).map((f) => ({ ...f, ...aMundoRoma(f.x, f.z) })),
         ...generarFragmentosPiramide(semilla, piramide, REGLAS.fragmentosPorTramo).map((f) => ({ ...f, ...aMundoElCairo(f.x, f.z) })),
+        ...generarFragmentosPagoda(semilla, pagoda, REGLAS.fragmentosPorTramo).map((f) => ({ ...f, ...aMundoTokio(f.x, f.z) })),
       ],
       // Los de la cueva y la grieta y, en Valencia, los rat penats entre los salientes del Palau.
       murcielagos: [...tramos.flatMap((t) => generarMurcielagos(semilla, t, murcielagosDelTramo(t.indice))), ...generarRatPenats(semilla, palau)],
@@ -164,6 +175,8 @@ export function crearMundo(semilla: number): Mundo {
       gatos: generarGatos(semilla, coliseo),
       // Y en El Cairo, los camellos (por el desierto y por las terrazas de la pirámide).
       camellos: generarCamellos(semilla, piramide),
+      // Y en Tokio, las grullas (por la cara de la pagoda).
+      grullas: generarGrullas(semilla, pagoda),
     },
   };
 }
