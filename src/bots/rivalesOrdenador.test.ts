@@ -39,7 +39,7 @@ describe('rivales del ordenador en la carrera', () => {
       for (const t of llegadas) expect(t).not.toBeNull();
       expect(new Set(llegadas.map((t) => t!.toFixed(1))).size).toBeGreaterThanOrEqual(5);
     }
-  });
+  }, 90000); // 14 subidas enteras (solas, unos 30 s en el portátil)
 
   it('cada uno tiene su ritmo: no llegan juntos y el más tranquilo suele ser el último', () => {
     for (const r of resultados) expect(new Set(r.map((t) => t!.toFixed(1))).size).toBe(3);
