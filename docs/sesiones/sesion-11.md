@@ -1,6 +1,6 @@
 # Sesión 11 · Recargar la página sin perder la carrera
 
-> Desde el 15-dic-2026 · en curso · etiquetas `v1.2.1` y `v1.2.2` · PR #101 a #107 (la versión 1.2.2) y las de la caída lenta y Tokio · decisiones 122 a 129
+> Desde el 15-dic-2026 · en curso · etiquetas `v1.2.1`, `v1.2.2` y `v1.3.0` · PR #101 a #109 y la de la versión 1.3.0 · decisiones 122 a 129
 
 La sesión 10 cerró la versión 1.2.0 con una cosa en «Lo que queda»: si a mitad de la carrera alguien **recargaba la página** (o la cerraba y volvía), entraba en la sala como alguien nuevo. Miraba la etapa en curso, jugaba desde la siguiente y perdía sus puntos. La reconexión de la 119 solo servía si se cortaba la red con la página abierta.
 
@@ -23,6 +23,7 @@ La sesión 10 cerró la versión 1.2.0 con una cosa en «Lo que queda»: si a mi
 - **Caída lenta jugando solo** (127): a partir de 6 m, la caída se frena y la cámara mira desde arriba, para buscar un saliente y agarrarse. En la carrera, no.
 - **Tokio, la pantalla 11** (128): la pagoda de Asakusa al amanecer, entre cerezos. Se descansa en sus tejados, que se pisan inclinados, y entre los salientes planean grullas. La Expedición tiene 11 piezas y acaba aquí; arriba espera el Portal hacia Río.
 - **Tokio, pulida tras probarla** (129): castillo, Shinjuku, Gran Buda, noria, bahía y tren bala; la vendedora, en kimono. La calidad Auto se recupera si el PC estaba ocupado, y en el ordenador los monumentos se ven siempre.
+- **Versión 1.3.0** (18-dic), con la sesión aún abierta: lleva Tokio (128 y 129) y la caída lenta (127), que Gabi probó antes.
 
 ## Comprobaciones
 
