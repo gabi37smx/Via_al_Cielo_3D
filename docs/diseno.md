@@ -505,6 +505,13 @@ Cada una en **su propia rama**: se prueba y, si no convence, no se fusiona y `ma
   - **Resultado**, con `npm run lobo -- 2`: en las 10 pantallas llegan 2 de 2, **0 atravesados** en 4 296 partidas a lo loco, sin atravesar el suelo ni hundirse.
   - **Lo que no hace:** la cámara aún se mete a veces en algo a la salida del pasillo de la montaña (440 m), jugando a lo loco por la explanada, como ya apuntaba el lobo (decisión 093). Y cayendo sin paracaídas desde lo alto del Palau (800-807 m), la concha, que ahí es casi un tejado, aparta el cuerpo casi 1 m por paso: en el juego no pasa, porque al llegar al mirador se lleva el paracaídas y se cae despacio.
 
+- **127 · La caída lenta, jugando solo (18-dic).** Gabi: «que cuando caes de una altura grande caiga como a cámara lenta, para que así puedas ver si hay peldaños a los que cogerse y no caes tanto, por lo menos cuando juegas solo, que no tienes los puntos de vuelta».
+  - **Qué hace:** a partir de **6 m** de caída (más que un doble salto: saltando, todo va como siempre), la caída se frena hasta **8 m/s**. Antes se llegaba a 40 m/s y, por encima de 15, ya no se agarra a los bordes (idea I3): a los 4 m de caer no había nada que hacer. A 8 m/s da tiempo a ver los salientes, a ir hacia uno y a agarrarse.
+  - **No se frena el tiempo, solo la caída.** Los animales, el reloj y el mando van igual: si se frenara todo, el tiempo de la partida dejaría de ser el de verdad. El muñeco mueve los brazos más despacio y **la cámara mira desde más arriba**, para ver lo de debajo.
+  - **Los metros caídos se cuentan igual:** si no se coge nada y se caen más de 90 m, quita los mismos 30 de vida.
+  - **Solo jugando solo y en La Expedición.** En la carrera, no: ya recogen los puntos de control, y todos caen igual. Se quita en **Ajustes** («Caída lenta en las caídas grandes»). Vale para el ranking, como el resto de la partida en solitario.
+  - **Medido** con unas 3 500 caídas en las 10 pantallas (2 torres), yendo tras la caída a por el saliente de debajo más a mano: de media se caen **27 m en vez de 98 en la cueva**, 27 en vez de 185 en la grieta, 27 en vez de 69 en Madrid, 22 en vez de 42 en París y 20 en vez de 43 en Roma. Donde menos ayuda es en Valencia (66 en vez de 73: la concha del Palau aparta de los salientes) y en El Cairo, que es una escalera (16 y 16). Nadie acaba dentro de un bloque.
+
 ## Pendiente
 
 - **Rúbrica de la sesión 8** (release y defensa): aún no está publicada. La semana que viene el profesor publicará una guía y la rúbrica irá saliendo poco a poco, como en los otros proyectos. El 13-dic, las sesiones 5 a 8 de la página del curso siguen «próximamente»: ni rúbrica ni fechas.

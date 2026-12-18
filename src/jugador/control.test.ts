@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { CONFIG } from '../config.ts';
 import { PASO } from '../nucleo/bucle.ts';
 import { RADIO_PARED, TIPOS } from '../reglas/torre.ts';
-import { crearEscalador, cuesta, hayPared, macizoEnElCentro, pasoEscalador, type Escalador, type Ordenes, type Suelo } from './control.ts';
+import { crearEscalador, cuesta, enCaidaGrande, hayPared, macizoEnElCentro, pasoEscalador, type Escalador, type Ordenes, type Suelo } from './control.ts';
 
 const C = CONFIG.escalador;
 const QUIETO: Ordenes = { moverX: 0, moverY: 0, saltar: false, giroCamara: 0 };
@@ -535,6 +535,73 @@ describe('cuestas de hielo (decisión 041)', () => {
     // Con la cámara en giro 0, izquierda (moverX = −1) es −x.
     quieto(e, 60, { ...QUIETO, moverX: -1 });
     expect(e.x).toBeLessThan(-1);
+  });
+});
+
+describe('la caída lenta, jugando solo (decisión 127)', () => {
+  const sinPared = () => null;
+  const LENTA: Ordenes = { ...QUIETO, caidaLenta: true };
+  function caer(altura: number, o: Ordenes, suelo: Suelo = PLANO) {
+    const e = crearEscalador(0, altura, 0);
+    Object.assign(e, { enSuelo: false, saltosAereos: 0 });
+    let aterrizaje = 0;
+    let t = 0;
+    let agarre = false;
+    let maxBajada = 0;
+    for (; t < 60 && !e.enSuelo && !agarre; t += PASO) {
+      const s = pasoEscalador(e, o, suelo, PASO, sinPared);
+      aterrizaje = Math.max(aterrizaje, s.aterrizaje);
+      agarre = s.agarre;
+      maxBajada = Math.max(maxBajada, -e.vy);
+    }
+    return { e, aterrizaje, agarre, maxBajada, t };
+  }
+
+  it('una caída de 100 m va despacio, y los metros caídos se cuentan igual', () => {
+    const normal = caer(100, QUIETO);
+    const lenta = caer(100, LENTA);
+    expect(normal.maxBajada).toBeCloseTo(C.velocidadMaxCaida, 5);
+    expect(lenta.maxBajada).toBeLessThan(20); // lo que coge antes de que le frene
+    expect(lenta.t).toBeGreaterThan(normal.t * 3);
+    expect(lenta.aterrizaje).toBeCloseTo(normal.aterrizaje, 6);
+  });
+
+  it('va a menos de lo que se puede agarrar: un saliente de mucho más abajo salva la caída', () => {
+    expect(C.caidaLentaVelocidad).toBeLessThan(C.agarreCayendo);
+    // Una losa a 60 m, justo delante (hacia −z); se cae desde 100 empujando hacia ella al final.
+    const losa: Suelo = (_x, z, techo) => (z < -0.6 && techo >= 60 ? 60 : techo >= 0 ? 0 : -Infinity);
+    const cae = (caidaLenta: boolean) => {
+      const e = crearEscalador(0, 100, 0);
+      Object.assign(e, { enSuelo: false, saltosAereos: 0, orientacion: Math.PI });
+      for (let i = 0; i < 3000 && !e.enSuelo; i++) {
+        if (pasoEscalador(e, { ...QUIETO, caidaLenta }, losa, PASO, sinPared).agarre) return 'agarrado';
+      }
+      return 'abajo';
+    };
+    expect(cae(false)).toBe('abajo');
+    expect(cae(true)).toBe('agarrado');
+  });
+
+  it('un salto, el doble salto y bajar un saliente van como siempre', () => {
+    // El doble salto desde el suelo, y caer 5 m: igual con la ayuda y sin ella, paso a paso.
+    const a = nuevo();
+    const b = nuevo();
+    for (let i = 0; i < 200; i++) {
+      const saltar = i === 0 || i === 28;
+      pasoEscalador(a, { ...QUIETO, saltar }, PLANO, PASO, sinPared);
+      pasoEscalador(b, { ...LENTA, saltar }, PLANO, PASO, sinPared);
+      expect(b.y).toBe(a.y);
+      expect(enCaidaGrande(b)).toBe(false);
+    }
+    expect(caer(5, LENTA).t).toBe(caer(5, QUIETO).t);
+  });
+
+  it('con el paracaídas abierto manda el paracaídas', () => {
+    const e = crearEscalador(0, 200, 0);
+    Object.assign(e, { enSuelo: false, paracaidas: 'puesto', vy: -20 });
+    for (let i = 0; i < 120; i++) pasoEscalador(e, LENTA, PLANO, PASO, sinPared);
+    expect(e.vy).toBeCloseTo(-C.paracaidasCaida, 6);
+    expect(enCaidaGrande(e)).toBe(false);
   });
 });
 
