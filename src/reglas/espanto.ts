@@ -2,7 +2,7 @@
  * EL LOBO ESPANTA A LAS AVES (decisión 118). Desde el nivel 2 de La
  * Expedición, el lobo ya espantaba a los animales del suelo (decisión 113);
  * a las aves no llegaba, porque él va por el suelo. Ahora AÚLLA: si un
- * murciélago, un águila, un gallo, un cuervo o una grulla se te echa encima y el lobo está
+ * murciélago, un águila, un gallo, un cuervo, una grulla o un tucán se te echa encima y el lobo está
  * cerca, todas las aves de alrededor huyen volando: suben y se alejan de ti,
  * no golpean mientras huyen y, al cabo de unos segundos, vuelven a su vuelo
  * de siempre (por donde iban, sin saltos).
@@ -23,7 +23,7 @@ export const ESPANTO = {
   aleja: 8,
 } as const;
 
-export type TipoAve = 'murcielago' | 'aguila' | 'gallo' | 'cuervo' | 'grulla';
+export type TipoAve = 'murcielago' | 'aguila' | 'gallo' | 'cuervo' | 'grulla' | 'tucan';
 
 /** Una huida: cuándo empezó y hacia dónde (en horizontal, lejos de ti; de largo 1). */
 export interface Huida {

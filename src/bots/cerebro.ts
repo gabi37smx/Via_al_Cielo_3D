@@ -12,6 +12,7 @@ import { BALCONES, CIMA_LONDRES, SOBRE_EL_MIRADOR, SOBRE_LA_CARA as SOBRE_LA_CAR
 import { CIMA_NUEVA_YORK, TERRAZAS, aLocalNuevaYork, aMundoNuevaYork, caraEmpire, zCaraSalienteEmpire, type Empire } from '../reglas/nuevaYork.ts';
 import { CIMA_ROMA, PARADAS_ROMA, aLocalRoma, aMundoRoma, caraRoma, puntoEnParada, zCaraSalienteRoma, type Coliseo } from '../reglas/roma.ts';
 import { CIMA_TOKIO, PARADAS_TOKIO, aLocalTokio, aMundoTokio, alturaEnParada as alturaEnParadaTokio, puntoEnParada as puntoEnParadaTokio, zCaraSalientePagoda, type Pagoda } from '../reglas/tokio.ts';
+import { CIMA_RIO, PARADAS_RIO, aLocalRio, aMundoRio, puntoEnParada as puntoEnParadaRio, zCaraSalienteCorcovado, type Corcovado } from '../reglas/rio.ts';
 import { CIMA_EL_CAIRO, PARADAS_EL_CAIRO, aLocalElCairo, aMundoElCairo, puntoEnParada as puntoEnParadaElCairo, zCaraSalientePiramide, type Piramide } from '../reglas/elCairo.ts';
 import { hayPared, type Escalador, type Ordenes, type Suelo } from '../jugador/control.ts';
 import type { Limite } from '../reglas/ladera.ts';
@@ -281,6 +282,21 @@ export function siguienteObjetivoPiramide(e: Escalador, t: Piramide, apoyo: numb
     return { ...aMundoElCairo(u, z), y: s.y };
   }
   return { ...aMundoElCairo(Math.min(Math.max(yo.x, -12), 12), puntoEnParadaElCairo(parada)), y: parada };
+}
+
+/** En el Corcovado (decisión 130): igual, y al acabar cada trozo, su mirador o la terraza. */
+export function siguienteObjetivoCorcovado(e: Escalador, t: Corcovado, apoyo: number): Objetivo {
+  const yo = aLocalRio(e.x, e.z);
+  const s = t.salientes.find((x) => x.y > apoyo + 0.3);
+  const parada = PARADAS_RIO.find((y) => y > apoyo + 0.3) ?? CIMA_RIO;
+  if (s && s.y < parada) {
+    const zc = zCaraSalienteCorcovado(s);
+    const margen = Math.min(0.6, s.ancho / 2 - 0.1);
+    const u = Math.min(Math.max(yo.x, s.u - s.ancho / 2 + margen), s.u + s.ancho / 2 - margen);
+    const z = Math.min(Math.max(yo.z, zc - s.fondo + Math.min(0.6, s.fondo / 2 - 0.1)), zc - 0.4);
+    return { ...aMundoRio(u, z), y: s.y };
+  }
+  return { ...aMundoRio(Math.min(Math.max(yo.x, -12), 12), puntoEnParadaRio(parada)), y: parada };
 }
 
 /**

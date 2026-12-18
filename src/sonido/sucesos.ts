@@ -53,6 +53,7 @@ export const SONIDOS = [
   'gato',
   'camello',
   'grulla',
+  'tucan',
   'aullido',
   'ladrido',
 ] as const;
@@ -127,6 +128,10 @@ export function sonidosDelPaso(o: Oido, r: PasoCorredor, e: Escalador, paso: num
     } else if (j.tipo === 'golpe' && j.animal === 'camello') {
       tocar('golpe');
       tocar('camello');
+      tocar('au');
+    } else if (j.tipo === 'golpe' && j.animal === 'tucan') {
+      tocar('golpe');
+      tocar('tucan');
       tocar('au');
     } else if (j.tipo === 'golpe' && j.animal === 'grulla') {
       tocar('golpe');

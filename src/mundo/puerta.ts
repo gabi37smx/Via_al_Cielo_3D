@@ -354,9 +354,10 @@ function aroPlano(dentro: number, fuera: number, fondo: number): THREE.BufferGeo
 /**
  * El Portal: la rampa, el anillo en sus soportes, las marcas de las ciudades,
  * el diafragma que lo cierra, la superficie y el estallido. `visitadas`:
- * cuántas ciudades están encendidas. `animar` recibe cómo va la apertura.
+ * cuántas ciudades están encendidas; `cual`: qué tanda de marcas enseña (si no,
+ * la de la próxima ciudad). `animar` recibe cómo va la apertura.
  */
-export function crearPortal(visitadas: number): { grupo: THREE.Group; animar(t: number, fase: FaseApertura): void } {
+export function crearPortal(visitadas: number, cual?: number): { grupo: THREE.Group; animar(t: number, fase: FaseApertura): void } {
   const grupo = new THREE.Group();
   grupo.name = 'portal';
   const H = TORRES.alto;
@@ -400,7 +401,7 @@ export function crearPortal(visitadas: number): { grupo: THREE.Group; animar(t: 
   // Las marcas, INCRUSTADAS en el aro: un triángulo de metal cobrizo (dorado tirando a
   // rojizo) que sale un poco por las dos caras y apunta al centro; su letra, en el aro,
   // por fuera. En un arco que deja libre abajo lo que tapa la rampa (anguloMarca).
-  const tanda = marcasPortal(visitadas);
+  const tanda = marcasPortal(visitadas, cual);
   const marcas = tanda.ciudades.map((c) => c?.marca ?? '');
   const encendidas: THREE.BufferGeometry[] = [];
   const apagadas: THREE.BufferGeometry[] = [];

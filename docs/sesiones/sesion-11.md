@@ -24,6 +24,7 @@ La sesión 10 cerró la versión 1.2.0 con una cosa en «Lo que queda»: si a mi
 - **Tokio, la pantalla 11** (128): la pagoda de Asakusa al amanecer, entre cerezos. Se descansa en sus tejados, que se pisan inclinados, y entre los salientes planean grullas. La Expedición tiene 11 piezas y acaba aquí; arriba espera el Portal hacia Río.
 - **Tokio, pulida tras probarla** (129): castillo, Shinjuku, Gran Buda, noria, bahía y tren bala; la vendedora, en kimono. La calidad Auto se recupera si el PC estaba ocupado, y en el ordenador los monumentos se ven siempre.
 - **Versión 1.3.0** (18-dic), con la sesión aún abierta: lleva Tokio (128 y 129) y la caída lenta (127), que Gabi probó antes.
+- **Río, la pantalla 12** (130): el Corcovado al atardecer de carnaval, con miradores para descansar y el Cristo arriba; tucanes rápidos, en grupitos; Dandara, la del açaí, vestida de carnaval. La Expedición tiene 12 piezas y acaba aquí; el bloque «Europa II» queda completo.
 
 ## Comprobaciones
 
@@ -38,6 +39,7 @@ La sesión 10 cerró la versión 1.2.0 con una cosa en «Lo que queda»: si a mi
 - [x] La caída lenta (127): 4 pruebas nuevas en `jugador/control.test.ts` (**666**), unas 3 500 caídas medidas en las 10 pantallas (en la cueva, de 98 m de media a 27) y capturas en París y en la cueva.
 - [x] Tokio (128): `npm run simular -- 20 - 11`, 20/20; `npm run lobo -- 3 11`, 3/3 y sin fallos en 552 partidas a lo loco; 16 pruebas nuevas (`reglas/tokio.test.ts` y `reglas/grullas.test.ts`); `npm run sonidos` (la grulla y la música) y `npm run medir` (125 llamadas de dibujo, 141 000 triángulos); capturas de la llegada, la subida, los tejados, la terraza con el Portal abierto, el viaje y el puesto de dango.
 - [x] Tokio pulida (129): 2 pruebas nuevas de la calidad Auto; medido con la tarjeta gráfica de verdad, a 60 fps, pierde 1-3 fotogramas de 722 (París, 2); capturas de cada monumento y del kimono.
+- [x] Río (130): `npm run simular -- 20 - 12`, 20/20 (55 s de media, 1,9 golpes); `npm run lobo -- 3 12`, 3/3 y sin fallos en 576 partidas a lo loco; 16 pruebas nuevas (**704**); `npm run sonidos` (el tucán y la samba); 118 llamadas de dibujo y 221 000 triángulos; con la tarjeta gráfica de verdad, a 60 fps, pierde 0-2 fotogramas de 721, como Tokio; capturas de la llegada, las casas, la subida, los miradores, la terraza hacia los cuatro lados, el viaje, la vendedora y el final.
 
 ## Qué se le pidió a la IA
 
@@ -53,6 +55,7 @@ La sesión 10 cerró la versión 1.2.0 con una cosa en «Lo que queda»: si a mi
 10. Con la 1.2.2 ya bien (18-dic): «cuando caes de una altura grande, que caiga como a cámara lenta, para que así puedas ver si hay peldaños a los que cogerse… por lo menos cuando juegas solo».
 11. «Empieza con Tokio» (18-dic). Entre las opciones que le di: la pagoda de Asakusa, amanecer rosa y cerezos, grullas y una pieza más del Sello, la 11.
 12. Tras probarla: «no se ve ningún monumento más de Tokio», «el tendero con traje típico, sin el casco», «se ve como a trompicones» y «sigue para que quede perfecto».
+13. «Publica la 1.3.0 y luego empieza con Río» (18-dic). Entre las opciones que le di: el Corcovado y el Cristo, atardecer de carnaval, tucanes y açaí.
 
 ## Qué falló y cómo se arregló
 
@@ -72,6 +75,7 @@ La sesión 10 cerró la versión 1.2.0 con una cosa en «Lo que queda»: si a mi
 - **El juego no arrancaba** al programar la caída lenta (127): el aviso se usaba antes de declararse. Las 666 pruebas pasaban (miran la lógica, no `main.ts`); lo vio la captura.
 
 - **Los trompicones de Tokio eran de la IA** (129): mientras Gabi jugaba, corría la prueba en red en su PC. Al mirar por qué, salieron dos fallos del juego: la calidad Auto no se recuperaba nunca y, en Baja, desaparecían los monumentos.
+- **Río, al mirarlo en las capturas** (130): la roca parecía madera (la textura seguía la forma de la montaña y las vetas salían torcidas), el Cristo era tan alto (42 m) que desde la terraza no se le veían ni la cabeza ni los brazos, y la balaustrada tapaba Maracanã y la catedral. Ahora las vetas caen a plomo, el Cristo mide 27 m y lo bajo está a más de 430 m. Las pruebas no ven nada de esto: hay que mirarlo.
 
 ## Lo que queda
 

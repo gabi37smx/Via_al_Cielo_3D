@@ -17,6 +17,7 @@ import { AIRE, posicionAguila, type Aguila } from './aire.ts';
 import { GALLOS, posicionGallo, type Gallo } from './gallos.ts';
 import { CUERVOS, posicionCuervo, type Cuervo } from './cuervos.ts';
 import { GRULLAS, posicionGrulla, type Grulla } from './grullas.ts';
+import { TUCANES, posicionTucan, type Tucan } from './tucanes.ts';
 import { RATAS, muerdeRata, type Rata } from './ratas.ts';
 import { GATOS, aranaGato, type Gato } from './gatos.ts';
 import { CAMELLOS, golpeaCamello, type Camello } from './camellos.ts';
@@ -228,7 +229,7 @@ export interface Partida {
 export type Jugada =
   | { tipo: 'fragmento'; id: number; enTramo: number }
   | { tipo: 'vidaExtra'; cantidad: number }
-  | { tipo: 'golpe'; danio: number; animal: 'murcielago' | 'aguila' | 'oso' | 'gallo' | 'cuervo' | 'rata' | 'gato' | 'camello' | 'grulla' }
+  | { tipo: 'golpe'; danio: number; animal: 'murcielago' | 'aguila' | 'oso' | 'gallo' | 'cuervo' | 'rata' | 'gato' | 'camello' | 'grulla' | 'tucan' }
   | { tipo: 'caida'; metros: number; danio: number }
   | { tipo: 'rescateCaida'; metros: number }
   | { tipo: 'fin' };
@@ -256,6 +257,8 @@ export interface Peligros {
   camellos?: Camello[];
   /** Las grullas de Tokio (reglas/grullas.ts); sin ellas, ninguna. */
   grullas?: Grulla[];
+  /** Los tucanes de Río (reglas/tucanes.ts); sin ellos, ninguno. */
+  tucanes?: Tucan[];
   /** Lo que se han desviado de su recta a por este jugador las ratas, los gatos y los camellos (su acecho, decisión 112); sin él, ninguno. */
   desvios?: Desvios;
   /** Las aves que ha espantado el lobo de este jugador (decisión 118): mientras huyen, no golpean. Sin ellas, ninguna. */
@@ -273,7 +276,7 @@ export interface AveCerca {
 }
 
 /**
- * Las aves (murciélagos, águilas, gallos, cuervos y grullas) a menos de `radio` m de
+ * Las aves (murciélagos, águilas, gallos, cuervos, grullas y tucanes) a menos de `radio` m de
  * `punto`, de la más cerca a la más lejos, sin las que ya huyen (decisión 118).
  */
 export function avesCerca(mundo: Peligros, tiempo: number, punto: Punto, radio: number): AveCerca[] {
@@ -293,6 +296,7 @@ export function avesCerca(mundo: Peligros, tiempo: number, punto: Punto, radio: 
   mirar('gallo', mundo.gallos, posicionGallo);
   mirar('cuervo', mundo.cuervos, posicionCuervo);
   mirar('grulla', mundo.grullas, posicionGrulla);
+  mirar('tucan', mundo.tucanes, posicionTucan);
   return hay.sort((a, b) => a.distancia - b.distancia);
 }
 
@@ -438,6 +442,21 @@ export function pasoPartida(p: Partida, s: Situacion, mundo: Peligros, paso: num
         p.invulnerable = REGLAS.invulnerabilidad;
         p.golpes++;
         jugadas.push({ tipo: 'golpe', danio: GRULLAS.danio, animal: 'grulla' });
+        break;
+      }
+    }
+  }
+
+  // Tucanes (decisión 130): igual; van en grupitos, y con la protección de después de un golpe el grupo quita una vez.
+  if (p.invulnerable === 0) {
+    for (const [i, g] of (mundo.tucanes ?? []).entries()) {
+      if (Math.abs(g.y - cuerpo.y) > 3) continue;
+      if (huyendo(mundo.espantadas, claveAve('tucan', i), p.tiempo)) continue;
+      if (distancia(cuerpo, posicionTucan(g, p.tiempo)) <= TUCANES.radioGolpe) {
+        danar(p, TUCANES.danio);
+        p.invulnerable = REGLAS.invulnerabilidad;
+        p.golpes++;
+        jugadas.push({ tipo: 'golpe', danio: TUCANES.danio, animal: 'tucan' });
         break;
       }
     }

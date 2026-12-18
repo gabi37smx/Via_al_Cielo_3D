@@ -20,7 +20,7 @@ import { grosorLadera, grosorPalau, grosorPuerta, grosorTorre } from '../reglas/
 import { INDICE_LADERA, alturaSueloLadera, conCrampones, generarLadera, limiteMundo, salidaLadera, type Ladera, type Limite } from '../reglas/ladera.ts';
 import { generarFragmentosLadera } from '../reglas/partida.ts';
 import { alturaSuelo, generarTramo, puntoDeSalida } from '../reglas/torre.ts';
-import { crearCerebro, siguienteObjetivoColiseo, siguienteObjetivoPagoda, siguienteObjetivoPiramide, siguienteObjetivoEiffel, siguienteObjetivoEmpire, siguienteObjetivoShard, siguienteObjetivoLadera, siguienteObjetivoPalau, siguienteObjetivoPuerta, type Cerebro } from './cerebro.ts';
+import { crearCerebro, siguienteObjetivoColiseo, siguienteObjetivoCorcovado, siguienteObjetivoPagoda, siguienteObjetivoPiramide, siguienteObjetivoEiffel, siguienteObjetivoEmpire, siguienteObjetivoShard, siguienteObjetivoLadera, siguienteObjetivoPalau, siguienteObjetivoPuerta, type Cerebro } from './cerebro.ts';
 import { INDICE_PARIS, generarFragmentosEiffel, zCaraSaliente } from '../reglas/eiffel.ts';
 import { generarGallos } from '../reglas/gallos.ts';
 import { INDICE_LONDRES, aMundoLondres, generarFragmentosShard, zCaraSalienteShard } from '../reglas/londres.ts';
@@ -31,6 +31,8 @@ import { INDICE_ROMA, aMundoRoma, generarFragmentosColiseo, zCaraSalienteRoma } 
 import { generarGatos } from '../reglas/gatos.ts';
 import { INDICE_TOKIO, aMundoTokio, generarFragmentosPagoda, zCaraSalientePagoda } from '../reglas/tokio.ts';
 import { generarGrullas } from '../reglas/grullas.ts';
+import { INDICE_RIO, aMundoRio, generarFragmentosCorcovado, zCaraSalienteCorcovado } from '../reglas/rio.ts';
+import { generarTucanes } from '../reglas/tucanes.ts';
 import { INDICE_EL_CAIRO, aMundoElCairo, generarFragmentosPiramide, zCaraSalientePiramide } from '../reglas/elCairo.ts';
 import { generarCamellos } from '../reglas/camellos.ts';
 import { aMundoParis } from '../reglas/paris.ts';
@@ -93,6 +95,25 @@ interface Escenario {
 }
 
 function escenario(semilla: number, indice: number, murcielagos?: number): Escenario {
+  if (indice === INDICE_RIO) {
+    // El Corcovado (Río): se sale del pie de la montaña, delante de la cara sur, con el mundo entero y sus grupitos de tucanes.
+    const m = crearMundo(semilla);
+    const t = m.corcovado;
+    const s = t.salientes[0]!;
+    return {
+      base: t.base,
+      rellano: t.rellano,
+      suelo: m.suelo,
+      limite: m.limite,
+      peligros: {
+        fragmentos: generarFragmentosCorcovado(semilla, t, REGLAS.fragmentosPorTramo).map((f) => ({ ...f, ...aMundoRio(f.x, f.z) })),
+        murcielagos: [],
+        tucanes: generarTucanes(semilla, t, murcielagos),
+      },
+      salida: aMundoRio(s.u, zCaraSalienteCorcovado(s) - 9),
+      cerebro: crearCerebro((es, apoyo) => siguienteObjetivoCorcovado(es, t, apoyo)),
+    };
+  }
   if (indice === INDICE_TOKIO) {
     // La pagoda de Asakusa (Tokio): se sale del recinto del templo, delante de la cara sur, con el mundo entero y sus grullas.
     const m = crearMundo(semilla);

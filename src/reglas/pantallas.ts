@@ -20,7 +20,8 @@ import { CIMA_NUEVA_YORK, INDICE_NUEVA_YORK, TERRAZAS, aMundoNuevaYork, puntoEnT
 import { CIMA_ROMA, DESCANSOS_ROMA, INDICE_ROMA, aMundoRoma, puntoEnParada as puntoEnParadaRoma, zCaraSalienteRoma, PARADAS_ROMA } from './roma.ts';
 import { CIMA_EL_CAIRO, INDICE_EL_CAIRO, PARADAS_EL_CAIRO, aMundoElCairo, puntoEnParada as puntoEnParadaElCairo, zCaraSalientePiramide } from './elCairo.ts';
 import { CIMA_TOKIO, INDICE_TOKIO, PARADAS_TOKIO, aMundoTokio, alturaEnParada as alturaEnParadaTokio, puntoEnParada as puntoEnParadaTokio, zCaraSalientePagoda } from './tokio.ts';
-import { siguienteObjetivo, siguienteObjetivoColiseo, siguienteObjetivoPagoda, siguienteObjetivoPiramide, siguienteObjetivoEiffel, siguienteObjetivoEmpire, siguienteObjetivoShard, siguienteObjetivoLadera, siguienteObjetivoPalau, siguienteObjetivoPuerta, type Objetivo } from '../bots/cerebro.ts';
+import { CIMA_RIO, INDICE_RIO, PARADAS_RIO, aMundoRio, puntoEnParada as puntoEnParadaRio, zCaraSalienteCorcovado } from './rio.ts';
+import { siguienteObjetivo, siguienteObjetivoColiseo, siguienteObjetivoCorcovado, siguienteObjetivoPagoda, siguienteObjetivoPiramide, siguienteObjetivoEiffel, siguienteObjetivoEmpire, siguienteObjetivoShard, siguienteObjetivoLadera, siguienteObjetivoPalau, siguienteObjetivoPuerta, type Objetivo } from '../bots/cerebro.ts';
 import { PLATAFORMAS, SOBRE_LA_CARA, caraEiffel, zCaraSaliente } from './eiffel.ts';
 import { aMundoParis } from './paris.ts';
 import { aMundo, alturaEnSaliente, centroSaliente, dCara, ejes, type Ladera, RADIO_COLINA } from './ladera.ts';
@@ -46,7 +47,7 @@ export const NOMBRES_BLOQUES = ['Naturaleza', 'España y París', 'Europa I', 'E
 export const ESTRELLAS = { alturas: [3.2, 4.6, 6], radio: REGLAS.radioRecoger } as const;
 
 /** Cómo se pasa de una pantalla a la siguiente. */
-export type Transicion = 'ninguna' | 'avioneta' | 'tren' | 'portal' | 'portalLondres' | 'portalNuevaYork' | 'portalRoma' | 'portalElCairo' | 'portalTokio';
+export type Transicion = 'ninguna' | 'avioneta' | 'tren' | 'portal' | 'portalLondres' | 'portalNuevaYork' | 'portalRoma' | 'portalElCairo' | 'portalTokio' | 'portalRio';
 
 export const PUNTOS_DE_CONTROL = {
   /** Cuántos tramos iguales hace cada pantalla: 4 (3 puntos y la meta), cada 55 m en la montaña y cada 37,5 m en las ciudades (decisión 097). */
@@ -296,7 +297,27 @@ export function crearPantallas(m: Mundo): Pantalla[] {
         ...PARADAS_TOKIO.slice(0, -1).map((y) => ({ ...aMundoTokio(0, puntoEnParadaTokio(y)), y: alturaEnParadaTokio(y) })),
       ].sort((a, b) => a.y - b.y),
       objetivo: (es, apoyo) => siguienteObjetivoPagoda(es, m.pagoda, apoyo),
-      // De momento la última (Río llegará por el Portal de la terraza).
+      // A Río, por el Portal de la terraza (decisión 130).
+      transicion: 'portalRio',
+    },
+    {
+      indice: INDICE_RIO,
+      nombre: ESCENARIOS[INDICE_RIO],
+      lugar: 'rio',
+      base: m.corcovado.base,
+      meta: m.corcovado.rellano,
+      // Al pie de la montaña, delante de su cara sur y de su primer saliente, mirando a ella (+z).
+      salida: (puesto) => ({ ...aMundoRio(m.corcovado.salientes[0]!.u + lado(puesto), zCaraSalienteCorcovado(m.corcovado.salientes[0]!) - 9 - atras(puesto)), y: m.corcovado.base, orientacion: 0 }),
+      // En la terraza de arriba, justo detrás del borde.
+      puntoDeMeta: { ...aMundoRio(-6, puntoEnParadaRio(CIMA_RIO)), y: CIMA_RIO },
+      estrellas: [-12, -6, 0].map((x, i) => ({ ...aMundoRio(x, puntoEnParadaRio(CIMA_RIO) + 1), y: CIMA_RIO + ESTRELLAS.alturas[i]! })),
+      // Los salientes y los tres miradores.
+      apoyos: [
+        ...m.corcovado.salientes.map((s) => ({ ...aMundoRio(s.u, zCaraSalienteCorcovado(s) - s.fondo / 2), y: s.y })),
+        ...PARADAS_RIO.slice(0, -1).map((y) => ({ ...aMundoRio(0, puntoEnParadaRio(y)), y })),
+      ].sort((a, b) => a.y - b.y),
+      objetivo: (es, apoyo) => siguienteObjetivoCorcovado(es, m.corcovado, apoyo),
+      // De momento la última (Sídney llegará por el Portal de la terraza).
       transicion: 'ninguna',
     },
   ];

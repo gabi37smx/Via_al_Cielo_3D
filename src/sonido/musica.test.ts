@@ -14,7 +14,8 @@ describe('la música de cada escena (decisión 057)', () => {
     expect(estiloDelTramo(8)).toBe('roma');
     expect(estiloDelTramo(9)).toBe('elcairo');
     expect(estiloDelTramo(10)).toBe('tokio');
-    expect(estiloDelTramo(99)).toBe('tokio');
+    expect(estiloDelTramo(11)).toBe('rio');
+    expect(estiloDelTramo(99)).toBe('rio');
   });
 
   it('cada estilo, con sus instrumentos y su compás: el de la ciudad', () => {
@@ -81,6 +82,8 @@ describe('la música de cada escena (decisión 057)', () => {
     expect(ARCHIVO_MUSICA.roma).toBe(ARCHIVO_MUSICA.nuevayork);
     expect(ARCHIVO_MUSICA.elcairo).toBe('musica/elcairo-tokio.mp3');
     expect(ARCHIVO_MUSICA.tokio).toBe(ARCHIVO_MUSICA.elcairo);
+    // Río aún no tiene canción suya: suena la samba que compone el juego (decisión 130).
+    expect(ARCHIVO_MUSICA.rio).toBeNull();
     const archivos = Object.values(ARCHIVO_MUSICA).filter((a) => a !== null);
     expect(new Set(archivos).size).toBe(6);
     for (const a of archivos) expect(a).toMatch(/^musica\/[a-z-]+\.mp3$/);

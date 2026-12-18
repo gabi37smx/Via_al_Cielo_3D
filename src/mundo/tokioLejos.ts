@@ -23,8 +23,7 @@
  * Marco de Tokio: y = 0 el suelo (1710 m), la pagoda en el origen.
  */
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { barra, caja, cupula, encimaDe, juntar, mate, plano } from './formas.ts';
+import { barra, caja, cupula, encimaDe, fundir, juntar, mate, plano } from './formas.ts';
 
 /** Dónde está cada cosa (marco de Tokio). Todo a menos de 1000 m de donde se anda: la cámara no ve más lejos. */
 export const FUJI = { x: 350, z: 620, radio: 330, alto: 190 } as const;
@@ -430,21 +429,6 @@ function crearPuenteArcoiris(): THREE.Mesh[] {
     }
   for (const x of [B.x0 - 220, B.x0 - 150, B.x0 - 80, B.x0, B.x1, B.x1 + 80, B.x1 + 150, B.x1 + 220]) blanco.push(caja(x - 2.2, x + 2.2, 0, B.alto - 2, z - 5, z + 5));
   return [new THREE.Mesh(juntar(blanco), mate(0xf4f2f8))];
-}
-
-/** Junta mallas de color liso en una sola, con el color de cada una en los vértices: una llamada de dibujo para todas. */
-function fundir(mallas: THREE.Mesh[]): THREE.Mesh {
-  const piezas = mallas.map((m) => {
-    const g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry;
-    g.deleteAttribute('uv');
-    const c = (m.material as THREE.MeshStandardMaterial).color;
-    const n = g.attributes.position!.count;
-    const color = new Float32Array(n * 3);
-    for (let i = 0; i < n; i++) c.toArray(color, i * 3);
-    g.setAttribute('color', new THREE.BufferAttribute(color, 3));
-    return g;
-  });
-  return new THREE.Mesh(mergeGeometries(piezas), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 }));
 }
 
 /** El tren bala: cada cuánto pasa (s), a qué velocidad (m/s) y desde qué x entra (m). */

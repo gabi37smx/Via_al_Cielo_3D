@@ -234,10 +234,12 @@ export const MARCAS_POR_TANDA = 9;
  * tanda de 9 en la que está la siguiente ciudad adonde se va. Al completar
  * una tanda (después de Río), el anillo pasa a la siguiente (de Sídney en
  * adelante). En la última sobran huecos: van vacíos (null).
+ * `cual`: esa tanda, aunque ya esté completa (el Portal por el que se llega a
+ * Río, con sus 9 marcas encendidas; decisión 130).
  */
-export function marcasPortal(visitadas: number): { tanda: number; ciudades: (Ciudad | null)[]; encendidas: number } {
+export function marcasPortal(visitadas: number, cual?: number): { tanda: number; ciudades: (Ciudad | null)[]; encendidas: number } {
   const ultima = Math.ceil(CIUDADES.length / MARCAS_POR_TANDA) - 1;
-  const tanda = Math.min(Math.floor(Math.max(visitadas, 0) / MARCAS_POR_TANDA), ultima);
+  const tanda = cual ?? Math.min(Math.floor(Math.max(visitadas, 0) / MARCAS_POR_TANDA), ultima);
   const desde = tanda * MARCAS_POR_TANDA;
   const ciudades = Array.from({ length: MARCAS_POR_TANDA }, (_, i) => CIUDADES[desde + i] ?? null);
   return { tanda, ciudades, encendidas: Math.min(Math.max(visitadas - desde, 0), MARCAS_POR_TANDA) };
