@@ -257,7 +257,7 @@ export const ES = {
   mandoDerecho: 'Stick derecho',
   hacerMandoDerecho: 'girar la cámara',
   elObjetivo: 'El objetivo',
-  objetivo1: 'Sube lo más alto que puedas, de la cueva a las ciudades del mundo: cada pantalla son 220 m. Salta de saliente en saliente; si te quedas corto, te agarras al borde y trepas.',
+  objetivo1: 'Sube lo más alto que puedas, de la cueva a las ciudades del mundo: en la naturaleza cada pantalla son 220 m; en las ciudades, 150. Salta de saliente en saliente; si te quedas corto, te agarras al borde y trepas.',
   objetivo2: 'Empiezas con el 100 % de vida. Los animales te quitan vida y una caída de más de 90 m, el 30 %. En cada pantalla hay 3 fragmentos de código: con los 3, +25 % de vida (y en las ciudades del Portal, de Madrid a Río, son su llave).',
   controles: 'Controles',
   conTeclado: 'Con teclado',

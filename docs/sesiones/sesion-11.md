@@ -1,6 +1,6 @@
 # Sesión 11 · Recargar la página sin perder la carrera
 
-> Desde el 15-dic-2026 · en curso · etiquetas `v1.2.1`, `v1.2.2` y `v1.3.0` · PR #101 a #109 y la de la versión 1.3.0 · decisiones 122 a 129
+> Desde el 15-dic-2026 · en curso · etiquetas `v1.2.1`, `v1.2.2` y `v1.3.0` · PR #101 a #111 (la versión 1.4.0) · decisiones 122 a 130
 
 La sesión 10 cerró la versión 1.2.0 con una cosa en «Lo que queda»: si a mitad de la carrera alguien **recargaba la página** (o la cerraba y volvía), entraba en la sala como alguien nuevo. Miraba la etapa en curso, jugaba desde la siguiente y perdía sus puntos. La reconexión de la 119 solo servía si se cortaba la red con la página abierta.
 
@@ -25,6 +25,7 @@ La sesión 10 cerró la versión 1.2.0 con una cosa en «Lo que queda»: si a mi
 - **Tokio, pulida tras probarla** (129): castillo, Shinjuku, Gran Buda, noria, bahía y tren bala; la vendedora, en kimono. La calidad Auto se recupera si el PC estaba ocupado, y en el ordenador los monumentos se ven siempre.
 - **Versión 1.3.0** (18-dic), con la sesión aún abierta: lleva Tokio (128 y 129) y la caída lenta (127), que Gabi probó antes.
 - **Río, la pantalla 12** (130): el Corcovado al atardecer de carnaval, con miradores para descansar y el Cristo arriba; tucanes rápidos, en grupitos; Dandara, la del açaí, vestida de carnaval. La Expedición tiene 12 piezas y acaba aquí; el bloque «Europa II» queda completo.
+- **Versión 1.4.0** (18-dic), con la sesión aún abierta: lleva Río (130), que Gabi probó antes. Repasado el menú: todo tenía ya las 12 pantallas; solo «Cómo se juega» decía que todas miden 220 m (las ciudades, 150).
 
 ## Comprobaciones
 

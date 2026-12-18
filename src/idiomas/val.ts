@@ -252,7 +252,7 @@ export const VAL: Textos = {
   mandoDerecho: 'Palanca dreta',
   hacerMandoDerecho: 'girar la càmera',
   elObjetivo: "L'objectiu",
-  objetivo1: 'Puja el més alt que pugues, de la cova a les ciutats del món: cada pantalla són 220 m. Salta de sortint en sortint; si et quedes curt, t’agafes a la vora i escales.',
+  objetivo1: 'Puja el més alt que pugues, de la cova a les ciutats del món: en la natura cada pantalla són 220 m; a les ciutats, 150. Salta de sortint en sortint; si et quedes curt, t’agafes a la vora i escales.',
   objetivo2: 'Comences amb el 100 % de vida. Els animals et lleven vida i una caiguda de més de 90 m, el 30 %. En cada pantalla hi ha 3 fragments de codi: amb els 3, +25 % de vida (i a les ciutats del Portal, de Madrid a Rio, són la seua clau).',
   controles: 'Controls',
   conTeclado: 'Amb teclat',

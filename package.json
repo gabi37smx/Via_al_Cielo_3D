@@ -1,7 +1,7 @@
 {
   "name": "via-al-cielo-3d",
   "private": true,
-  "version": "1.3.0",
+  "version": "1.4.0",
   "description": "Vía al Cielo 3D: sube de la cueva a la cima y, por los Portales, de ciudad en ciudad.",
   "author": "gabi37smx",
   "main": "escritorio/principal.cjs",

@@ -252,7 +252,7 @@ export const EN: Textos = {
   mandoDerecho: 'Right stick',
   hacerMandoDerecho: 'turn the camera',
   elObjetivo: 'The goal',
-  objetivo1: 'Climb as high as you can, from the cave to the cities of the world: each screen is 220 m. Jump from ledge to ledge; if you fall short, you grab the edge and climb up.',
+  objetivo1: 'Climb as high as you can, from the cave to the cities of the world: each screen is 220 m in the wild and 150 m in the cities. Jump from ledge to ledge; if you fall short, you grab the edge and climb up.',
   objetivo2: 'You start with 100 % health. Animals hurt you, and a fall of more than 90 m takes 30 %. Each screen has 3 code fragments: get all 3 for +25 % health (and in the Portal cities, from Madrid to Rio, they are its key).',
   controles: 'Controls',
   conTeclado: 'With a keyboard',
