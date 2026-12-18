@@ -706,8 +706,8 @@ export const ARCHIVO_MUSICA: Record<Estilo, string | null> = {
   // El Cairo y Tokio (decisión 128): la canción que Gabi generó para las dos.
   elcairo: 'musica/elcairo-tokio.mp3',
   tokio: 'musica/elcairo-tokio.mp3',
-  // Río (decisión 130): Gabi aún no tiene su canción; de momento, la compuesta (una samba).
-  rio: null,
+  // Río (decisión 130): la canción que Gabi generó para Río y Sídney, que será la siguiente.
+  rio: 'musica/rio-sidney.mp3',
 };
 
 /** La escena de cada tramo (0 = la cueva…). */

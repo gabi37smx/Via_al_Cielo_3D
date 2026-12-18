@@ -73,7 +73,7 @@ describe('la música de cada escena (decisión 057)', () => {
     }
   }, 20000);
 
-  it('la música de Gabi: un archivo por zona (cuevas, montaña, Valencia y Madrid, París y Londres, Nueva York y Roma, El Cairo y Tokio)', () => {
+  it('la música de Gabi: un archivo por zona (cuevas, montaña, Valencia y Madrid, París y Londres, Nueva York y Roma, El Cairo y Tokio, Río)', () => {
     // Que existan y se decodifiquen lo comprueba `npm run sonidos` (en el navegador).
     expect(ARCHIVO_MUSICA.cueva).toBe(ARCHIVO_MUSICA.grieta);
     expect(ARCHIVO_MUSICA.valencia).toBe(ARCHIVO_MUSICA.madrid);
@@ -82,10 +82,9 @@ describe('la música de cada escena (decisión 057)', () => {
     expect(ARCHIVO_MUSICA.roma).toBe(ARCHIVO_MUSICA.nuevayork);
     expect(ARCHIVO_MUSICA.elcairo).toBe('musica/elcairo-tokio.mp3');
     expect(ARCHIVO_MUSICA.tokio).toBe(ARCHIVO_MUSICA.elcairo);
-    // Río aún no tiene canción suya: suena la samba que compone el juego (decisión 130).
-    expect(ARCHIVO_MUSICA.rio).toBeNull();
+    expect(ARCHIVO_MUSICA.rio).toBe('musica/rio-sidney.mp3');
     const archivos = Object.values(ARCHIVO_MUSICA).filter((a) => a !== null);
-    expect(new Set(archivos).size).toBe(6);
+    expect(new Set(archivos).size).toBe(7);
     for (const a of archivos) expect(a).toMatch(/^musica\/[a-z-]+\.mp3$/);
   });
 

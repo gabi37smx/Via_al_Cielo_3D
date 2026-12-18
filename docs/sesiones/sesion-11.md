@@ -39,7 +39,7 @@ La sesión 10 cerró la versión 1.2.0 con una cosa en «Lo que queda»: si a mi
 - [x] La caída lenta (127): 4 pruebas nuevas en `jugador/control.test.ts` (**666**), unas 3 500 caídas medidas en las 10 pantallas (en la cueva, de 98 m de media a 27) y capturas en París y en la cueva.
 - [x] Tokio (128): `npm run simular -- 20 - 11`, 20/20; `npm run lobo -- 3 11`, 3/3 y sin fallos en 552 partidas a lo loco; 16 pruebas nuevas (`reglas/tokio.test.ts` y `reglas/grullas.test.ts`); `npm run sonidos` (la grulla y la música) y `npm run medir` (125 llamadas de dibujo, 141 000 triángulos); capturas de la llegada, la subida, los tejados, la terraza con el Portal abierto, el viaje y el puesto de dango.
 - [x] Tokio pulida (129): 2 pruebas nuevas de la calidad Auto; medido con la tarjeta gráfica de verdad, a 60 fps, pierde 1-3 fotogramas de 722 (París, 2); capturas de cada monumento y del kimono.
-- [x] Río (130): `npm run simular -- 20 - 12`, 20/20 (55 s de media, 1,9 golpes); `npm run lobo -- 3 12`, 3/3 y sin fallos en 576 partidas a lo loco; 16 pruebas nuevas (**704**); `npm run sonidos` (el tucán y la samba); 118 llamadas de dibujo y 221 000 triángulos; con la tarjeta gráfica de verdad, a 60 fps, pierde 0-2 fotogramas de 721, como Tokio; capturas de la llegada, las casas, la subida, los miradores, la terraza hacia los cuatro lados, el viaje, la vendedora y el final.
+- [x] Río (130): `npm run simular -- 20 - 12`, 20/20 (55 s de media, 1,9 golpes); `npm run lobo -- 3 12`, 3/3 y sin fallos en 576 partidas a lo loco; 16 pruebas nuevas (**704**); `npm run sonidos` (el tucán y la samba); 118 llamadas de dibujo y 221 000 triángulos; con la tarjeta gráfica de verdad, a 60 fps, pierde 0-2 fotogramas de 721, como Tokio; capturas de la llegada, las casas, la subida, los miradores, la terraza hacia los cuatro lados, el viaje, la vendedora y el final. `npm run prueba-red`, la carrera de 12 etapas con dos navegadores, todo bien (tarda ya ~18 minutos).
 
 ## Qué se le pidió a la IA
 
@@ -56,6 +56,7 @@ La sesión 10 cerró la versión 1.2.0 con una cosa en «Lo que queda»: si a mi
 11. «Empieza con Tokio» (18-dic). Entre las opciones que le di: la pagoda de Asakusa, amanecer rosa y cerezos, grullas y una pieza más del Sello, la 11.
 12. Tras probarla: «no se ve ningún monumento más de Tokio», «el tendero con traje típico, sin el casco», «se ve como a trompicones» y «sigue para que quede perfecto».
 13. «Publica la 1.3.0 y luego empieza con Río» (18-dic). Entre las opciones que le di: el Corcovado y el Cristo, atardecer de carnaval, tucanes y açaí.
+14. La canción de Río y Sídney, que generó con Gemini y dejó junto a las otras.
 
 ## Qué falló y cómo se arregló
 

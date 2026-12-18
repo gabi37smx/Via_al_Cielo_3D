@@ -541,7 +541,7 @@ Cada una en **su propia rama**: se prueba y, si no convence, no se fusiona y `ma
   - **La roca solo se hunde** respecto a lo que choca (126), y por la cara que se sube, como mucho 14 cm.
   - **El ambiente**: cielo violeta y naranja, y **confeti** con el mismo código que los pétalos de Tokio (`mundo/petalos.ts`).
   - **La Expedición, con 12 piezas:** la de Río, detrás de un pilar de los Arcos, de la carroza o del trencito. El final pasa a los pies del Cristo. La vendedora: **Dandara**, de carnaval (corona dorada, abanico de plumas, falda de volantes), sin gorro de cocinera.
-  - **La música:** aún no hay canción de Gabi para Río; suena una samba compuesta por el juego.
+  - **La música:** `rio-sidney.mp3`, que Gabi generó el 18-dic para Río y Sídney. La samba que compone el juego queda de reserva, por si el archivo no carga.
   - **Medido:** `npm run simular -- 20 - 12`: 20/20, 55 s de media, 1,9 golpes y vida final 96. `npm run lobo -- 3 12`: 3/3 y ningún fallo en 576 partidas a lo loco. `npm run medir`: 118 llamadas de dibujo y 221 000 triángulos. En el PC de Gabi, a 1920×1080, 60 fps (0-2 fotogramas perdidos de 721).
 
 ## Pendiente
