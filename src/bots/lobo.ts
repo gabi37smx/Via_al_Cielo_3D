@@ -16,7 +16,9 @@
  * - `empujon`: en un solo paso se mueve más de lo que se puede andar (algo
  *   le ha sacado de golpe: suele ser que se ha metido en algo).
  * - `caida`: ha ATRAVESADO el suelo: lo que tenía justo debajo de los pies en
- *   el paso anterior le queda ahora por encima (caer por un hueco no cuenta).
+ *   el paso anterior le queda ahora por encima, y en el paso siguiente sigue
+ *   igual (caer por un hueco no cuenta; y si al caer por el borde la física lo
+ *   pone encima en el paso siguiente, tampoco: no se ve, decisión 134).
  * - `camara`: la cámara (donde la pondría el juego sin tocarla, con lo que la
  *   aparta de las paredes) queda dentro de algo con techo: no se vería al
  *   escalador. (El agua o el borde de la plaza chocan pero no tapan: no
@@ -154,6 +156,10 @@ export function crearVigilante(m: MundoVigilado): Vigilante {
   const limite = m.limite ?? limitePozo;
   const apuntadas = new Map<string, Incidencia>();
   let anterior: { x: number; y: number; z: number } | null = null;
+  /** Lo que se ha movido a lo alto en el paso de antes (m). */
+  let bajaba = 0;
+  /** El suelo que parece haber atravesado en el paso de antes (para confirmarlo en este). */
+  let atravesado: { x: number; y: number; z: number; t: number; suelo: number } | null = null;
   let masAlto = -Infinity;
   let desde = 0;
   let pasos = 0;
@@ -193,7 +199,12 @@ export function crearVigilante(m: MundoVigilado): Vigilante {
         apuntar('atasco', e, t);
         desde = t;
       }
-      if (anterior && e.y < m.suelo(e.x, e.z, anterior.y + 0.05) - LOBO.caida) apuntar('caida', e, t);
+      if (atravesado && e.y < atravesado.suelo - LOBO.caida) apuntar('caida', atravesado, atravesado.t);
+      atravesado = null;
+      if (anterior) {
+        const suelo = m.suelo(e.x, e.z, anterior.y + 0.05);
+        if (e.y < suelo - LOBO.caida) atravesado = { x: e.x, y: e.y, z: e.z, t, suelo };
+      }
       // El centro dentro de un bloque (también colgado; trepando, el cuerpo pasa por el borde).
       if (!e.agarre || e.trepar === 0) {
         atravesadoSeguido = centroDentro(m.suelo, e.x, e.z, e.y) ? atravesadoSeguido + 1 : 0;
@@ -204,7 +215,7 @@ export function crearVigilante(m: MundoVigilado): Vigilante {
         dentroSeguido = empuje(e.x, e.z, e.y) > LOBO.dentro ? dentroSeguido + 1 : 0;
         if (dentroSeguido >= LOBO.pasosDentro) apuntar('dentro', e, t);
         if (e.enSuelo && m.suelo(e.x, e.z, e.y + CONFIG.escalador.escalon) > e.y + LOBO.hundido) apuntar('hundido', e, t);
-        if (anterior && Math.hypot(e.x - anterior.x, e.z - anterior.z) > LOBO.empujon + LOBO.resbalar * Math.abs(e.y - anterior.y)) apuntar('empujon', e, t);
+        if (anterior && Math.hypot(e.x - anterior.x, e.z - anterior.z) > LOBO.empujon + LOBO.resbalar * Math.max(Math.abs(e.y - anterior.y), bajaba)) apuntar('empujon', e, t);
         const c = m.camara ? m.camara(e.x, e.y, e.z) : camaraDelJuego(m.ladera, e.x, e.y, e.z, { suelo: m.suelo, limite });
         // La cámara es un punto: un cuerpo puesto en ella se saca su radio si el punto ya
         // está pasada la pared (pegado por fuera, menos). Así, cerca de la pared no cuenta.
@@ -216,6 +227,8 @@ export function crearVigilante(m: MundoVigilado): Vigilante {
           apuntar('camara', e, t, c);
         }
       }
+      // Lo que aparta la pared inclinada llega un paso después de lo bajado (al frenar contra un borde, ya no baja).
+      bajaba = anterior ? Math.abs(e.y - anterior.y) : 0;
       anterior = { x: e.x, y: e.y, z: e.z };
     },
     incidencias() {

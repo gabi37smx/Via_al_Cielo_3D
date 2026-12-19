@@ -69,8 +69,9 @@ describe('Valencia', () => {
     for (const c of centros) {
       const p = mundo(c.x, c.z);
       expect(libreEnValencia(p.x, p.z)).toBe(false);
-      // Y el límite le saca a un sitio libre.
-      limiteValencia(p, SUELO_VALENCIA);
+      // Y el límite le saca a un sitio libre (del agua, poco a poco: arrastra hasta la orilla, decisión 134).
+      const enElAgua = ESTANQUES.some((r) => c.x > r.x0 && c.x < r.x1 && c.z > r.z0 && c.z < r.z1);
+      for (let i = 0; i < (enElAgua ? 300 : 1); i++) limiteValencia(p, SUELO_VALENCIA);
       expect(libreEnValencia(p.x, p.z)).toBe(true);
     }
   });

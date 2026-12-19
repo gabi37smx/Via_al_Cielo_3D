@@ -45,9 +45,21 @@ describe('el lobo probador apunta lo que falla (decisión 092)', () => {
     v.mirar(e, 3 / 60);
     Object.assign(e, { x: 5.2, y: 1.2, z: 0, enSuelo: false }); // y en el paso siguiente, por debajo de lo que pisaba: lo ha atravesado
     v.mirar(e, 4 / 60);
+    Object.assign(e, { y: 0.9 }); // y en el otro, sigue cayendo por dentro
+    v.mirar(e, 5 / 60);
     expect(new Set(tipos(v))).toEqual(new Set(['caida', 'atravesado', 'dentro', 'hundido', 'empujon']));
     // Y lo más grave, primero.
     expect(tipos(v)[0]).toBe('caida');
+  });
+
+  it('si al caer por el borde la física lo pone encima en el paso siguiente, no lo ha atravesado (decisión 134)', () => {
+    const v = crearVigilante(sitio());
+    const e = crearEscalador(5, 2.1, 0);
+    for (const [k, y] of [2.1, 1.6, 2, 2].entries()) {
+      Object.assign(e, { y, enSuelo: k >= 2 });
+      v.mirar(e, k / 60);
+    }
+    expect(tipos(v)).toEqual([]);
   });
 
   it('con el centro del cuerpo dentro de un bloque 3 pasos, también colgado, se ve atravesado (decisión 126); trepando, no', () => {

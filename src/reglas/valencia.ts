@@ -22,7 +22,7 @@
 import { CIMA, type Limite } from './ladera.ts';
 import { CONFIG } from '../config.ts';
 import { PALAU, PIE_PALAU, Z_MIRADOR, alturaSueloPalau, dentroDelPalau, fueraDeElipse, fueraDelPalau, type Palau } from './palau.ts';
-import { fueraDeObstaculos, grosorObstaculos, sueloObstaculos, type Obstaculos } from './obstaculos.ts';
+import { cajaDeEsquinas, fueraDeObstaculos, grosorObstaculos, sueloObstaculos, type Obstaculos } from './obstaculos.ts';
 import { AVIONETA, obstaculosAvioneta } from './avioneta.ts';
 
 // Las medidas del Palau y su subida están en palau.ts.
@@ -57,6 +57,8 @@ export const ESTANQUES: readonly Rectangulo[] = [
  * salto). Encima se puede estar; en el agua (por dentro del bordillo), no.
  */
 export const BORDILLO = { ancho: 0.7, alto: 0.55 } as const;
+/** A qué altura está el agua (m). */
+export const NIVEL_AGUA = 0.3;
 /** El agua de cada estanque: por dentro del bordillo. */
 const AGUA_ESTANQUES: readonly Rectangulo[] = ESTANQUES.map((e) => ({ x0: e.x0 + BORDILLO.ancho / 2, x1: e.x1 - BORDILLO.ancho / 2, z0: e.z0 + BORDILLO.ancho / 2, z1: e.z1 - BORDILLO.ancho / 2 }));
 /** ¿(x, z) del marco de Valencia cae encima del bordillo de un estanque? */
@@ -66,10 +68,12 @@ function sobreBordillo(x: number, z: number): boolean {
 }
 
 /** El Hemisfèric, dentro del estanque de la izquierda (centro y medidas, m). */
-export const HEMISFERIC = { x: -47, z: -37, largo: 50, ancho: 24, alto: 15 } as const;
+export const HEMISFERIC = { x: -47, z: -37, largo: 50, ancho: 24, alto: 15, base: 0.3 } as const;
 
 /** El Museu de les Ciències: un edificio largo a la derecha de la pista. */
 export const MUSEU: Rectangulo = { x0: -340, x1: -40, z0: 76, z1: 116 };
+/** Lo alto de su tejado (m) y sus costillas: una cada `cada` m, de `ancho` m, que asoman `asoma` m por delante y por detrás. */
+export const TEJADO_MUSEU = { alto: 44.8, costillas: { cada: 6, ancho: 1, alto: 47, asoma: 1 } } as const;
 
 /** La avioneta aparcada al final de la pista: lo que ocupa su fuselaje (el morro hacia +x). */
 export const AVIONETA_VALENCIA: Rectangulo = { x0: PISTA_VALENCIA.parada - AVIONETA.cola, x1: PISTA_VALENCIA.parada + AVIONETA.morro, z0: -0.8, z1: 0.8 };
@@ -116,6 +120,61 @@ export const COLUMNAS_ESTACION: readonly { x: number; z: number }[] = (() => {
   for (let x = a.x0 + 10; x <= a.x1 - 10 + 1e-9; x += ESTACION.separacionColumnas) columnas.push({ x, z: (a.z0 + a.z1) / 2 });
   return columnas;
 })();
+
+/** El tejado de la marquesina: algo más ancho que el andén (cubre medio tren), y lo grueso que es (m). */
+export const MARQUESINA: Rectangulo & { grosor: number } = { x0: ESTACION.anden.x0 + 4, x1: ESTACION.anden.x1 - 4, z0: ESTACION.tren.z0 + 1, z1: ESTACION.anden.z1 + 1.5, grosor: 0.35 };
+/** El friso blanco del edificio (asoma 30 cm) y las dos torrecillas de su fachada: lo alto de cada cosa (m). */
+export const TEJADO_ESTACION = { alto: ESTACION.altoEdificio + 0.4, friso: 1.6, asoma: 0.3, torrecillas: ESTACION.altoEdificio + 3 } as const;
+
+/** Medio lado de las columnas de la marquesina (m). */
+const COLUMNA = 0.25;
+
+/**
+ * Los edificios de Valencia: no se atraviesan y, bajando en paracaídas, se
+ * puede caer en su tejado (decisión 134; antes no lo tenían: al tocarlo, se
+ * aparecía de golpe en la calle, hasta 18 m más allá). El Museu, el tren, el
+ * edificio de la estación con su friso y sus torrecillas, y la marquesina.
+ */
+export const EDIFICIOS_VALENCIA: Obstaculos = (() => {
+  const de = (r: Rectangulo, y1: number, mas = 0, y0?: number) => cajaDeEsquinas(r.x0 - mas, r.x1 + mas, r.z0 - mas, r.z1 + mas, y1, { pisable: true, ...(y0 === undefined ? {} : { y0 }) });
+  const E = ESTACION;
+  const e = E.edificio;
+  const T = TEJADO_ESTACION;
+  return {
+    cajas: [
+      de(MUSEU, TEJADO_MUSEU.alto),
+      de(E.tren, E.altoTren),
+      de(e, T.alto),
+      de(e, T.alto, T.asoma, T.alto - T.friso),
+      ...[e.x0 - 0.5, e.x1 - 2.5].map((x) => cajaDeEsquinas(x, x + 3, e.z1 - 2.5, e.z1 + 0.5, T.torrecillas, { pisable: true })),
+      de(MARQUESINA, E.altoMarquesina + MARQUESINA.grosor, 0, E.altoMarquesina),
+      ...COLUMNAS_ESTACION.map((c) => cajaDeEsquinas(c.x - COLUMNA, c.x + COLUMNA, c.z - COLUMNA, c.z + COLUMNA, E.altoMarquesina)),
+    ],
+    postes: [],
+  };
+})();
+
+/** Las costillas del tejado del Museu: solo se miran allí arriba. */
+const COSTILLAS_MUSEU: Obstaculos = (() => {
+  const C = TEJADO_MUSEU.costillas;
+  const cajas = [];
+  for (let x = MUSEU.x0 + 3; x <= MUSEU.x1 - 3; x += C.cada) cajas.push(cajaDeEsquinas(x - C.ancho / 2, x + C.ancho / 2, MUSEU.z0 - C.asoma, MUSEU.z1 + C.asoma, C.alto, { y0: TEJADO_MUSEU.alto - 0.8, pisable: true }));
+  return { cajas, postes: [] };
+})();
+const enLoAltoDelMuseu = (h: number) => h > TEJADO_MUSEU.alto - 4;
+
+/**
+ * Lo alto de la cúpula del Hemisfèric (m sobre el suelo) encima de (x, z), o
+ * −∞ fuera de ella (decisión 134): la almendra que dibuja mundo/valencia.ts.
+ */
+export function alturaHemisferic(x: number, z: number): number {
+  const H = HEMISFERIC;
+  const a = ((x - H.x) / (H.largo / 2)) ** 2;
+  if (a >= 1) return -Infinity;
+  const f = Math.pow(1 - a, 0.35);
+  const resto = 1 - a - ((z - H.z) / ((f * H.ancho) / 2)) ** 2;
+  return resto <= 0 ? -Infinity : H.base + H.alto * f * Math.sqrt(resto);
+}
 
 /** Hasta dónde se puede andar (m): el jardín no es infinito (por −z llega hasta pasada la estación). */
 export const BORDES_VALENCIA: Rectangulo = { x0: -380, x1: 440, z0: -236, z1: 130 };
@@ -220,18 +279,27 @@ export function alturaSueloValencia(x: number, z: number, techo: number, palau?:
   const l = aLocalValencia(x, z);
   const anden = SUELO_VALENCIA + ESTACION.altoAnden;
   const bordillo = SUELO_VALENCIA + BORDILLO.alto;
-  const suelo = techo >= anden && dentro(ESTACION.anden, l.x, l.z) ? anden : techo >= bordillo && sobreBordillo(l.x, l.z) ? bordillo : SUELO_VALENCIA;
+  // Quien cae en un estanque flota: del agua al bordillo hay menos de un escalón y sale solo (decisión 134).
+  const agua = SUELO_VALENCIA + NIVEL_AGUA;
+  const suelo = techo >= anden && dentro(ESTACION.anden, l.x, l.z) ? anden : techo >= bordillo && sobreBordillo(l.x, l.z) ? bordillo : techo >= agua && AGUA_ESTANQUES.some((r) => dentro(r, l.x, l.z)) ? agua : SUELO_VALENCIA;
   // Encima de la avioneta (el fuselaje, el ala o la cola) también se está de pie.
-  const base = Math.max(suelo, SUELO_VALENCIA + sueloObstaculos(PIEZAS_AVIONETA_VALENCIA, l.x, l.z, techo - SUELO_VALENCIA));
+  const h = techo - SUELO_VALENCIA;
+  let base = Math.max(suelo, SUELO_VALENCIA + sueloObstaculos(PIEZAS_AVIONETA_VALENCIA, l.x, l.z, h));
+  // Y en los tejados y la cúpula del Hemisfèric, si se cae encima (decisión 134).
+  base = Math.max(base, SUELO_VALENCIA + sueloObstaculos(EDIFICIOS_VALENCIA, l.x, l.z, h));
+  if (enLoAltoDelMuseu(h)) base = Math.max(base, SUELO_VALENCIA + sueloObstaculos(COSTILLAS_MUSEU, l.x, l.z, h));
+  const cupula = alturaHemisferic(l.x, l.z);
+  if (cupula <= h) base = Math.max(base, SUELO_VALENCIA + cupula);
   if (!palau) return base;
   return Math.max(base, alturaSueloPalau(palau, l.x, l.z, techo));
 }
 
-/** Lo grueso de la pieza de la avioneta que se pisa a `arriba` (decisión 087): el ala, saltando por debajo, da en la cabeza. */
+/** Lo grueso de la pieza de la avioneta que se pisa a `arriba` (decisión 087): el ala, saltando por debajo, da en la cabeza. Y de los edificios (la marquesina, decisión 134). */
 export function grosorAvionetaValencia(x: number, z: number, arriba: number): number {
   if (!enValencia(x, z)) return 0;
   const l = aLocalValencia(x, z);
-  return grosorObstaculos(PIEZAS_AVIONETA_VALENCIA, l.x, l.z, arriba - SUELO_VALENCIA);
+  const h = arriba - SUELO_VALENCIA;
+  return grosorObstaculos(PIEZAS_AVIONETA_VALENCIA, l.x, l.z, h) || grosorObstaculos(EDIFICIOS_VALENCIA, l.x, l.z, h);
 }
 
 /* ---------- Por dónde no se puede pasar ---------- */
@@ -264,27 +332,30 @@ export function fueraDeRectangulo(p: { x: number; z: number }, r: Rectangulo, ma
   return { nx: 0, nz: -1 };
 }
 
-/** Medio lado de las columnas de la marquesina (m). */
-const COLUMNA = 0.25;
-
-/** Un obstáculo: su planta y hasta qué altura sobre el suelo choca (por encima se pasa: planeando, p. ej.). */
-export interface Obstaculo extends Rectangulo {
-  alto: number;
-}
+/** Hasta qué altura (m) no se entra en el agua de un estanque: más que el doble salto desde su bordillo. */
+const ALTO_AGUA = 6;
+/** Lo que lleva el agua hacia la orilla en cada paso, como mucho (m): 9 m/s. Andando o saltando desde el bordillo, frena como una pared. */
+const ARRASTRE_AGUA = 0.15;
 
 /**
- * Lo que no se atraviesa en Valencia: los estanques (su bordillo, más alto
- * que el doble salto: no se entra en el agua), los edificios y, en la
- * estación, el tren y las columnas de la marquesina. (La avioneta, pieza a
- * pieza: `PIEZAS_AVIONETA_VALENCIA`.)
+ * El agua de los estanques: no se entra. Quien cae dentro desde arriba (en
+ * paracaídas) llega a la orilla arrastrado, no de golpe (decisión 134).
  */
-export const OBSTACULOS_VALENCIA: readonly Obstaculo[] = [
-  ...AGUA_ESTANQUES.map((r) => ({ ...r, alto: 6 })),
-  { ...MUSEU, alto: 44 },
-  { ...ESTACION.tren, alto: ESTACION.altoTren },
-  { ...ESTACION.edificio, alto: ESTACION.altoEdificio },
-  ...COLUMNAS_ESTACION.map((c) => ({ x0: c.x - COLUMNA, x1: c.x + COLUMNA, z0: c.z - COLUMNA, z1: c.z + COLUMNA, alto: ESTACION.altoMarquesina })),
-];
+function fueraDelAgua(p: { x: number; z: number }, h: number): { nx: number; nz: number } | null {
+  if (h >= ALTO_AGUA) return null;
+  for (const r of AGUA_ESTANQUES) {
+    const { x, z } = p;
+    const choque = fueraDeRectangulo(p, r);
+    if (!choque) continue;
+    const lejos = Math.hypot(p.x - x, p.z - z);
+    if (lejos > ARRASTRE_AGUA) {
+      p.x = x + ((p.x - x) / lejos) * ARRASTRE_AGUA;
+      p.z = z + ((p.z - z) / lejos) * ARRASTRE_AGUA;
+    }
+    return choque;
+  }
+  return null;
+}
 
 /**
  * El límite de Valencia, en el mundo: no meterse en los estanques (tienen un
@@ -293,8 +364,10 @@ export const OBSTACULOS_VALENCIA: readonly Obstaculo[] = [
  */
 export const limiteValencia: Limite = (p, y) => {
   const local = aLocalValencia(p.x, p.z);
-  let choque: { nx: number; nz: number } | null = null;
-  for (const r of OBSTACULOS_VALENCIA) if (y < SUELO_VALENCIA + r.alto) choque = fueraDeRectangulo(local, r) ?? choque;
+  const h = y - SUELO_VALENCIA;
+  let choque = fueraDelAgua(local, h);
+  choque = fueraDeObstaculos(EDIFICIOS_VALENCIA, local, h) ?? choque;
+  if (enLoAltoDelMuseu(h)) choque = fueraDeObstaculos(COSTILLAS_MUSEU, local, h) ?? choque;
   choque = fueraDelPalau(local, y) ?? choque;
   // Las palmeras, el Umbracle y las senyeras (decisión 083).
   choque = fueraDeObstaculos(ADORNOS_VALENCIA, local, y - SUELO_VALENCIA) ?? choque;

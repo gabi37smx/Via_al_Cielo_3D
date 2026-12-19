@@ -135,7 +135,7 @@ export function fueraDeObstaculos(o: Obstaculos, p: { x: number; z: number }, h:
     const { u, v } = aCaja(c, p.x, p.z);
     const mx = c.mx + radio;
     const mz = c.mz + radio;
-    if (Math.abs(u) >= mx || Math.abs(v) >= mz) continue;
+    if (Math.abs(u) >= mx - 1e-9 || Math.abs(v) >= mz - 1e-9) continue;
     // Por el lado más cercano.
     const porU = mx - Math.abs(u);
     const porV = mz - Math.abs(v);

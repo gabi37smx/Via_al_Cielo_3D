@@ -316,9 +316,13 @@ export function pinosLadera(l: Ladera): Pino[] {
   return pinos;
 }
 
+/** La copa, a pisos: hasta qué altura (m) y con qué radio choca en el pino de talla 1. En punta: quien cae encima resbala por ella. */
+const PISOS_PINO = [[2, 1.4], [2.6, 1.1], [3.2, 0.85], [3.8, 0.6], [4.4, 0.35], [COPA_PINO.alto, 0.12]] as const;
+
 /** Lo que choca de los pinos (decisión 133), con las alturas sobre la explanada: la copa entera, que baja hasta la cintura. */
 export function obstaculosPinos(l: Ladera): Obstaculos {
-  return { cajas: [], postes: pinosLadera(l).map((p) => ({ x: p.x, z: p.z, r: COPA_PINO.radio * p.talla, y1: COPA_PINO.alto * p.talla * p.estira })) };
+  const postes = pinosLadera(l).flatMap((p) => PISOS_PINO.map(([alto, radio], i) => ({ x: p.x, z: p.z, r: radio * p.talla, y0: i === 0 ? 0 : PISOS_PINO[i - 1]![0] * p.talla * p.estira, y1: alto * p.talla * p.estira })));
+  return { cajas: [], postes };
 }
 
 /* ---------- Por dónde no se puede pasar ---------- */

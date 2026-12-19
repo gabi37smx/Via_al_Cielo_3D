@@ -348,7 +348,21 @@ export function pasoEscalador(
   //      patas de la Eiffel o el pie del Palau, por dentro) se le echa encima: otra vez fuera de
   //      lo que choca, a la altura nueva (el lobo probador vio que, cayendo o saltando pegado a
   //      ella, se metía 10-17 cm varios pasos seguidos; decisiones 092 y 093).
-  if (e.y !== yAntes) limite(e, e.y);
+  if (e.y !== yAntes) {
+    const { x, z } = e;
+    limite(e, e.y);
+    // Resbalando por una pared muy tumbada (lo alto de la cáscara del Palau), no más rápido de lo que se corre (decisión 134).
+    const aparta = Math.hypot(e.x - x, e.z - z);
+    const baja = yAntes - e.y;
+    const maximo = C.velocidadCorrerSolo * paso;
+    if (!e.enSuelo && baja > 0 && aparta > maximo && aparta > baja * 1.2) {
+      e.x = x;
+      e.z = z;
+      e.y = yAntes - (baja * maximo) / aparta;
+      e.vy *= maximo / aparta;
+      limite(e, e.y);
+    }
+  }
   // 7c · Ni meterse en algo al bajar (decisión 121): cayendo junto a un saliente, el contorno del
   //      cuerpo se metía en él (el suelo se mira solo en el centro) y, ya dentro, lo atravesaba.
   //      Se le aparta a un lado (o, si no hay hueco, se queda a la altura de antes).
