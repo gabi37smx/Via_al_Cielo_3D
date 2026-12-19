@@ -56,7 +56,7 @@ describe('el lobo probador apunta lo que falla (decisión 092)', () => {
     const v = crearVigilante(sitio());
     const e = crearEscalador(5, 2.1, 0);
     for (const [k, y] of [2.1, 1.6, 2, 2].entries()) {
-      e.y = y;
+      Object.assign(e, { y, enSuelo: k >= 2 });
       v.mirar(e, k / 60);
     }
     expect(tipos(v)).toEqual([]);
