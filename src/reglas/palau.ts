@@ -76,6 +76,19 @@ export function zCara(x: number, h: number): number {
   return E.rz * Math.sqrt(Math.max(1 - t * t - v * v, 0));
 }
 
+/**
+ * El canto de delante de las cáscaras a `h` m sobre el suelo: en qué x está y,
+ * de lado (|z|), dónde quedan allí la cáscara y el casco (0: el casco no
+ * llega). Entre los dos va la vidriera (decisión 134).
+ */
+export function frenteCascaras(h: number): { x: number; zCascara: number; zCasco: number } {
+  const ks = anchura(h, ELIPSOIDE_CASCARAS.ry);
+  const x = PALAU.x - Math.cos(PHI_DELANTE) * ELIPSOIDE_CASCARAS.rx * ks;
+  const t = (x - PALAU.x) / ELIPSOIDE_CASCO.rx;
+  const v = (h - PALAU.centroY) / ELIPSOIDE_CASCO.ry;
+  return { x, zCascara: Math.sin(PHI_DELANTE) * ELIPSOIDE_CASCARAS.rz * ks, zCasco: ELIPSOIDE_CASCO.rz * Math.sqrt(Math.max(1 - t * t - v * v, 0)) };
+}
+
 /* ---------- La subida ---------- */
 
 /** El zigzag: de dónde sale (x), su medio ancho (m) y hasta dónde va el mirador (m de largo). */
@@ -271,7 +284,8 @@ export function fueraDeElipse(p: { x: number; z: number }, e: { x: number; z: nu
 
 /**
  * El Palau a la altura `y` (m del juego): el corte del casco y, de donde
- * empiezan hacia atrás, el de las cáscaras (más estrecho cuanto más arriba).
+ * empiezan hacia atrás, el de las cáscaras (más estrecho cuanto más arriba),
+ * cerrado por delante por la vidriera.
  * En el mirador, su barandilla (por todos los lados menos el de la subida).
  */
 export const fueraDelPalau: Limite = (p, y) => {
@@ -287,16 +301,24 @@ export const fueraDelPalau: Limite = (p, y) => {
     return choque;
   }
   const kc = anchura(h, ELIPSOIDE_CASCO.ry);
-  if (kc > 0) {
-    const c = fueraDeElipse(p, { x: PALAU.x, z: PALAU.z, rx: ELIPSOIDE_CASCO.rx * kc, rz: ELIPSOIDE_CASCO.rz * kc });
-    if (c) return c;
-  }
+  const casco = kc > 0 ? fueraDeElipse(p, { x: PALAU.x, z: PALAU.z, rx: ELIPSOIDE_CASCO.rx * kc, rz: ELIPSOIDE_CASCO.rz * kc }) : null;
   const ks = anchura(h, ELIPSOIDE_CASCARAS.ry);
-  if (ks <= 0) return null;
-  // Por delante del corte de las cáscaras (abiertas) no hay nada más que el casco.
-  const corte = PALAU.x - Math.cos(PHI_DELANTE) * ELIPSOIDE_CASCARAS.rx * ks;
-  if (p.x < corte) return null;
-  return fueraDeElipse(p, { x: PALAU.x, z: PALAU.z, rx: ELIPSOIDE_CASCARAS.rx * ks, rz: ELIPSOIDE_CASCARAS.rz * ks });
+  if (ks <= 0) return casco;
+  // Por delante del canto de las cáscaras no hay nada más que el casco.
+  const frente = frenteCascaras(h).x - RADIO_CUERPO;
+  if (p.x <= frente) return casco;
+  const deLado = { x: p.x, z: p.z };
+  const cascara = fueraDeElipse(deLado, { x: PALAU.x, z: PALAU.z, rx: ELIPSOIDE_CASCARAS.rx * ks, rz: ELIPSOIDE_CASCARAS.rz * ks });
+  if (!cascara) return casco;
+  // Por donde menos se haya metido (decisión 134): entrando por delante, entre la cáscara y el
+  // casco, lo sacaba por el costado de la cáscara, 12 m más allá en un paso.
+  if (p.x - frente < Math.hypot(deLado.x - p.x, deLado.z - p.z)) {
+    p.x = frente;
+    return { nx: 1, nz: 0 };
+  }
+  p.x = deLado.x;
+  p.z = deLado.z;
+  return cascara;
 };
 
 /**

@@ -10,7 +10,7 @@
 import { CONFIG } from '../config.ts';
 import type { Suelo } from '../jugador/control.ts';
 import { BASE_LADERA, RADIO_COLINA, TUNEL, acortarFuera, aLocal, ejes, type Ladera, type Limite } from './ladera.ts';
-import { acortarMadrid, enMadrid, enTrinchera, lugarEn } from './madrid.ts';
+import { acortarMadrid, acortarTorres, enMadrid, enTrinchera, lugarEn } from './madrid.ts';
 import { enCostadoPalau } from './palau.ts';
 import { enParis } from './paris.ts';
 import { enLondres } from './londresMarco.ts';
@@ -99,14 +99,21 @@ export interface ChoquesDelMundo {
  * hay algo que se pisa (un techo, una terraza, el lomo de la Esfinge). El agua
  * de un estanque o el borde de la plaza chocan pero no tienen nada encima: no
  * tapan (decisión 093; lo mismo que mira el lobo probador).
+ *
+ * El cuerpo de prueba se pone con el punto por el medio y con el punto en la cabeza (decisión 134):
+ * junto a una pared que se echa encima, como la torre de Madrid, el de en medio chocaba con lo de más arriba.
  */
 export function metidoEnAlgo(m: ChoquesDelMundo, x: number, y: number, z: number): boolean {
   const E = CONFIG.escalador;
-  const p = { x, z };
+  const empuje = (pies: number) => {
+    const p = { x, z };
+    m.limite(p, pies);
+    return Math.hypot(p.x - x, p.z - z);
+  };
+  const dentro = E.radio - 0.05;
   // Bajo un techo (el del pasillo, decisión 132), el cuerpo de prueba se pone donde cabe: justo debajo.
   const techo = m.suelo.techo?.(x, z) ?? Infinity;
-  m.limite(p, y < techo ? Math.min(y - E.alto / 2, techo - E.alto) : y - E.alto / 2);
-  return Math.hypot(p.x - x, p.z - z) > E.radio - 0.05 && m.suelo(x, z, Infinity) > y;
+  return empuje(y < techo ? Math.min(y - E.alto / 2, techo - E.alto) : y - E.alto / 2) > dentro && empuje(y - E.alto) > dentro && m.suelo(x, z, Infinity) > y;
 }
 
 /**
@@ -129,15 +136,15 @@ export function acortarConChoques(m: ChoquesDelMundo, mira: Punto3, c: Punto3, t
 /**
  * Qué aparta la cámara de las paredes según el sitio (fuera del pozo): una
  * función de la mira y la cámara que da qué fracción del segmento se puede
- * usar. Valencia y la montaña tienen lo suyo; París, Londres, Nueva York,
- * Roma, El Cairo, Tokio y Río, lo que choca del mundo (`acortarConChoques`); y Madrid, las
- * dos cosas: lo suyo (la trinchera y el tren) y lo que choca de la plaza (con
+ * usar. La montaña tiene lo suyo; París, Londres, Nueva York,
+ * Roma, El Cairo, Tokio y Río, lo que choca del mundo (`acortarConChoques`); y Madrid y Valencia, las
+ * dos cosas: lo suyo (la trinchera y el tren; el Palau) y lo que choca de la plaza (con
  * la cámara más lejos al trepar, decisión 102, el lobo la vio metida en algo).
  */
 export function acortarDeLugar(l: Ladera, x: number, z: number, mundo?: ChoquesDelMundo): ((m: Punto3, c: Punto3) => number) | undefined {
   const lugar = lugarEn(x, z);
-  if (lugar === 'madrid') return mundo ? (a, c) => Math.min(acortarMadrid(a, c), acortarConChoques(mundo, a, c)) : acortarMadrid;
-  if (lugar === 'valencia') return acortarValencia;
+  if (lugar === 'madrid') return mundo ? (a, c) => Math.min(acortarMadrid(a, c), acortarTorres(a, c), acortarConChoques(mundo, a, c)) : (a, c) => Math.min(acortarMadrid(a, c), acortarTorres(a, c));
+  if (lugar === 'valencia') return mundo ? (a, c) => Math.min(acortarValencia(a, c), acortarConChoques(mundo, a, c)) : acortarValencia;
   if (lugar === 'montana') return (m, c) => acortarFuera(l, m, c);
   return mundo ? (a, c) => acortarConChoques(mundo, a, c) : undefined;
 }

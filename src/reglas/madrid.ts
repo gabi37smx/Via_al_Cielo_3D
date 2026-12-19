@@ -244,6 +244,8 @@ export function alturaSueloMadrid(x: number, z: number, techo: number): number {
   }
   if (dentro(E.trinchera, l.x, l.z)) {
     if (techo >= E.alturaAnden && dentro(E.anden, l.x, l.z)) return E.alturaAnden;
+    // El techo del tren (decisión 134): cayendo encima desde la plaza, lo apartaba de golpe.
+    if (techo >= E.fondo + TREN.alto && dentro(TREN_MADRID, l.x, l.z)) return E.fondo + TREN.alto;
     return techo >= E.fondo ? E.fondo : -Infinity;
   }
   return techo >= SUELO_MADRID ? SUELO_MADRID : -Infinity;
@@ -343,6 +345,44 @@ export function acortarMadrid(m: { x: number; y: number; z: number }, c: { x: nu
   const pared = ESTACION_MADRID.trinchera.z1 - margen;
   if (Math.abs(b.x) > HUECO_ESCALERA.x1 - margen || b.z > HUECO_ESCALERA.z1) t = Math.min(t, corte(a.z - pared, b.z - pared));
   return Math.max(t, 0);
+}
+
+/** Los márgenes de la cámara con las torres (m): el primero en el que cabe la mira. */
+const MARGENES_TORRES = [0.3, 0.15, 0.05] as const;
+
+/**
+ * La cámara y las torres de la Puerta de Europa (decisión 134): pegado a la
+ * torre por el lado en que se echa encima, la cámara, más alta que el
+ * escalador, quedaba a 4 cm de la fachada y se veía por dentro. Se para donde
+ * le queda el margen. Todo cambia en línea recta: basta con cortar.
+ */
+export function acortarTorres(m: { x: number; y: number; z: number }, c: { x: number; y: number; z: number }): number {
+  const a = aLocalMadrid(m.x, m.z);
+  const b = aLocalMadrid(c.x, c.z);
+  let t = 1;
+  for (const lado of [-1, 1] as const) {
+    /** Lo que falta (m) para salir de la planta de la torre con `margen`, por cada lado (> 0: dentro de ese lado). */
+    const lados = (p: { x: number; z: number }, y: number, margen: number) => {
+      const r = plantaTorre(lado, y - SUELO_MADRID);
+      return [p.x - r.x0 + margen, r.x1 + margen - p.x, p.z - r.z0 + margen, r.z1 + margen - p.z];
+    };
+    if (Math.min(m.y, c.y) > SUELO_MADRID + TORRES.alto) continue;
+    const margen = MARGENES_TORRES.find((g) => Math.min(...lados(a, m.y, g)) <= 0);
+    if (margen === undefined) continue;
+    const desde = lados(a, m.y, margen);
+    const hasta = lados(b, c.y, margen);
+    // Dentro = los cuatro a la vez: entra cuando pasa el último de los que faltan y sale con el primero que se va.
+    let entra = 0;
+    let sale = 1;
+    for (let i = 0; i < 4; i++) {
+      const [f0, f1] = [desde[i]!, hasta[i]!];
+      if (f0 <= 0 && f1 <= 0) entra = Infinity;
+      else if (f0 <= 0) entra = Math.max(entra, -f0 / (f1 - f0));
+      else if (f1 <= 0) sale = Math.min(sale, f0 / (f0 - f1));
+    }
+    if (entra < sale) t = Math.min(t, entra);
+  }
+  return t;
 }
 
 /**

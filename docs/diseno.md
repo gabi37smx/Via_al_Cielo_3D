@@ -564,6 +564,17 @@ Cada una en **su propia rama**: se prueba y, si no convence, no se fusiona y `ma
   - **Los pinos** de la explanada no chocaban: sus sitios pasan a las reglas (`pinosLadera`) y chocan con la copa entera, que baja hasta la cintura.
   - Pruebas: `reglas/bocaPasillo.test.ts` (ningún empujón mayor que el paso) y `mundo/colinaDibujada.test.ts` (los vértices del dibujo contra lo que choca). El lobo no lo veía porque compara la física consigo misma: **lo que se ve fuera de su choque solo lo cazan una captura o una prueba del dibujo**.
 
+- **134 · Nada te cambia de sitio de golpe (19-dic).** Antes de cerrar la sesión, Gabi pidió arreglar los dos fallos que el lobo había visto de paso. Al seguirlos salieron más del mismo tipo:
+  - **El frente del Palau.** Entre cada cáscara y el casco había un hueco abierto, pero la regla sacaba por el costado de la cáscara: 12,6 m en un paso. Ahora lo cierra una **vidriera** (`geometriaVidrieras`), y se choca con ella por donde menos se haya metido uno.
+  - **La cámara en Madrid.** Pegado a la torre por el lado en que se echa encima, quedaba a 4 cm de la fachada. `acortarTorres` la para antes.
+  - **Tejados.** Bajando en paracaídas por Valencia, al tocar el Museu, la estación o el tren se aparecía en la calle, hasta 18 m más allá, y la marquesina y el Hemisfèric se atravesaban. Ahora se está de pie encima (`EDIFICIOS_VALENCIA`, `alturaHemisferic`). También en el techo del tren de Madrid.
+  - **El agua.** Quien cae en un estanque flota y llega a la orilla arrastrado (9 m/s); antes, hasta 27 m de golpe. Andando o saltando sigue sin entrarse.
+  - **Los pinos** (133) chocan en punta, como se ven: encima se resbala.
+  - **Por lo alto de la cáscara del Palau**, casi plano, no se resbala más rápido de lo que se corre.
+  - **Cómo se buscó:** en los bordes de cada ciudad, una rejilla de puntos desde los que se baja en vertical mirando si lo primero que se toca aguanta o aparta. Las pruebas, en `reglas/sinTirones.test.ts`. Queda en Madrid lo alto de la otra torre, adonde no se puede llegar.
+  - **El lobo** ya no avisa de dos cosas que no se ven: caer justo por el borde de un saliente (la física lo pone encima en el paso siguiente) y frenar en seco resbalando.
+  - **Medido** con 12 semillas: Valencia y Madrid, 0 avisos subiendo, paseando y de cámara; a lo loco, 1 en 4 503 partidas (trepando a un saliente con otro pegado encima, se aparta 60 cm). `npm run simular`, tramos 4 y 5: 20/20.
+
 ## Pendiente
 
 - **Rúbrica de la sesión 8** (release y defensa): aún no está publicada. La semana que viene el profesor publicará una guía y la rúbrica irá saliendo poco a poco, como en los otros proyectos. El 13-dic, las sesiones 5 a 8 de la página del curso siguen «próximamente»: ni rúbrica ni fechas.

@@ -1,6 +1,6 @@
 # Sesión 11 · Recargar la página sin perder la carrera
 
-> Desde el 15-dic-2026 · en curso · etiquetas `v1.2.1`, `v1.2.2` y `v1.3.0` · PR #101 a #112 (la versión 1.4.0) · decisiones 122 a 133
+> Del 15 al 19-dic-2026 · etiquetas `sesion-11`, `v1.2.1`, `v1.2.2`, `v1.3.0` y `v1.4.0` · PR #101 a #113 y la de este cierre · decisiones 122 a 134
 
 La sesión 10 cerró la versión 1.2.0 con una cosa en «Lo que queda»: si a mitad de la carrera alguien **recargaba la página** (o la cerraba y volvía), entraba en la sala como alguien nuevo. Miraba la etapa en curso, jugaba desde la siguiente y perdía sus puntos. La reconexión de la 119 solo servía si se cortaba la red con la página abierta.
 
@@ -29,6 +29,7 @@ La sesión 10 cerró la versión 1.2.0 con una cosa en «Lo que queda»: si a mi
 - **Los bloques, con un nombre de verdad** (131): «Europa II» no tenía ninguna ciudad de Europa. Ahora es «Mundo I»; «Europa I», «De Londres a Roma», y la «Copa Europa», «Copa Cinco Continentes».
 - **El pasillo de la montaña, sin atravesar nada** (132): la cámara ya no se mete en la roca a la salida del pasillo (440 m) ni por sus paredes, y con el doble salto la cabeza se para en el techo. Si una pared deja la cámara pegada al escalador, no se le dibuja (antes el casco tapaba la pantalla).
 - **La salida de la cueva, dibujada donde choca** (133): la pared de fuera ya no sobresale de su choque, el pasillo encaja con las dos paredes sin huecos, rozar sus esquinas no te cambia de sitio y los pinos de la explanada chocan.
+- **Nada te cambia de sitio de golpe** (134): el hueco del frente del Palau se cierra con una vidriera; en Valencia se puede caer en los tejados y en la cúpula del Hemisfèric, y el agua te lleva a la orilla; la cámara ya no se pega a la torre de Madrid.
 
 ## Comprobaciones
 
@@ -64,6 +65,7 @@ La sesión 10 cerró la versión 1.2.0 con una cosa en «Lo que queda»: si a mi
 15. Con la 1.4.0 casi lista: «no hay ninguna ciudad de Europa en Europa II… ciudades del mundo, o algo así, lo que se te ocurra», y publicarla después.
 16. «Qué sigue ahora en el juego 3D» y, con el plan propuesto (la cámara del pasillo, cerrar la sesión 11 y La Expedición en red): «sigamos el plan».
 17. Probando el pasillo: «aún atraviesa las paredes, se mete dentro y luego sale, como si fuera mago o fantasma», y el hueco entre el pasillo, la pared de la cueva y la bóveda.
+18. «Ahora sí ya está bien», y arreglar antes de cerrar los dos fallos que el lobo había visto en Madrid y Valencia; luego, La Expedición en red.
 
 ## Qué falló y cómo se arregló
 
@@ -87,6 +89,7 @@ La sesión 10 cerró la versión 1.2.0 con una cosa en «Lo que queda»: si a mi
 - **Las texturas pesaban demasiado en el móvil** (130): 86 MB, con el límite en 80. No era solo Río: se había ido sumando y `npm run prueba-movil` no se pasaba desde hacía pantallas. La más grande era la vela del paracaídas.
 - **La cámara del pasillo escondía otro fallo** (132): buscando por qué se metía en la roca, salió que el doble salto atravesaba el techo, y la cámara iba detrás. Una prueba vieja daba por bueno estar a 5 m de altura dentro de un pasillo de 4. Y al arreglarlo, la captura enseñó el casco tapando toda la pantalla.
 - **La IA dio el pasillo por arreglado y no lo estaba** (133): las pruebas y el lobo salían limpios porque solo miran los choques, y lo que estaba mal era el dibujo (1,5 m más ancho que su choque). Lo vio Gabi en cuanto lo jugó.
+- **«Un par de empujones» eran 12,6 m** (134): la IA los dio por pequeños sin mirar cuánto movían. Al medirlos salió el fallo del Palau y, buscando más iguales, los tejados de Valencia.
 
 ## Lo que queda
 

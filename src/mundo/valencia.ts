@@ -30,6 +30,7 @@ import {
   CENTRO_VALENCIA,
   ESTANQUES,
   HEMISFERIC,
+  NIVEL_AGUA,
   MASTIL_SENYERA,
   MUSEU,
   PALAU,
@@ -43,7 +44,7 @@ import {
 import { crearTexturaRoca, crearTexturaTrencadis, materialRoca } from './texturas.ts';
 import { crearSubidaPalau } from './palau.ts';
 import { crearEstacion } from './estacion.ts';
-import { ELIPSOIDE_CASCARAS, ELIPSOIDE_CASCO, PHI_DELANTE, PHI_DETRAS, type Palau } from '../reglas/palau.ts';
+import { ELIPSOIDE_CASCARAS, ELIPSOIDE_CASCO, PHI_DELANTE, PHI_DETRAS, frenteCascaras, type Palau } from '../reglas/palau.ts';
 
 function juntar(piezas: THREE.BufferGeometry[]): THREE.BufferGeometry {
   return mergeGeometries(piezas.map((g) => (g.index ? g.toNonIndexed() : g)));
@@ -243,7 +244,7 @@ function crearEstanques(): THREE.Group {
     bordillos.push(new THREE.BoxGeometry(largo + BORDE, ALTO, BORDE).translate(cx, ALTO / 2, e.z1));
     bordillos.push(new THREE.BoxGeometry(BORDE, ALTO, ancho).translate(e.x0, ALTO / 2, cz));
     bordillos.push(new THREE.BoxGeometry(BORDE, ALTO, ancho).translate(e.x1, ALTO / 2, cz));
-    aguas.push(losa(e, 0.3));
+    aguas.push(losa(e, NIVEL_AGUA));
   }
   const bordillo = new THREE.Mesh(juntar(bordillos), new THREE.MeshStandardMaterial({ color: 0xf1ede6, roughness: 0.6 }));
   bordillo.receiveShadow = true;
@@ -262,7 +263,7 @@ function crearHemisferic(): THREE.Group {
   const grupo = new THREE.Group();
   grupo.name = 'hemisferic';
   const H = HEMISFERIC;
-  grupo.position.set(H.x, 0.3, H.z);
+  grupo.position.set(H.x, H.base, H.z);
   // Media esfera estirada; las puntas se afinan (almendra) al apretar y-z hacia los extremos.
   const almendra = (escala: number) => {
     const g = new THREE.SphereGeometry(1, 48, 14, 0, Math.PI * 2, 0, Math.PI / 2);
@@ -406,6 +407,39 @@ function crearPalmeras(): THREE.Group {
 /* ---------- El Palau de les Arts ---------- */
 
 /**
+ * Las VIDRIERAS que cierran por delante el hueco entre cada cáscara y el casco
+ * (decisión 134): del suelo a donde el casco deja de llegar. Más arriba, las
+ * cáscaras siguen abiertas, como en el de verdad. Es por donde choca.
+ */
+export function geometriaVidrieras(): THREE.BufferGeometry {
+  const FILAS = 34;
+  const puntos: number[] = [];
+  const uv: number[] = [];
+  const caras: number[] = [];
+  for (const lado of [-1, 1]) {
+    const primero = puntos.length / 3;
+    for (let i = 0; i <= FILAS; i++) {
+      const h = i * 2;
+      const f = frenteCascaras(h);
+      // Medio metro metida en el casco (es de caras planas): sin rendija.
+      for (const z of [f.zCascara, Math.max(f.zCasco - 0.5, 0)]) {
+        puntos.push(f.x, h, lado * z);
+        uv.push(z / 14, h / 14);
+      }
+      if (i === 0) continue;
+      const a = primero + (i - 1) * 2;
+      caras.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(puntos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(caras);
+  g.computeVertexNormals();
+  return g;
+}
+
+/**
  * El Palau, agrandado hasta 220 m. Su frente (por donde se subirá) mira a la
  * pista (−X). Tres partes: el casco interior (cristal), dos cáscaras blancas
  * de trencadís (una a cada lado, abiertas por delante y por detrás) y la
@@ -423,6 +457,12 @@ function crearPalau(): THREE.Group {
   const casco = new THREE.Mesh(
     new THREE.SphereGeometry(1, 48, 24).scale(E.rx, E.ry, E.rz).translate(P.x, P.centroY, P.z),
     new THREE.MeshStandardMaterial({ map: cascoCristal, emissive: 0x2a4352, emissiveIntensity: 0.3, roughness: 0.3, metalness: 0 }),
+  );
+  const cristalVidriera = cascoCristal.clone();
+  cristalVidriera.repeat.set(1, 1);
+  const vidrieras = new THREE.Mesh(
+    geometriaVidrieras(),
+    new THREE.MeshStandardMaterial({ map: cristalVidriera, emissive: 0x2a4352, emissiveIntensity: 0.3, roughness: 0.3, metalness: 0, side: THREE.DoubleSide }),
   );
   // Las cáscaras: trozos de un elipsoide mayor (arriba, a 220 m), una a cada
   // lado, abiertas por delante (desde PHI_DELANTE) y un poco por detrás.
@@ -471,7 +511,7 @@ function crearPalau(): THREE.Group {
     new THREE.MeshStandardMaterial({ color: 0xe9e3d6, roughness: 0.8 }),
   );
   zocalo.receiveShadow = true;
-  grupo.add(casco, cascara, pluma, zocalo);
+  grupo.add(casco, vidrieras, cascara, pluma, zocalo);
   return grupo;
 }
 
