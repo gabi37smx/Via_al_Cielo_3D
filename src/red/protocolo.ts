@@ -11,6 +11,7 @@
 import type { Postura } from '../jugador/control.ts';
 import { PUESTOS } from '../reglas/torre.ts';
 import type { Look } from '../nucleo/tienda.ts';
+import type { EstadoGrupo } from '../reglas/grupo.ts';
 
 /** Personas en una sala (decisión 108: 8; antes 4). Los huecos, si se quiere, los llenan rivales del ordenador. */
 export const MAX_JUGADORES = PUESTOS;
@@ -56,6 +57,8 @@ export interface Miembro {
   unidoEn: number;
   /** Semilla de la torre que trae este jugador. */
   semilla: number;
+  /** En una sala de La Expedición (decisión 135): lo que sabe del grupo. Sin él, la sala es de carreras. */
+  expedicion?: EstadoGrupo;
 }
 
 /** Orden de la sala: por antigüedad (y por id si entraron a la vez). */
@@ -112,6 +115,22 @@ export interface EstadoRed {
   rapidez: number;
   /** Progreso de la voltereta del doble salto o de trepar (0-1). */
   voltereta: number;
+  /** El lobo del grupo, si va con este jugador (La Expedición en grupo, decisión 135). */
+  lobo?: LoboRed;
+}
+
+/** Lo que hace el lobo (los mismos estados que en bots/companero.ts). */
+export const ESTADOS_LOBO = ['sigue', 'sentado', 'salta', 'olfatea'] as const;
+
+/** Dónde está el lobo del grupo: lo mueve quien va con él y los demás lo ven. */
+export interface LoboRed {
+  x: number;
+  y: number;
+  z: number;
+  orientacion: number;
+  estado: (typeof ESTADOS_LOBO)[number];
+  /** Por dónde va el salto (0-1). */
+  salto: number;
 }
 
 /*
@@ -130,16 +149,21 @@ export function codificar(e: EstadoRed): number[] {
     POSTURAS.indexOf(e.postura),
     cm(e.rapidez),
     Math.round(e.voltereta * 100) / 100,
+    ...(e.lobo ? [cm(e.lobo.x), cm(e.lobo.y), cm(e.lobo.z), cm(e.lobo.orientacion), ESTADOS_LOBO.indexOf(e.lobo.estado), cm(e.lobo.salto)] : []),
   ];
 }
 
 /** Devuelve null si el mensaje no tiene buena pinta (no se confía en la red). */
 export function decodificar(d: unknown): EstadoRed | null {
-  if (!Array.isArray(d) || d.length !== 8 || !d.every((v) => typeof v === 'number' && Number.isFinite(v))) return null;
+  if (!Array.isArray(d) || (d.length !== 8 && d.length !== 14) || !d.every((v) => typeof v === 'number' && Number.isFinite(v))) return null;
   const [t, x, y, z, orientacion, p, rapidez, voltereta] = d as number[];
   const postura = POSTURAS[p!];
   if (!postura) return null;
-  return { t: t!, x: x!, y: y!, z: z!, orientacion: orientacion!, postura, rapidez: rapidez!, voltereta: voltereta! };
+  const e: EstadoRed = { t: t!, x: x!, y: y!, z: z!, orientacion: orientacion!, postura, rapidez: rapidez!, voltereta: voltereta! };
+  if (d.length === 8) return e;
+  const [lx, ly, lz, giro, l, salto] = (d as number[]).slice(8);
+  const estado = ESTADOS_LOBO[l!];
+  return estado ? { ...e, lobo: { x: lx!, y: ly!, z: lz!, orientacion: giro!, estado, salto: salto! } } : null;
 }
 
 /* ---------- Mensajes de la carrera (sesión 6; por etapas, decisión 048) ---------- */

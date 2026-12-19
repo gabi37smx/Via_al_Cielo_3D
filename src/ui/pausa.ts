@@ -23,6 +23,8 @@ import { t } from '../idiomas/idioma.ts';
 export interface OpcionesPausa {
   /** true en una sala: no se para el juego y «Salir» saca de la sala. */
   enCarrera: boolean;
+  /** La sala es de La Expedición (decisión 135): lo dice el aviso. */
+  enGrupo?: boolean;
   /** ¿Se juega con los dedos? (la ayuda enseña primero los controles del móvil) */
   tactil: boolean;
   pantallaCompleta: PantallaCompleta;
@@ -53,7 +55,7 @@ export function crearMenuPausa(raiz: HTMLElement, op: OpcionesPausa) {
   if (op.enCarrera) {
     const aviso = document.createElement('p');
     aviso.className = 'pausa-aviso';
-    aviso.textContent = t('carreraSigue');
+    aviso.textContent = t(op.enGrupo ? 'grupoSigue' : 'carreraSigue');
     caja.append(aviso);
   }
   const continuar = boton(t('continuar'), 'pausa-continuar');

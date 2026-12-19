@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { encontrarPieza, leerExpedicion, llegarACapitulo, nuevaExpedicion, selloCompleto, tienePieza } from './expedicion.ts';
+import { MAX_GRUPOS, apuntarGrupo, encontrarPieza, leerGrupos, leerExpedicion, llegarACapitulo, nuevaExpedicion, selloCompleto, tienePieza } from './expedicion.ts';
 
 describe('el progreso de la Expedición (decisión 110)', () => {
   it('empieza en la cueva, sin piezas', () => {
@@ -34,5 +34,30 @@ describe('el progreso de la Expedición (decisión 110)', () => {
     const e = leerExpedicion(JSON.stringify({ semilla: 5, alcanzada: 4.7, piezas: [1, 1, 3, 7, -1, 'x'], completada: true }));
     // Las piezas de capítulos a los que no se ha llegado, fuera; completada, solo con las 12.
     expect(e).toEqual({ semilla: 5, alcanzada: 4, piezas: [1, 3], completada: false });
+  });
+});
+
+describe('las Expediciones en grupo guardadas (decisión 135)', () => {
+  const grupo = (semilla: number, con: string[], hora: number) => ({ ...nuevaExpedicion(semilla), con, hora });
+
+  it('cada torre, una vez, con los nombres de todos los que han jugado en ella', () => {
+    let lista = apuntarGrupo([], grupo(1, ['Ana'], 10));
+    lista = apuntarGrupo(lista, grupo(2, ['Luis'], 20));
+    lista = apuntarGrupo(lista, { ...grupo(1, ['Eva'], 30), piezas: [0] });
+    expect(lista.map((g) => g.semilla)).toEqual([1, 2]);
+    expect(lista[0]).toMatchObject({ piezas: [0], con: ['Eva', 'Ana'] });
+  });
+
+  it('solo las últimas, y de la más nueva a la más vieja', () => {
+    let lista: ReturnType<typeof leerGrupos> = [];
+    for (let i = 0; i < MAX_GRUPOS + 3; i++) lista = apuntarGrupo(lista, grupo(i, [], i));
+    expect(lista).toHaveLength(MAX_GRUPOS);
+    expect(leerGrupos(JSON.stringify([...lista].reverse()))).toEqual(lista);
+  });
+
+  it('lo que no vale, fuera', () => {
+    expect(leerGrupos(null)).toEqual([]);
+    expect(leerGrupos('{')).toEqual([]);
+    expect(leerGrupos(JSON.stringify([7, null, { semilla: 'x' }, { semilla: 3, con: [1, 'Ana'] }]))).toEqual([{ ...nuevaExpedicion(3), con: ['Ana'], hora: 0 }]);
   });
 });

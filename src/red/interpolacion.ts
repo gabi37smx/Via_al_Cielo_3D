@@ -10,7 +10,7 @@
  * diferencia: (cuándo llegó aquí) − (cuándo dice que salió). El valor MÁS
  * PEQUEÑO visto es el del mensaje más rápido: es la mejor estimación.
  */
-import type { EstadoRed } from './protocolo.ts';
+import type { EstadoRed, LoboRed } from './protocolo.ts';
 
 /** Retardo con el que se pinta a los rivales (ms). Con 10 envíos/s, ~1,5 mensajes. */
 export const RETARDO = 150;
@@ -25,6 +25,23 @@ export const RETARDO_MAX = 1000;
 const MAX_HUECO = 500;
 /** Estados que se guardan por rival (2 s a 10/s). */
 const MAX_ESTADOS = 20;
+
+/** Más lejos que esto entre dos estados (m), el lobo no ha andado: ha aparecido al lado de quien lo llama. */
+const LOBO_APARECE = 6;
+
+/** El lobo entre dos estados (decisión 135): mezclado, o ya en el segundo si ha aparecido de golpe. */
+function mezclarLobo(a: LoboRed | undefined, b: LoboRed | undefined, f: number): LoboRed | undefined {
+  if (!a || !b || Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z) > LOBO_APARECE) return b;
+  const giro = Math.atan2(Math.sin(b.orientacion - a.orientacion), Math.cos(b.orientacion - a.orientacion));
+  return {
+    x: a.x + (b.x - a.x) * f,
+    y: a.y + (b.y - a.y) * f,
+    z: a.z + (b.z - a.z) * f,
+    orientacion: a.orientacion + giro * f,
+    estado: f < 0.5 ? a.estado : b.estado,
+    salto: b.salto >= a.salto ? a.salto + (b.salto - a.salto) * f : b.salto,
+  };
+}
 
 export class Interpolador {
   private estados: EstadoRed[] = [];
@@ -74,7 +91,9 @@ export class Interpolador {
     const f = (objetivo - a.t) / (b.t - a.t);
     let giro = b.orientacion - a.orientacion;
     giro = Math.atan2(Math.sin(giro), Math.cos(giro)); // el camino corto
+    const lobo = mezclarLobo(a.lobo, b.lobo, f);
     return {
+      ...(lobo ? { lobo } : {}),
       t: objetivo,
       x: a.x + (b.x - a.x) * f,
       y: a.y + (b.y - a.y) * f,

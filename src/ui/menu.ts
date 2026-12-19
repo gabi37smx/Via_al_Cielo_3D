@@ -9,7 +9,7 @@
 import { ASPECTOS, leerAspecto, limpiarNombre, normalizarCodigo, type Aspecto } from '../red/protocolo.ts';
 import { codigoReciente } from '../red/vuelta.ts';
 import { IDIOMAS, SIGLAS, idioma, ponerIdioma, t } from '../idiomas/idioma.ts';
-import { panelAjustes, panelAyuda, panelCreditos, panelExpedicion, panelRanking } from './paneles.ts';
+import { panelAjustes, panelAyuda, panelCreditos, panelExpedicion, panelGrupo, panelRanking } from './paneles.ts';
 import { textoPantallaCompleta, type PantallaCompleta } from './pantallaCompleta.ts';
 import type { Instalacion } from '../nucleo/instalar.ts';
 
@@ -25,7 +25,8 @@ export type Eleccion =
   | { modo: 'solo' }
   /** La Expedición (decisión 110), por el capítulo `pantalla`; `nueva`: empieza otra desde cero. */
   | { modo: 'expedicion'; pantalla: number; nueva: boolean }
-  | { modo: 'crear'; nombre: string }
+  /** `grupo`: la sala es de La Expedición (decisión 135), por el capítulo `pantalla` de la torre `semilla` (null: una nueva). */
+  | { modo: 'crear'; nombre: string; grupo?: { pantalla: number; semilla: number | null } }
   /** La tienda «La Cordada» (decisión 115): una sala donde se entra andando. */
   | { modo: 'tienda' }
   | { modo: 'unirse'; nombre: string; codigo: string };
@@ -90,7 +91,10 @@ export function mostrarMenu(raiz: HTMLElement, hayRed: boolean, error = '', extr
       <div class="menu-carrera">
         <h2>${t('carreraJugadores')}</h2>
         <label>${t('tuNombre')} <input class="menu-nombre" maxlength="12" autocomplete="nickname" /></label>
-        <button type="button" class="menu-crear">${t('crearSala')}</button>
+        <div class="menu-crear-sala">
+          <button type="button" class="menu-crear">${t('crearSala')}</button>
+          <button type="button" class="menu-crear-expedicion">${t('crearExpedicion')}</button>
+        </div>
         <div class="menu-unirse">
           <input class="menu-codigo" maxlength="5" autocapitalize="characters" />
           <button type="button" class="menu-entrar">${t('unirse')}</button>
@@ -180,7 +184,7 @@ export function mostrarMenu(raiz: HTMLElement, hayRed: boolean, error = '', extr
           marcarAspecto(a);
         });
       }
-      for (const sel of ['.menu-crear', '.menu-entrar']) $<HTMLButtonElement>(sel).disabled = !hayRed;
+      for (const sel of ['.menu-crear', '.menu-crear-expedicion', '.menu-entrar']) $<HTMLButtonElement>(sel).disabled = !hayRed;
       $<HTMLButtonElement>(foco).focus();
 
       // Cómo se juega, el ranking y los créditos: en el sitio del menú, con «← Volver».
@@ -237,6 +241,11 @@ export function mostrarMenu(raiz: HTMLElement, hayRed: boolean, error = '', extr
         abrirPanel((volver) => panelExpedicion((pantalla, nueva) => terminar({ modo: 'expedicion', pantalla, nueva }), volver), '.menu-expedicion'),
       );
       $('.menu-crear').addEventListener('click', () => terminar({ modo: 'crear', nombre: leerNombre() }));
+      // La Expedición con amigos (decisión 135): una nueva o una de las guardadas.
+      $('.menu-crear-expedicion').addEventListener('click', () => {
+        const n = leerNombre();
+        abrirPanel((volver) => panelGrupo((pantalla, semilla) => terminar({ modo: 'crear', nombre: n, grupo: { pantalla, semilla } }), volver), '.menu-crear-expedicion');
+      });
       const unirse = () => {
         const c = normalizarCodigo(codigo.value);
         if (!c) {

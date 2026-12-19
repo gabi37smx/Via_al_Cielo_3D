@@ -89,6 +89,20 @@ Las pantallas se agrupan en **bloques de 3**: el bloque 1 es la naturaleza (cuev
 - **🐺 El lobo compañero** (decisión 094): jugando solo, un lobo gris con un pañuelo de la senyera va contigo. Anda como un lobo de verdad (decisión 116): las patas de atrás con la rodilla hacia delante y el corvejón alto, y al trote cada zarpa se levanta, avanza y vuelve a pisar. Te sigue por el suelo (choca con todo, como tú) y se sienta si te paras. Cuando subes por los salientes, **sigue tu rastro**: da un saltito en cada saliente, por el mismo camino que tú, y nunca se tira por un borde. Después de un viaje (la avioneta, el tren, un Portal) o del paracaídas, aparece a tu lado con un ladrido. Si hay un **fragmento cerca** que no has cogido, se para a olerlo, mirando hacia él, y **aúlla**. No te ayuda a subir ni cambia la vida: la partida vale igual para el ranking. En la carrera no sale. Se quita en ⚙ Ajustes.
 Subir lo más alto posible. Con la vida a 0 se acaba la partida y se guarda tu **récord**; los mejores entran en el **ranking mundial**.
 
+### En red: La Expedición en grupo (2-8 jugadores)
+
+La Expedición, juntos (decisión 135). En el menú, uno pulsa **🧭 Crear Expedición** y dice a los demás el código de 4 letras, que sale en una tarjeta y en la lista de abajo a la izquierda; los demás lo escriben y pulsan **Unirse**.
+
+- **Las piezas del Sello son de todos**: la encuentra uno y vale para el grupo.
+- **A la ciudad siguiente se va cuando están todos.** Al subir a la avioneta o al tren, o al cruzar el Portal, quedas preparado (✔ en la lista) y se espera a los demás. La cueva, la grieta y la montaña se suben seguidas, cada uno a su ritmo.
+- **El Portal lo abre uno y queda abierto para todos**: basta con que alguien lleve los 3 fragmentos de la ciudad.
+- **Sin vida, vuelves tú solo** al principio de la ciudad; los demás siguen donde están.
+- **Un lobo para el grupo**: va con quien lo llama (**L**). Ayuda a quien acompaña, y los demás lo ven. Si llevas 30 s buscando la pieza, lo llamas y te lleva.
+- **Reacciones** con 1-4 (👏 😂 😱 🔥), como en la carrera.
+- **Se puede entrar más tarde** (apareces en la ciudad del grupo, con sus piezas) y volver si recargas la página.
+- **El progreso se guarda** en el navegador de cada uno, aparte del de tu Expedición en solitario. Otro día, cualquiera del grupo la sigue desde **🧭 Crear Expedición**, por la última ciudad o por otra ya abierta.
+- Las monedas, los fragmentos, la vida y los animales son de cada uno.
+
 ### En red: la carrera (2-8 jugadores)
 
 - Uno crea una **sala** y dicta el código de 4 letras; los demás lo escriben y entran. Caben **8**, cada uno con su color. Los huecos que queden los pueden rellenar **escaladores del ordenador** (Roca, Grieta, Pico, Cumbre, Sílex, Brisa y Cuarzo). En la salida vais uno al lado del otro (en la cueva y la grieta, en fila junto a la pared; en la montaña y las ciudades, en dos filas de 4). Se puede entrar en una sala que ya está jugando: apareces **en la pantalla por la que van** (no en la cueva), mirando a los demás con la cámara, y juegas desde la siguiente etapa, empezando con 0 puntos. Con el botón **«⟵ Salir de la sala»** (arriba a la izquierda) vuelves al menú cuando quieras.
@@ -209,7 +223,8 @@ Cada escena se puede abrir directamente añadiendo esto a la dirección del jueg
 | Los osos de la plaza | `?madrid=1`, subir la escalera y cruzar la plaza hacia las torres (o, en la consola, `juego.teletransportar(11930, 810, -128)`: al lado de uno) |
 | Abrir el Portal y cruzarlo | **`?portal=1`** (en la azotea, ya con los 3 fragmentos) y andar recto (W): a 5 m de la rampa se abre |
 | La apertura a cámara quieta (para el vídeo) | consola: `juego.abrirPortal(0.8, true)` (el diafragma a medio abrir), `juego.abrirPortal(2.3, true)` (el chorro sobre la rampa); sin `true` sigue sola |
-| Una carrera en red | dos navegadores: uno «Crear sala», el otro «Unirse» con el código; el anfitrión pulsa «Empezar carrera» |
+| La Expedición en grupo | dos navegadores: `?sala=ABCD&nombre=Ana&expedicion=4` y, cuando haya entrado, `?sala=ABCD&nombre=Beto` (4 = Madrid). En la consola, `juego.grupo` dice con quién va el lobo y quién falta |
+| Una carrera en red | dos navegadores: uno «Crear carrera», el otro «Unirse» con el código; el anfitrión pulsa «Empezar carrera» |
 | Llegar a la meta de una etapa sin subirla (para grabar el marcador) | en la carrera, consola: `juego.irAMeta()` |
 | Coger una estrella de cima | en la carrera, consola: `juego.irAEstrella(0)` (0, 1 o 2) |
 | Mirar a los demás y reacciones | en la carrera, ya en la meta: C; y 1-4 para los emojis |

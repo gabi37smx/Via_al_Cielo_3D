@@ -12,7 +12,7 @@ import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import type { Postura } from '../jugador/control.ts';
 import { crearPersonaje, type Personaje } from '../jugador/personaje.ts';
 import { Interpolador } from '../red/interpolacion.ts';
-import type { Aspecto, EstadoRed, Miembro } from '../red/protocolo.ts';
+import type { Aspecto, EstadoRed, LoboRed, Miembro } from '../red/protocolo.ts';
 import { sinSenal } from '../red/protocolo.ts';
 import { cambiosDeLook, colorMochila } from '../nucleo/tienda.ts';
 import { CONFIG } from '../config.ts';
@@ -179,6 +179,10 @@ export function crearRivales(escena: THREE.Scene, modelos: Record<Aspecto, GLTF>
     raizDe(id: string): THREE.Object3D | null {
       const p = rivales.get(id)?.personaje ?? delOrdenador.get(id);
       return p && p.raiz.visible ? p.raiz : null;
+    },
+    /** El lobo del grupo que va con `id` (decisión 135), donde se ve ahora; null si no lo lleva. */
+    loboDe(id: string): LoboRed | null {
+      return rivales.get(id)?.ultimo?.lobo ?? null;
     },
     /** Altura de cada rival (para la lista de la sala). */
     alturas(): Map<string, number> {

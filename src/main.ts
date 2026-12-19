@@ -7,7 +7,7 @@ import './estilo.css';
 import { CONFIG } from './config.ts';
 import { enCaidaGrande, progresoPostura, type Ordenes } from './jugador/control.ts';
 import { cargarModelos, crearPersonaje } from './jugador/personaje.ts';
-import { ENVIOS_POR_SEGUNDO, generarCodigo, leerAspecto, limpiarNombre, normalizarCodigo } from './red/protocolo.ts';
+import { ENVIOS_POR_SEGUNDO, generarCodigo, leerAspecto, limpiarNombre, normalizarCodigo, type LoboRed } from './red/protocolo.ts';
 import { ErrorSala, configuracionRed, unirseASala, type Sala } from './red/sala.ts';
 import { defenderId, guardarVuelta, idLibre, idParaVolver, olvidarVuelta, sitioParaVolver, vueltaDeLaPestana, vueltaDelNavegador, vueltaVigente, type Vuelta } from './red/vuelta.ts';
 import { crearRivales } from './mundo/rivales.ts';
@@ -28,6 +28,8 @@ import { crearPantallas, tiposDePartida, type Pantalla, type Transicion } from '
 import { DURACION_TREN } from './reglas/tren.ts';
 import { crearCarreraEnSala } from './modos/carrera.ts';
 import { crearPantallaCarrera } from './ui/carrera.ts';
+import { crearExpedicionEnGrupo } from './modos/expedicionEnGrupo.ts';
+import { estadoInicial, sitioDeCapitulo, type EstadoGrupo } from './reglas/grupo.ts';
 import { crearMenuPausa } from './ui/pausa.ts';
 import { BASE_PANTALLA, ESCENARIOS, posicionSaliente, puntoDeSalida, tramoEnAltura } from './reglas/torre.ts';
 import { aplicarALaPagina, nombreEscenario, t, type Clave } from './idiomas/idioma.ts';
@@ -43,7 +45,7 @@ import { crearFragmentos } from './mundo/objetos.ts';
 import { crearMonedas } from './mundo/monedas.ts';
 import { cogerMonedas, generarMonedas } from './reglas/monedas.ts';
 import { alCambiarCartera, cambiosDeLook, cartera, colorMochila, comprar, guardarCartera, sumarMonedas } from './nucleo/tienda.ts';
-import { encontrarPieza, expedicionGuardada, guardarExpedicion, llegarACapitulo, nuevaExpedicion, selloCompleto, tienePieza, type Expedicion } from './nucleo/expedicion.ts';
+import { encontrarPieza, expedicionGuardada, gruposGuardados, guardarExpedicion, guardarGrupo, llegarACapitulo, nuevaExpedicion, selloCompleto, tienePieza, type Expedicion } from './nucleo/expedicion.ts';
 import { SELLO, sitioDePieza, tocaPieza, type Pieza } from './reglas/sello.ts';
 import { crearPiezaSello } from './mundo/sello.ts';
 import { crearHistoria } from './ui/historia.ts';
@@ -197,7 +199,7 @@ import { REACCIONES, crearBocadillos } from './mundo/reacciones.ts';
 import { crearTren } from './mundo/tren.ts';
 import { crearViajeEnTren } from './modos/tren.ts';
 import { tocaTren } from './reglas/tren.ts';
-import { CENTRO_ANILLO, CIMA_PUERTA, INDICE_PUERTA, LLAVES_PORTAL, PORTAL, Z_CARA, faseApertura, llavesPortal, llegaALaRampa, tocaPortal } from './reglas/puerta.ts';
+import { ALTURA_PASARELA, CENTRO_ANILLO, CIMA_PUERTA, INDICE_PUERTA, LLAVES_PORTAL, PORTAL, Z_CARA, faseApertura, llavesPortal, llegaALaRampa, tocaPortal } from './reglas/puerta.ts';
 import { SUELO_MADRID, aLocalMadrid, aMundoMadrid, enMadrid, enTrinchera, llegadaMadrid, lugarEn } from './reglas/madrid.ts';
 import { crearContadorFps } from './ui/fps.ts';
 import { crearHud } from './ui/hud.ts';
@@ -213,6 +215,7 @@ import { traumaDeDanio } from './mundo/temblor.ts';
  *   ?choques=1      enseña lo que choca alrededor del escalador (también con F4; solo con `npm run dev`, decisión 104)
  *   ?solo=1         modo solo sin pasar por el menú
  *   ?sala=ABCD&nombre=Ana   entra directamente en esa sala (la crea si está vacía)
+ *                           (con &expedicion=N, si está vacía, de La Expedición en grupo por el capítulo N; decisión 135)
  *   ?aspecto=escaladora     sube la escaladora (sin él, el último elegido en el menú)
  *   ?altura=660             empieza en la cima, junto a la avioneta
  *   ?valencia=1             empieza ya en Valencia, al bajar de la avioneta
@@ -308,6 +311,27 @@ if (eleccion.modo === 'tienda') {
 let sala: Sala | null = null;
 /** Lo guardado de la vez anterior en esta sala, si se vuelve a ella con el mismo id (decisión 122): por dónde iba. */
 let vueltaAlEntrar: Vuelta | null = null;
+/**
+ * Si la sala que se crea es de La Expedición (decisión 135): por dónde se empieza, con las piezas que ya tenía ese
+ * grupo, y su torre. Quien se une a una que ya existe no lo usa: va donde vaya el grupo.
+ */
+function grupoParaCrear(e: Eleccion, vuelta: Vuelta | null): { estado: EstadoGrupo; semilla: number } | null {
+  const guardados = gruposGuardados();
+  let guardado = null;
+  let pedido = 0;
+  if (e.modo === 'crear' && e.grupo) {
+    guardado = guardados.find((g) => g.semilla === e.grupo!.semilla) ?? null;
+    pedido = e.grupo.pantalla;
+  } else if (e.modo === 'unirse' && vuelta?.capitulo !== undefined) {
+    // Se ha recargado la página y ya no queda nadie en la sala: la misma Expedición, donde estaba.
+    guardado = guardados[0] ?? null;
+    pedido = vuelta.capitulo;
+  } else if (e.modo === 'unirse' && parametros.has('expedicion')) pedido = Number(parametros.get('expedicion')) || 0;
+  else return null;
+  // Con `npm run dev`, cualquier capítulo; en el juego publicado, hasta el último al que ha llegado ese grupo.
+  const tope = import.meta.env.DEV ? SELLO.piezas - 1 : (guardado?.alcanzada ?? 0);
+  return { estado: estadoInicial(Math.min(Math.max(Math.floor(pedido), 0), tope), guardado?.piezas), semilla: guardado?.semilla ?? semillaPropia };
+}
 while (eleccion.modo === 'crear' || eleccion.modo === 'unirse') {
   const codigo = eleccion.modo === 'crear' ? generarCodigo() : eleccion.codigo;
   try {
@@ -321,7 +345,8 @@ while (eleccion.modo === 'crear' || eleccion.modo === 'unirse') {
     if (volverComo && !(await idLibre(volverComo))) volverComo = null;
     vueltaAlEntrar = volverComo ? ([pestana, navegador].find((v) => v?.id === volverComo) ?? null) : null;
     // ?red=supabase: sin enlaces directos, todo por la reserva (para probarla; decisión 107).
-    sala = await unirseASala(configRed, codigo, eleccion.nombre, semillaPropia, elegirAspecto(), parametros.get('red') === 'supabase', cartera().puesto, volverComo);
+    const grupoNuevo = grupoParaCrear(eleccion, vueltaAlEntrar);
+    sala = await unirseASala(configRed, codigo, eleccion.nombre, grupoNuevo?.semilla ?? semillaPropia, elegirAspecto(), parametros.get('red') === 'supabase', cartera().puesto, volverComo, grupoNuevo?.estado ?? null);
     // «Conectando…» sigue delante hasta saber si hay una carrera en marcha (decisión 123): si no, se vería
     // un momento la sala de espera de la cueva antes de saltar a la pantalla de la etapa. Lo quita `alEntrar`.
     break;
@@ -335,7 +360,28 @@ while (eleccion.modo === 'crear' || eleccion.modo === 'unirse') {
  */
 let expedicion: Expedicion | null = null;
 let capitulo = 0;
-if (eleccion.modo === 'expedicion') {
+/** ¿La sala es de carreras? (si no, es de La Expedición en grupo: se juega como en solitario, pero juntos; decisión 135) */
+const salaDeCarrera = sala !== null && !sala.yo.expedicion;
+/** Guarda el progreso: el de la Expedición en solitario o, en una sala, el de este grupo (van aparte). */
+function guardarProgreso() {
+  if (!expedicion) return;
+  if (sala) guardarGrupo(expedicion, sala.miembros().flatMap((m) => (m.id !== sala!.yo.id ? [m.nombre] : [])));
+  else guardarExpedicion(expedicion);
+}
+if (sala?.yo.expedicion) {
+  const g = sala.yo.expedicion;
+  capitulo = g.capitulo;
+  // Al recargar en la montaña, cada uno a su altura (en las ciudades van todos en la misma).
+  const iba = vueltaAlEntrar?.capitulo;
+  if (iba !== undefined && sitioDeCapitulo(iba) === sitioDeCapitulo(capitulo)) capitulo = iba;
+  // Las piezas del grupo y, si ya se había jugado en esta torre, las que se tenían guardadas.
+  const guardada = gruposGuardados().find((x) => x.semilla === sala!.semilla);
+  expedicion = llegarACapitulo(guardada ?? nuevaExpedicion(sala.semilla), capitulo);
+  for (const p of g.piezas) expedicion = encontrarPieza(expedicion, p);
+  expedicion = { semilla: expedicion.semilla, alcanzada: expedicion.alcanzada, piezas: expedicion.piezas, completada: expedicion.completada };
+  guardarProgreso();
+  empezarEnCapitulo(capitulo);
+} else if (eleccion.modo === 'expedicion') {
   expedicion = (eleccion.nueva ? null : expedicionGuardada()) ?? nuevaExpedicion(semillaPropia);
   // Con `npm run dev`, cualquier capítulo (para probar); en el juego publicado, solo hasta el último alcanzado.
   const pedido = Math.min(Math.max(Math.floor(eleccion.pantalla), 0), SELLO.piezas - 1);
@@ -519,7 +565,13 @@ function comprarAlVendedor() {
 entrada.alPulsar('KeyB', comprarAlVendedor);
 /** L (o tocar la tarjeta): que el lobo te lleve a la pieza; antes de tiempo, te repite la pista. */
 function pedirLobo() {
-  if (!expedicion || !pieza || carrera) return;
+  if (!expedicion || carrera) return;
+  // En grupo (decisión 135) hay uno para todos: si va con otro, viene contigo (y, si ya llevas un rato buscando, te guía).
+  if (grupo && !grupo.loboConmigo()) {
+    grupo.llamarAlLobo();
+    if (!pieza || buscandoPieza < CONFIG.expedicion.esperaLobo) return;
+  }
+  if (!pieza) return;
   if (buscandoPieza < CONFIG.expedicion.esperaLobo) {
     historia.contar(t('expLoboTitulo'), t('expLoboTodavia', { pista: textoPista(pieza) }));
     return;
@@ -547,6 +599,11 @@ function empezarCapitulo() {
   // Los rescates del lobo (nivel 3), en cada ciudad de nuevo.
   jugador.partida.rescatesCaida = poderes()?.rescates ?? 0;
   recargaLobo = 0;
+  // En grupo (decisión 135), lo primero, el código de la sala: hay que decírselo a los demás.
+  if (!introContada && grupo && sala) {
+    const nombres = grupo.nombres();
+    historia.contar(t('grupoSala', { codigo: sala.codigo }), nombres.length > 0 ? t('grupoUnido', { nombres: nombres.join(', ') }) : t('grupoInvita'));
+  }
   if (!introContada && capitulo === 0 && expedicion.piezas.length === 0) historia.contar(t('expTitulo'), t('expIntro'));
   introContada = true;
   historia.contar(tituloCapitulo(capitulo), t(`expLlegada${capitulo}` as Clave));
@@ -559,6 +616,20 @@ function contarArriba() {
   historia.contar(tituloCapitulo(capitulo), t(`expArriba${capitulo}` as Clave));
   if (!tienePieza(expedicion, capitulo)) historia.contar(tituloCapitulo(capitulo), t('expSinPieza', { ciudad: nombreEscenario(capitulo) }));
 }
+/** Con las piezas nuevas, ¿sube de nivel el lobo? (decisión 113) */
+function contarNivelLobo(antes: number, rescatesAntes: number) {
+  const nivel = subeDeNivel(antes, expedicion!.piezas.length);
+  if (!nivel) return;
+  audio.sonar('aullido', 0.8);
+  historia.contar(t('expLoboNivelTitulo', { n: nivel }), t(`expLoboNivel${nivel}` as Clave));
+  jugador.partida.rescatesCaida = (jugador.partida.rescatesCaida ?? 0) + Math.max((poderes()?.rescates ?? 0) - rescatesAntes, 0);
+}
+/** La pieza de este capítulo ya está encontrada: deja de verse y el lobo, de llevarte. */
+function quitarPieza() {
+  pieza = null;
+  piezaVista.colocar(null);
+  guiarA(companero, null);
+}
 /** Cada paso de La Expedición: coger la pieza y contar la prueba (a media subida) y lo de arriba. */
 function pasoExpedicion(paso: number) {
   if (!expedicion) return;
@@ -569,10 +640,10 @@ function pasoExpedicion(paso: number) {
     const enElSuelo = e.y < p.base + CONFIG.expedicion.alturaGuia;
     if (enElSuelo) buscandoPieza += paso;
     if (!enElSuelo && companero.guia) guiarA(companero, null);
-    if (!loboOfrecido && conLobo() && enElSuelo && buscandoPieza >= CONFIG.expedicion.esperaLobo) {
+    if (!loboOfrecido && (conLobo() || grupo) && enElSuelo && buscandoPieza >= CONFIG.expedicion.esperaLobo) {
       loboOfrecido = true;
       audio.sonar('aullido', 0.7);
-      historia.contar(t('expLoboTitulo'), t('expLoboOfrece'), pedirLobo);
+      historia.contar(t('expLoboTitulo'), t(conLobo() ? 'expLoboOfrece' : 'grupoLoboLlama'), pedirLobo);
     }
   }
   // El vendedor: al llegar a su puesto saluda y ofrece; al irse lejos, la próxima vez vuelve a saludar.
@@ -592,20 +663,15 @@ function pasoExpedicion(paso: number) {
     const antes = expedicion.piezas.length;
     const rescatesAntes = poderes()?.rescates ?? 0;
     expedicion = encontrarPieza(expedicion, pieza.pantalla);
-    guardarExpedicion(expedicion);
+    guardarProgreso();
+    grupo?.juntarPiezas(expedicion.piezas);
     particulas.soltar('estrella', pieza.x, pieza.y, pieza.z);
     audio.sonar('estrella');
     historia.contar(t('expPiezaTitulo', { n: expedicion.piezas.length, total: SELLO.piezas }), t('expPieza', { ciudad: nombreEscenario(capitulo) }));
     // Con las piezas, el lobo sube de nivel (decisión 113): lo cuenta y, si ahora rescata, ya en esta ciudad.
-    const nivel = subeDeNivel(antes, expedicion.piezas.length);
-    if (nivel) {
-      audio.sonar('aullido', 0.8);
-      historia.contar(t('expLoboNivelTitulo', { n: nivel }), t(`expLoboNivel${nivel}` as Clave));
-      jugador.partida.rescatesCaida = (jugador.partida.rescatesCaida ?? 0) + Math.max((poderes()?.rescates ?? 0) - rescatesAntes, 0);
-    }
-    pieza = null;
-    piezaVista.colocar(null);
-    guiarA(companero, null);
+    contarNivelLobo(antes, rescatesAntes);
+    quitarPieza();
+    finalSiToca();
   }
   const subido = jugador.partida.alturaMaxima;
   if (!pruebaContada && subido >= p.base + (p.meta - p.base) / 2) {
@@ -619,11 +685,15 @@ function finalExpedicion() {
   if (!expedicion) return;
   if (selloCompleto(expedicion)) {
     expedicion = { ...expedicion, completada: true };
-    guardarExpedicion(expedicion);
+    guardarProgreso();
     historia.contar(t('expFinalTitulo'), t('expFinal'));
     audio.sonar('victoria');
     confeti(true);
   } else historia.contar(t('expTitulo'), t('expFaltan', { n: SELLO.piezas - expedicion.piezas.length }));
+}
+/** Ya se había llegado a lo más alto y faltaba esta pieza (bajando a por ella o, en grupo, la encuentra otro): el final. */
+function finalSiToca() {
+  if (expedicion && !expedicion.completada && cimaCorcovadoAlcanzada && selloCompleto(expedicion)) finalExpedicion();
 }
 const murcielagos = crearMurcielagos(peligros.murcielagos);
 const aguilas = crearAguilas(peligros.aguilas);
@@ -830,7 +900,9 @@ mundo.escena.add(ondas.grupo);
 const vendedoresVista = crearVendedores(modelos, (c) => t('vendeLetrero', { comida: t(`comida_${c}` as Clave), precio: VENDEDORES.precio }));
 mundo.escena.add(vendedoresVista.grupo);
 // En La Expedición va siempre (es parte de la historia y te ayuda a buscar las piezas: decisión 111).
-const conLobo = () => (ajustes().lobo || expedicion !== null) && !carrera;
+const conLobo = () => (ajustes().lobo || expedicion !== null) && !carrera && (!grupo || grupo.loboConmigo());
+/** El lobo del grupo cuando va con otro (decisión 135): se pinta donde dice quien lo lleva. */
+const loboDeOtro = crearCompanero(0, 0, 0);
 // La cámara empieza entre el escalador y el centro del pozo, mirando a la pared (fuera: a la montaña).
 const empiezaFuera = fuera(salida.x, salida.z, salida.y);
 const camara = crearCamaraTerceraPersona(
@@ -1173,7 +1245,7 @@ if (sala) {
   window.addEventListener('pagehide', () => void s.salir());
   // Para volver como el mismo si se recarga la página (decisión 122): quién soy aquí, y que otra pestaña no lo use.
   defenderId(s.yo.id);
-  guardarVuelta({ codigo: s.codigo, id: s.yo.id, nombre: s.yo.nombre, hora: Date.now() });
+  guardarVuelta({ codigo: s.codigo, id: s.yo.id, nombre: s.yo.nombre, hora: Date.now(), ...(salaDeCarrera ? {} : { capitulo }) });
   if (s.volvio) hud.avisar(t('conexionVuelta'), 'bueno');
   // Si se corta la conexión (decisión 119), se sigue jugando: un aviso al perderla y otro al volver
   // (y, mientras tanto, la línea roja de la lista de la sala).
@@ -1195,12 +1267,16 @@ function apuntarVuelta() {
   const c = carrera;
   const e = jugador.escalador;
   const jugando = c !== null && c.estado.fase === 'enCurso' && c.sePuedeMover() && jugador.llegada === null;
+  // En La Expedición en grupo (decisión 135), el capítulo hace de etapa (no con la vida a cero: se vuelve al principio).
+  const enGrupo = grupo !== null && !jugador.partida.terminada;
   guardarVuelta({
     codigo: sala.codigo,
     id: sala.yo.id,
     nombre: sala.yo.nombre,
     hora: Date.now(),
     ...(jugando ? { sitio: { ronda: c.estado.ronda, etapa: c.estado.etapa, x: e.x, y: e.y, z: e.z } } : {}),
+    ...(grupo ? { capitulo } : {}),
+    ...(enGrupo ? { sitio: { ronda: 0, etapa: capitulo, x: e.x, y: e.y, z: e.z } } : {}),
   });
 }
 
@@ -1210,6 +1286,100 @@ function apuntarVuelta() {
  * el escalador, así que siempre se lee como `jugador.escalador`.
  */
 let jugador: Corredor;
+/** La Expedición en grupo (decisión 135): lo que es de todos; null en solitario y en la carrera. */
+const grupo = sala?.yo.expedicion
+  ? crearExpedicionEnGrupo({
+      sala,
+      alPiezas(piezas, nombre) {
+        if (!expedicion) return;
+        const antes = expedicion.piezas.length;
+        const rescatesAntes = poderes()?.rescates ?? 0;
+        for (const p of piezas) expedicion = encontrarPieza(expedicion, p);
+        guardarProgreso();
+        historia.contar(
+          t('expPiezaTitulo', { n: expedicion.piezas.length, total: SELLO.piezas }),
+          piezas.length === 1 ? t('grupoPieza', { nombre, ciudad: nombreEscenario(piezas[0]!) }) : t('grupoPiezas', { nombre, n: piezas.length }),
+        );
+        audio.sonar('estrella');
+        contarNivelLobo(antes, rescatesAntes);
+        if (pieza && tienePieza(expedicion, pieza.pantalla)) quitarPieza();
+        finalSiToca();
+      },
+      alListo: (nombre) => hud.avisar(t('grupoTeEspera', { nombre }), 'info'),
+      alLobo(conmigo, nombre) {
+        hud.avisar(conmigo ? t('grupoLoboViene') : t('grupoLoboVa', { nombre }), 'info');
+        if (conmigo) traerLobo();
+        else guiarA(companero, null);
+      },
+      alReaccion(id, cual) {
+        const quien = id === sala?.yo.id ? personaje.raiz : rivales.raizDe(id);
+        if (quien) bocadillos.mostrar(quien, cual);
+      },
+    })
+  : null;
+/**
+ * Al llegar a un sitio, cada uno al lado de los demás (decisión 135): si no, aparecían todos en el mismo punto, unos
+ * dentro de otros. El primero de la sala, en el centro; los demás, a un lado y a otro, si allí se pisa y no choca.
+ */
+function separarDelGrupo() {
+  if (!grupo || !sala) return;
+  const e = jugador.escalador;
+  const n = sala.miembros().findIndex((m) => m.id === sala!.yo.id);
+  if (n <= 0) return;
+  const lado = (n % 2 === 1 ? -1 : 1) * Math.ceil(n / 2) * CONFIG.grupo.separacion;
+  const fila = n * CONFIG.grupo.separacion;
+  // A un lado o al otro; si no se cabe (la rampa del Portal es estrecha), en fila, delante o detrás.
+  for (const [x, z] of [[lado, 0], [-lado, 0], [0, fila], [0, -fila]] as const) {
+    const p = { x: e.x + Math.cos(e.orientacion) * x + Math.sin(e.orientacion) * z, y: e.y, z: e.z - Math.sin(e.orientacion) * x + Math.cos(e.orientacion) * z };
+    // Delante puede ser más abajo (la rampa baja): se mira lo que se pisa allí.
+    const desnivel = Math.abs(z) * CONFIG.grupo.cuesta + CONFIG.escalador.escalon;
+    p.y = suelo(p.x, p.z, e.y + desnivel);
+    if (Math.abs(p.y - e.y) > desnivel || limiteConPortales({ x: p.x, z: p.z }, p.y + 0.1) !== null) continue;
+    Object.assign(e, p);
+    Object.assign(anterior, p);
+    return;
+  }
+}
+/** El lobo llega a tu lado (con su ladrido y su polvo). */
+function traerLobo() {
+  const s = sitioDetras(jugador.escalador, suelo);
+  Object.assign(companero.cuerpo, { x: s.x, y: s.y, z: s.z, vx: 0, vy: 0, vz: 0, enSuelo: true });
+  companero.salto = null;
+  companero.rastro = [];
+  companero.antes = { x: s.x, y: s.y, z: s.z };
+  audio.sonar('ladrido', 0.6);
+  particulas.soltar('polvo', s.x, s.y + 0.05, s.z, 10, colorPolvo(s.x, s.y, s.z));
+}
+/** Segundos hasta poder volver a decir quién falta (tocando la avioneta se diría en cada paso). */
+let esperaFaltan = 0;
+/**
+ * Salir de una ciudad (subir a la avioneta o al tren, cruzar el Portal). En solitario, ya. En grupo (decisión 135),
+ * estás preparado y se sale cuando lo están todos (`pasoGrupo`).
+ */
+function salirDeViaje(desde: number) {
+  if (!grupo) return empezarViaje(desde);
+  grupo.listo();
+  if (grupo.tocaViajar() || esperaFaltan > 0) return;
+  esperaFaltan = 4;
+  hud.avisar(t('grupoFaltan', { nombres: grupo.faltan().join(', ') }), 'info');
+}
+/** El viaje del capítulo `desde` al siguiente. */
+function empezarViaje(desde: number) {
+  const viajes = [viaje, viajeTren, viajePortal, viajeLondres, viajeNuevaYork, viajeRoma, viajeElCairo, viajeTokio, viajeRio];
+  viajes[desde - 2]?.empezar();
+  if (desde >= 4) audio.sonar('portal');
+}
+/** Cada paso de La Expedición en grupo: los rescates del lobo y si ya se cambia de ciudad. */
+function pasoGrupo(paso: number) {
+  if (!grupo) return;
+  esperaFaltan = Math.max(esperaFaltan - paso, 0);
+  // Los rescates son del lobo: solo los tiene quien va con él, y los gasta el grupo.
+  jugador.partida.rescatesCaida = grupo.loboConmigo() ? grupo.rescates(poderes()?.rescates ?? 0) : 0;
+  // Sin vida no se viaja: antes se vuelve al principio de la ciudad.
+  if (jugador.partida.terminada || !grupo.tocaViajar()) return;
+  if (grupo.faltan().length === 0 && sala!.miembros().length > 1) hud.avisar(t('grupoVamos'), 'bueno');
+  empezarViaje(sitioDeCapitulo(capitulo));
+}
 /** Lo que recuerda el sonido de un paso al siguiente (los pasos al correr). */
 let oido = crearOido();
 /** El tramo más alto al que ha llegado (para avisar al entrar en uno nuevo). */
@@ -1312,7 +1482,7 @@ function reiniciar(puestoCarrera?: number) {
   tPortalRoma = -1;
   enRampaRoma = enPortalRoma = cimaEmpireAlcanzada = false;
   verLugar('montana');
-  if (puestoCarrera === undefined && !sala && ciudadInicial === 'rio') {
+  if (puestoCarrera === undefined && !salaDeCarrera && ciudadInicial === 'rio') {
     // Ya en Río, recién salido del Portal (como si se hubiera subido todo: la pagoda, 1860 m).
     viaje.yaEnValencia();
     viajeTren.yaEnMadrid();
@@ -1331,7 +1501,7 @@ function reiniciar(puestoCarrera?: number) {
     }
     // ?rio=1&portal=1: con los 3 fragmentos de Río, la llave del Portal hacia Sídney.
     if (parametros.has('portal')) cogerLlaves(INDICE_RIO);
-  } else if (puestoCarrera === undefined && !sala && ciudadInicial === 'tokio') {
+  } else if (puestoCarrera === undefined && !salaDeCarrera && ciudadInicial === 'tokio') {
     // Ya en Tokio, recién salido del Portal (como si se hubiera subido todo: la Gran Pirámide, 1710 m).
     viaje.yaEnValencia();
     viajeTren.yaEnMadrid();
@@ -1350,7 +1520,7 @@ function reiniciar(puestoCarrera?: number) {
     }
     // ?tokio=1&portal=1: con los 3 fragmentos de Tokio, la llave del Portal hacia Río.
     if (parametros.has('portal')) cogerLlaves(INDICE_TOKIO);
-  } else if (puestoCarrera === undefined && !sala && ciudadInicial === 'elcairo') {
+  } else if (puestoCarrera === undefined && !salaDeCarrera && ciudadInicial === 'elcairo') {
     // Ya en El Cairo, recién salido del Portal (como si se hubiera subido todo: el Coliseo, 1980 m).
     viaje.yaEnValencia();
     viajeTren.yaEnMadrid();
@@ -1373,7 +1543,7 @@ function reiniciar(puestoCarrera?: number) {
     }
     // ?elcairo=1&portal=1: con los 3 fragmentos de El Cairo, la llave del Portal hacia Tokio.
     if (parametros.has('portal')) cogerLlaves(INDICE_EL_CAIRO);
-  } else if (puestoCarrera === undefined && !sala && ciudadInicial === 'roma') {
+  } else if (puestoCarrera === undefined && !salaDeCarrera && ciudadInicial === 'roma') {
     // Ya en Roma, recién salido del Portal (como si se hubiera subido todo: el Empire State, 1760 m).
     viaje.yaEnValencia();
     viajeTren.yaEnMadrid();
@@ -1395,7 +1565,7 @@ function reiniciar(puestoCarrera?: number) {
     }
     // ?roma=1&portal=1: con los 3 fragmentos de Roma, la llave del Portal hacia El Cairo.
     if (parametros.has('portal')) cogerLlaves(INDICE_ROMA);
-  } else if (puestoCarrera === undefined && !sala && ciudadInicial === 'nuevayork') {
+  } else if (puestoCarrera === undefined && !salaDeCarrera && ciudadInicial === 'nuevayork') {
     // Ya en Nueva York, recién salido del Portal (como si se hubiera subido todo: The Shard, 1540 m).
     viaje.yaEnValencia();
     viajeTren.yaEnMadrid();
@@ -1416,7 +1586,7 @@ function reiniciar(puestoCarrera?: number) {
     }
     // ?nuevayork=1&portal=1: con los 3 fragmentos de Nueva York, la llave del Portal hacia Roma.
     if (parametros.has('portal')) cogerLlaves(INDICE_NUEVA_YORK);
-  } else if (puestoCarrera === undefined && !sala && ciudadInicial === 'londres') {
+  } else if (puestoCarrera === undefined && !salaDeCarrera && ciudadInicial === 'londres') {
     // Ya en Londres, recién salido del Portal (como si se hubiera subido todo: la Torre Eiffel, 1320 m).
     viaje.yaEnValencia();
     viajeTren.yaEnMadrid();
@@ -1436,7 +1606,7 @@ function reiniciar(puestoCarrera?: number) {
     }
     // ?londres=1&portal=1: con los 3 fragmentos de Londres, la llave del Portal hacia Nueva York.
     if (parametros.has('portal')) cogerLlaves(INDICE_LONDRES);
-  } else if (puestoCarrera === undefined && !sala && ciudadInicial === 'paris') {
+  } else if (puestoCarrera === undefined && !salaDeCarrera && ciudadInicial === 'paris') {
     // Ya en París, recién salido del Portal (como si se hubiera subido todo: la Puerta de Europa, 1100 m).
     viaje.yaEnValencia();
     viajeTren.yaEnMadrid();
@@ -1455,7 +1625,7 @@ function reiniciar(puestoCarrera?: number) {
     }
     // ?paris=1&portal=1: con los 3 fragmentos de París, la llave del Portal hacia Londres.
     if (parametros.has('portal')) cogerLlaves(INDICE_PARIS);
-  } else if (puestoCarrera === undefined && !sala && ciudadInicial === 'madrid') {
+  } else if (puestoCarrera === undefined && !salaDeCarrera && ciudadInicial === 'madrid') {
     // Ya en Madrid, en el andén (como si se hubiera subido todo: el Palau, 880 m).
     viaje.yaEnValencia();
     viajeTren.yaEnMadrid();
@@ -1473,7 +1643,7 @@ function reiniciar(puestoCarrera?: number) {
     }
     // ?portal=1: con los 3 fragmentos de Madrid, la llave (andando hacia la rampa, se abre).
     if (parametros.has('portal')) cogerLlaves(INDICE_PUERTA);
-  } else if (puestoCarrera === undefined && !sala && ciudadInicial === 'valencia') {
+  } else if (puestoCarrera === undefined && !salaDeCarrera && ciudadInicial === 'valencia') {
     viaje.yaEnValencia();
     bajarEnValencia();
     tramoAlcanzado = tramoEnAltura(CIMA, 'valencia');
@@ -1496,6 +1666,20 @@ function reiniciar(puestoCarrera?: number) {
   }
 }
 reiniciar();
+// En grupo, al recargar la página, a donde estabas (decisión 122), no al principio de la ciudad. Y el código de la sala, para invitar.
+empezarEnElGrupo();
+function empezarEnElGrupo() {
+  if (!grupo || !sala) return;
+  separarDelGrupo();
+  const s = sitioParaVolver(vueltaAlEntrar, 0, capitulo);
+  if (s) {
+    Object.assign(jugador.escalador, { x: s.x, y: s.y, z: s.z, vx: 0, vy: 0, vz: 0, enSuelo: false });
+    Object.assign(anterior, { x: s.x, y: s.y, z: s.z });
+    jugador.partida.alturaMaxima = Math.max(jugador.partida.alturaMaxima, s.y);
+  }
+  grupo.ponerCapitulo(capitulo);
+  grupo.juntarPiezas(expedicion?.piezas ?? []);
+}
 
 /**
  * En la carrera, al empezar una etapa: a la salida de su puesto en esa
@@ -1616,11 +1800,12 @@ function portalHaciaNuevaYork(paso: number) {
     confeti();
   }
   const rampa = llegaALaRampa(m.x, yo.y - SHARD_SOBRE_MADRID, m.z);
-  const abrenEnLaCarrera = carrera !== null && carrera.pantallaActual().lugar === 'londres' && carrera.hayLlegadas();
+  const abrenLosDemas = grupo?.portalAbierto(6) || (carrera !== null && carrera.pantallaActual().lugar === 'londres' && carrera.hayLlegadas());
   if (tPortalNuevaYork >= 0) tPortalNuevaYork += paso;
-  else if (abrenEnLaCarrera || (!carrera && rampa && llaves >= LLAVES_PORTAL)) {
+  else if (abrenLosDemas || (!carrera && rampa && llaves >= LLAVES_PORTAL)) {
     tPortalNuevaYork = 0;
-    if (!carrera) hud.avisar(t('portalAbre', { ciudad: ciudad('Londres') }), 'bueno');
+    if (!carrera) hud.avisar(abrenLosDemas ? t('grupoPortal') : t('portalAbre', { ciudad: ciudad('Londres') }), 'bueno');
+    grupo?.abrirPortal(6);
     audio.sonar('portal');
   } else if (!carrera && rampa && !enRampaNuevaYork) {
     const faltan = LLAVES_PORTAL - llaves;
@@ -1630,8 +1815,7 @@ function portalHaciaNuevaYork(paso: number) {
   const dentro = faseApertura(tPortalNuevaYork).abierto && tocaPortal(m.x, yo.y - SHARD_SOBRE_MADRID, m.z);
   if (dentro && !enPortalNuevaYork) {
     if (!carrera && !jugador.partida.terminada) {
-      viajeNuevaYork.empezar();
-      audio.sonar('portal');
+      salirDeViaje(6);
     } else {
       hud.avisar(t('portalProntoCarrera', { destino: ciudad('Nueva York') }), 'info');
       audio.sonar('estrella');
@@ -1665,11 +1849,12 @@ function portalHaciaRoma(paso: number) {
     confeti();
   }
   const rampa = llegaALaRampa(m.x, yo.y - EMPIRE_SOBRE_MADRID, m.z);
-  const abrenEnLaCarrera = carrera !== null && carrera.pantallaActual().lugar === 'nuevayork' && carrera.hayLlegadas();
+  const abrenLosDemas = grupo?.portalAbierto(7) || (carrera !== null && carrera.pantallaActual().lugar === 'nuevayork' && carrera.hayLlegadas());
   if (tPortalRoma >= 0) tPortalRoma += paso;
-  else if (abrenEnLaCarrera || (!carrera && rampa && llaves >= LLAVES_PORTAL)) {
+  else if (abrenLosDemas || (!carrera && rampa && llaves >= LLAVES_PORTAL)) {
     tPortalRoma = 0;
-    if (!carrera) hud.avisar(t('portalAbre', { ciudad: ciudad('Nueva York') }), 'bueno');
+    if (!carrera) hud.avisar(abrenLosDemas ? t('grupoPortal') : t('portalAbre', { ciudad: ciudad('Nueva York') }), 'bueno');
+    grupo?.abrirPortal(7);
     audio.sonar('portal');
   } else if (!carrera && rampa && !enRampaRoma) {
     const faltan = LLAVES_PORTAL - llaves;
@@ -1679,8 +1864,7 @@ function portalHaciaRoma(paso: number) {
   const dentro = faseApertura(tPortalRoma).abierto && tocaPortal(m.x, yo.y - EMPIRE_SOBRE_MADRID, m.z);
   if (dentro && !enPortalRoma) {
     if (!carrera && !jugador.partida.terminada) {
-      viajeRoma.empezar();
-      audio.sonar('portal');
+      salirDeViaje(7);
     } else {
       hud.avisar(t('portalProntoCarrera', { destino: ciudad('Roma') }), 'info');
       audio.sonar('estrella');
@@ -1714,11 +1898,12 @@ function portalHaciaElCairo(paso: number) {
     confeti();
   }
   const rampa = llegaALaRampa(m.x, yo.y - COLISEO_SOBRE_MADRID, m.z);
-  const abrenEnLaCarrera = carrera !== null && carrera.pantallaActual().lugar === 'roma' && carrera.hayLlegadas();
+  const abrenLosDemas = grupo?.portalAbierto(8) || (carrera !== null && carrera.pantallaActual().lugar === 'roma' && carrera.hayLlegadas());
   if (tPortalElCairo >= 0) tPortalElCairo += paso;
-  else if (abrenEnLaCarrera || (!carrera && rampa && llaves >= LLAVES_PORTAL)) {
+  else if (abrenLosDemas || (!carrera && rampa && llaves >= LLAVES_PORTAL)) {
     tPortalElCairo = 0;
-    if (!carrera) hud.avisar(t('portalAbre', { ciudad: ciudad('Roma') }), 'bueno');
+    if (!carrera) hud.avisar(abrenLosDemas ? t('grupoPortal') : t('portalAbre', { ciudad: ciudad('Roma') }), 'bueno');
+    grupo?.abrirPortal(8);
     audio.sonar('portal');
   } else if (!carrera && rampa && !enRampaElCairo) {
     const faltan = LLAVES_PORTAL - llaves;
@@ -1728,8 +1913,7 @@ function portalHaciaElCairo(paso: number) {
   const dentro = faseApertura(tPortalElCairo).abierto && tocaPortal(m.x, yo.y - COLISEO_SOBRE_MADRID, m.z);
   if (dentro && !enPortalElCairo) {
     if (!carrera && !jugador.partida.terminada) {
-      viajeElCairo.empezar();
-      audio.sonar('portal');
+      salirDeViaje(8);
     } else {
       hud.avisar(t('portalProntoCarrera', { destino: ciudad('El Cairo') }), 'info');
       audio.sonar('estrella');
@@ -1763,11 +1947,12 @@ function portalHaciaTokio(paso: number) {
     confeti();
   }
   const rampa = llegaALaRampa(m.x, yo.y - PIRAMIDE_SOBRE_MADRID, m.z);
-  const abrenEnLaCarrera = carrera !== null && carrera.pantallaActual().lugar === 'elcairo' && carrera.hayLlegadas();
+  const abrenLosDemas = grupo?.portalAbierto(9) || (carrera !== null && carrera.pantallaActual().lugar === 'elcairo' && carrera.hayLlegadas());
   if (tPortalTokio >= 0) tPortalTokio += paso;
-  else if (abrenEnLaCarrera || (!carrera && rampa && llaves >= LLAVES_PORTAL)) {
+  else if (abrenLosDemas || (!carrera && rampa && llaves >= LLAVES_PORTAL)) {
     tPortalTokio = 0;
-    if (!carrera) hud.avisar(t('portalAbre', { ciudad: ciudad('El Cairo') }), 'bueno');
+    if (!carrera) hud.avisar(abrenLosDemas ? t('grupoPortal') : t('portalAbre', { ciudad: ciudad('El Cairo') }), 'bueno');
+    grupo?.abrirPortal(9);
     audio.sonar('portal');
   } else if (!carrera && rampa && !enRampaTokio) {
     const faltan = LLAVES_PORTAL - llaves;
@@ -1777,8 +1962,7 @@ function portalHaciaTokio(paso: number) {
   const dentro = faseApertura(tPortalTokio).abierto && tocaPortal(m.x, yo.y - PIRAMIDE_SOBRE_MADRID, m.z);
   if (dentro && !enPortalTokio) {
     if (!carrera && !jugador.partida.terminada) {
-      viajeTokio.empezar();
-      audio.sonar('portal');
+      salirDeViaje(9);
     } else {
       hud.avisar(t('portalProntoCarrera', { destino: ciudad('Tokio') }), 'info');
       audio.sonar('estrella');
@@ -1812,11 +1996,12 @@ function portalHaciaRio(paso: number) {
     confeti();
   }
   const rampa = llegaALaRampa(m.x, yo.y - PAGODA_SOBRE_MADRID, m.z);
-  const abrenEnLaCarrera = carrera !== null && carrera.pantallaActual().lugar === 'tokio' && carrera.hayLlegadas();
+  const abrenLosDemas = grupo?.portalAbierto(10) || (carrera !== null && carrera.pantallaActual().lugar === 'tokio' && carrera.hayLlegadas());
   if (tPortalRio >= 0) tPortalRio += paso;
-  else if (abrenEnLaCarrera || (!carrera && rampa && llaves >= LLAVES_PORTAL)) {
+  else if (abrenLosDemas || (!carrera && rampa && llaves >= LLAVES_PORTAL)) {
     tPortalRio = 0;
-    if (!carrera) hud.avisar(t('portalAbre', { ciudad: ciudad('Tokio') }), 'bueno');
+    if (!carrera) hud.avisar(abrenLosDemas ? t('grupoPortal') : t('portalAbre', { ciudad: ciudad('Tokio') }), 'bueno');
+    grupo?.abrirPortal(10);
     audio.sonar('portal');
   } else if (!carrera && rampa && !enRampaRio) {
     const faltan = LLAVES_PORTAL - llaves;
@@ -1826,8 +2011,7 @@ function portalHaciaRio(paso: number) {
   const dentro = faseApertura(tPortalRio).abierto && tocaPortal(m.x, yo.y - PAGODA_SOBRE_MADRID, m.z);
   if (dentro && !enPortalRio) {
     if (!carrera && !jugador.partida.terminada) {
-      viajeRio.empezar();
-      audio.sonar('portal');
+      salirDeViaje(10);
     } else {
       hud.avisar(t('portalProntoCarrera', { destino: ciudad('Río') }), 'info');
       audio.sonar('estrella');
@@ -1871,11 +2055,12 @@ function portalHaciaSidney(paso: number) {
     confeti();
   }
   const rampa = llegaALaRampa(m.x, yo.y - CORCOVADO_SOBRE_MADRID, m.z);
-  const abrenEnLaCarrera = carrera !== null && carrera.pantallaActual().lugar === 'rio' && carrera.hayLlegadas();
+  const abrenLosDemas = grupo?.portalAbierto(11) || (carrera !== null && carrera.pantallaActual().lugar === 'rio' && carrera.hayLlegadas());
   if (tPortalSidney >= 0) tPortalSidney += paso;
-  else if (abrenEnLaCarrera || (!carrera && rampa && llaves >= LLAVES_PORTAL)) {
+  else if (abrenLosDemas || (!carrera && rampa && llaves >= LLAVES_PORTAL)) {
     tPortalSidney = 0;
-    if (!carrera) hud.avisar(t('portalAbre', { ciudad: ciudad('Río') }), 'bueno');
+    if (!carrera) hud.avisar(abrenLosDemas ? t('grupoPortal') : t('portalAbre', { ciudad: ciudad('Río') }), 'bueno');
+    grupo?.abrirPortal(11);
     audio.sonar('portal');
   } else if (!carrera && rampa && !enRampaSidney) {
     const faltan = LLAVES_PORTAL - llaves;
@@ -1912,11 +2097,12 @@ function portalHaciaLondres(paso: number) {
     confeti();
   }
   const rampa = llegaALaRampa(m.x, yo.y - EIFFEL_SOBRE_MADRID, m.z);
-  const abrenEnLaCarrera = carrera !== null && carrera.pantallaActual().lugar === 'paris' && carrera.hayLlegadas();
+  const abrenLosDemas = grupo?.portalAbierto(5) || (carrera !== null && carrera.pantallaActual().lugar === 'paris' && carrera.hayLlegadas());
   if (tPortalLondres >= 0) tPortalLondres += paso;
-  else if (abrenEnLaCarrera || (!carrera && rampa && llaves >= LLAVES_PORTAL)) {
+  else if (abrenLosDemas || (!carrera && rampa && llaves >= LLAVES_PORTAL)) {
     tPortalLondres = 0;
-    if (!carrera) hud.avisar(t('portalAbre', { ciudad: ciudad('París') }), 'bueno');
+    if (!carrera) hud.avisar(abrenLosDemas ? t('grupoPortal') : t('portalAbre', { ciudad: ciudad('París') }), 'bueno');
+    grupo?.abrirPortal(5);
     audio.sonar('portal');
   } else if (!carrera && rampa && !enRampaLondres) {
     const faltan = LLAVES_PORTAL - llaves;
@@ -1926,8 +2112,7 @@ function portalHaciaLondres(paso: number) {
   const dentro = faseApertura(tPortalLondres).abierto && tocaPortal(m.x, yo.y - EIFFEL_SOBRE_MADRID, m.z);
   if (dentro && !enPortalLondres) {
     if (!carrera && !jugador.partida.terminada) {
-      viajeLondres.empezar();
-      audio.sonar('portal');
+      salirDeViaje(5);
     } else {
       hud.avisar(t('portalProntoCarrera', { destino: ciudad('Londres') }), 'info');
       audio.sonar('estrella');
@@ -2048,7 +2233,7 @@ function duracionViaje(t: Transicion): number {
 }
 
 // 3 · La carrera (solo en una sala), por etapas: sala de espera, cuenta atrás, metas, marcador y viajes.
-const carrera = sala
+const carrera = sala && salaDeCarrera
   ? crearCarreraEnSala({
       sala,
       semilla,
@@ -2109,6 +2294,13 @@ if (carrera) {
   REACCIONES.forEach((_, i) => entrada.alPulsar(`Digit${i + 1}`, () => carrera.reaccionar(i)));
 }
 
+// En La Expedición en grupo, solo las reacciones (los demás se ven jugando a tu lado).
+if (grupo) {
+  controlesTactiles?.enCarrera(true, false);
+  REACCIONES.forEach((_, i) => entrada.alPulsar(`Digit${i + 1}`, () => grupo.reaccionar(i)));
+  menu.hidden = true;
+}
+
 /** A quién sigue la cámara: el rival que se está mirando (el espectador) o nadie (null: a mí). */
 function focoDeCamara(): { x: number; y: number; z: number } | null {
   const m = carrera?.mirandoA(jugador);
@@ -2119,11 +2311,12 @@ function focoDeCamara(): { x: number; y: number; z: number } | null {
 //     demás siguen subiendo), pero tu escalador se queda quieto.
 const pausa = crearMenuPausa(document.querySelector<HTMLElement>('#pausa')!, {
   enCarrera: sala !== null,
+  enGrupo: grupo !== null,
   tactil,
   pantallaCompleta,
   alTerminar: sala || expedicion ? undefined : terminarPartida,
   // Jugando solo, el botón «☰ Menú (P)» en la pantalla (decisión 125); en la carrera está «Salir de la sala» y en el móvil, ⏸.
-  botonEnPantalla: sala === null && !tactil,
+  botonEnPantalla: !salaDeCarrera && !tactil,
   // En solo la pausa baja el volumen; en carrera el juego sigue y suena igual.
   alAbrir: () => sala === null && audio.pausar(true),
   alCerrar: () => audio.pausar(false),
@@ -2136,6 +2329,31 @@ const pausa = crearMenuPausa(document.querySelector<HTMLElement>('#pausa')!, {
     }
   },
 });
+
+/** Dónde está el lobo, para los demás del grupo (decisión 135). */
+function loboParaLaRed(): LoboRed {
+  const l = companero.cuerpo;
+  const s = companero.salto;
+  return { x: l.x, y: l.y, z: l.z, orientacion: l.orientacion, estado: companero.estado, salto: s ? Math.min(s.t / s.dura, 1) : 0 };
+}
+/**
+ * Pinta el lobo que va con otro: donde dice quien lo lleva. Su dibujo saca la rapidez (y el paso de las patas) de lo
+ * que ha andado en un paso de 1/60 s, así que se le pone de dónde viene.
+ */
+function pintarLoboDeOtro(dt: number): boolean {
+  const quien = grupo && !grupo.loboConmigo() ? grupo.duenoDelLobo() : null;
+  const l = quien ? rivales.loboDe(quien) : null;
+  if (!l) return false;
+  const c = loboDeOtro;
+  const pasos = Math.max(dt * 60, 0.01);
+  const lejos = Math.hypot(l.x - c.cuerpo.x, l.y - c.cuerpo.y, l.z - c.cuerpo.z) > 6;
+  c.antes = lejos ? { x: l.x, y: l.y, z: l.z } : { x: l.x - (l.x - c.cuerpo.x) / pasos, y: l.y, z: l.z - (l.z - c.cuerpo.z) / pasos };
+  Object.assign(c.cuerpo, { x: l.x, y: l.y, z: l.z, orientacion: l.orientacion });
+  c.estado = l.estado;
+  c.salto = l.estado === 'salta' ? { desde: c.antes, hasta: c.antes, t: l.salto, dura: 1, alto: 0 } : null;
+  loboVista.pintar(c, 1, dt);
+  return true;
+}
 
 /** Corría solo en el paso anterior (para avisar al empezar). */
 let corriendoAntes = false;
@@ -2182,6 +2400,7 @@ function atender(j: Jugada) {
       temblarCamara(j.danio);
       break;
     case 'rescateCaida': {
+      grupo?.gastarRescate();
       // El lobo te rescata (decisión 113): llega corriendo a tu lado y no quita vida.
       const e = jugador.escalador;
       hud.avisar(t('loboRescata', { metros: Math.round(j.metros) }), 'bueno');
@@ -2213,6 +2432,7 @@ function atender(j: Jugada) {
           if (jugador !== esta) return;
           empezarEnCapitulo(capitulo);
           reiniciar();
+          separarDelGrupo();
         }, CONFIG.expedicion.esperaSinVida * 1000);
         break;
       }
@@ -2363,7 +2583,7 @@ const bucle = crearBucle({
     carrera?.antesDelPaso(paso);
     // Quieto en la espera y la cuenta atrás de la carrera, y con la partida
     // acabada en solo (pero sigue cayendo si estaba en el aire).
-    const quieto = carrera ? !carrera.sePuedeMover() || pausa.abierto() : jugador.partida.terminada;
+    const quieto = carrera ? !carrera.sePuedeMover() || pausa.abierto() : jugador.partida.terminada || (grupo !== null && pausa.abierto());
     // Quieto, tampoco se corre solo (al poder moverse otra vez no sale corriendo).
     if (quieto) entrada.pararCorrer();
     // Y solo por el suelo de la pantalla, no trepando (decisión 068): al pisar un saliente, se para.
@@ -2506,8 +2726,12 @@ const bucle = crearBucle({
       if (expedicion && enTramo > capitulo) {
         contarArriba();
         capitulo = enTramo;
+        if (grupo) {
+          grupo.ponerCapitulo(capitulo);
+          if (enCiudad) separarDelGrupo();
+        }
         expedicion = llegarACapitulo(expedicion, capitulo);
-        guardarExpedicion(expedicion);
+        guardarProgreso();
         empezarCapitulo();
       }
       hud.avisar(t('tramo', { n: enTramo + 1, nombre: nombreEscenario(enTramo) }), 'bueno');
@@ -2522,6 +2746,8 @@ const bucle = crearBucle({
       if (ESCENARIOS[enTramo] === 'Río') hud.avisar(t('rioLlegada'), 'info');
       audio.sonar('tramo');
     }
+    // Después de mirar si se ha llegado a otra ciudad: antes, recién llegado, aún parecía estar en la de antes y se repetía el viaje.
+    pasoGrupo(paso);
     // Y en lo alto de la montaña, la cima: la avioneta espera.
     if (!carrera && !cimaAlcanzada && jugador.escalador.enSuelo && jugador.escalador.y >= CIMA - 0.01 && !enCiudad) {
       cimaAlcanzada = true;
@@ -2564,14 +2790,15 @@ const bucle = crearBucle({
     // los que llegan tarde (o los trae el cierre) ya lo encuentran abierto.
     const localMadrid = aLocalMadrid(yoMadrid.x, yoMadrid.z);
     const rampa = enMadrid(yoMadrid.x, yoMadrid.z) && llegaALaRampa(localMadrid.x, yoMadrid.y, localMadrid.z);
-    const abrenEnLaCarrera = carrera !== null && carrera.pantallaActual().lugar === 'madrid' && carrera.hayLlegadas();
+    const abrenLosDemas = grupo?.portalAbierto(4) || (carrera !== null && carrera.pantallaActual().lugar === 'madrid' && carrera.hayLlegadas());
     if (tPortal >= 0) tPortal += portalQuieto ? 0 : paso;
-    else if (abrenEnLaCarrera) {
+    else if (abrenLosDemas) {
       tPortal = 0;
       audio.sonar('portal');
     } else if (!carrera && rampa && llavesPortal(jugador.partida.recogidos) >= LLAVES_PORTAL) {
       tPortal = 0;
       hud.avisar(t('portalAbre', { ciudad: ciudad('Madrid') }), 'bueno');
+      grupo?.abrirPortal(4);
       audio.sonar('portal');
     } else if (!carrera && rampa && !enRampa) {
       const faltan = LLAVES_PORTAL - llavesPortal(jugador.partida.recogidos);
@@ -2582,8 +2809,7 @@ const bucle = crearBucle({
     const dentroDelPortal = enMadrid(yoMadrid.x, yoMadrid.z) && faseApertura(tPortal).abierto && tocaPortal(localMadrid.x, yoMadrid.y, localMadrid.z);
     if (dentroDelPortal && !enPortal) {
       if (!carrera && !jugador.partida.terminada) {
-        viajePortal.empezar();
-        audio.sonar('portal');
+        salirDeViaje(4);
       } else {
         hud.avisar(t('portalProntoCarrera', { destino: ciudad('París') }), 'info');
         audio.sonar('estrella');
@@ -2642,13 +2868,13 @@ const bucle = crearBucle({
     // Tocar el tren desde el andén = subirse (después de subir el Palau: si no, el contador saltaría).
     const yoTren = jugador.escalador;
     const tocandoTren = !carrera && viajeTren.estado === 'valencia' && !jugador.partida.terminada && tocaTren(yoTren.x, yoTren.y, yoTren.z);
-    if (tocandoTren && jugador.partida.alturaMaxima >= CIMA_PALAU - 0.01) viajeTren.empezar();
+    if (tocandoTren && jugador.partida.alturaMaxima >= CIMA_PALAU - 0.01) salirDeViaje(3);
     else if (tocandoTren && !avisoTren) hud.avisar(t('antesPalau'), 'info');
     avisoTren = tocandoTren;
     // Tocar la avioneta de la cima = subirse (solo jugando solo y con vida).
     const yoAhora = jugador.escalador;
     if (!carrera && viaje.estado === 'montana' && !jugador.partida.terminada && tocaAvioneta(ladera, yoAhora.x, yoAhora.y, yoAhora.z)) {
-      viaje.empezar();
+      salirDeViaje(2);
     }
 
     // 10 veces por segundo, contar a la sala dónde estoy.
@@ -2664,6 +2890,7 @@ const bucle = crearBucle({
         postura: e.postura,
         rapidez: Math.hypot(e.vx, e.vz),
         voltereta: progresoPostura(e),
+        ...(grupo?.loboConmigo() ? { lobo: loboParaLaRed() } : {}),
       });
     }
     if (sala && ++pasosDesdeVuelta >= PASOS_POR_VUELTA) {
@@ -2699,6 +2926,7 @@ const bucle = crearBucle({
     sombra.mancha.visible = !pose;
     loboVista.grupo.visible = conLobo() && !pose && jugador.reaparecerEn === 0;
     if (loboVista.grupo.visible) loboVista.pintar(companero, alfa, dtReal);
+    else if (!pose) loboVista.grupo.visible = pintarLoboDeOtro(dtReal);
     if (!vendedorPintado) {
       vendedorPintado = true;
       vendedoresVista.colocar(vendedor);
@@ -2769,6 +2997,8 @@ const bucle = crearBucle({
       lista.actualizar([...sala.miembros(), ...carrera.delOrdenadorEnLista()], sala.yo.id, sala.anfitrion()?.id, alturas, sala.conectada(), rivales.sinSenal(performance.now()), carrera.miranLaEtapa());
     }
 
+    if (sala && lista && grupo) lista.actualizar(sala.miembros(), sala.yo.id, undefined, new Map([...rivales.alturas(), [sala.yo.id, e.y]]), sala.conectada(), rivales.sinSenal(performance.now()), undefined, grupo.listos());
+
     // Las luces (y la caja de las sombras) siguen al escalador o, volando, a la avioneta.
     mundo.pintar(pose ?? pintado);
     fps.contar(dtReal);
@@ -2817,11 +3047,16 @@ if (import.meta.env.DEV) Object.assign(window, {
     get expedicion() {
       return expedicion && { ...expedicion, capitulo, pieza };
     },
+    /** La Expedición en grupo (decisión 135): lo que sabe el grupo, con quién va el lobo y quién falta por estar preparado. */
+    get grupo() {
+      return grupo && { ...grupo.resumen(), loboVisto: grupo.loboConmigo() ? null : (rivales.loboDe(grupo.duenoDelLobo() ?? '') ?? null) };
+    },
     /** Da las piezas del Sello de los capítulos 0 a `hasta` (sin argumento, todas). */
     darPiezas(hasta = SELLO.piezas - 1) {
       if (!expedicion) return;
       for (let i = 0; i <= hasta; i++) expedicion = encontrarPieza(expedicion, i);
-      guardarExpedicion(expedicion);
+      guardarProgreso();
+      grupo?.juntarPiezas(expedicion.piezas);
       jugador.partida.rescatesCaida = poderes()?.rescates ?? 0;
       if (tienePieza(expedicion, capitulo)) {
         pieza = null;
@@ -3009,6 +3244,12 @@ if (import.meta.env.DEV) Object.assign(window, {
       Object.assign(anterior, s);
       jugador.partida.alturaMaxima = Math.max(jugador.partida.alturaMaxima, CIMA_PUERTA);
       camara.colocar(GIRO_MADRID, CONFIG.camara.inclinacionFuera);
+    },
+    /** En Madrid, dentro del anillo del Portal (si está abierto, se cruza). */
+    entrarEnElPortal() {
+      const p = { ...aMundoMadrid(PORTAL.x, PORTAL.z), y: ALTURA_PASARELA };
+      Object.assign(jugador.escalador, { ...p, vx: 0, vy: 0, vz: 0, enSuelo: true });
+      Object.assign(anterior, p);
     },
     /** Da los 3 fragmentos de Madrid (la llave del Portal) sin subir a por ellos. Para probar la apertura. */
     cogerLlaves,

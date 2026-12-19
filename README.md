@@ -17,6 +17,7 @@ Es la versión 3D de [Vía al Cielo](https://gabi37smx.github.io/mi-web/juego.ht
 - **Animales en cada pantalla** (murciélagos, águilas, rat penats, osos, gallos, cuervos, ratas, gatos, camellos, grullas y tucanes): los del suelo te ven y van a por ti, y los que vuelan pasan entre los salientes. Viento, hielo y caídas que quitan vida.
 - **Nada se atraviesa**: ni los salientes (de lado ni con la cabeza, tampoco los bloques gruesos), ni las paredes, los bordillos, los coches o las barandillas.
 - **🧭 La Expedición · El Sello del Cielo**: la misma subida con historia. Busca las 12 piezas del Sello, escondidas una en cada pantalla, con la ayuda de **tu lobo**, que crece contigo: te lleva a la pieza, espanta a los animales y te rescata de las caídas. En cada ciudad, un vendedor de comida típica. El progreso se guarda.
+- **La Expedición en grupo** (de 2 a 8, en red): las piezas son de todos, un lobo para el grupo y a la ciudad siguiente se pasa cuando estáis todos. *(Nuevo, aún sin versión publicada.)*
 - **Monedas y la tienda «La Cordada»**: una sala donde se entra para comprar ropa y cascos para el escalador.
 - **Carrera de 2 a 8 jugadores en red**, por etapas y con puntos, con **enlaces directos entre navegadores** (WebRTC) y rivales del ordenador para rellenar, estrellas de cima, modo espectador, reacciones, la posibilidad de entrar con la carrera empezada y de **volver si se corta la conexión**.
 - **Se instala**: como app del navegador (📲 Instalar, abre también sin red) o como programa de Windows (un .exe que no hace falta instalar). Ver «Instalarlo», más abajo.
@@ -55,7 +56,7 @@ Y abrir la dirección que sale (normalmente http://localhost:5173).
 
 ### Carrera (2-8 jugadores)
 
-En el menú, uno pulsa **Crear sala** y dicta el código de 4 letras; los demás lo escriben y pulsan **Unirse**. El anfitrión elige el tipo de carrera (**Rápida**, de un bloque de 3 pantallas, o **Maratón**, todas) y la empieza. Cada pantalla es una etapa y gana quien sume más puntos: las reglas, en [docs/como-se-juega.md](docs/como-se-juega.md).
+En el menú, uno pulsa **🏁 Crear carrera** (o **🧭 Crear Expedición**, para subir juntos con la historia) y dicta el código de 4 letras; los demás lo escriben y pulsan **Unirse**. El anfitrión elige el tipo de carrera (**Rápida**, de un bloque de 3 pantallas, o **Maratón**, todas) y la empieza. Cada pantalla es una etapa y gana quien sume más puntos: las reglas, en [docs/como-se-juega.md](docs/como-se-juega.md).
 
 Necesita un proyecto de [Supabase](https://supabase.com) (gratis). Crea en la raíz un archivo `.env` con:
 
