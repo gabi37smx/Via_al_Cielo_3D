@@ -13,13 +13,13 @@
  *
  * El canal es «sin orden y sin reenvíos» (como UDP): si se pierde un estado,
  * ya llega el siguiente 100 ms después; esperar al perdido solo retrasaría.
- * Si un enlace no se abre en 10 s o se cae, se vuelve a intentar 2 veces;
- * mientras, ese jugador va por la reserva de Supabase (red/sala.ts).
+ * Si un enlace no se abre en 10 s o se cae, se vuelve a intentar, cada vez más
+ * espaciado (decisión 136); mientras, ese jugador va por la reserva de Supabase (red/sala.ts).
  *
  * Sin pruebas propias: WebRTC solo existe en el navegador. Lo prueban
  * `npm run prueba-red` (dos navegadores) y las reglas de enlaces.test.ts.
  */
-import { ESPERA_CAMINOS, ESPERA_ENLACE, ESPERA_REINTENTO, REINTENTOS, llamoYo, type Senal } from './enlaces.ts';
+import { ESPERA_CAMINOS, ESPERA_ENLACE, esperaReintento, llamoYo, respondeA, type Senal } from './enlaces.ts';
 
 /** El servidor STUN (público y gratis) que le dice a cada navegador su dirección vista desde fuera. */
 const SERVIDORES_ICE: RTCIceServer[] = [{ urls: 'stun:stun.l.google.com:19302' }];
@@ -56,6 +56,8 @@ interface Enlace {
   pc: RTCPeerConnection;
   canal: RTCDataChannel;
   plazo: ReturnType<typeof setTimeout>;
+  /** Qué llamada es: solo vale su respuesta, no la atrasada de otra. */
+  llamada: number;
 }
 
 export function crearEnlaces(yo: string, enviarSenal: (s: Senal) => void, alRecibir: (de: string, texto: string) => void): Enlaces {
@@ -64,12 +66,13 @@ export function crearEnlaces(yo: string, enviarSenal: (s: Senal) => void, alReci
   const fallos = new Map<string, number>();
   let vivos = new Set<string>();
   let cerrado = false;
+  let llamadas = 0;
 
   function nuevo(otro: string): Enlace {
     const pc = new RTCPeerConnection({ iceServers: SERVIDORES_ICE });
     // «Negociado»: los dos crean el mismo canal (id 0) sin tener que anunciarlo.
     const canal = pc.createDataChannel('estado', { negotiated: true, id: 0, ordered: false, maxRetransmits: 0 });
-    const enlace: Enlace = { pc, canal, plazo: setTimeout(() => canal.readyState !== 'open' && perder(otro, enlace), ESPERA_ENLACE) };
+    const enlace: Enlace = { pc, canal, plazo: setTimeout(() => canal.readyState !== 'open' && perder(otro, enlace), ESPERA_ENLACE), llamada: ++llamadas };
     canal.onopen = () => {
       clearTimeout(enlace.plazo);
       fallos.set(otro, 0);
@@ -101,10 +104,10 @@ export function crearEnlaces(yo: string, enviarSenal: (s: Senal) => void, alReci
     quitar(otro);
     const n = (fallos.get(otro) ?? 0) + 1;
     fallos.set(otro, n);
-    if (n <= REINTENTOS && llamoYo(yo, otro)) {
+    if (llamoYo(yo, otro)) {
       setTimeout(() => {
         if (!cerrado && vivos.has(otro) && !enlaces.has(otro)) void llamar(otro);
-      }, ESPERA_REINTENTO);
+      }, esperaReintento(n));
     }
   }
 
@@ -127,7 +130,7 @@ export function crearEnlaces(yo: string, enviarSenal: (s: Senal) => void, alReci
     try {
       await e.pc.setLocalDescription(await e.pc.createOffer());
       await caminos(e.pc);
-      if (enlaces.get(otro) === e) enviarSenal({ de: yo, para: otro, tipo: 'oferta', sdp: e.pc.localDescription!.sdp });
+      if (enlaces.get(otro) === e) enviarSenal({ de: yo, para: otro, tipo: 'oferta', sdp: e.pc.localDescription!.sdp, llamada: e.llamada });
     } catch {
       perder(otro, e);
     }
@@ -140,7 +143,7 @@ export function crearEnlaces(yo: string, enviarSenal: (s: Senal) => void, alReci
       await e.pc.setRemoteDescription({ type: 'offer', sdp: s.sdp });
       await e.pc.setLocalDescription(await e.pc.createAnswer());
       await caminos(e.pc);
-      if (enlaces.get(s.de) === e) enviarSenal({ de: yo, para: s.de, tipo: 'respuesta', sdp: e.pc.localDescription!.sdp });
+      if (enlaces.get(s.de) === e) enviarSenal({ de: yo, para: s.de, tipo: 'respuesta', sdp: e.pc.localDescription!.sdp, llamada: s.llamada });
     } catch {
       perder(s.de, e);
     }
@@ -152,9 +155,9 @@ export function crearEnlaces(yo: string, enviarSenal: (s: Senal) => void, alReci
       for (const otro of [...enlaces.keys()]) {
         if (!vivos.has(otro)) {
           quitar(otro);
-          fallos.delete(otro);
         }
       }
+      for (const otro of [...fallos.keys()]) if (!vivos.has(otro)) fallos.delete(otro); // si vuelve, de cero
       // Llamo a los nuevos a los que me toca llamar (los que ya fallaron esperan su reintento).
       for (const otro of vivos) {
         if (!enlaces.has(otro) && !fallos.get(otro) && llamoYo(yo, otro)) void llamar(otro);
@@ -166,7 +169,7 @@ export function crearEnlaces(yo: string, enviarSenal: (s: Senal) => void, alReci
         void contestar(s);
       } else if (s.tipo === 'respuesta' && llamoYo(yo, s.de)) {
         const e = enlaces.get(s.de);
-        if (e && e.pc.signalingState === 'have-local-offer') e.pc.setRemoteDescription({ type: 'answer', sdp: s.sdp }).catch(() => perder(s.de, e));
+        if (e && respondeA(s, e.llamada) && e.pc.signalingState === 'have-local-offer') e.pc.setRemoteDescription({ type: 'answer', sdp: s.sdp }).catch(() => perder(s.de, e));
       }
     },
     enviar(texto) {

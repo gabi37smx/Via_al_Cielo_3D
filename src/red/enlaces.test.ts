@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ENVIOS_DIRECTOS, PRESUPUESTO_RESERVA, enviosPorReserva, leerSenal, llamoYo } from './enlaces.ts';
+import { ENVIOS_DIRECTOS, PRESUPUESTO_RESERVA, enviosPorReserva, esperaReintento, leerSenal, llamoYo, respondeA } from './enlaces.ts';
 
 describe('los enlaces directos (decisión 107)', () => {
   it('de cada pareja llama uno solo: el de id más pequeño', () => {
@@ -19,6 +19,20 @@ describe('los enlaces directos (decisión 107)', () => {
     for (const mala of [null, 'hola', 7, { ...buena, tipo: 'candidato' }, { ...buena, de: 'b' }, { ...buena, sdp: '' }, { ...buena, sdp: 'x'.repeat(20_000) }, { ...buena, para: 3 }, { ...buena, de: 'x'.repeat(65) }]) {
       expect(leerSenal(mala)).toBeNull();
     }
+  });
+
+  it('una respuesta atrasada no vale para la llamada siguiente (decisión 136)', () => {
+    const respuesta = leerSenal({ de: 'b', para: 'a', tipo: 'respuesta', sdp: 'v=0…', llamada: 1 })!;
+    expect(respondeA(respuesta, 1)).toBe(true);
+    expect(respondeA(respuesta, 2)).toBe(false);
+    // Una versión de antes no pone el número: se acepta. Y uno raro, como si no lo pusiera.
+    const { llamada: _, ...deAntes } = respuesta;
+    expect(respondeA(deAntes, 2)).toBe(true);
+    expect(leerSenal({ ...respuesta, llamada: 'dos' })).toEqual(deAntes);
+  });
+
+  it('si un enlace falla se vuelve a llamar siempre, cada vez más espaciado (decisión 136)', () => {
+    expect([1, 2, 3, 4, 5, 6, 7, 50].map((n) => esperaReintento(n) / 1000)).toEqual([4, 4, 8, 16, 32, 60, 60, 60]);
   });
 
   it('por Supabase (la reserva), menos envíos cuantos más jugadores, sin pasar del presupuesto', () => {
