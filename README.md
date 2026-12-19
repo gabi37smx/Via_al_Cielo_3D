@@ -1,6 +1,6 @@
 # Vía al Cielo 3D
 
-Juego de escalada vertical en 3D con **carrera multijugador por etapas**, hecho sesión a sesión con un agente de IA. **Versión 1.4.0.**
+Juego de escalada vertical en 3D con **carrera multijugador por etapas**, hecho sesión a sesión con un agente de IA. **Versión 1.5.0.**
 
 Es la versión 3D de [Vía al Cielo](https://gabi37smx.github.io/mi-web/juego.html) (2D, canvas), para el Proyecto 3 «Juego 3D multijugador» del Curso de Programación con IA.
 
@@ -11,13 +11,13 @@ Es la versión 3D de [Vía al Cielo](https://gabi37smx.github.io/mi-web/juego.ht
 - **Créditos y licencias:** [CREDITOS.md](CREDITOS.md)
 - **Autor:** Gabriel Vidal Badia · 1º DAM
 
-## Qué tiene la versión 1.4
+## Qué tiene la versión 1.5
 
 - **12 pantallas, 2010 m de subida**: la cueva, la grieta y la montaña; Valencia (el Palau de les Arts), Madrid (la Puerta de Europa), París (la Torre Eiffel), Londres (The Shard), Nueva York (el Empire State), Roma (el Coliseo, también por dentro), El Cairo (la Gran Pirámide), Tokio (la pagoda de Asakusa) y Río (el Corcovado y el Cristo). Entre ellas, una avioneta, un tren y los **Portales**, que se abren con los 3 fragmentos de cada ciudad.
 - **Animales en cada pantalla** (murciélagos, águilas, rat penats, osos, gallos, cuervos, ratas, gatos, camellos, grullas y tucanes): los del suelo te ven y van a por ti, y los que vuelan pasan entre los salientes. Viento, hielo y caídas que quitan vida.
 - **Nada se atraviesa**: ni los salientes (de lado ni con la cabeza, tampoco los bloques gruesos), ni las paredes, los bordillos, los coches o las barandillas.
 - **🧭 La Expedición · El Sello del Cielo**: la misma subida con historia. Busca las 12 piezas del Sello, escondidas una en cada pantalla, con la ayuda de **tu lobo**, que crece contigo: te lleva a la pieza, espanta a los animales y te rescata de las caídas. En cada ciudad, un vendedor de comida típica. El progreso se guarda.
-- **La Expedición en grupo** (de 2 a 8, en red): las piezas son de todos, un lobo para el grupo y a la ciudad siguiente se pasa cuando estáis todos. *(Nuevo, aún sin versión publicada.)*
+- **La Expedición en grupo** (de 2 a 8, en red): las piezas son de todos, un lobo para el grupo y a la ciudad siguiente se pasa cuando estáis todos.
 - **Monedas y la tienda «La Cordada»**: una sala donde se entra para comprar ropa y cascos para el escalador.
 - **Carrera de 2 a 8 jugadores en red**, por etapas y con puntos, con **enlaces directos entre navegadores** (WebRTC) y rivales del ordenador para rellenar, estrellas de cima, modo espectador, reacciones, la posibilidad de entrar con la carrera empezada y de **volver si se corta la conexión**.
 - **Se instala**: como app del navegador (📲 Instalar, abre también sin red) o como programa de Windows (un .exe que no hace falta instalar). Ver «Instalarlo», más abajo.
@@ -27,9 +27,9 @@ Es la versión 3D de [Vía al Cielo](https://gabi37smx.github.io/mi-web/juego.ht
 - **Ajustes**: volúmenes, sensibilidad de la cámara, invertirla, que tiemble con los golpes, la caída lenta jugando solo, la **calidad gráfica** (Auto, Baja, Media y Alta, para ordenadores viejos), el lobo y los fps.
 - **Sonido** fabricado con Web Audio y la música de Gabi.
 
-Lo que trajo cada versión: [docs/sesiones/](docs/sesiones/) (la 1.0, en la sesión 8; la 1.1, en la sesión 9; la 1.2, en la sesión 10; la 1.2.1, la 1.2.2, la 1.3 y la 1.4, a mitad de la sesión 11).
+Lo que trajo cada versión: [docs/sesiones/](docs/sesiones/) (la 1.0, en la sesión 8; la 1.1, en la sesión 9; la 1.2, en la sesión 10; la 1.2.1, la 1.2.2, la 1.3 y la 1.4, a mitad de la sesión 11; la 1.5, en la sesión 12).
 
-**Tecnología:** Vite + TypeScript + Three.js, y Supabase Realtime para la carrera. Las físicas (el suelo y los choques) son lógica propia, sin Rapier (decisión 019; el profesor confirmó que no es obligatorio, decisión 103). Hay 704 pruebas de la lógica con Vitest y pruebas en el navegador con Playwright.
+**Tecnología:** Vite + TypeScript + Three.js, y Supabase Realtime para la carrera. Las físicas (el suelo y los choques) son lógica propia, sin Rapier (decisión 019; el profesor confirmó que no es obligatorio, decisión 103). Hay 751 pruebas de la lógica con Vitest y pruebas en el navegador con Playwright.
 
 ## Probarlo en local
 
