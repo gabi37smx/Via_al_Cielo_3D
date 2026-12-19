@@ -103,7 +103,9 @@ export interface ChoquesDelMundo {
 export function metidoEnAlgo(m: ChoquesDelMundo, x: number, y: number, z: number): boolean {
   const E = CONFIG.escalador;
   const p = { x, z };
-  m.limite(p, y - E.alto / 2);
+  // Bajo un techo (el del pasillo, decisión 132), el cuerpo de prueba se pone donde cabe: justo debajo.
+  const techo = m.suelo.techo?.(x, z) ?? Infinity;
+  m.limite(p, y < techo ? Math.min(y - E.alto / 2, techo - E.alto) : y - E.alto / 2);
   return Math.hypot(p.x - x, p.z - z) > E.radio - 0.05 && m.suelo(x, z, Infinity) > y;
 }
 

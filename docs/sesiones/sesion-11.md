@@ -1,6 +1,6 @@
 # Sesión 11 · Recargar la página sin perder la carrera
 
-> Desde el 15-dic-2026 · en curso · etiquetas `v1.2.1`, `v1.2.2` y `v1.3.0` · PR #101 a #112 (la versión 1.4.0) · decisiones 122 a 131
+> Desde el 15-dic-2026 · en curso · etiquetas `v1.2.1`, `v1.2.2` y `v1.3.0` · PR #101 a #112 (la versión 1.4.0) · decisiones 122 a 132
 
 La sesión 10 cerró la versión 1.2.0 con una cosa en «Lo que queda»: si a mitad de la carrera alguien **recargaba la página** (o la cerraba y volvía), entraba en la sala como alguien nuevo. Miraba la etapa en curso, jugaba desde la siguiente y perdía sus puntos. La reconexión de la 119 solo servía si se cortaba la red con la página abierta.
 
@@ -27,6 +27,7 @@ La sesión 10 cerró la versión 1.2.0 con una cosa en «Lo que queda»: si a mi
 - **Río, la pantalla 12** (130): el Corcovado al atardecer de carnaval, con miradores para descansar y el Cristo arriba; tucanes rápidos, en grupitos; Dandara, la del açaí, vestida de carnaval. La Expedición tiene 12 piezas y acaba aquí; su bloque queda completo.
 - **Versión 1.4.0** (18-dic), con la sesión aún abierta: lleva Río (130), que Gabi probó antes. Repasado el menú: todo tenía ya las 12 pantallas; solo «Cómo se juega» decía que todas miden 220 m (las ciudades, 150).
 - **Los bloques, con un nombre de verdad** (131): «Europa II» no tenía ninguna ciudad de Europa. Ahora es «Mundo I»; «Europa I», «De Londres a Roma», y la «Copa Europa», «Copa Cinco Continentes».
+- **El pasillo de la montaña, sin atravesar nada** (132): la cámara ya no se mete en la roca a la salida del pasillo (440 m) ni por sus paredes, y con el doble salto la cabeza se para en el techo. Si una pared deja la cámara pegada al escalador, no se le dibuja (antes el casco tapaba la pantalla).
 
 ## Comprobaciones
 
@@ -60,6 +61,7 @@ La sesión 10 cerró la versión 1.2.0 con una cosa en «Lo que queda»: si a mi
 13. «Publica la 1.3.0 y luego empieza con Río» (18-dic). Entre las opciones que le di: el Corcovado y el Cristo, atardecer de carnaval, tucanes y açaí.
 14. La canción de Río y Sídney, que generó con Gemini y dejó junto a las otras.
 15. Con la 1.4.0 casi lista: «no hay ninguna ciudad de Europa en Europa II… ciudades del mundo, o algo así, lo que se te ocurra», y publicarla después.
+16. «Qué sigue ahora en el juego 3D» y, con el plan propuesto (la cámara del pasillo, cerrar la sesión 11 y La Expedición en red): «sigamos el plan».
 
 ## Qué falló y cómo se arregló
 
@@ -81,11 +83,11 @@ La sesión 10 cerró la versión 1.2.0 con una cosa en «Lo que queda»: si a mi
 - **Los trompicones de Tokio eran de la IA** (129): mientras Gabi jugaba, corría la prueba en red en su PC. Al mirar por qué, salieron dos fallos del juego: la calidad Auto no se recuperaba nunca y, en Baja, desaparecían los monumentos.
 - **Río, al mirarlo en las capturas** (130): la roca parecía madera (la textura seguía la forma de la montaña y las vetas salían torcidas), el Cristo era tan alto (42 m) que desde la terraza no se le veían ni la cabeza ni los brazos, y la balaustrada tapaba Maracanã y la catedral. Ahora las vetas caen a plomo, el Cristo mide 27 m y lo bajo está a más de 430 m. Las pruebas no ven nada de esto: hay que mirarlo.
 - **Las texturas pesaban demasiado en el móvil** (130): 86 MB, con el límite en 80. No era solo Río: se había ido sumando y `npm run prueba-movil` no se pasaba desde hacía pantallas. La más grande era la vela del paracaídas.
+- **La cámara del pasillo escondía otro fallo** (132): buscando por qué se metía en la roca, salió que el doble salto atravesaba el techo, y la cámara iba detrás. Una prueba vieja daba por bueno estar a 5 m de altura dentro de un pasillo de 4. Y al arreglarlo, la captura enseñó el casco tapando toda la pantalla.
 
 ## Lo que queda
 
 - **Publicarlo en el servidor del centro** (`titan`).
 - **Preguntar al profesor** si le vale la app del navegador como «instalable» o quiere el .exe.
 - **Probar los enlaces directos en la red de clase.**
-- **La cámara a la salida del pasillo de la montaña** (440 m): a lo loco por la explanada, a veces se mete en algo (126).
 - **La Fase 3 sigue**: La Expedición en red, hablar con el lobo (I15), darle de comer (I17) y la tienda a lo grande (I14).

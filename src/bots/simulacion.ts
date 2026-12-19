@@ -17,7 +17,7 @@ import {
 } from '../reglas/partida.ts';
 import { generarAguilas, viento } from '../reglas/aire.ts';
 import { grosorLadera, grosorPalau, grosorPuerta, grosorTorre } from '../reglas/grosores.ts';
-import { INDICE_LADERA, alturaSueloLadera, conCrampones, generarLadera, limiteMundo, salidaLadera, type Ladera, type Limite } from '../reglas/ladera.ts';
+import { INDICE_LADERA, alturaSueloLadera, alturaTechoLadera, conCrampones, generarLadera, limiteMundo, salidaLadera, type Ladera, type Limite } from '../reglas/ladera.ts';
 import { generarFragmentosLadera } from '../reglas/partida.ts';
 import { alturaSuelo, generarTramo, puntoDeSalida } from '../reglas/torre.ts';
 import { crearCerebro, siguienteObjetivoColiseo, siguienteObjetivoCorcovado, siguienteObjetivoPagoda, siguienteObjetivoPiramide, siguienteObjetivoEiffel, siguienteObjetivoEmpire, siguienteObjetivoShard, siguienteObjetivoLadera, siguienteObjetivoPalau, siguienteObjetivoPuerta, type Cerebro } from './cerebro.ts';
@@ -270,7 +270,7 @@ function escenario(semilla: number, indice: number, murcielagos?: number): Escen
     return {
       base: l.base,
       rellano: l.rellano,
-      suelo: Object.assign((x: number, z: number, techo: number) => alturaSueloLadera(l, x, z, techo), { grosor: (x: number, z: number, arriba: number) => grosorLadera(l, x, z, arriba) }),
+      suelo: Object.assign((x: number, z: number, techo: number) => alturaSueloLadera(l, x, z, techo), { grosor: (x: number, z: number, arriba: number) => grosorLadera(l, x, z, arriba), techo: (x: number, z: number) => alturaTechoLadera(l, x, z) }),
       limite: limiteMundo(l),
       peligros: { fragmentos: generarFragmentosLadera(semilla, l), murcielagos: [], aguilas: generarAguilas(semilla, l, murcielagos) },
       salida: salidaLadera(l),

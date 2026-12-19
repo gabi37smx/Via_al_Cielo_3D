@@ -5,7 +5,7 @@
  * todos con las mismas reglas.
  */
 import type { Suelo } from '../jugador/control.ts';
-import { CIMA, alturaSueloLadera, generarLadera, limiteMundo, type Ladera, type Limite } from './ladera.ts';
+import { CIMA, alturaSueloLadera, alturaTechoLadera, generarLadera, limiteMundo, type Ladera, type Limite } from './ladera.ts';
 import { aMundoMadrid, enMadrid } from './madrid.ts';
 import { alturaSueloMadridConPuerta, generarFragmentosPuerta, generarPuerta, limiteMadridConPuerta, type Puerta } from './puerta.ts';
 import { generarFragmentosPalau, generarPalau, type Palau } from './palau.ts';
@@ -133,6 +133,8 @@ export function crearMundo(semilla: number): Mundo {
       // Solo hay hielo en la montaña: en las ciudades, las cuestas (la rampa del Portal) no resbalan.
       {
         resbala: (x: number, z: number) => !enMadrid(x, z) && !enValencia(x, z) && !enParis(x, z) && !enLondres(x, z) && !enNuevaYork(x, z) && !enRoma(x, z) && !enElCairo(x, z) && !enTokio(x, z) && !enRio(x, z),
+        // El techo del pasillo que sale a la montaña (decisión 132): está en el centro del mundo, lejos de las ciudades.
+        techo: (x: number, z: number) => alturaTechoLadera(ladera, x, z),
         // Lo grueso de cada saliente (decisión 084): su canto choca y, saltando por debajo, la cabeza.
         grosor: (x: number, z: number, arriba: number) =>
           enMadrid(x, z)

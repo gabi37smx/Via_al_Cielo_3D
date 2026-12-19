@@ -551,6 +551,12 @@ Cada una en **su propia rama**: se prueba y, si no convence, no se fusiona y `ma
   - «Copa Europa» (las pantallas 10 a 18) es la **Copa Cinco Continentes**: de El Cairo a China se pasa por África, Asia, América, Oceanía y Europa. Sigue apagada hasta que estén sus pantallas.
   - Solo cambian los nombres (en los tres idiomas). Las decisiones de antes se quedan con el nombre que tenían entonces.
 
+- **132 · El pasillo de la montaña: ni la cámara en la roca ni la cabeza por el techo (19-dic).** Quedaba apuntado en la 126: a la salida del pasillo (440 m), a lo loco, la cámara se metía a veces en algo.
+  - **La cámara.** `acortarFuera` solo miraba dónde acababa la cámara y daba por bueno el pasillo a cualquier altura: saltando delante de la boca, se quedaba dentro de la roca de encima; y desde dentro, girándola, atravesaba las paredes. Ahora se recorre el segmento entero y se para donde entra en la colina (`enRocaDeLaColina`: paredes, techo y dintel).
+  - **El techo.** El pasillo mide 4 m y con el doble salto la cabeza llega a 7: se atravesaba. Ahora la cabeza se para en él (`Suelo.techo`, que no es algo que se pise ni un borde del que agarrarse), y desde la explanada, saltando contra la boca, lo de encima es pared. Se cruza andando igual que antes.
+  - **Con la cámara pegada** al escalador (a menos de `sinEscalador`, 1,3 m, porque una pared no la deja irse más lejos), no se le dibuja: solo se vería el casco. Vale para todas las pantallas.
+  - **Medido:** a lo loco por el pasillo y la explanada, con la cámara del juego y girándola a mano, estaba dentro de la roca en 6 260 de 43 200 pasos (14 %); ahora, en 0. `npm run lobo -- 3 3`: de 19 avisos de la cámara a ninguno en 807 partidas. `npm run simular -- 20 - 3` (y `- 2`): 20/20. La prueba, en `mundo/camaraPasillo.test.ts`.
+
 ## Pendiente
 
 - **Rúbrica de la sesión 8** (release y defensa): aún no está publicada. La semana que viene el profesor publicará una guía y la rúbrica irá saliendo poco a poco, como en los otros proyectos. El 13-dic, las sesiones 5 a 8 de la página del curso siguen «próximamente»: ni rúbrica ni fechas.

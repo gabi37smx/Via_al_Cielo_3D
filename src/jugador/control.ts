@@ -43,6 +43,12 @@ export type Suelo = ((x: number, z: number, techo: number) => number) & {
    * Sin él, todo se trata solo por su cara de arriba (como antes).
    */
   grosor?: (x: number, z: number, arriba: number) => number;
+  /**
+   * A qué altura hay un techo macizo sobre (x, z) (Infinity: ninguno). No es
+   * algo que se pise: solo para la cabeza. El del pasillo de la montaña
+   * (decisión 132): con el doble salto se atravesaba.
+   */
+  techo?: (x: number, z: number) => number;
 };
 
 /** El paracaídas (decisión 046): sin él, puesto (plegado a la espalda) o abierto. */
@@ -327,6 +333,12 @@ export function pasoEscalador(
       }
     } else if (!yaMetido && metidoEnUnCanto(suelo, e.x, e.z, e.y) && !apartar(e, suelo, limite, false)) {
       e.y = yAntesDeSubir;
+      e.vy = 0;
+    }
+    // El techo del pasillo (decisión 132): ahí la cabeza se para siempre, no hay canto por el que apartarse.
+    const fijo = (suelo.techo?.(e.x, e.z) ?? Infinity) - C.alto;
+    if (e.y > fijo && yAntesDeSubir <= fijo + 1e-6) {
+      e.y = fijo;
       e.vy = 0;
     }
     e.enSuelo = false;
