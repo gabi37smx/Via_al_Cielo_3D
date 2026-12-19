@@ -1,6 +1,6 @@
 # Sesión 12 · La Expedición en grupo
 
-> Empezada el 19-dic-2026 · abierta · etiqueta `v1.5.0` · PR #115 y la de la versión 1.5.0 · decisiones 135 y 136
+> Empezada el 19-dic-2026 · abierta · etiqueta `v1.5.0` · PR #115 a #117 · decisiones 135 a 137
 
 Lo que quedaba del plan de la sesión 11: jugar La Expedición con amigos, no solo en solitario.
 
@@ -11,6 +11,7 @@ Lo que quedaba del plan de la sesión 11: jugar La Expedición con amigos, no so
   - Se puede entrar tarde, recargar la página o perder la conexión sin quedarse fuera.
 - **Los enlaces directos no se rinden** (136): con 8 jugadores, algunos se quedaban sin enlace directo toda la partida.
 - **Versión 1.5.0** (19-dic), con la sesión aún abierta: lleva La Expedición en grupo, que Gabi probó antes, los arreglos de la montaña y la cueva (132-134) y la 136.
+- **Dar de comer al lobo** (137, idea I17): un hueso en el puesto de cada ciudad (H, 10 monedas). Hasta la siguiente, espanta el doble de a menudo y rescata una vez más.
 
 ## Comprobaciones
 
@@ -19,12 +20,14 @@ Lo que quedaba del plan de la sesión 11: jugar La Expedición con amigos, no so
 - [x] La carrera sigue igual: `prueba-recarga`, `prueba-tarde`, `prueba-corte` y `prueba-red -- --corta`, todo bien. Y `prueba-movil`.
 - [x] `npm run build` y `npm run captura` sin errores. Capturas de la llegada, la espera en el tren, Madrid, París, el menú y el panel del grupo.
 - [x] `npm run prueba-ocho`: fallaba 3 de 4 veces (136); con el arreglo, 4 de 4 con los 28 enlaces. Y otra vez `prueba-grupo`, `prueba-corte` y `prueba-recarga`, todo bien.
+- [x] El hueso del lobo: 4 pruebas nuevas (755 en total), `prueba-grupo` con tres comprobaciones más (no se lo puede dar quien no lo tiene al lado, vale para todos y no gasta de más) y capturas de cómo se lo come.
 - [ ] Jugarla con personas de verdad.
 
 ## Qué se le pidió a la IA
 
 1. «Fusiona la 114 y las tuyas, perfecto»: cerrar la sesión 11 y hacer La Expedición en red con las cinco decisiones que había propuesto la IA.
 2. «Sí, pasa la prueba de 8 y publica la v1.5.0».
+3. «Vamos a darle de comer al lobo, y a mejorar la tienda». Eligió: el hueso da energía en esa ciudad (no experiencia); en la tienda, gorros, camisetas con dibujo, accesorios y cosas para el lobo, con los eventos solo en sus fechas y precios de 60 a 150.
 
 ## Qué falló y cómo se arregló
 
@@ -38,5 +41,5 @@ Lo que quedaba del plan de la sesión 11: jugar La Expedición con amigos, no so
 ## Lo que queda
 
 - **Probarla con personas de verdad**, en casa y en la red de clase.
-- **La Fase 3 sigue**: hablar con el lobo (I15), darle de comer (I17) y la tienda a lo grande (I14).
+- **La Fase 3 sigue**: hablar con el lobo (I15) y la tienda a lo grande (I14).
 - **Publicarlo en el servidor del centro** (`titan`).

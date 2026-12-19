@@ -17,6 +17,10 @@
  * - Nivel 4 (8 piezas): VETERANO. Ahuyenta el doble de a menudo y rescata dos
  *   veces por ciudad.
  *
+ * Y COME (decisión 137; idea I17): en el puesto de cada ciudad se le compra un
+ * hueso. Hasta la ciudad siguiente espanta el doble de a menudo (y si aún no
+ * sabía, se atreve) y te rescata de una caída más, tenga el nivel que tenga.
+ *
  * LÓGICA PURA: sin Three.js, sin DOM y sin red.
  */
 
@@ -31,6 +35,10 @@ export const PODERES_LOBO = {
   /** Lo que tarda en poder volver a ahuyentar (s); el veterano, menos. */
   recarga: 10,
   recargaVeterano: 5,
+  /** Lo que cuesta el hueso (monedas). Con la barriga llena, la recarga se divide por `prisa` y hay `rescatesComido` rescates más. */
+  precioHueso: 10,
+  prisa: 2,
+  rescatesComido: 1,
   /** Lo que tarda en volver a por ti un animal espantado (s): una rata, un gato o un camello… */
   esperaEspantado: 8,
   /** …y lo que se aparta un oso (s; si te golpea, solo 2,5). */
@@ -55,14 +63,26 @@ export function nivelLobo(piezas: number): NivelLobo {
   return piezas >= p[3] ? 4 : piezas >= p[2] ? 3 : piezas >= p[1] ? 2 : 1;
 }
 
-/** Lo que sabe hacer el lobo en cada nivel. */
-export function poderesLobo(nivel: NivelLobo): PoderesLobo {
+/** Lo que sabe hacer el lobo en cada nivel; `comido`: si ya ha comido en esta ciudad. */
+export function poderesLobo(nivel: NivelLobo, comido = false): PoderesLobo {
+  const sabe = nivel >= 2;
+  const recarga = nivel >= 4 ? PODERES_LOBO.recargaVeterano : PODERES_LOBO.recarga;
   return {
     nivel,
-    ahuyenta: nivel >= 2,
-    recarga: nivel >= 4 ? PODERES_LOBO.recargaVeterano : PODERES_LOBO.recarga,
-    rescates: nivel >= 4 ? 2 : nivel >= 3 ? 1 : 0,
+    ahuyenta: sabe || comido,
+    // El de nivel 1 aún está aprendiendo: con el hueso se atreve, pero sin prisa.
+    recarga: sabe && comido ? recarga / PODERES_LOBO.prisa : recarga,
+    rescates: (nivel >= 4 ? 2 : nivel >= 3 ? 1 : 0) + (comido ? PODERES_LOBO.rescatesComido : 0),
   };
+}
+
+export type ResultadoHueso = 'comido' | 'faltan' | 'lleno';
+
+/** Comprarle el hueso con `monedas`: qué pasa y las que quedan. Uno por ciudad (`yaComido`: no gasta). */
+export function comprarHueso(monedas: number, yaComido: boolean): { resultado: ResultadoHueso; monedas: number } {
+  if (yaComido) return { resultado: 'lleno', monedas };
+  if (monedas < PODERES_LOBO.precioHueso) return { resultado: 'faltan', monedas };
+  return { resultado: 'comido', monedas: monedas - PODERES_LOBO.precioHueso };
 }
 
 /** Si al pasar de `antes` a `ahora` piezas el lobo sube de nivel, el nivel nuevo; si no, null. */

@@ -100,6 +100,13 @@ export function crearCompanero(x: number, y: number, z: number, orientacion = 0)
   return { cuerpo, estado: 'sentado', salto: null, quieto: 0, andando: false, oliendo: 0, olorX: x, olorZ: z, olidos: new Set(), rastro: [], antes: { x, y, z }, guia: null, rodeo: 1, camino: null, busquedas: 0, busqueda: null, atascado: 0, mejor: Infinity };
 }
 
+/** Come (decisión 137): se queda `s` segundos quieto con la cabeza baja, mirando a (x, z). */
+export function comerAqui(c: Companero, x: number, z: number, s: number): void {
+  c.oliendo = s;
+  c.olorX = x;
+  c.olorZ = z;
+}
+
 /** Que te lleve a `p` (la pieza del Sello) o, con null, que vuelva a seguirte. */
 export function guiarA(c: Companero, p: Punto3 | null): void {
   c.guia = p && { ...p };

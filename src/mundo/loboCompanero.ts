@@ -18,6 +18,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { Companero } from '../bots/companero.ts';
+import { crearHueso } from './hueso.ts';
 import { PATA_DELANTERA, PATA_TRASERA, pataAndando } from './patasLobo.ts';
 
 const LOMO = new THREE.Color(0x4c4f56);
@@ -199,6 +200,8 @@ export interface LoboVista {
   pintar(c: Companero, alfa: number, dt: number): void;
   /** Aúlla (decisión 118): alza el morro un rato. */
   aullar(): void;
+  /** Come el hueso (decisión 137): lo tiene en la boca `s` segundos, royéndolo. */
+  comer(s: number): void;
 }
 
 /** El ángulo `a` acercado a `b` por el camino corto, como mucho la fracción `f`. */
@@ -232,6 +235,10 @@ export function crearLoboVista(): LoboVista {
   nuca.position.set(0, NUCA.y, NUCA.z);
   dentro.add(nuca);
   malla(cabeza(), nuca);
+  const hueso = crearHueso();
+  hueso.position.set(0, -0.045, 0.27);
+  hueso.visible = false;
+  nuca.add(hueso);
   const rabo = new THREE.Group();
   rabo.position.set(0, RAIZ_COLA.y, RAIZ_COLA.z);
   dentro.add(rabo);
@@ -268,10 +275,15 @@ export function crearLoboVista(): LoboVista {
   /** Lo que le queda aullando (s) y lo alzado que tiene el morro (0-1). */
   let aullido = 0;
   let morro = 0;
+  /** Lo que le queda comiendo (s). */
+  let comiendo = 0;
   return {
     grupo,
     aullar() {
       aullido = 1.9; // lo que dura el aullido que suena (2,2 s), sin la cola
+    },
+    comer(s) {
+      comiendo = s;
     },
     pintar(c, alfa, dt) {
       const e = c.cuerpo;
@@ -323,6 +335,11 @@ export function crearLoboVista(): LoboVista {
       aullido = Math.max(aullido - dt, 0);
       morro = poco(morro, aullido > 0 ? 1 : 0, 7);
       nuca.rotation.x = (0.6 * oliendo + 0.4 * sentado - 0.1 + Math.sin(fase * 2) * 0.05 * zancada) * (1 - morro) - 0.85 * morro;
+      // Comiendo: roe el hueso con sacudidas cortas, ladeando la cabeza.
+      comiendo = Math.max(comiendo - dt, 0);
+      hueso.visible = comiendo > 0;
+      nuca.rotation.z = comiendo > 0 ? Math.sin(comiendo * 7) * 0.22 : 0;
+      if (comiendo > 0) nuca.rotation.x += Math.sin(comiendo * 19) * 0.07;
       // La cola: caída paseando, más alta oliendo (contento), en el suelo sentado; se mueve de lado.
       rabo.rotation.x = -0.75 + 0.55 * sentado + 0.65 * oliendo - 0.15 * zancada;
       rabo.rotation.y = Math.sin(alegria) * (0.12 + 0.45 * oliendo);

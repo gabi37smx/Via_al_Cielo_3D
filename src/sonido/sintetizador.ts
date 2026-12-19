@@ -431,6 +431,7 @@ export const DURACION: Record<Sonido, number> = {
   tucan: 0.8,
   aullido: 2.4,
   ladrido: 0.45,
+  roer: 1.5,
   au: 0.55,
 };
 
@@ -679,6 +680,13 @@ export function tocar(ctx: Contexto, destino: AudioNode, sonido: Sonido, t0: num
         tono(ctx, destino, { forma: 'sawtooth', desde: 420 * v, hasta: 260 * v, t0: t0 + d, dur: 0.13, vol: 0.12 * fuerza, ataque: 0.006 });
         tono(ctx, destino, { forma: 'triangle', desde: 210 * v, hasta: 140 * v, t0: t0 + d, dur: 0.13, vol: 0.14 * fuerza, ataque: 0.006 });
         soplo(ctx, destino, { filtro: 'bandpass', desde: 1200, hasta: 700, q: 2, t0: t0 + d, dur: 0.12, vol: 0.14 * fuerza, ataque: 0.004 });
+      }
+      break;
+    case 'roer':
+      // El lobo se come el hueso (decisión 137): «ñac, ñac», mordiscos secos con su crujido.
+      for (const [i, d] of [0, 0.24, 0.46, 0.74, 0.96, 1.2].entries()) {
+        soplo(ctx, destino, { filtro: 'bandpass', desde: 2100 + (i % 3) * 350, hasta: 900, q: 1.5, t0: t0 + d, dur: 0.07, vol: 0.5 * fuerza, ataque: 0.002 });
+        tono(ctx, destino, { forma: 'triangle', desde: (190 + (i % 2) * 40) * v, hasta: 90 * v, t0: t0 + d, dur: 0.08, vol: 0.22 * fuerza, ataque: 0.003 });
       }
       break;
     case 'gato':

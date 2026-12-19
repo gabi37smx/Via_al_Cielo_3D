@@ -16,7 +16,7 @@ Es la versión 3D de [Vía al Cielo](https://gabi37smx.github.io/mi-web/juego.ht
 - **12 pantallas, 2010 m de subida**: la cueva, la grieta y la montaña; Valencia (el Palau de les Arts), Madrid (la Puerta de Europa), París (la Torre Eiffel), Londres (The Shard), Nueva York (el Empire State), Roma (el Coliseo, también por dentro), El Cairo (la Gran Pirámide), Tokio (la pagoda de Asakusa) y Río (el Corcovado y el Cristo). Entre ellas, una avioneta, un tren y los **Portales**, que se abren con los 3 fragmentos de cada ciudad.
 - **Animales en cada pantalla** (murciélagos, águilas, rat penats, osos, gallos, cuervos, ratas, gatos, camellos, grullas y tucanes): los del suelo te ven y van a por ti, y los que vuelan pasan entre los salientes. Viento, hielo y caídas que quitan vida.
 - **Nada se atraviesa**: ni los salientes (de lado ni con la cabeza, tampoco los bloques gruesos), ni las paredes, los bordillos, los coches o las barandillas.
-- **🧭 La Expedición · El Sello del Cielo**: la misma subida con historia. Busca las 12 piezas del Sello, escondidas una en cada pantalla, con la ayuda de **tu lobo**, que crece contigo: te lleva a la pieza, espanta a los animales y te rescata de las caídas. En cada ciudad, un vendedor de comida típica. El progreso se guarda.
+- **🧭 La Expedición · El Sello del Cielo**: la misma subida con historia. Busca las 12 piezas del Sello, escondidas una en cada pantalla, con la ayuda de **tu lobo**, que crece contigo: te lleva a la pieza, espanta a los animales y te rescata de las caídas (más, si le das de comer). En cada ciudad, un vendedor de comida típica. El progreso se guarda.
 - **La Expedición en grupo** (de 2 a 8, en red): las piezas son de todos, un lobo para el grupo y a la ciudad siguiente se pasa cuando estáis todos.
 - **Monedas y la tienda «La Cordada»**: una sala donde se entra para comprar ropa y cascos para el escalador.
 - **Carrera de 2 a 8 jugadores en red**, por etapas y con puntos, con **enlaces directos entre navegadores** (WebRTC) y rivales del ordenador para rellenar, estrellas de cima, modo espectador, reacciones, la posibilidad de entrar con la carrera empezada y de **volver si se corta la conexión**.
@@ -46,7 +46,7 @@ Y abrir la dirección que sale (normalmente http://localhost:5173).
 |---|---|---|---|
 | Moverse | WASD o flechas | stick izquierdo | joystick (abajo a la izquierda) |
 | Correr solo (por el suelo) | mantener pulsada W, A, S o D | — | — |
-| La Expedición: que el lobo te lleve a la pieza / comprar al vendedor | L / B | — | tocar su tarjeta |
+| La Expedición: que el lobo te lleve a la pieza / comprar al vendedor / darle un hueso al lobo | L / B / H | — | tocar su tarjeta |
 | Saltar / doble salto | Espacio (otra vez en el aire) | A | ⤒ (abajo a la derecha) |
 | Girar la cámara | ratón (clic para capturarlo, Esc lo suelta) o Q/E | stick derecho | arrastrar el dedo |
 | Pausa | P | — | ⏸ |
