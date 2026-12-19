@@ -1,6 +1,6 @@
 # Sesión 12 · La Expedición en grupo
 
-> Empezada el 19-dic-2026 · abierta · etiqueta `v1.5.0` · PR #115 a #118 · decisiones 135 a 138
+> Empezada el 19-dic-2026 · abierta · etiquetas `v1.5.0` y `v1.6.0` · PR #115 a #119 · decisiones 135 a 138
 
 Lo que quedaba del plan de la sesión 11: jugar La Expedición con amigos, no solo en solitario.
 
@@ -13,6 +13,7 @@ Lo que quedaba del plan de la sesión 11: jugar La Expedición con amigos, no so
 - **Versión 1.5.0** (19-dic), con la sesión aún abierta: lleva La Expedición en grupo, que Gabi probó antes, los arreglos de la montaña y la cueva (132-134) y la 136.
 - **Dar de comer al lobo** (137, idea I17): un hueso en el puesto de cada ciudad (H, 10 monedas). Hasta la siguiente, espanta el doble de a menudo y rescata una vez más.
 - **La tienda, a lo grande** (138, idea I14): 21 estilos con su forma o su dibujo (gorros, camisetas, gafas, bufandas, una capa y cosas para el lobo), la colección de Navidad solo en sus fechas, la sala más grande y decorada, un espejo de verdad y un lobo que se prueba lo suyo.
+- **Versión 1.6.0** (20-dic): lleva el hueso del lobo y la tienda a lo grande, que Gabi probó antes, con la colección de Navidad a tiempo.
 
 ## Comprobaciones
 
@@ -30,6 +31,7 @@ Lo que quedaba del plan de la sesión 11: jugar La Expedición con amigos, no so
 1. «Fusiona la 114 y las tuyas, perfecto»: cerrar la sesión 11 y hacer La Expedición en red con las cinco decisiones que había propuesto la IA.
 2. «Sí, pasa la prueba de 8 y publica la v1.5.0».
 3. «Vamos a darle de comer al lobo, y a mejorar la tienda». Eligió: el hueso da energía en esa ciudad (no experiencia); en la tienda, gorros, camisetas con dibujo, accesorios y cosas para el lobo, con los eventos solo en sus fechas y precios de 60 a 150.
+4. «Ya lo he probado, fusiona la 117 y la 118» y «prepara y publica la v1.6.0 con el .exe».
 
 ## Qué falló y cómo se arregló
 
