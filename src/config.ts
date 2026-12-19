@@ -137,6 +137,13 @@ export const CONFIG = {
     /** Segundos que se ve cada tarjeta de la historia (si no se toca antes). */
     duracionHistoria: 9,
   },
+  /** La Expedición en grupo (decisión 135). */
+  grupo: {
+    /** Lo que se separan unos de otros al llegar a un sitio (m). */
+    separacion: 1.3,
+    /** Lo que puede subir o bajar el suelo hasta el sitio de otro (m por m): la rampa del Portal. */
+    cuesta: 0.35,
+  },
   companero: {
     /** Dónde se pone: detrás del jugador (m). */
     detras: 2.2,

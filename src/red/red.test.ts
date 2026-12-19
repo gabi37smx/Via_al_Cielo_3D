@@ -268,3 +268,30 @@ describe('volver tras perder la conexión (decisión 119)', () => {
     expect(sinSenal(new Map(), 99_999).size).toBe(0);
   });
 });
+
+describe('el lobo del grupo, por la red (decisión 135)', () => {
+  const lobo = { x: 1.5, y: 660, z: -2.25, orientacion: 1.2, estado: 'salta', salto: 0.5 } as const;
+
+  it('va con el estado de quien lo lleva; sin él, el estado es el de siempre', () => {
+    expect(decodificar(codificar(estado(10, 1, { lobo })))).toEqual(estado(10, 1, { lobo }));
+    expect(codificar(estado(10, 1))).toHaveLength(8);
+    const d = codificar(estado(10, 1, { lobo }));
+    expect(decodificar(d.slice(0, 11))).toBeNull();
+    d[12] = 9; // un estado que no existe
+    expect(decodificar(d)).toBeNull();
+  });
+
+  it('anda suave, pero si aparece al lado de otro no cruza el mapa', () => {
+    const anda = new Interpolador();
+    anda.anadir(estado(0, 0, { lobo: { ...lobo, x: 0 } }), 1000);
+    anda.anadir(estado(100, 0, { lobo: { ...lobo, x: 1 } }), 1100);
+    expect(anda.muestrear(1050 + RETARDO)!.lobo!.x).toBeCloseTo(0.5, 5);
+    const aparece = new Interpolador();
+    aparece.anadir(estado(0, 0, { lobo: { ...lobo, x: 0 } }), 1000);
+    aparece.anadir(estado(100, 0, { lobo: { ...lobo, x: 40 } }), 1100);
+    expect(aparece.muestrear(1050 + RETARDO)!.lobo!.x).toBe(40);
+    // Y si se va con otro, deja de verse con este.
+    aparece.anadir(estado(200, 0), 1200);
+    expect(aparece.muestrear(1150 + RETARDO)!.lobo).toBeUndefined();
+  });
+});

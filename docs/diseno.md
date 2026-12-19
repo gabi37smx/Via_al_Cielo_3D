@@ -575,6 +575,18 @@ Cada una en **su propia rama**: se prueba y, si no convence, no se fusiona y `ma
   - **El lobo** ya no avisa de dos cosas que no se ven: caer justo por el borde de un saliente (la física lo pone encima en el paso siguiente) y frenar en seco resbalando.
   - **Medido** con 12 semillas: Valencia y Madrid, 0 avisos subiendo, paseando y de cámara; a lo loco, 1 en 4 503 partidas (trepando a un saliente con otro pegado encima, se aparta 60 cm). `npm run simular`, tramos 4 y 5: 20/20.
 
+- **135 · La Expedición en grupo (19-dic).** De 2 a 8, la misma subida con historia, juntos. Gabi eligió, entre lo que se le propuso: las **piezas del Sello son de todos**; sin vida **vuelve solo** quien la pierde, al principio de la ciudad; **un lobo** para el grupo; se cambia de ciudad **cuando están todos**; y el progreso va **aparte** del de en solitario.
+  - **Nadie manda.** Cada uno publica en su presencia lo que sabe del grupo (`EstadoGrupo`: capítulo, listo, piezas, Portal y lobo) y todos lo juntan igual (`fundir`, en `reglas/grupo.ts`). Todo lo compartido solo crece, así que da igual el orden, que algo llegue dos veces o que se vaya el anfitrión. Quien entra tarde, recarga o vuelve de un corte lo lee de ahí, sin preguntar.
+  - **De qué es la sala** lo dice el anfitrión; quien se une con el código se adapta, sea de carreras o de La Expedición.
+  - **La cueva, la grieta y la montaña cuentan como un solo sitio**: se suben seguidas, sin viaje, y cada uno va a su ritmo. La primera espera es en la avioneta.
+  - **Listo para salir:** al subir a la avioneta o al tren, o cruzar el Portal. La lista de la sala lo marca con ✔ y se avisa de quién falta. A quien se va de la sala no se le espera; y si alguien ya ha viajado, los demás van detrás: nadie se queda atrás.
+  - **El Portal** lo abre quien lleva los 3 fragmentos, y queda abierto para todos (si no, uno sin ellos pararía al grupo entero). Los fragmentos, las monedas y la vida son de cada uno.
+  - **El lobo** va con el primero de la sala hasta que otro lo llama (**L**). Lo simula quien va con él y los demás lo ven, por el mismo enlace que su escalador. Espanta animales y rescata solo a quien acompaña, y los rescates de la ciudad son del grupo: llamarlo no los devuelve.
+  - **Los animales son de cada uno**, como jugando solo: no están en el mismo sitio en todas las pantallas.
+  - **Lo guardado:** en cada navegador, las 4 últimas, con los nombres de con quién se jugó. Cualquiera del grupo puede crear la sala otro día y seguir, o volver a una ciudad a por la pieza que falte.
+  - **En el menú**, «Con amigos»: 🏁 Crear carrera, 🧭 Crear Expedición y Unirse, que vale para las dos.
+  - **Probado** con `npm run prueba-grupo` (nueva, tres navegadores). Lo que no vieron las pruebas y sí las capturas: aparecían todos en el mismo punto, unos dentro de otros. Ahora se separan 1,3 m al llegar.
+
 ## Pendiente
 
 - **Rúbrica de la sesión 8** (release y defensa): aún no está publicada. La semana que viene el profesor publicará una guía y la rúbrica irá saliendo poco a poco, como en los otros proyectos. El 13-dic, las sesiones 5 a 8 de la página del curso siguen «próximamente»: ni rúbrica ni fechas.

@@ -49,6 +49,8 @@ export interface Vuelta {
   hora: number;
   /** Por dónde iba en la etapa en curso (si jugaba). */
   sitio?: Sitio;
+  /** Era una sala de La Expedición (decisión 135): el capítulo en el que estaba (su `sitio` lleva ronda 0 y el capítulo de etapa). */
+  capitulo?: number;
 }
 
 const esTexto = (v: unknown, max: number): v is string => typeof v === 'string' && v.length > 0 && v.length <= max;
@@ -64,9 +66,10 @@ export function leerVuelta(texto: string | null): Vuelta | null {
     return null;
   }
   if (typeof v !== 'object' || v === null) return null;
-  const { codigo, id, nombre, hora, sitio } = v as Record<string, unknown>;
+  const { codigo, id, nombre, hora, sitio, capitulo } = v as Record<string, unknown>;
   if (!esTexto(codigo, 4) || !/^[A-Z]{4}$/.test(codigo) || !esTexto(id, 64) || typeof nombre !== 'string' || nombre.length > 12 || !esNumero(hora)) return null;
   const vuelta: Vuelta = { codigo, id, nombre, hora };
+  if (Number.isInteger(capitulo) && (capitulo as number) >= 0 && (capitulo as number) < 27) vuelta.capitulo = capitulo as number;
   if (typeof sitio === 'object' && sitio !== null) {
     const { ronda, etapa, x, y, z } = sitio as Record<string, unknown>;
     if (Number.isInteger(ronda) && Number.isInteger(etapa) && esNumero(x) && esNumero(y) && esNumero(z)) {

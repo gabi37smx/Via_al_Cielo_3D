@@ -12,7 +12,7 @@ import { LIMITES, ajustes, cambiarAjustes, restablecerAjustes, type Ajustes } fr
 import { CALIDADES, type Calidad } from '../nucleo/calidad.ts';
 import { CATALOGO, PARTES, alCambiarCartera, cartera, comprar, guardarCartera, ponerse, type Articulo, type Parte } from '../nucleo/tienda.ts';
 import type { Clave } from '../idiomas/idioma.ts';
-import { expedicionGuardada } from '../nucleo/expedicion.ts';
+import { expedicionGuardada, gruposGuardados, type Expedicion } from '../nucleo/expedicion.ts';
 import { SELLO } from '../reglas/sello.ts';
 
 function crear<K extends keyof HTMLElementTagNameMap>(tipo: K, clase = '', texto = ''): HTMLElementTagNameMap[K] {
@@ -322,16 +322,7 @@ export function panelExpedicion(alElegir: (pantalla: number, nueva: boolean) => 
   cuerpo.append(seguir);
   if (e) {
     cuerpo.append(crear('p', 'tienda-saldo', `✦ ${t('expPiezas', { n: e.piezas.length, total: SELLO.piezas })}${e.completada ? ` · ${t('expCompletada')}` : ''}`));
-    const lista = crear('div', 'expedicion-capitulos');
-    for (let i = 0; i < SELLO.piezas; i++) {
-      const tiene = e.piezas.includes(i);
-      const b = crear('button', tiene ? 'con-pieza' : '', `${i + 1} · ${nombreEscenario(i)} ${i <= e.alcanzada ? (tiene ? '✦' : '·') : '🔒'}`);
-      b.type = 'button';
-      b.disabled = i > e.alcanzada;
-      b.setAttribute('aria-label', `${t('expCapitulo', { n: i + 1, ciudad: nombreEscenario(i) })}: ${tiene ? t('expConPieza') : i <= e.alcanzada ? t('expSinPiezaCorto') : t('expCerrado')}`);
-      b.addEventListener('click', () => alElegir(i, false));
-      lista.append(b);
-    }
+    const lista = listaCapitulos(e, (i) => alElegir(i, false));
     const nueva = crear('button', 'expedicion-nueva', t('expNueva'));
     nueva.type = 'button';
     nueva.addEventListener('click', () => {
@@ -342,4 +333,45 @@ export function panelExpedicion(alElegir: (pantalla: number, nueva: boolean) => 
     cuerpo.append(seccion(t('expCapitulos'), lista), nueva);
   }
   return panel(t('expTitulo'), [cuerpo], alVolver);
+}
+
+/** Los 12 capítulos: los alcanzados se pueden elegir; con ✦, los que ya tienen su pieza. */
+function listaCapitulos(e: Expedicion, alElegir: (pantalla: number) => void): HTMLElement {
+  const lista = crear('div', 'expedicion-capitulos');
+  for (let i = 0; i < SELLO.piezas; i++) {
+    const tiene = e.piezas.includes(i);
+    const b = crear('button', tiene ? 'con-pieza' : '', `${i + 1} · ${nombreEscenario(i)} ${i <= e.alcanzada ? (tiene ? '✦' : '·') : '🔒'}`);
+    b.type = 'button';
+    b.disabled = i > e.alcanzada;
+    b.setAttribute('aria-label', `${t('expCapitulo', { n: i + 1, ciudad: nombreEscenario(i) })}: ${tiene ? t('expConPieza') : i <= e.alcanzada ? t('expSinPiezaCorto') : t('expCerrado')}`);
+    b.addEventListener('click', () => alElegir(i));
+    lista.append(b);
+  }
+  return lista;
+}
+
+/**
+ * Crear una sala de La Expedición (decisión 135): empezar una nueva o seguir
+ * una de las de antes (con quién se jugó y cuántas piezas lleva). `alElegir`:
+ * por qué capítulo y la torre de la que sigue (null: una nueva).
+ */
+export function panelGrupo(alElegir: (pantalla: number, semilla: number | null) => void, alVolver: () => void): HTMLElement {
+  const cuerpo = crear('div', 'panel-expedicion');
+  cuerpo.append(crear('p', '', t('grupoIntro')), crear('p', 'panel-ajuste-nota', t('grupoAparte')));
+  const nueva = crear('button', 'expedicion-seguir', t('grupoNueva'));
+  nueva.type = 'button';
+  nueva.addEventListener('click', () => alElegir(0, null));
+  cuerpo.append(nueva);
+  for (const g of gruposGuardados()) {
+    const dentro = crear('div', 'expedicion-grupo');
+    const seguir = crear('button', 'expedicion-nueva', t('expSeguir', { ciudad: nombreEscenario(g.alcanzada) }));
+    seguir.type = 'button';
+    seguir.addEventListener('click', () => alElegir(g.alcanzada, g.semilla));
+    // Las demás ciudades (a por las piezas que falten), plegadas: con varios grupos, si no, la lista sería muy larga.
+    const otra = crear('details', '');
+    otra.append(crear('summary', '', t('grupoOtraCiudad')), listaCapitulos(g, (i) => alElegir(i, g.semilla)));
+    dentro.append(crear('p', 'tienda-saldo', `✦ ${t('expPiezas', { n: g.piezas.length, total: SELLO.piezas })}${g.completada ? ` · ${t('expCompletada')}` : ''}`), seguir, otra);
+    cuerpo.append(seccion(g.con.length > 0 ? t('grupoCon', { nombres: g.con.join(', ') }) : t('grupoSinNadie'), dentro));
+  }
+  return panel(t('grupoTitulo'), [cuerpo], alVolver);
 }

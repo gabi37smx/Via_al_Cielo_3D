@@ -1752,6 +1752,33 @@ body,
   cursor: pointer;
 }
 
+/* Las Expediciones en grupo guardadas (decisión 135). */
+.expedicion-grupo {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+.expedicion-grupo p {
+  margin: 0;
+}
+.expedicion-grupo details {
+  width: 100%;
+}
+.expedicion-grupo summary {
+  margin-bottom: 8px;
+  cursor: pointer;
+}
+.menu-crear-sala {
+  display: flex;
+  gap: 8px;
+}
+.menu-caja .menu-crear-sala button {
+  flex: 1 1 auto;
+  padding: 10px 6px;
+  font-size: 14px;
+  white-space: nowrap;
+}
 /* ---------- La tienda «La Cordada» (decisión 115) ---------- */
 #tienda-ui button {
   font: 600 15px system-ui, sans-serif;

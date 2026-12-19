@@ -85,3 +85,57 @@ export function guardarExpedicion(e: Expedicion) {
     /* sin almacenamiento: dura lo que la pestaña */
   }
 }
+
+/* ---------- Las de grupo (decisión 135): aparte de la de jugar solo ---------- */
+
+/** Una Expedición en grupo guardada: con quién se ha jugado y cuándo fue la última vez. */
+export interface ExpedicionGrupo extends Expedicion {
+  con: string[];
+  hora: number;
+}
+
+/** Se guardan las últimas: con los de casa, con los de clase… */
+export const MAX_GRUPOS = 4;
+const CLAVE_GRUPOS = 'via-al-cielo-3d:expediciones-en-grupo';
+
+/** Lee las guardadas (JSON), de la más nueva a la más vieja; las que no valen, fuera. */
+export function leerGrupos(texto: string | null): ExpedicionGrupo[] {
+  try {
+    const lista: unknown = texto ? JSON.parse(texto) : null;
+    if (!Array.isArray(lista)) return [];
+    return lista
+      .flatMap((g: unknown) => {
+        const e = leerExpedicion(JSON.stringify(g));
+        if (!e) return [];
+        const { con, hora } = g as Record<string, unknown>;
+        return [{ ...e, con: Array.isArray(con) ? con.filter((n): n is string => typeof n === 'string').map((n) => n.slice(0, 12)).slice(0, 7) : [], hora: typeof hora === 'number' && Number.isFinite(hora) ? hora : 0 }];
+      })
+      .sort((a, b) => b.hora - a.hora)
+      .slice(0, MAX_GRUPOS);
+  } catch {
+    return [];
+  }
+}
+
+/** Apunta una en la lista: la de la misma torre se pone al día (con los nombres de antes y los de ahora). */
+export function apuntarGrupo(lista: readonly ExpedicionGrupo[], nueva: ExpedicionGrupo): ExpedicionGrupo[] {
+  const antes = lista.find((g) => g.semilla === nueva.semilla);
+  const con = [...new Set([...nueva.con, ...(antes?.con ?? [])])].slice(0, 7);
+  return [{ ...nueva, con }, ...lista.filter((g) => g.semilla !== nueva.semilla)].slice(0, MAX_GRUPOS);
+}
+
+export function gruposGuardados(): ExpedicionGrupo[] {
+  try {
+    return leerGrupos(typeof localStorage === 'undefined' ? null : localStorage.getItem(CLAVE_GRUPOS));
+  } catch {
+    return [];
+  }
+}
+
+export function guardarGrupo(e: Expedicion, con: string[]) {
+  try {
+    localStorage.setItem(CLAVE_GRUPOS, JSON.stringify(apuntarGrupo(gruposGuardados(), { ...e, con, hora: Date.now() })));
+  } catch {
+    /* sin almacenamiento: dura lo que la pestaña */
+  }
+}

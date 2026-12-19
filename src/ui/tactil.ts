@@ -216,8 +216,8 @@ export function crearControlesTactiles(raiz: HTMLElement, op: OpcionesTactil) {
 
   return {
     /** En la carrera: el botón de mirar a los demás y las reacciones. */
-    enCarrera(si: boolean) {
-      ojo.hidden = !si;
+    enCarrera(si: boolean, conOjo = true) {
+      ojo.hidden = !si || !conOjo;
       reacciones.hidden = !si;
     },
     /** Se esconden (con un menú encima) o se enseñan. */

@@ -24,11 +24,13 @@ export function crearListaJugadores(raiz: HTMLElement, codigo: string) {
       conectada = true,
       sinSenal: ReadonlySet<string> = new Set(),
       miraEtapa: ReadonlySet<string> = new Set(),
+      /** Los que ya están preparados para salir (La Expedición en grupo, decisión 135). */
+      listos: ReadonlySet<string> = new Set(),
     ) {
       const filas = miembros
         .map((m, i) => ({ m, color: COLORES_JUGADOR[i % COLORES_JUGADOR.length]!, altura: alturas.get(m.id) ?? 0 }))
         .sort((a, b) => b.altura - a.altura);
-      const clave = codigo + filas.map((f) => `${f.m.id}${Math.floor(f.altura)}${sinSenal.has(f.m.id) ? '!' : ''}${miraEtapa.has(f.m.id) ? '👁' : ''}`).join('|') + anfitrion + conectada;
+      const clave = codigo + filas.map((f) => `${f.m.id}${Math.floor(f.altura)}${sinSenal.has(f.m.id) ? '!' : ''}${miraEtapa.has(f.m.id) ? '👁' : ''}${listos.has(f.m.id) ? '✔' : ''}`).join('|') + anfitrion + conectada;
       if (clave === ultimo) return;
       ultimo = clave;
 
@@ -50,7 +52,8 @@ export function crearListaJugadores(raiz: HTMLElement, codigo: string) {
         const nombre = document.createElement('span');
         nombre.style.color = f.color;
         // textContent: un nombre como «<img onerror=…>» se ve como texto, no se ejecuta.
-        nombre.textContent = `${f.m.id === anfitrion ? '★ ' : ''}${f.m.nombre}${f.m.id === yo ? t('tu') : ''}${sinSenal.has(f.m.id) ? ' 📡' : ''}${miraEtapa.has(f.m.id) ? ' 👁' : ''}`;
+        nombre.textContent = `${f.m.id === anfitrion ? '★ ' : ''}${f.m.nombre}${f.m.id === yo ? t('tu') : ''}${sinSenal.has(f.m.id) ? ' 📡' : ''}${miraEtapa.has(f.m.id) ? ' 👁' : ''}${listos.has(f.m.id) ? ' ✔' : ''}`;
+        if (listos.has(f.m.id)) fila.title = t('grupoListo');
         if (miraEtapa.has(f.m.id)) {
           fila.classList.add('mira-etapa');
           fila.title = t('miraEtapa');

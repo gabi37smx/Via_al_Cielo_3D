@@ -1,6 +1,6 @@
 # Sesión 11 · Recargar la página sin perder la carrera
 
-> Del 15 al 19-dic-2026 · etiquetas `sesion-11`, `v1.2.1`, `v1.2.2`, `v1.3.0` y `v1.4.0` · PR #101 a #113 y la de este cierre · decisiones 122 a 134
+> Del 15 al 19-dic-2026 · etiquetas `sesion-11`, `v1.2.1`, `v1.2.2`, `v1.3.0` y `v1.4.0` · PR #101 a #114 · decisiones 122 a 134
 
 La sesión 10 cerró la versión 1.2.0 con una cosa en «Lo que queda»: si a mitad de la carrera alguien **recargaba la página** (o la cerraba y volvía), entraba en la sala como alguien nuevo. Miraba la etapa en curso, jugaba desde la siguiente y perdía sus puntos. La reconexión de la 119 solo servía si se cortaba la red con la página abierta.
 

@@ -10,6 +10,11 @@ describe('volver tras recargar la página (decisión 122)', () => {
     expect(leerVuelta(JSON.stringify(v))).toEqual(v);
   });
 
+  it('en una sala de La Expedición, también el capítulo (decisión 135)', () => {
+    expect(leerVuelta(JSON.stringify({ ...ana, capitulo: 0 }))?.capitulo).toBe(0);
+    expect(leerVuelta(JSON.stringify({ ...ana, capitulo: 'tres' }))).toEqual(ana);
+  });
+
   it('tira lo que no tiene buena pinta', () => {
     expect(leerVuelta(null)).toBeNull();
     expect(leerVuelta('no es json')).toBeNull();

@@ -28,11 +28,16 @@
  * mismo que al volver de un corte: detrás de todos en la presencia, el aviso
  * para rehacer los enlaces directos y `volvio` para que la carrera pregunte.
  *
+ * UNA SALA DE LA EXPEDICIÓN (decisión 135) es igual, pero cada uno lleva en su
+ * presencia lo que sabe del grupo (`Miembro.expedicion`, reglas/grupo.ts). De
+ * qué es la sala lo dice el anfitrión: quien se une se adapta.
+ *
  * La clave es la «publishable» (pública): puede ir en el navegador. La
  * secreta no se usa nunca en el juego.
  */
 import { t } from '../idiomas/idioma.ts';
 import { leerLook, type Look } from '../nucleo/tienda.ts';
+import { estadoAlEntrar, leerEstadoGrupo, type EstadoGrupo } from '../reglas/grupo.ts';
 import { createClient, type RealtimeChannel } from '@supabase/supabase-js';
 import { enviosPorReserva, leerSenal } from './enlaces.ts';
 import { crearEnlaces, hayWebrtc, type Enlaces } from './webrtc.ts';
@@ -88,6 +93,8 @@ export interface Sala {
   alCambiarConexion(cb: (conectada: boolean) => void): void;
   /** Cambia lo que llevas puesto (lo comprado en la tienda) y se lo dice a los demás. */
   cambiarLook(look: Look): void;
+  /** La Expedición en grupo (decisión 135): publica lo que sé del grupo. */
+  cambiarExpedicion(estado: EstadoGrupo): void;
 }
 
 export class ErrorSala extends Error {}
@@ -120,13 +127,14 @@ function idAleatorio(): string {
  * la entrada más nueva: la vieja diría que llegó el primero y volvería a mandar.
  */
 function leerPresencia(canal: RealtimeChannel): Miembro[] {
-  const estado = canal.presenceState<{ nombre: string; unidoEn: number; semilla: number; aspecto?: string; look?: unknown }>();
+  const estado = canal.presenceState<{ nombre: string; unidoEn: number; semilla: number; aspecto?: string; look?: unknown; expedicion?: unknown }>();
   const miembros: Miembro[] = [];
   for (const [id, metas] of Object.entries(estado)) {
     const m = metas.filter((x) => Number.isFinite(x.unidoEn)).sort((a, b) => b.unidoEn - a.unidoEn)[0];
     if (m && typeof m.nombre === 'string' && Number.isFinite(m.unidoEn) && Number.isFinite(m.semilla)) {
       // Sin aspecto (una versión anterior del juego): escalador.
-      miembros.push({ id, nombre: m.nombre, unidoEn: m.unidoEn, semilla: m.semilla, aspecto: leerAspecto(m.aspecto), look: leerLook(m.look) });
+      const expedicion = leerEstadoGrupo(m.expedicion);
+      miembros.push({ id, nombre: m.nombre, unidoEn: m.unidoEn, semilla: m.semilla, aspecto: leerAspecto(m.aspecto), look: leerLook(m.look), ...(expedicion ? { expedicion } : {}) });
     }
   }
   return ordenarMiembros(miembros);
@@ -144,14 +152,16 @@ export async function unirseASala(
   look: Look = {},
   /** El id con el que se estaba en esta sala antes de recargar la página (decisión 122); null: uno nuevo. */
   volverComo: string | null = null,
+  /** Si la sala está vacía, que sea de La Expedición (decisión 135), empezando así; null: de carreras. */
+  expedicion: EstadoGrupo | null = null,
 ): Promise<Sala> {
   const cliente = createClient(config.url, config.clave, {
     auth: { persistSession: false },
     realtime: { params: { eventsPerSecond: 30 }, heartbeatIntervalMs: LATIDO },
   });
-  const yo: Miembro = { id: volverComo ?? idAleatorio(), nombre, unidoEn: Date.now(), semilla: semillaPropia, aspecto, look };
+  const yo: Miembro = { id: volverComo ?? idAleatorio(), nombre, unidoEn: Date.now(), semilla: semillaPropia, aspecto, look, ...(expedicion ? { expedicion } : {}) };
   /** Lo que se publica en la presencia. */
-  const presencia = () => ({ nombre: yo.nombre, unidoEn: yo.unidoEn, semilla: yo.semilla, aspecto: yo.aspecto, look: yo.look });
+  const presencia = () => ({ nombre: yo.nombre, unidoEn: yo.unidoEn, semilla: yo.semilla, aspecto: yo.aspecto, look: yo.look, expedicion: yo.expedicion });
   const canal = cliente.channel(`sala:${codigo}`, {
     config: { broadcast: { self: false, ack: false }, presence: { key: yo.id } },
   });
@@ -290,8 +300,16 @@ export async function unirseASala(
 
   // La torre es la del anfitrión. Se adopta su semilla y se publica, para que
   // si el anfitrión se va, el siguiente ya tenga la misma.
-  const semilla = elegirAnfitrion(miembros)?.semilla ?? semillaPropia;
-  if (semilla !== yo.semilla) {
+  const anfitrion = elegirAnfitrion(miembros);
+  const semilla = anfitrion?.semilla ?? semillaPropia;
+  // Y de qué es la sala, también (decisión 135): de carreras o de La Expedición, donde va el grupo y con lo que tiene.
+  const otroManda = anfitrion !== undefined && anfitrion.id !== yo.id;
+  if (otroManda) {
+    const grupo = miembros.flatMap((m) => (m.id !== yo.id && m.expedicion ? [m.expedicion] : []));
+    if (anfitrion.expedicion) yo.expedicion = estadoAlEntrar(grupo);
+    else delete yo.expedicion;
+  }
+  if (semilla !== yo.semilla || otroManda) {
     yo.semilla = semilla;
     void canal.track(presencia());
   }
@@ -330,6 +348,10 @@ export async function unirseASala(
     },
     cambiarLook(nuevo) {
       yo.look = nuevo;
+      void canal.track(presencia());
+    },
+    cambiarExpedicion(estado) {
+      yo.expedicion = estado;
       void canal.track(presencia());
     },
     conectada: () => !cortada,
