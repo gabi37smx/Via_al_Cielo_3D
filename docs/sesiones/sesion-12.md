@@ -12,7 +12,12 @@ Lo que quedaba del plan de la sesión 11: jugar La Expedición con amigos, no so
 
 ## Comprobaciones
 
-COMPROBACIONES
+- [x] **749 pruebas** (17 nuevas: las reglas del grupo, el lobo por la red y lo guardado).
+- [x] **`npm run prueba-grupo`** (nueva, tres navegadores), todo bien: la misma torre, la pieza de todos, sin vida vuelve solo uno, el tren y el Portal cuando están todos, entrar tarde, recargar la página y un corte de conexión.
+- [x] La carrera sigue igual: `prueba-recarga`, `prueba-tarde`, `prueba-corte` y `prueba-red -- --corta`, todo bien. Y `prueba-movil`.
+- [x] `npm run build` y `npm run captura` sin errores. Capturas de la llegada, la espera en el tren, Madrid, París, el menú y el panel del grupo.
+- [ ] `npm run prueba-ocho`: el PC se quedó sin memoria con los 8 navegadores. Pendiente, con todo lo demás cerrado.
+- [ ] Jugarla con personas de verdad.
 
 ## Qué se le pidió a la IA
 
