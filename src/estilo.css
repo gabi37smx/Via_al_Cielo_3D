@@ -1623,6 +1623,13 @@ body,
   background: var(--muestra);
   cursor: pointer;
 }
+.tienda-estilo {
+  width: auto;
+  padding: 0 44px 0 14px;
+  color: #e6edf3;
+  border-left: 10px solid var(--muestra);
+  background: rgba(230, 237, 243, 0.08);
+}
 .tienda-precio {
   position: absolute;
   right: 2px;
@@ -1854,4 +1861,32 @@ body,
 /* Con los controles táctiles, el cartel encima del joystick y de los botones. */
 body.tienda-tactil .tienda-cartel {
   bottom: 170px;
+}
+/* Con el móvil tumbado, abajo y en pequeño, entre el joystick y el botón de saltar: que se vea lo que te pruebas. */
+@media (max-height: 500px) and (orientation: landscape) {
+  body.tienda-tactil .tienda-cartel {
+    bottom: 8px;
+    width: min(420px, calc(100vw - 350px));
+    padding: 6px 12px 8px;
+    font-size: 13px;
+  }
+  body.tienda-tactil .tienda-cartel h2 {
+    margin: 0;
+    font-size: 15px;
+  }
+  body.tienda-tactil .tienda-cartel p {
+    margin: 0 0 4px;
+  }
+  body.tienda-tactil .tienda-cartel .tienda-accion {
+    padding: 6px 16px;
+    font-size: 14px;
+  }
+  /* Lo que dice Rosa, entre los botones de arriba. */
+  body.tienda-tactil #historia {
+    left: 270px;
+    right: 180px;
+    width: auto;
+    max-width: none;
+    transform: none;
+  }
 }

@@ -5,6 +5,11 @@
  * de escalada. Solo cambian cómo se te ve (también los rivales de la sala):
  * no dan ninguna ventaja.
  *
+ * Desde la decisión 138 (idea I14) hay también ESTILOS, con su forma o su
+ * dibujo: gorros, camisetas con dibujo, gafas, bufandas, una capa y cosas para
+ * el lobo (cómo son: jugador/prendas.ts y mundo/prendasLobo.ts). Y cosas de
+ * EVENTOS, que solo se venden en sus fechas; lo comprado es para siempre.
+ *
  * Los colores de la ropa se cambian como la ropa rosa de la escaladora
  * (jugador/paleta.ts): los vértices de esa parte apuntan a otra casilla de la
  * paleta de Kenney. Cada prenda dice, para cada modelo, qué casilla tiene de
@@ -16,8 +21,11 @@
 import type { Aspecto } from '../red/protocolo.ts';
 import type { Casilla, CambioColor } from '../jugador/paleta.ts';
 
-export type Parte = 'ropa' | 'pantalones' | 'cabeza' | 'mochila';
-export const PARTES: readonly Parte[] = ['ropa', 'pantalones', 'cabeza', 'mochila'];
+/** Lo que se lleva de cada cosa, una. De colores: ropa, pantalones, cabeza y mochila. Con su forma (decisión 138): lo demás. */
+export type Parte = 'ropa' | 'dibujo' | 'pantalones' | 'cabeza' | 'gorro' | 'cara' | 'cuello' | 'mochila' | 'lobo';
+export const PARTES: readonly Parte[] = ['ropa', 'dibujo', 'pantalones', 'cabeza', 'gorro', 'cara', 'cuello', 'mochila', 'lobo'];
+type ParteDeColor = 'ropa' | 'pantalones' | 'cabeza' | 'mochila';
+const DE_COLOR: readonly ParteDeColor[] = ['ropa', 'pantalones', 'cabeza', 'mochila'];
 
 /** Un color de la paleta de Kenney (`casilla`) o, la mochila, uno cualquiera; `muestra`: el color para el botón de la tienda. */
 interface Color {
@@ -44,19 +52,22 @@ const COLORES = {
 type NombreColor = keyof typeof COLORES;
 
 export interface Articulo {
-  /** `parte-color`, p. ej. `ropa-rojo`. */
+  /** `parte-color` o `parte-nombre`: `ropa-rojo`, `gorro-lana`. */
   id: string;
   parte: Parte;
-  color: NombreColor;
+  /** Solo lo que se vende por colores. */
+  color?: NombreColor;
+  /** Solo se vende en las fechas de este evento. */
+  evento?: Evento;
   muestra: string;
   precio: number;
 }
 
 /** Lo que cuesta cada parte (en una subida entera se cogen unas 200 monedas). */
-export const PRECIOS: Readonly<Record<Parte, number>> = { ropa: 40, pantalones: 30, cabeza: 50, mochila: 80 };
+export const PRECIOS: Readonly<Record<ParteDeColor, number>> = { ropa: 40, pantalones: 30, cabeza: 50, mochila: 80 };
 
 /** Qué colores se venden de cada parte. */
-const EN_VENTA: Readonly<Record<Parte, readonly NombreColor[]>> = {
+const EN_VENTA: Readonly<Record<ParteDeColor, readonly NombreColor[]>> = {
   // Sin celeste: en el escalador casi no se distingue de su mono azul de serie (Gabi: «pon otro que destaque»).
   ropa: ['rojo', 'naranja', 'amarillo', 'verde', 'esmeralda', 'lila', 'rosa', 'negro', 'blanco'],
   pantalones: ['rojo', 'verde', 'lila', 'negro', 'gris', 'marron'],
@@ -64,9 +75,66 @@ const EN_VENTA: Readonly<Record<Parte, readonly NombreColor[]>> = {
   mochila: ['rojo', 'naranja', 'amarillo', 'verde', 'celeste', 'negro'],
 };
 
-export const CATALOGO: readonly Articulo[] = PARTES.flatMap((parte) =>
-  EN_VENTA[parte].map((color) => ({ id: `${parte}-${color}`, parte, color, muestra: COLORES[color].muestra, precio: PRECIOS[parte] })),
-);
+/* ---------- Los eventos (decisión 138) ---------- */
+
+export type Evento = 'navidad';
+/** De qué día a qué día (mes y día, los dos incluidos); puede pasar de un año a otro. */
+export const EVENTOS: Readonly<Record<Evento, { desde: readonly [number, number]; hasta: readonly [number, number] }>> = {
+  navidad: { desde: [12, 1], hasta: [1, 6] },
+};
+
+export function eventoAbierto(evento: Evento, fecha: Date): boolean {
+  const { desde, hasta } = EVENTOS[evento];
+  const dia = (fecha.getMonth() + 1) * 100 + fecha.getDate();
+  const a = desde[0] * 100 + desde[1];
+  const b = hasta[0] * 100 + hasta[1];
+  return a <= b ? dia >= a && dia <= b : dia >= a || dia <= b;
+}
+
+/** Hoy; con `npm run dev`, `?fecha=2027-02-10` lo cambia (para ver la tienda fuera de las fechas de un evento). */
+export function hoy(): Date {
+  if (import.meta.env.DEV && typeof location !== 'undefined') {
+    const pedida = new Date(`${new URLSearchParams(location.search).get('fecha')}T12:00`);
+    if (!Number.isNaN(pedida.getTime())) return pedida;
+  }
+  return new Date();
+}
+
+/** Los estilos: lo que tiene su forma o su dibujo. De 60 a 150 monedas (Gabi: algo más caros que los colores). */
+const ESTILOS: readonly (Omit<Articulo, 'id'> & { nombre: string })[] = [
+  { parte: 'dibujo', nombre: 'rayas', muestra: '#2a62c8', precio: 60 },
+  { parte: 'dibujo', nombre: 'numero', muestra: '#c8302c', precio: 70 },
+  { parte: 'dibujo', nombre: 'montana', muestra: '#2f8a5a', precio: 80 },
+  { parte: 'dibujo', nombre: 'lobo', muestra: '#4a505c', precio: 90 },
+  { parte: 'dibujo', nombre: 'abeto', muestra: '#c8302c', precio: 70, evento: 'navidad' },
+  { parte: 'gorro', nombre: 'gorra', muestra: '#2a62c8', precio: 60 },
+  { parte: 'gorro', nombre: 'lana', muestra: '#cf3a3a', precio: 70 },
+  { parte: 'gorro', nombre: 'vaquero', muestra: '#9a6436', precio: 100 },
+  { parte: 'gorro', nombre: 'corona', muestra: '#ffc83a', precio: 150 },
+  { parte: 'gorro', nombre: 'papanoel', muestra: '#d02a2a', precio: 90, evento: 'navidad' },
+  { parte: 'gorro', nombre: 'reno', muestra: '#8a5a32', precio: 100, evento: 'navidad' },
+  { parte: 'cara', nombre: 'sol', muestra: '#1a1a1e', precio: 80 },
+  { parte: 'cara', nombre: 'nieve', muestra: '#ff8a2a', precio: 100 },
+  { parte: 'cuello', nombre: 'bufanda', muestra: '#f2c14a', precio: 70 },
+  { parte: 'cuello', nombre: 'capa', muestra: '#c8302c', precio: 140 },
+  { parte: 'cuello', nombre: 'festiva', muestra: '#2f9a4a', precio: 80, evento: 'navidad' },
+  { parte: 'lobo', nombre: 'estrellas', muestra: '#2a4fa8', precio: 60 },
+  { parte: 'lobo', nombre: 'cascabel', muestra: '#ffc83a', precio: 70 },
+  { parte: 'lobo', nombre: 'bufanda', muestra: '#cf3a3a', precio: 80 },
+  { parte: 'lobo', nombre: 'gafas', muestra: '#1a1a1e', precio: 100 },
+  { parte: 'lobo', nombre: 'reno', muestra: '#8a5a32', precio: 90, evento: 'navidad' },
+];
+
+export const CATALOGO: readonly Articulo[] = PARTES.flatMap((parte): Articulo[] => {
+  const p = DE_COLOR.find((x) => x === parte);
+  if (p) return EN_VENTA[p].map((color) => ({ id: `${p}-${color}`, parte: p, color, muestra: COLORES[color].muestra, precio: PRECIOS[p] }));
+  return ESTILOS.filter((e) => e.parte === parte).map(({ nombre, ...e }) => ({ id: `${parte}-${nombre}`, ...e }));
+});
+
+/** Lo que se enseña en la tienda: lo que está a la venta `fecha` y lo que ya es tuyo (aunque su evento haya acabado). */
+export function aLaVista(compradas: readonly string[], fecha: Date): Articulo[] {
+  return CATALOGO.filter((a) => !a.evento || eventoAbierto(a.evento, fecha) || compradas.includes(a.id));
+}
 
 export function articulo(id: string): Articulo | undefined {
   return CATALOGO.find((a) => a.id === id);
@@ -81,7 +149,7 @@ export type Look = Partial<Record<Parte, string>>;
  * .glb: el mono azul del escalador es la 1,1; la ropa de la escaladora, la 8,1, la 6,1 y la 7,1;
  * el casco, la 1,3 y su visera la 0,3; el pelo de la escaladora, la 3,2).
  */
-const DE_SERIE: Readonly<Record<Aspecto, Readonly<Record<Exclude<Parte, 'mochila'>, { huesos: readonly string[]; casillas: readonly Casilla[] }>>>> = {
+const DE_SERIE: Readonly<Record<Aspecto, Readonly<Record<Exclude<ParteDeColor, 'mochila'>, { huesos: readonly string[]; casillas: readonly Casilla[] }>>>> = {
   escalador: {
     ropa: { huesos: ['torso', 'arm-left', 'arm-right'], casillas: [{ columna: 1, fila: 1 }] },
     pantalones: { huesos: ['leg-left', 'leg-right'], casillas: [{ columna: 1, fila: 1 }] },
@@ -100,7 +168,7 @@ export function cambiosDeLook(aspecto: Aspecto, look: Look): CambioColor[] {
   const cambios: CambioColor[] = [];
   for (const parte of ['ropa', 'pantalones', 'cabeza'] as const) {
     const a = look[parte] ? articulo(look[parte]) : undefined;
-    if (!a || a.parte !== parte) continue;
+    if (!a?.color || a.parte !== parte) continue;
     const { huesos, casillas } = DE_SERIE[aspecto][parte];
     for (const de of casillas) cambios.push({ huesos, de, a: COLORES[a.color].casilla });
   }
@@ -111,6 +179,11 @@ export function cambiosDeLook(aspecto: Aspecto, look: Look): CambioColor[] {
 export function colorMochila(look: Look): string | null {
   const a = look.mochila ? articulo(look.mochila) : undefined;
   return a && a.parte === 'mochila' ? a.muestra : null;
+}
+
+/** Lo puesto que tiene forma o dibujo (decisión 138), para el muñeco (sus id); lo del lobo va en el lobo. */
+export function prendasDeLook(look: Look): string[] {
+  return (['dibujo', 'gorro', 'cara', 'cuello'] as const).flatMap((parte) => look[parte] ?? []);
 }
 
 /** Lee un look que llega de fuera (la red, lo guardado): solo artículos que existen y en su parte. */
@@ -153,22 +226,30 @@ export function leerCartera(texto: string | null): Cartera {
   return { monedas, compradas, puesto };
 }
 
-export type ResultadoCompra = 'comprado' | 'faltan' | 'yaLoTienes' | 'noExiste';
+export type ResultadoCompra = 'comprado' | 'faltan' | 'yaLoTienes' | 'noExiste' | 'fueraDeFecha';
 
 /** Compra `id` si llegan las monedas, y se lo pone (devuelve la cartera nueva y qué ha pasado). */
-export function comprar(c: Cartera, id: string): { cartera: Cartera; resultado: ResultadoCompra } {
+/** Lo puesto, con `id` en su parte. El casco (o el tinte) va debajo del gorro: al ponértelo, el gorro se quita. */
+export function conPrenda(look: Look, parte: Parte, id: string): Look {
+  const nuevo: Look = { ...look, [parte]: id };
+  if (parte === 'cabeza') delete nuevo.gorro;
+  return nuevo;
+}
+
+export function comprar(c: Cartera, id: string, fecha: Date = hoy()): { cartera: Cartera; resultado: ResultadoCompra } {
   const a = articulo(id);
   if (!a) return { cartera: c, resultado: 'noExiste' };
   if (c.compradas.includes(id)) return { cartera: c, resultado: 'yaLoTienes' };
+  if (a.evento && !eventoAbierto(a.evento, fecha)) return { cartera: c, resultado: 'fueraDeFecha' };
   if (c.monedas < a.precio) return { cartera: c, resultado: 'faltan' };
-  return { cartera: { monedas: c.monedas - a.precio, compradas: [...c.compradas, id], puesto: { ...c.puesto, [a.parte]: id } }, resultado: 'comprado' };
+  return { cartera: { monedas: c.monedas - a.precio, compradas: [...c.compradas, id], puesto: conPrenda(c.puesto, a.parte, id) }, resultado: 'comprado' };
 }
 
 /** Se pone `id` (si lo tiene) o, con `null`, se quita lo de esa parte y vuelve a lo de serie. */
 export function ponerse(c: Cartera, parte: Parte, id: string | null): Cartera {
+  if (id !== null) return c.compradas.includes(id) && articulo(id)?.parte === parte ? { ...c, puesto: conPrenda(c.puesto, parte, id) } : c;
   const puesto = { ...c.puesto };
-  if (id === null) delete puesto[parte];
-  else if (c.compradas.includes(id) && articulo(id)?.parte === parte) puesto[parte] = id;
+  delete puesto[parte];
   return { ...c, puesto };
 }
 

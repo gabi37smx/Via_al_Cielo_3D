@@ -44,7 +44,7 @@ import { crearAdornos } from './mundo/adornos.ts';
 import { crearFragmentos } from './mundo/objetos.ts';
 import { crearMonedas } from './mundo/monedas.ts';
 import { cogerMonedas, generarMonedas } from './reglas/monedas.ts';
-import { alCambiarCartera, cambiosDeLook, cartera, colorMochila, comprar, guardarCartera, sumarMonedas } from './nucleo/tienda.ts';
+import { alCambiarCartera, cambiosDeLook, cartera, colorMochila, comprar, guardarCartera, prendasDeLook, sumarMonedas } from './nucleo/tienda.ts';
 import { encontrarPieza, expedicionGuardada, gruposGuardados, guardarExpedicion, guardarGrupo, llegarACapitulo, nuevaExpedicion, selloCompleto, tienePieza, type Expedicion } from './nucleo/expedicion.ts';
 import { SELLO, sitioDePieza, tocaPieza, type Pieza } from './reglas/sello.ts';
 import { crearPiezaSello } from './mundo/sello.ts';
@@ -928,7 +928,7 @@ alCambiarCartera((c) => {
   if (ahora === lookPuesto) return;
   const antes = lookPuesto;
   lookPuesto = ahora;
-  personaje.vestir(cambiosDeLook(aspecto, c.puesto), colorMochila(c.puesto));
+  personaje.vestir(cambiosDeLook(aspecto, c.puesto), colorMochila(c.puesto), prendasDeLook(c.puesto));
   if (antes) sala?.cambiarLook(c.puesto);
 });
 // La voz del «¡au!» (decisión 057): la escaladora, más aguda.
@@ -2406,6 +2406,7 @@ function pintarLoboDeOtro(dt: number): boolean {
   Object.assign(c.cuerpo, { x: l.x, y: l.y, z: l.z, orientacion: l.orientacion });
   c.estado = l.estado;
   c.salto = l.estado === 'salta' ? { desde: c.antes, hasta: c.antes, t: l.salto, dura: 1, alto: 0 } : null;
+  if (quien) loboVista.vestir(rivales.prendaLoboDe(quien));
   loboVista.pintar(c, 1, dt);
   return true;
 }
@@ -2980,7 +2981,10 @@ const bucle = crearBucle({
       !pose && jugador.reaparecerEn === 0 && jugador.rescateEn === 0 && (partida.invulnerable === 0 || Math.floor(partida.invulnerable * 12) % 2 === 0);
     sombra.mancha.visible = !pose;
     loboVista.grupo.visible = conLobo() && !pose && jugador.reaparecerEn === 0;
-    if (loboVista.grupo.visible) loboVista.pintar(companero, alfa, dtReal);
+    if (loboVista.grupo.visible) {
+      loboVista.vestir(cartera().puesto.lobo);
+      loboVista.pintar(companero, alfa, dtReal);
+    }
     else if (!pose) loboVista.grupo.visible = pintarLoboDeOtro(dtReal);
     if (!vendedorPintado) {
       vendedorPintado = true;
@@ -3104,7 +3108,7 @@ if (import.meta.env.DEV) Object.assign(window, {
     },
     /** La Expedición en grupo (decisión 135): lo que sabe el grupo, con quién va el lobo y quién falta por estar preparado. */
     get grupo() {
-      return grupo && { ...grupo.resumen(), loboVisto: grupo.loboConmigo() ? null : (rivales.loboDe(grupo.duenoDelLobo() ?? '') ?? null) };
+      return grupo && { ...grupo.resumen(), loboVisto: grupo.loboConmigo() ? null : (rivales.loboDe(grupo.duenoDelLobo() ?? '') ?? null), prendaLobo: rivales.prendaLoboDe(grupo.duenoDelLobo() ?? '') ?? null };
     },
     /** Da las piezas del Sello de los capítulos 0 a `hasta` (sin argumento, todas). */
     darPiezas(hasta = SELLO.piezas - 1) {

@@ -1,6 +1,6 @@
 # Sesión 12 · La Expedición en grupo
 
-> Empezada el 19-dic-2026 · abierta · etiqueta `v1.5.0` · PR #115 a #117 · decisiones 135 a 137
+> Empezada el 19-dic-2026 · abierta · etiqueta `v1.5.0` · PR #115 a #118 · decisiones 135 a 138
 
 Lo que quedaba del plan de la sesión 11: jugar La Expedición con amigos, no solo en solitario.
 
@@ -12,6 +12,7 @@ Lo que quedaba del plan de la sesión 11: jugar La Expedición con amigos, no so
 - **Los enlaces directos no se rinden** (136): con 8 jugadores, algunos se quedaban sin enlace directo toda la partida.
 - **Versión 1.5.0** (19-dic), con la sesión aún abierta: lleva La Expedición en grupo, que Gabi probó antes, los arreglos de la montaña y la cueva (132-134) y la 136.
 - **Dar de comer al lobo** (137, idea I17): un hueso en el puesto de cada ciudad (H, 10 monedas). Hasta la siguiente, espanta el doble de a menudo y rescata una vez más.
+- **La tienda, a lo grande** (138, idea I14): 21 estilos con su forma o su dibujo (gorros, camisetas, gafas, bufandas, una capa y cosas para el lobo), la colección de Navidad solo en sus fechas, la sala más grande y decorada, un espejo de verdad y un lobo que se prueba lo suyo.
 
 ## Comprobaciones
 
@@ -21,6 +22,7 @@ Lo que quedaba del plan de la sesión 11: jugar La Expedición con amigos, no so
 - [x] `npm run build` y `npm run captura` sin errores. Capturas de la llegada, la espera en el tren, Madrid, París, el menú y el panel del grupo.
 - [x] `npm run prueba-ocho`: fallaba 3 de 4 veces (136); con el arreglo, 4 de 4 con los 28 enlaces. Y otra vez `prueba-grupo`, `prueba-corte` y `prueba-recarga`, todo bien.
 - [x] El hueso del lobo: 4 pruebas nuevas (755 en total), `prueba-grupo` con tres comprobaciones más (no se lo puede dar quien no lo tiene al lado, vale para todos y no gasta de más) y capturas de cómo se lo come.
+- [x] La tienda: 6 pruebas nuevas (761 en total), `prueba-red -- --corta` (Beto ve a Ana con su gorro y su capa), `prueba-grupo` (Ana ve la bufanda que Beto le compra al lobo), `prueba-movil`, `npm run build` y capturas de cada prenda en los dos escaladores y en el lobo, y de la sala en diciembre y en febrero.
 - [ ] Jugarla con personas de verdad.
 
 ## Qué se le pidió a la IA
@@ -38,8 +40,12 @@ Lo que quedaba del plan de la sesión 11: jugar La Expedición con amigos, no so
 - **La prueba pedía una caída que no mata**: 60 m, y solo quitan vida las de más de 90.
 - **Con 8, no se abrían todos los enlaces directos** (136). La IA primero lo achacó al PC con una sola medida de cada versión; al repetir se vio que fallaba casi siempre, y al registrar cada llamada, por qué.
 
+- **A la escaladora le asomaba el flequillo por los gorros**, la mochila atravesaba la capa y el pañuelo del lobo flotaba delante del pecho. Se vio en una hoja con todas las prendas puestas en los dos escaladores y en el lobo.
+- **El espejo de la tienda no reflejaba nada** desde la decisión 115 (era una placa oscura), el cartel de abajo tapaba la lista y, en el móvil, tapaba justo lo que te probabas. Se vio en las capturas.
+- **`prueba-grupo` falló una vez de cuatro**: tras el corte de Beto, Carla tardó más de un minuto en seguir a Ana a París (llegó sola). No se ha repetido ni se sabe la causa. La prueba apunta ahora cuándo se entera, cuándo sale y cuándo llega, por si vuelve.
+
 ## Lo que queda
 
 - **Probarla con personas de verdad**, en casa y en la red de clase.
-- **La Fase 3 sigue**: hablar con el lobo (I15) y la tienda a lo grande (I14).
+- **La Fase 3 sigue**: hablar con el lobo (I15).
 - **Publicarlo en el servidor del centro** (`titan`).

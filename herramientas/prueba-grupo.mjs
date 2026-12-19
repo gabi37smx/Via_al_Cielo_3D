@@ -106,6 +106,14 @@ try {
   const dondeBeto = await ver(beto);
   const loboB = await hasta(ana, (v) => v.grupo.loboCon === 'Beto' && lejos(v.grupo.loboVisto, dondeBeto) < 6);
   comprobar(loboB?.grupo.loboCon === 'Beto' && lejos(loboB.grupo.loboVisto, dondeBeto) < 6, `Beto pulsa L y el lobo va con él; Ana lo ve allí (a ${lejos(loboB?.grupo.loboVisto, dondeBeto).toFixed(1)} m de Beto)`);
+  // Lo que Beto le compra al lobo (decisión 138), Ana se lo ve puesto.
+  const monedasBeto = await beto.evaluate(() => {
+    window.juego.darMonedas(80);
+    window.juego.comprar('lobo-bufanda');
+    return window.juego.monedas.cartera;
+  });
+  const vestido = await hasta(ana, (v) => v.grupo.prendaLobo === 'lobo-bufanda');
+  comprobar(monedasBeto === 0 && vestido?.grupo.prendaLobo === 'lobo-bufanda', `Beto le compra una bufanda al lobo y Ana se la ve puesta (${vestido?.grupo.prendaLobo})`);
   await capturar(ana, 'lobo');
 
   // El hueso: Ana, sin el lobo al lado, no puede dárselo; Beto sí, y vale para los dos.
@@ -208,6 +216,20 @@ try {
   await esperar(3000);
   const sinBeto = [await ver(ana), await ver(carla)];
   comprobar(sinBeto.every((v) => v.capitulo === 4 && v.grupo.listo === 4 && v.grupo.faltan.join() === 'Beto'), `Ana y Carla cruzan el Portal y esperan a Beto (${sinBeto.map((v) => `${v.capitulo}/${v.grupo.listo}/${v.grupo.faltan}`).join(' · ')})`);
+  // Cuándo sabe Carla que ya se puede viajar, cuándo empieza su escena y cuándo llega (la escena, sin tarjeta gráfica, va a cámara lenta).
+  await carla.evaluate(() => {
+    const t0 = performance.now();
+    window.tiempos = {};
+    setInterval(() => {
+      const { viajePortal, grupo } = window.juego;
+      const apuntar = (que) => (window.tiempos[que] ??= Math.round((performance.now() - t0) / 1000));
+      if (grupo.otros.every((o) => o.nombre !== 'Beto')) apuntar('seFueBeto');
+      if (grupo.otros.some((o) => o.nombre === 'Ana' && o.capitulo === 5)) apuntar('anaEnParis');
+      if (!window.juego.red?.conectada) apuntar('carlaSinConexion');
+      if (viajePortal === 'viajando') apuntar('sale');
+      if (viajePortal === 'paris') apuntar('llega');
+    }, 200);
+  });
   // Cuántas veces empieza la escena del Portal (una vez se repetía al llegar).
   await ana.evaluate(() => {
     window.viajes = 0;
@@ -222,6 +244,7 @@ try {
   const parisA = await hasta(ana, (v) => v.capitulo === 5, 120000);
   const parisC = await hasta(carla, (v) => v.capitulo === 5, 60000);
   comprobar(parisA?.capitulo === 5 && parisC?.capitulo === 5, `A Beto se le va la conexión, la sala no le espera y las dos pasan a París (${parisA?.capitulo} / ${parisC?.capitulo}; Ana, ${parisA?.conectada ? 'con' : 'sin'} conexión)`);
+  console.log(`  (segundos de Carla desde el corte: ${JSON.stringify(await carla.evaluate(() => window.tiempos))})`);
   comprobar(lejos(parisA, parisC) > 1 && lejos(parisA, parisC) < 4, `En la rampa del Portal, en fila (a ${lejos(parisA, parisC).toFixed(1)} m)`);
   comprobar(parisA?.grupo.loboCon === 'Ana', `El lobo, que iba con Beto, vuelve con Ana (${parisA?.grupo.loboCon})`);
   await esperar(4000);

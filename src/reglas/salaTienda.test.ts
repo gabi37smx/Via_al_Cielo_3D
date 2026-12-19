@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CONFIG } from '../config.ts';
 import { crearEscalador, pasoEscalador } from '../jugador/control.ts';
-import { CATALOGO } from '../nucleo/tienda.ts';
+import { CATALOGO, aLaVista } from '../nucleo/tienda.ts';
 import { ANDABLE, ENTRADA, SALA, acortarEnSala, enElMostrador, enLaPuerta, expositorCerca, expositores, limiteSala, sueloSala } from './salaTienda.ts';
 
 describe('la tienda como una pantalla (decisión 115)', () => {
@@ -12,9 +12,16 @@ describe('la tienda como una pantalla (decisión 115)', () => {
     for (const e of lista) {
       expect(e.x > SALA.x0 && e.x < SALA.x1 && e.z > SALA.z0 && e.z < SALA.z1, e.articulo.id).toBe(true);
       // Fuera de donde se anda (en su expositor, pegado a la pared).
-      expect(e.x < ANDABLE.x0 || e.x > ANDABLE.x1 || e.z > ANDABLE.z1, `${e.articulo.id}: en la pared`).toBe(true);
+      expect(e.x < ANDABLE.x0 || e.x > ANDABLE.x1 || e.z < ANDABLE.z0 || e.z > ANDABLE.z1, `${e.articulo.id}: en la pared`).toBe(true);
       for (const o of lista) if (o !== e) expect(Math.hypot(o.x - e.x, o.z - e.z), `${e.articulo.id} y ${o.articulo.id}`).toBeGreaterThan(0.7);
     }
+  });
+
+  it('fuera de las fechas de los eventos, las filas no dejan huecos (decisión 138)', () => {
+    const menos = expositores(aLaVista([], new Date('2027-02-10T12:00')));
+    expect(menos.length).toBeLessThan(lista.length);
+    // Cada cosa está en el mismo sitio que con todo: lo de los eventos va al final de su fila.
+    for (const e of menos) expect(lista).toContainEqual(e);
   });
 
   it('a cada cosa se llega: hay un sitio donde se anda desde el que es la más cercana', () => {
