@@ -5,7 +5,7 @@
  * todos con las mismas reglas.
  */
 import type { Suelo } from '../jugador/control.ts';
-import { CIMA, alturaSueloLadera, alturaTechoLadera, generarLadera, limiteMundo, type Ladera, type Limite } from './ladera.ts';
+import { CIMA, alturaSueloLadera, alturaTechoLadera, generarLadera, limiteMundo, obstaculosPinos, type Ladera, type Limite } from './ladera.ts';
 import { aMundoMadrid, enMadrid } from './madrid.ts';
 import { alturaSueloMadridConPuerta, generarFragmentosPuerta, generarPuerta, limiteMadridConPuerta, type Puerta } from './puerta.ts';
 import { generarFragmentosPalau, generarPalau, type Palau } from './palau.ts';
@@ -83,6 +83,9 @@ export function crearMundo(semilla: number): Mundo {
   // La avioneta de la cima, pieza a pieza (decisión 087): sus alas se pisan y no se atraviesan.
   const avioneta = obstaculosCima(ladera);
   const cercaDeLaCima = (y: number) => y > CIMA - 1 && y < CIMA + 4;
+  // Los pinos de la explanada (decisión 133): ni se atraviesan ni se pisan.
+  const pinos = obstaculosPinos(ladera);
+  const entreLosPinos = (y: number) => y > ladera.base - 1 && y < ladera.base + 13;
   // Los cofres y las estalagmitas de la cueva oscura (decisión 088): los cofres se pisan.
   const baseCueva = tramos[0]!.base;
   const cueva = obstaculosCueva(adornosDelSuelo(tramos[0]!), baseCueva);
@@ -90,6 +93,7 @@ export function crearMundo(semilla: number): Mundo {
   const limiteMontana: Limite = (p, y) => {
     let choque = cercaDeLaCima(y) ? fueraDeObstaculos(avioneta, p, y - CIMA) : null;
     if (enLaCueva(y)) choque = fueraDeObstaculos(cueva, p, y - baseCueva) ?? choque;
+    if (entreLosPinos(y)) choque = fueraDeObstaculos(pinos, p, y - ladera.base) ?? choque;
     return limiteLadera(p, y) ?? choque;
   };
   const sueloAvioneta = (x: number, z: number, techo: number) =>

@@ -23,6 +23,7 @@
  */
 import { CONFIG } from '../config.ts';
 import { crearAzar, derivarSemilla, entre, type Azar } from './azar.ts';
+import type { Obstaculos } from './obstaculos.ts';
 import { METROS_POR_TRAMO, RADIO_PARED, TIPOS, type TipoSaliente, HUECO_GIRO, LIBRE_SOBRE_GIRO, SUBIDA_TRAS_GIRO, grosorSinCaberDebajo } from './torre.ts';
 
 /** El tramo de la ladera es el tercero (índice 2): de 440 a 660 m. */
@@ -282,6 +283,44 @@ export function alturaTechoLadera(l: Ladera, x: number, z: number): number {
   return d > 0 && Math.abs(u) <= TUNEL.ancho / 2 + RADIO_CUERPO ? l.base + TUNEL.alto : Infinity;
 }
 
+/* ---------- Los pinos de la explanada ---------- */
+
+/** Un pino: dónde está, cuánto gira, su tamaño y cuánto se estira a lo alto. */
+export interface Pino {
+  x: number;
+  z: number;
+  giro: number;
+  talla: number;
+  estira: number;
+}
+
+/** El pino de talla 1 (m): el radio de la copa por abajo y lo alto que llega. */
+export const COPA_PINO = { radio: 1.4, alto: 5.1 } as const;
+
+const CUANTOS_PINOS = 70;
+
+/** Los pinos (siempre los mismos respecto a la montaña): delante de ella, sin tapar el camino del pasillo a la cara. */
+export function pinosLadera(l: Ladera): Pino[] {
+  const azar = crearAzar(6603);
+  const pinos: Pino[] = [];
+  for (let intento = 0; pinos.length < CUANTOS_PINOS && intento < CUANTOS_PINOS * 20; intento++) {
+    const a = azar() * Math.PI * 2;
+    const r = entre(azar, RADIO_COLINA + 3, 140);
+    const x = Math.cos(a) * r;
+    const z = Math.sin(a) * r;
+    const { d, u } = aLocal(l, x, z);
+    if (d > D_CARA - 2) continue; // dentro de la montaña
+    if (d > 0 && Math.abs(u) < 7) continue; // el camino del pasillo a la cara
+    pinos.push({ x, z, giro: azar() * Math.PI, talla: entre(azar, 0.8, 1.8), estira: entre(azar, 0.9, 1.3) });
+  }
+  return pinos;
+}
+
+/** Lo que choca de los pinos (decisión 133), con las alturas sobre la explanada: la copa entera, que baja hasta la cintura. */
+export function obstaculosPinos(l: Ladera): Obstaculos {
+  return { cajas: [], postes: pinosLadera(l).map((p) => ({ x: p.x, z: p.z, r: COPA_PINO.radio * p.talla, y1: COPA_PINO.alto * p.talla * p.estira })) };
+}
+
 /* ---------- Por dónde no se puede pasar ---------- */
 
 /**
@@ -321,6 +360,15 @@ function dentroDeCirculo(p: { x: number; z: number }, r: number) {
   return { nx, nz };
 }
 
+/** A la explanada, pegado a la colina por fuera (`r`: a qué distancia del eje estaba). */
+function fueraDeLaColina(p: { x: number; z: number }, r: number) {
+  const nx = p.x / r;
+  const nz = p.z / r;
+  p.x = nx * (RADIO_COLINA + RADIO_CUERPO);
+  p.z = nz * (RADIO_COLINA + RADIO_CUERPO);
+  return { nx: -nx, nz: -nz };
+}
+
 /** El límite de siempre: la pared del pozo. */
 export const limitePozo: Limite = (p) => dentroDeCirculo(p, RADIO_PARED - RADIO_CUERPO);
 
@@ -347,6 +395,11 @@ export function limiteMundo(l: Ladera): Limite {
         // frena la cabeza (decisión 132): más arriba, la boca es pared, por los dos lados.
         const max = TUNEL.ancho / 2 - RADIO_CUERPO;
         if (Math.abs(u) <= max) return null;
+        // En las esquinas de las bocas, por donde menos se haya metido (decisión 133):
+        // rozarlas desde fuera lo ponía de golpe dentro del pasillo, como un mago.
+        const deLado = Math.abs(u) - max;
+        if (r - rPozo < deLado) return dentroDeCirculo(p, rPozo);
+        if (RADIO_COLINA + RADIO_CUERPO - r < deLado) return fueraDeLaColina(p, r);
         const lado = Math.sign(u);
         const corregido = aMundo(l, d, lado * max);
         p.x = corregido.x;
@@ -355,12 +408,7 @@ export function limiteMundo(l: Ladera): Limite {
       }
       // Fuera del pasillo: a la roca más cercana, el pozo o la explanada.
       if (r < (rPozo + RADIO_COLINA) / 2) return dentroDeCirculo(p, rPozo);
-      const fuera = RADIO_COLINA + RADIO_CUERPO;
-      const nx = p.x / r;
-      const nz = p.z / r;
-      p.x = nx * fuera;
-      p.z = nz * fuera;
-      return { nx: -nx, nz: -nz };
+      return fueraDeLaColina(p, r);
     }
 
     // 3 · En la cima ya no hay cara delante: se anda hacia dentro hasta el pico.

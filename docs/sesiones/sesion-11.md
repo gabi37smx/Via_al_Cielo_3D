@@ -1,6 +1,6 @@
 # Sesión 11 · Recargar la página sin perder la carrera
 
-> Desde el 15-dic-2026 · en curso · etiquetas `v1.2.1`, `v1.2.2` y `v1.3.0` · PR #101 a #112 (la versión 1.4.0) · decisiones 122 a 132
+> Desde el 15-dic-2026 · en curso · etiquetas `v1.2.1`, `v1.2.2` y `v1.3.0` · PR #101 a #112 (la versión 1.4.0) · decisiones 122 a 133
 
 La sesión 10 cerró la versión 1.2.0 con una cosa en «Lo que queda»: si a mitad de la carrera alguien **recargaba la página** (o la cerraba y volvía), entraba en la sala como alguien nuevo. Miraba la etapa en curso, jugaba desde la siguiente y perdía sus puntos. La reconexión de la 119 solo servía si se cortaba la red con la página abierta.
 
@@ -28,6 +28,7 @@ La sesión 10 cerró la versión 1.2.0 con una cosa en «Lo que queda»: si a mi
 - **Versión 1.4.0** (18-dic), con la sesión aún abierta: lleva Río (130), que Gabi probó antes. Repasado el menú: todo tenía ya las 12 pantallas; solo «Cómo se juega» decía que todas miden 220 m (las ciudades, 150).
 - **Los bloques, con un nombre de verdad** (131): «Europa II» no tenía ninguna ciudad de Europa. Ahora es «Mundo I»; «Europa I», «De Londres a Roma», y la «Copa Europa», «Copa Cinco Continentes».
 - **El pasillo de la montaña, sin atravesar nada** (132): la cámara ya no se mete en la roca a la salida del pasillo (440 m) ni por sus paredes, y con el doble salto la cabeza se para en el techo. Si una pared deja la cámara pegada al escalador, no se le dibuja (antes el casco tapaba la pantalla).
+- **La salida de la cueva, dibujada donde choca** (133): la pared de fuera ya no sobresale de su choque, el pasillo encaja con las dos paredes sin huecos, rozar sus esquinas no te cambia de sitio y los pinos de la explanada chocan.
 
 ## Comprobaciones
 
@@ -62,6 +63,7 @@ La sesión 10 cerró la versión 1.2.0 con una cosa en «Lo que queda»: si a mi
 14. La canción de Río y Sídney, que generó con Gemini y dejó junto a las otras.
 15. Con la 1.4.0 casi lista: «no hay ninguna ciudad de Europa en Europa II… ciudades del mundo, o algo así, lo que se te ocurra», y publicarla después.
 16. «Qué sigue ahora en el juego 3D» y, con el plan propuesto (la cámara del pasillo, cerrar la sesión 11 y La Expedición en red): «sigamos el plan».
+17. Probando el pasillo: «aún atraviesa las paredes, se mete dentro y luego sale, como si fuera mago o fantasma», y el hueco entre el pasillo, la pared de la cueva y la bóveda.
 
 ## Qué falló y cómo se arregló
 
@@ -84,6 +86,7 @@ La sesión 10 cerró la versión 1.2.0 con una cosa en «Lo que queda»: si a mi
 - **Río, al mirarlo en las capturas** (130): la roca parecía madera (la textura seguía la forma de la montaña y las vetas salían torcidas), el Cristo era tan alto (42 m) que desde la terraza no se le veían ni la cabeza ni los brazos, y la balaustrada tapaba Maracanã y la catedral. Ahora las vetas caen a plomo, el Cristo mide 27 m y lo bajo está a más de 430 m. Las pruebas no ven nada de esto: hay que mirarlo.
 - **Las texturas pesaban demasiado en el móvil** (130): 86 MB, con el límite en 80. No era solo Río: se había ido sumando y `npm run prueba-movil` no se pasaba desde hacía pantallas. La más grande era la vela del paracaídas.
 - **La cámara del pasillo escondía otro fallo** (132): buscando por qué se metía en la roca, salió que el doble salto atravesaba el techo, y la cámara iba detrás. Una prueba vieja daba por bueno estar a 5 m de altura dentro de un pasillo de 4. Y al arreglarlo, la captura enseñó el casco tapando toda la pantalla.
+- **La IA dio el pasillo por arreglado y no lo estaba** (133): las pruebas y el lobo salían limpios porque solo miran los choques, y lo que estaba mal era el dibujo (1,5 m más ancho que su choque). Lo vio Gabi en cuanto lo jugó.
 
 ## Lo que queda
 

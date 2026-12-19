@@ -20,8 +20,8 @@ import {
   ALTO_COLINA,
   ANCHO_CARA,
   ANCHO_CIMA,
+  COPA_PINO,
   CRAMPONES,
-  D_CARA,
   FONDO_CIMA,
   INCLINACION_HIELO,
   PICO,
@@ -33,6 +33,7 @@ import {
   alturaEnSaliente,
   dCara,
   ejes,
+  pinosLadera,
   type Ladera,
 } from '../reglas/ladera.ts';
 import { RADIO_PARED } from '../reglas/torre.ts';
@@ -61,25 +62,40 @@ function enMarco(l: Ladera, g: THREE.BufferGeometry): THREE.BufferGeometry {
 
 /* ---------- Pasillo y colina ---------- */
 
+/**
+ * Una pieza del pasillo: de `x0` a `x1` de lado y de `y0` a `y1`, con las dos
+ * puntas cortadas con la curva de la pared del pozo y la de la colina. Rectas,
+ * por un lado sobresalían y por el otro dejaban un hueco (decisión 133).
+ */
+function piezaPasillo(x0: number, x1: number, y0: number, y1: number, rDentro: number, rFuera: number): THREE.BufferGeometry {
+  const g = new THREE.BoxGeometry(x1 - x0, y1 - y0, 1, Math.max(Math.ceil((x1 - x0) / 0.4), 1), 1, 1);
+  g.translate((x0 + x1) / 2, (y0 + y1) / 2, 0);
+  const pos = g.attributes.position!;
+  for (let i = 0; i < pos.count; i++) {
+    const r = pos.getZ(i) < 0 ? rDentro : rFuera;
+    pos.setZ(i, Math.sqrt(r * r - pos.getX(i) ** 2));
+  }
+  return g;
+}
+
+/** La roca del pasillo en su marco: suelo, paredes y techo, a ras de las dos paredes (2 cm por detrás, para que no parpadeen). */
+export function geometriaPasillo(l: Ladera): THREE.BufferGeometry {
+  const [dentro, fuera] = [RADIO_PARED + 0.02, RADIO_COLINA - 0.04];
+  const medio = TUNEL.ancho / 2;
+  const techo = l.base + TUNEL.alto;
+  return mergeGeometries([
+    // El suelo, medio centímetro por debajo del rellano y de la nieve: donde se montan, se ven ellos.
+    piezaPasillo(-medio - 0.5, medio + 0.5, l.base - 0.5, l.base - 0.005, dentro, RADIO_COLINA + 0.05),
+    piezaPasillo(-medio - 0.6, -medio, l.base - 0.25, techo + 0.25, dentro, fuera),
+    piezaPasillo(medio, medio + 0.6, l.base - 0.25, techo + 0.25, dentro, fuera),
+    piezaPasillo(-medio - 0.6, medio + 0.6, techo, techo + 0.6, dentro, fuera),
+  ]);
+}
+
 function crearPasillo(l: Ladera, tex: TexturasMontana): THREE.Group {
   const grupo = new THREE.Group();
   grupo.name = 'pasillo';
-  const largo = RADIO_COLINA + 0.4 - (RADIO_PARED - 0.4);
-  const centro = (RADIO_COLINA + 0.4 + RADIO_PARED - 0.4) / 2;
-  const piezas: THREE.BufferGeometry[] = [];
-  // Suelo (cara de arriba justo a 440 m), paredes y techo.
-  const suelo = new THREE.BoxGeometry(TUNEL.ancho + 1, 0.5, largo);
-  suelo.translate(0, l.base - 0.25, centro);
-  piezas.push(suelo);
-  for (const lado of [-1, 1]) {
-    const pared = new THREE.BoxGeometry(0.6, TUNEL.alto + 0.5, largo);
-    pared.translate(lado * (TUNEL.ancho / 2 + 0.3), l.base + TUNEL.alto / 2, centro);
-    piezas.push(pared);
-  }
-  const techo = new THREE.BoxGeometry(TUNEL.ancho + 1.2, 0.6, largo);
-  techo.translate(0, l.base + TUNEL.alto + 0.3, centro);
-  piezas.push(techo);
-  const roca = new THREE.Mesh(enMarco(l, mergeGeometries(piezas)), materialRoca(tex.roca, 2, 2, { color: 0x8a8580 }));
+  const roca = new THREE.Mesh(enMarco(l, geometriaPasillo(l)), materialRoca(tex.roca, 2, 2, { color: 0x8a8580 }));
   roca.receiveShadow = true;
   grupo.add(roca);
 
@@ -158,32 +174,44 @@ function crearSoporteCrampones(l: Ladera): THREE.Group {
   return grupo;
 }
 
+/**
+ * La pared de la colina por fuera: recta y justo en RADIO_COLINA, donde choca.
+ * Se ensanchaba 1,5 m hacia abajo: se entraba en ella y la boca del pasillo
+ * quedaba por detrás, con un hueco alrededor (decisión 133). Dos trozos: a la
+ * altura del pasillo, con su hueco, y por encima, entera.
+ */
+export function trozosColina(l: Ladera): { geometria: THREE.BufferGeometry; abajo: number; alto: number; inicio: number; largo: number }[] {
+  const hueco = 2 * Math.asin((TUNEL.ancho / 2 + 0.05) / RADIO_COLINA);
+  const techo = l.base + TUNEL.alto;
+  const trozo = (abajo: number, arriba: number, inicio: number, largo: number) => ({
+    geometria: new THREE.CylinderGeometry(RADIO_COLINA, RADIO_COLINA, arriba - abajo, 96, 1, true, inicio, largo).translate(0, (abajo + arriba) / 2, 0),
+    abajo,
+    alto: arriba - abajo,
+    inicio,
+    largo,
+  });
+  const inicio = theta(l.angulo) + hueco / 2;
+  return [trozo(l.base - 1, techo, inicio, Math.PI * 2 - hueco), trozo(techo, ALTO_COLINA, inicio, Math.PI * 2)];
+}
+
 function crearColina(l: Ladera, tex: TexturasMontana): THREE.Group {
   const grupo = new THREE.Group();
   grupo.name = 'colina';
-  const alto = ALTO_COLINA - (l.base - 1);
-  // Por fuera, con un hueco donde sale el pasillo.
-  const hueco = (TUNEL.ancho + 0.2) / RADIO_COLINA;
   const vueltas = Math.round((2 * Math.PI * RADIO_COLINA) / 5);
-  const pared = new THREE.Mesh(
-    new THREE.CylinderGeometry(RADIO_COLINA, RADIO_COLINA + 1.5, alto, 72, 1, true, theta(l.angulo) + hueco / 2, Math.PI * 2 - hueco),
-    materialRoca(tex.roca, vueltas, alto / 5, { color: 0xd2cec8 }),
-  );
-  pared.position.y = l.base - 1 + alto / 2;
-  pared.receiveShadow = true;
-  // Encima del pasillo, la parte de pared que falta (del techo del pasillo a lo alto).
-  const dintelAlto = ALTO_COLINA - (l.base + TUNEL.alto);
-  const dintel = new THREE.Mesh(
-    new THREE.CylinderGeometry(RADIO_COLINA, RADIO_COLINA, dintelAlto, 4, 1, true, theta(l.angulo) - hueco / 2, hueco),
-    materialRoca(tex.roca, 1, dintelAlto / 5, { color: 0xd2cec8 }),
-  );
-  dintel.position.y = l.base + TUNEL.alto + dintelAlto / 2;
+  for (const t of trozosColina(l)) {
+    const material = materialRoca(tex.roca, (vueltas * t.largo) / (Math.PI * 2), t.alto / 5, { color: 0xd2cec8 });
+    // La textura, cuadrada entre los dos trozos: que no se note la junta.
+    for (const m of [material.map, material.normalMap, material.roughnessMap]) m?.offset.set(0, (t.abajo - l.base) / 5);
+    const pared = new THREE.Mesh(t.geometria, material);
+    pared.receiveShadow = true;
+    grupo.add(pared);
+  }
   // Lo alto de la colina: nieve alrededor del agujero del pozo.
   const cima = new THREE.Mesh(new THREE.RingGeometry(RADIO_PARED, RADIO_COLINA + 0.2, 72, 1), materialRoca(tex.nieve, 6, 6));
   cima.rotation.x = -Math.PI / 2;
   cima.position.y = ALTO_COLINA;
   cima.receiveShadow = true;
-  grupo.add(pared, dintel, cima);
+  grupo.add(cima);
   return grupo;
 }
 
@@ -409,34 +437,23 @@ function crearMontanasLejanas(l: Ladera): THREE.Mesh {
   return m;
 }
 
-/** Pinos en la explanada (delante de la montaña, sin tapar el camino del pasillo a la cara). */
+/** Los pinos de la explanada: dónde están y lo que chocan viene de las reglas (decisión 133). */
 function crearPinos(l: Ladera): THREE.Group {
-  const azar = crearAzar(6603);
-  const CUANTOS = 70;
-  const troncos = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.15, 0.22, 1.6, 6).translate(0, 0.8, 0), new THREE.MeshStandardMaterial({ color: 0x5a3c22, roughness: 1 }), CUANTOS);
-  const copa = mergeGeometries([0, 1, 2].map((k) => new THREE.ConeGeometry(1.4 - k * 0.35, 1.8, 7).translate(0, 2 + k * 1.1, 0)));
-  const copas = new THREE.InstancedMesh(copa, new THREE.MeshStandardMaterial({ color: 0x2f5a3c, roughness: 1, flatShading: true }), CUANTOS);
+  const pinos = pinosLadera(l);
+  const troncos = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.15, 0.22, 1.6, 6).translate(0, 0.8, 0), new THREE.MeshStandardMaterial({ color: 0x5a3c22, roughness: 1 }), pinos.length);
+  const copa = mergeGeometries([0, 1, 2].map((k) => new THREE.ConeGeometry(COPA_PINO.radio - k * 0.35, 1.8, 7).translate(0, 2 + k * 1.1, 0)));
+  const copas = new THREE.InstancedMesh(copa, new THREE.MeshStandardMaterial({ color: 0x2f5a3c, roughness: 1, flatShading: true }), pinos.length);
   const matriz = new THREE.Matrix4();
   const giro = new THREE.Quaternion();
-  const p = new THREE.Vector3();
+  const eje = new THREE.Vector3(0, 1, 0);
+  const sitio = new THREE.Vector3();
   const escala = new THREE.Vector3();
-  let puestos = 0;
-  for (let intento = 0; puestos < CUANTOS && intento < CUANTOS * 20; intento++) {
-    const a = azar() * Math.PI * 2;
-    const r = entre(azar, RADIO_COLINA + 3, 140);
-    p.set(Math.cos(a) * r, l.base, Math.sin(a) * r);
-    const { d, u } = aLocal(l, p.x, p.z);
-    if (d > D_CARA - 2) continue; // dentro de la montaña
-    if (d > 0 && Math.abs(u) < 7) continue; // el camino del pasillo a la cara
-    giro.setFromAxisAngle(new THREE.Vector3(0, 1, 0), azar() * Math.PI);
-    const t = entre(azar, 0.8, 1.8);
-    escala.set(t, t * entre(azar, 0.9, 1.3), t);
-    matriz.compose(p, giro, escala);
-    troncos.setMatrixAt(puestos, matriz);
-    copas.setMatrixAt(puestos++, matriz);
-  }
+  pinos.forEach((p, i) => {
+    matriz.compose(sitio.set(p.x, l.base, p.z), giro.setFromAxisAngle(eje, p.giro), escala.set(p.talla, p.talla * p.estira, p.talla));
+    troncos.setMatrixAt(i, matriz);
+    copas.setMatrixAt(i, matriz);
+  });
   for (const m of [troncos, copas]) {
-    m.count = puestos;
     m.instanceMatrix.needsUpdate = true;
     m.computeBoundingSphere();
     m.castShadow = true;
