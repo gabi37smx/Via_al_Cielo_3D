@@ -8,6 +8,8 @@
  *   con lo que es y lo que cuesta.
  * - B (o el botón del cartel): si no es tuya, se compra (si llegan las
  *   monedas) y te la quedas puesta; si ya es tuya, te la pones o te la quitas.
+ *   Si te paras, tu escalador se gira hacia la cámara: se ve cómo te queda.
+ * - Lo del lobo (decisión 138) se lo prueba el lobo de la tienda, sentado al lado.
  * - En el mostrador, la tendera te habla. Por la puerta se sale (B), o con
  *   «⟵ Salir» o Escape: se vuelve al menú.
  * - «☰ Lista»: la tienda de siempre, con todos los botones (para comprar
@@ -24,11 +26,11 @@ import { crearCamaraTerceraPersona } from '../mundo/camara.ts';
 import { ajustes } from '../nucleo/ajustes.ts';
 import { crearBucle } from '../nucleo/bucle.ts';
 import { crearEntrada } from '../nucleo/entrada.ts';
-import { alCambiarCartera, cambiosDeLook, cartera, colorMochila, comprar, guardarCartera, ponerse, type Look } from '../nucleo/tienda.ts';
+import { aLaVista, alCambiarCartera, cambiosDeLook, cartera, colorMochila, comprar, conPrenda, eventoAbierto, guardarCartera, hoy, ponerse, prendasDeLook, type Look } from '../nucleo/tienda.ts';
 import type { Aspecto } from '../red/protocolo.ts';
 import { ANDABLE, ENTRADA, SALA, acortarEnSala, enElMostrador, enLaPuerta, expositorCerca, expositores, limiteSala, sueloSala, type Expositor } from '../reglas/salaTienda.ts';
 import { crearHistoria } from '../ui/historia.ts';
-import { PARTE_TIENDA, nombreColor, panelTienda } from '../ui/paneles.ts';
+import { PARTE_TIENDA, nombreArticulo, panelTienda } from '../ui/paneles.ts';
 import { crearControlesTactiles } from '../ui/tactil.ts';
 import { crearSala3D } from './sala3d.ts';
 
@@ -67,28 +69,40 @@ export async function jugarTienda(op: OpcionesTienda): Promise<void> {
   redimensionar();
   window.addEventListener('resize', redimensionar);
   // Luz: relleno cálido, una luz de arriba con sombras y una puntual en cada lámpara.
-  escena.add(new THREE.HemisphereLight(0xfff4e0, 0x6a5440, 1.6));
+  escena.add(new THREE.HemisphereLight(0xfff4e0, 0x9a8468, 2.1));
   const arriba = new THREE.DirectionalLight(0xfff0d8, 1.6);
   arriba.position.set(3, SALA.alto + 6, -2);
   arriba.castShadow = true;
-  Object.assign(arriba.shadow.camera, { left: -9, right: 9, top: 9, bottom: -9, near: 1, far: 20 });
+  Object.assign(arriba.shadow.camera, { left: -11, right: 11, top: 11, bottom: -11, near: 1, far: 20 });
   arriba.shadow.mapSize.set(op.tactil ? 1024 : 2048, op.tactil ? 1024 : 2048);
   arriba.shadow.bias = -0.0005;
   escena.add(arriba);
+  const { x: lx, z: lz } = SALA.lamparas;
   for (const [x, z] of [
-    [-4, -2],
-    [4, -2],
-    [-4, 3],
-    [4, 3],
+    [-lx, -lz],
+    [lx, -lz],
+    [-lx, lz],
+    [lx, lz],
   ] as const) {
     const l = new THREE.PointLight(0xffd9a0, 6, 9, 2);
     l.position.set(x, SALA.alto - 0.7, z);
     escena.add(l);
   }
-  const sala = crearSala3D(modelos, {
-    nombreTienda: t('tiendaNombre'),
-    carteles: { ropa: t('tiendaCartelRopa'), pantalones: t('tiendaCartelPantalones'), cabeza: t('tiendaCartelCabeza'), mochila: t('tiendaCartelMochila') },
-  });
+  // Lo que hay hoy (decisión 138): lo de los eventos, en sus fechas (y lo que ya sea tuyo, siempre).
+  const enNavidad = eventoAbierto('navidad', hoy());
+  const lista = expositores(aLaVista(cartera().compradas, hoy()));
+  const carteles = {
+    ropa: t('tiendaCartelRopa'),
+    dibujo: t('tiendaCartelDibujo'),
+    pantalones: t('tiendaCartelPantalones'),
+    cabeza: t('tiendaCartelCabeza'),
+    gorro: t('tiendaCartelGorro'),
+    cara: t('tiendaCartelCara'),
+    cuello: t('tiendaCartelCuello'),
+    mochila: t('tiendaCartelMochila'),
+    lobo: t('tiendaCartelLobo'),
+  };
+  const sala = crearSala3D(modelos, { nombreTienda: t('tiendaNombre'), carteles }, lista, { navidad: enNavidad, tactil: op.tactil });
   escena.add(sala.grupo);
 
   // 2 · Tú: tu escalador, con lo que llevas puesto (y lo que te pruebas).
@@ -102,15 +116,16 @@ export async function jugarTienda(op: OpcionesTienda): Promise<void> {
   let vestido = '';
   const vestir = () => {
     const c = cartera();
-    const look: Look = { ...c.puesto };
+    let look: Look = c.puesto;
     if (probando) {
       const a = lista.find((x) => x.articulo.id === probando)?.articulo;
-      if (a) look[a.parte] = a.id;
+      if (a) look = conPrenda(look, a.parte, a.id);
     }
     const clave = JSON.stringify(look);
     if (clave === vestido) return;
     vestido = clave;
-    personaje.vestir(cambiosDeLook(op.aspecto, look), colorMochila(look));
+    personaje.vestir(cambiosDeLook(op.aspecto, look), colorMochila(look), prendasDeLook(look));
+    sala.vestirLobo(look.lobo);
   };
 
   // 3 · Los mandos y la cámara (como en el juego: detrás de ti, mirando al mostrador).
@@ -139,18 +154,19 @@ export async function jugarTienda(op: OpcionesTienda): Promise<void> {
   $('.tienda-lista').textContent = t('tiendaLista');
   const cartel = $('.tienda-cartel');
   const historia = crearHistoria();
-  historia.contar(t('tiendaTendera'), t('tiendaBienvenida'));
+  historia.contar(t('tiendaTendera'), t(enNavidad ? 'tiendaBienvenidaNavidad' : 'tiendaBienvenida'));
 
-  const lista = expositores();
   let delante: Delante = null;
   let mensaje = '';
   let listaAbierta = false;
   let saludada = false;
+  /** Lo que lleva parado probándose algo (s). */
+  let posando = 0;
 
   function pintarCartel() {
     const c = cartera();
     $('.tienda-monedas').textContent = `🪙 ${c.monedas}`;
-    if (!delante) {
+    if (!delante || listaAbierta) {
       cartel.hidden = true;
       return;
     }
@@ -165,10 +181,10 @@ export async function jugarTienda(op: OpcionesTienda): Promise<void> {
     const a = delante.e.articulo;
     const tuyo = c.compradas.includes(a.id);
     const puesto = c.puesto[a.parte] === a.id;
-    $('h2').textContent = `${t(PARTE_TIENDA[a.parte].titulo)} · ${nombreColor(a)}`;
+    $('h2').textContent = `${t(PARTE_TIENDA[a.parte].titulo)} · ${nombreArticulo(a)}`;
     const faltan = a.precio - c.monedas;
     $('p').textContent =
-      mensaje || (puesto ? t('tiendaLlevasPuesto') : tuyo ? t('tiendaYaEsTuyo') : `${t('tiendaTeLoPruebas', { n: a.precio })}${faltan > 0 ? ` ${t('tiendaFaltan', { n: faltan })}.` : ''}`);
+      mensaje || (a.parte === 'lobo' && !tuyo ? `${t('tiendaLoPruebaElLobo', { n: a.precio })}${faltan > 0 ? ` ${t('tiendaFaltan', { n: faltan })}.` : ''}` : puesto ? t('tiendaLlevasPuesto') : tuyo ? t('tiendaYaEsTuyo') : `${t('tiendaTeLoPruebas', { n: a.precio })}${faltan > 0 ? ` ${t('tiendaFaltan', { n: faltan })}.` : ''}`);
     boton.textContent = puesto ? t('tiendaBotonQuitar') : tuyo ? t('tiendaBotonPoner') : t('tiendaBotonComprar', { n: a.precio });
     boton.disabled = !tuyo && c.monedas < a.precio;
   }
@@ -198,6 +214,7 @@ export async function jugarTienda(op: OpcionesTienda): Promise<void> {
         mensaje = t('tiendaComprado');
         op.sonar?.('estrella');
       } else if (r.resultado === 'faltan') mensaje = t('tiendaFaltan', { n: a.precio - c.monedas });
+      else if (r.resultado === 'fueraDeFecha') mensaje = t('tiendaFueraDeFecha');
     }
     vestir();
     pintarCartel();
@@ -208,11 +225,13 @@ export async function jugarTienda(op: OpcionesTienda): Promise<void> {
   function abrirLista() {
     if (listaAbierta) return;
     listaAbierta = true;
+    pintarCartel();
     op.menu.replaceChildren(
       panelTienda(() => {
         op.menu.hidden = true;
         op.menu.replaceChildren();
         listaAbierta = false;
+        pintarCartel();
         op.lienzo.focus();
       }),
     );
@@ -250,6 +269,14 @@ export async function jugarTienda(op: OpcionesTienda): Promise<void> {
       );
       entrada.permitirCorrer(false);
       pasoEscalador(e, { moverX: m.moverX, moverY: m.moverY, saltar: m.saltar, giroCamara: camaraTP.giro, correrSolo: false }, sueloSala, paso, limiteSala);
+      // Parado y probándose algo que se ve por delante (no del lobo, ni la capa, ni una mochila): se gira hacia la cámara.
+      const a = delante?.tipo === 'cosa' ? delante.e.articulo : null;
+      const deFrente = a !== null && a.parte !== 'lobo' && a.parte !== 'mochila' && a.id !== 'cuello-capa';
+      posando = deFrente && m.moverX === 0 && m.moverY === 0 && e.enSuelo ? posando + paso : 0;
+      if (posando > 0.6) {
+        const falta = Math.atan2(camara.position.x - e.x, camara.position.z - e.z) - e.orientacion;
+        e.orientacion += Math.atan2(Math.sin(falta), Math.cos(falta)) * Math.min(paso * 5, 1);
+      }
       // ¿Qué tienes delante?
       const cerca = expositorCerca(lista, e.x, e.z);
       const ahora: Delante = cerca ? { tipo: 'cosa', e: cerca } : enLaPuerta(e.x, e.z) ? { tipo: 'puerta' } : null;

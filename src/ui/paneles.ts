@@ -10,7 +10,7 @@ import { rankingLocal, rankingMundial, type FilaRanking } from '../red/ranking.t
 import { descripcionPantalla, nombreEscenario, t } from '../idiomas/idioma.ts';
 import { LIMITES, ajustes, cambiarAjustes, restablecerAjustes, type Ajustes } from '../nucleo/ajustes.ts';
 import { CALIDADES, type Calidad } from '../nucleo/calidad.ts';
-import { CATALOGO, PARTES, alCambiarCartera, cartera, comprar, guardarCartera, ponerse, type Articulo, type Parte } from '../nucleo/tienda.ts';
+import { PARTES, aLaVista, alCambiarCartera, cartera, comprar, guardarCartera, hoy, ponerse, type Articulo, type Parte } from '../nucleo/tienda.ts';
 import type { Clave } from '../idiomas/idioma.ts';
 import { expedicionGuardada, gruposGuardados, type Expedicion } from '../nucleo/expedicion.ts';
 import { SELLO } from '../reglas/sello.ts';
@@ -228,18 +228,25 @@ export function panelAjustes(alVolver: () => void): HTMLElement {
 /** El nombre de cada parte y del botón «nada» (lo de serie) en la tienda. */
 export const PARTE_TIENDA: Readonly<Record<Parte, { titulo: Clave; nada: Clave }>> = {
   ropa: { titulo: 'parteRopa', nada: 'deSerie' },
+  dibujo: { titulo: 'parteDibujo', nada: 'tiendaNada' },
   pantalones: { titulo: 'partePantalones', nada: 'deSerie' },
   cabeza: { titulo: 'parteCabeza', nada: 'deSerie' },
+  gorro: { titulo: 'parteGorro', nada: 'tiendaNada' },
+  cara: { titulo: 'parteCara', nada: 'tiendaNada' },
+  cuello: { titulo: 'parteCuello', nada: 'tiendaNada' },
   mochila: { titulo: 'parteMochila', nada: 'sinMochila' },
+  lobo: { titulo: 'parteLobo', nada: 'deSerie' },
 };
 
-export function nombreColor(a: Articulo): string {
-  return t(`color${a.color[0]!.toUpperCase()}${a.color.slice(1)}` as Clave);
+/** Cómo se llama: su color o, si tiene forma o dibujo (decisión 138), su nombre (con un 🎄 lo de Navidad). */
+export function nombreArticulo(a: Articulo): string {
+  if (a.color) return t(`color${a.color[0]!.toUpperCase()}${a.color.slice(1)}` as Clave);
+  return `${a.evento === 'navidad' ? '🎄 ' : ''}${t(`estilo_${a.id.replace('-', '_')}` as Clave)}`;
 }
 
 /**
  * LA TIENDA (decisión 109): cuántas monedas tienes y, por partes (camiseta,
- * pantalones, casco o pelo, mochila), un botón de cada color con su precio.
+ * gorro, gafas, lo del lobo…), un botón de cada cosa con su precio.
  * Lo que no tienes se compra (si llegan las monedas) y se pone; lo que ya es
  * tuyo se pone o se quita con un toque. Se guarda al momento y el escalador
  * se viste solo (main.ts escucha la cartera).
@@ -264,8 +271,9 @@ export function panelTienda(alVolver: () => void): HTMLElement {
     });
     pintar.push(() => nada.setAttribute('aria-pressed', String(!cartera().puesto[parte])));
     fila.append(nada);
-    for (const a of CATALOGO.filter((x) => x.parte === parte)) {
-      const b = crear('button', 'tienda-color');
+    for (const a of aLaVista(cartera().compradas, hoy()).filter((x) => x.parte === parte)) {
+      // Los colores son un cuadrado; lo que tiene forma o dibujo, con su nombre.
+      const b = crear('button', a.color ? 'tienda-color' : 'tienda-color tienda-estilo', a.color ? '' : nombreArticulo(a));
       b.type = 'button';
       b.style.setProperty('--muestra', a.muestra);
       const precio = crear('span', 'tienda-precio');
@@ -291,7 +299,7 @@ export function panelTienda(alVolver: () => void): HTMLElement {
         b.classList.toggle('tienda-tuyo', tuyo);
         b.classList.toggle('tienda-caro', !tuyo && c.monedas < a.precio);
         b.setAttribute('aria-pressed', String(c.puesto[parte] === a.id));
-        b.setAttribute('aria-label', tuyo ? t('tiendaTuyo', { color: nombreColor(a) }) : t('tiendaPrecio', { color: nombreColor(a), n: a.precio }));
+        b.setAttribute('aria-label', tuyo ? t('tiendaTuyo', { color: nombreArticulo(a) }) : t('tiendaPrecio', { color: nombreArticulo(a), n: a.precio }));
       });
       fila.append(b);
     }

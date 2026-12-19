@@ -116,8 +116,8 @@ try {
 
   console.log(`Sala de prueba: ${codigo}`);
   // Ana sube con la escaladora y Beto con el escalador: cada uno tiene que ver al otro como se eligió.
-  // Ana entra ya vestida de la tienda (camiseta roja y mochila verde).
-  const ana = await jugador('Ana', 'escaladora', { monedas: 5, compradas: ['ropa-rojo', 'mochila-verde'], puesto: { ropa: 'ropa-rojo', mochila: 'mochila-verde' } });
+  // Ana entra ya vestida de la tienda (camiseta roja y mochila verde; y, decisión 138, gorro de lana y capa).
+  const ana = await jugador('Ana', 'escaladora', { monedas: 5, compradas: ['ropa-rojo', 'mochila-verde', 'gorro-lana', 'cuello-capa'], puesto: { ropa: 'ropa-rojo', mochila: 'mochila-verde', gorro: 'gorro-lana', cuello: 'cuello-capa' } });
   // 60 s: con dos navegadores sin tarjeta gráfica (SwiftShader) y Vite preparando todo la primera vez, a veces pasaba de 30.
   await ana.pagina.waitForSelector('body[data-listo]', { timeout: 60000 });
   const beto = await jugador('Beto', 'escalador');
@@ -134,7 +134,7 @@ try {
   comprobar(redAna?.rivales[0]?.aspecto === 'escalador', `Ana ve a Beto como escalador (${redAna?.rivales[0]?.aspecto})`);
   // Lo de la tienda (decisión 109): Beto ve a Ana vestida y, si Beto se cambia en la partida, Ana lo ve.
   const vestida = JSON.stringify(redBeto?.rivales[0]?.look);
-  comprobar(vestida === JSON.stringify({ ropa: 'ropa-rojo', mochila: 'mochila-verde' }), `Beto ve a Ana con lo de la tienda (${vestida})`);
+  comprobar(vestida === JSON.stringify({ ropa: 'ropa-rojo', gorro: 'gorro-lana', cuello: 'cuello-capa', mochila: 'mochila-verde' }), `Beto ve a Ana con lo de la tienda (${vestida})`);
   await beto.pagina.evaluate(() => {
     window.juego.darMonedas(100);
     window.juego.comprar('cabeza-verde');

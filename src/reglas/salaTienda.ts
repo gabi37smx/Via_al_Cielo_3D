@@ -3,10 +3,13 @@
  * sea como otra pantalla, con la ropa y los cachivaches expuestos, como una
  * tienda, y un PNJ como tendero, igual que los vendedores de las ciudades»).
  *
- * «La Cordada»: una sala de 16 × 12 m donde se entra por la puerta del sur.
+ * «La Cordada»: una sala de 18 × 15 m donde se entra por la puerta del sur
+ * (era de 16 × 12: creció con los estilos de la decisión 138).
  * Lo que se vende (nucleo/tienda.ts) está EXPUESTO:
- * - las camisetas, colgadas en un perchero a lo largo de la pared oeste;
- * - los cascos, en una estantería en la pared este;
+ * - las camisetas y las de dibujo, en dos percheros en la pared oeste;
+ * - los cascos y los gorros, en dos estanterías en la pared este;
+ * - a los lados de la puerta, lo del cuello y las gafas, y lo del lobo (con un
+ *   lobo sentado al lado, que se prueba lo suyo);
  * - las mochilas, colgadas en la pared del fondo, a la izquierda del mostrador;
  * - los pantalones, colgados en la pared del fondo, a la derecha;
  * - en medio del fondo, el mostrador con la tendera.
@@ -23,10 +26,10 @@ const R = CONFIG.escalador.radio;
 
 export const SALA = {
   /** Las paredes (m): el oeste es −x; el fondo (con el mostrador), +z; la puerta, en −z. */
-  x0: -8,
-  x1: 8,
-  z0: -6,
-  z1: 6,
+  x0: -9,
+  x1: 9,
+  z0: -7.5,
+  z1: 7.5,
   alto: 3.6,
   /** Lo que sobresalen los expositores de las paredes de los lados y del fondo (m): por ahí no se pasa. */
   fondoLados: 1,
@@ -34,8 +37,12 @@ export const SALA = {
   /** La puerta: de dónde a dónde (x) en la pared del sur. */
   puerta: { x0: -0.9, x1: 0.9 },
   /** El mostrador (en el fondo, en medio) y dónde está la tendera, detrás. */
-  mostrador: { x0: -1.6, x1: 1.6, z0: 4.9, z1: 5.6, alto: 1.05 },
-  tendera: { x: 0, z: 5.6 },
+  mostrador: { x0: -1.6, x1: 1.6, z0: 6.4, z1: 7.1, alto: 1.05 },
+  tendera: { x: 0, z: 7.1 },
+  /** El lobo que se prueba lo suyo, sentado junto a su estantería. */
+  lobo: { x: 7, z: -6.75 },
+  /** Las lámparas del techo: a estas distancias del centro. */
+  lamparas: { x: 4.5, z: 3.75 },
   /** A cuánto de una cosa (m, en horizontal, desde el centro del cuerpo) se la tiene «cerca»: te la pruebas. */
   cerca: 1.3,
 } as const;
@@ -44,7 +51,7 @@ export const SALA = {
 export const ANDABLE = {
   x0: SALA.x0 + SALA.fondoLados + R,
   x1: SALA.x1 - SALA.fondoLados - R,
-  z0: SALA.z0 + 0.35 + R,
+  z0: SALA.z0 + SALA.fondoLados + R,
   z1: SALA.z1 - SALA.fondoFondo - R,
 } as const;
 
@@ -61,24 +68,33 @@ export interface Expositor {
 }
 
 /** Cómo se expone cada parte: en qué pared, desde dónde y hacia dónde va la fila, lo que separa cada cosa y a qué altura. */
+const OESTE = { x: SALA.x0 + 0.55, dx: 0, dz: 1, paso: 0.85, mira: Math.PI / 2 };
+const ESTE = { x: SALA.x1 - 0.55, dx: 0, dz: 1, paso: 0.85, mira: -Math.PI / 2 };
+const NORTE = { z: SALA.z1 - 0.55, dx: 1, dz: 0, paso: 0.8, mira: Math.PI };
+const SUR = { z: SALA.z0 + 0.55, dx: 1, dz: 0, paso: 0.85, mira: 0 };
 const FILAS: Record<Parte, { x: number; z: number; dx: number; dz: number; paso: number; y: number; mira: number }> = {
-  ropa: { x: SALA.x0 + 0.55, z: -3.4, dx: 0, dz: 1, paso: 0.85, y: 1.25, mira: Math.PI / 2 },
-  cabeza: { x: SALA.x1 - 0.55, z: -3, dx: 0, dz: 1, paso: 0.85, y: 1.15, mira: -Math.PI / 2 },
-  mochila: { x: -6.4, z: SALA.z1 - 0.55, dx: 1, dz: 0, paso: 0.8, y: 1.2, mira: Math.PI },
-  pantalones: { x: 2.4, z: SALA.z1 - 0.55, dx: 1, dz: 0, paso: 0.8, y: 1.05, mira: Math.PI },
+  dibujo: { ...OESTE, z: -5.6, y: 1.25 },
+  ropa: { ...OESTE, z: -1.1, y: 1.25 },
+  gorro: { ...ESTE, z: -5.7, y: 1.15 },
+  cabeza: { ...ESTE, z: -0.2, y: 1.15 },
+  mochila: { ...NORTE, x: -7.2, y: 1.2 },
+  pantalones: { ...NORTE, x: 3.4, y: 1.05 },
+  cuello: { ...SUR, x: -7.2, y: 1.15 },
+  cara: { ...SUR, x: -4.2, y: 1.15 },
+  lobo: { ...SUR, x: 2.2, y: 1.05 },
 };
 
-/** Todo lo que se vende, expuesto (en el orden del catálogo). */
-export function expositores(): Expositor[] {
+/** Lo que se vende (`articulos`: todo, o lo de la fecha), expuesto en el orden del catálogo. */
+export function expositores(articulos: readonly Articulo[] = CATALOGO): Expositor[] {
   return PARTES.flatMap((parte) => {
     const f = FILAS[parte];
-    return CATALOGO.filter((a) => a.parte === parte).map((articulo, i) => ({ articulo, x: f.x + f.dx * f.paso * i, y: f.y, z: f.z + f.dz * f.paso * i, mira: f.mira }));
+    return articulos.filter((a) => a.parte === parte).map((articulo, i) => ({ articulo, x: f.x + f.dx * f.paso * i, y: f.y, z: f.z + f.dz * f.paso * i, mira: f.mira }));
   });
 }
 
 /** Dónde empieza y acaba cada fila (para pintar el perchero, la estantería o la pared de ganchos). */
-export function filaDe(parte: Parte): { x0: number; z0: number; x1: number; z1: number; mira: number; y: number } {
-  const lista = expositores().filter((e) => e.articulo.parte === parte);
+export function filaDe(expuesto: readonly Expositor[], parte: Parte): { x0: number; z0: number; x1: number; z1: number; mira: number; y: number } {
+  const lista = expuesto.filter((e) => e.articulo.parte === parte);
   const a = lista[0]!;
   const b = lista[lista.length - 1]!;
   return { x0: a.x, z0: a.z, x1: b.x, z1: b.z, mira: a.mira, y: a.y };

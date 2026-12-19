@@ -19,6 +19,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { Companero } from '../bots/companero.ts';
 import { crearHueso } from './hueso.ts';
+import { prendaLobo } from './prendasLobo.ts';
 import { PATA_DELANTERA, PATA_TRASERA, pataAndando } from './patasLobo.ts';
 
 const LOMO = new THREE.Color(0x4c4f56);
@@ -97,7 +98,7 @@ function tronco(): THREE.BufferGeometry {
 }
 
 /** La cabeza, desde la nuca (el origen), mirando a +z: el cráneo, el hocico que se afina, la nariz, los ojos y las orejas. */
-function cabeza(): THREE.BufferGeometry {
+export function cabeza(): THREE.BufferGeometry {
   const ojo = (x: number) => bola(0.022, [1, 0.8, 0.6], x, 0.075, 0.13, liso(AMBAR), 6);
   const pupila = (x: number) => bola(0.011, [1, 1, 0.5], x, 0.075, 0.143, liso(NEGRO), 5);
   const oreja = (x: number) => pintar(new THREE.ConeGeometry(0.055, 0.15, 5).rotateZ(-x * 1.6).translate(x, 0.17, -0.01), (n) => (n.z > 0.3 ? new THREE.Color(0x6a6d74) : LOMO.clone()));
@@ -202,6 +203,8 @@ export interface LoboVista {
   aullar(): void;
   /** Come el hueso (decisión 137): lo tiene en la boca `s` segundos, royéndolo. */
   comer(s: number): void;
+  /** Lo suyo de la tienda (decisión 138: su id; sin nada, el pañuelo de la senyera de siempre). */
+  vestir(id: string | undefined): void;
 }
 
 /** El ángulo `a` acercado a `b` por el camino corto, como mucho la fracción `f`. */
@@ -230,7 +233,8 @@ export function crearLoboVista(): LoboVista {
   dentro.position.set(0, -0.5, 0.38);
   cuerpo.add(dentro);
   malla(tronco(), dentro);
-  dentro.add(panuelo());
+  const deSerie = panuelo();
+  dentro.add(deSerie);
   const nuca = new THREE.Group();
   nuca.position.set(0, NUCA.y, NUCA.z);
   dentro.add(nuca);
@@ -275,12 +279,26 @@ export function crearLoboVista(): LoboVista {
   /** Lo que le queda aullando (s) y lo alzado que tiene el morro (0-1). */
   let aullido = 0;
   let morro = 0;
+  let prenda: ReturnType<typeof prendaLobo> = null;
+  let vestido: string | undefined;
   /** Lo que le queda comiendo (s). */
   let comiendo = 0;
   return {
     grupo,
     aullar() {
       aullido = 1.9; // lo que dura el aullido que suena (2,2 s), sin la cola
+    },
+    vestir(id) {
+      if (id === vestido) return;
+      vestido = id;
+      if (prenda) {
+        prenda.malla.removeFromParent();
+        prenda.malla.geometry.dispose();
+        (prenda.malla.material as THREE.Material).dispose();
+      }
+      prenda = prendaLobo(id);
+      if (prenda) (prenda.donde === 'cabeza' ? nuca : dentro).add(prenda.malla);
+      deSerie.visible = prenda?.donde !== 'cuello';
     },
     comer(s) {
       comiendo = s;

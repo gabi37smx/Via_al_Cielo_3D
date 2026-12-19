@@ -1,13 +1,21 @@
 import { describe, expect, it } from 'vitest';
 import { recolocarEnPaleta } from '../jugador/paleta.ts';
-import { CARTERA_VACIA, CATALOGO, MAX_MONEDAS, PRECIOS, cambiosDeLook, colorMochila, comprar, leerCartera, leerLook, ponerse, sumarMonedas } from './tienda.ts';
+import { ES } from '../idiomas/es.ts';
+import { CARTERA_VACIA, CATALOGO, MAX_MONEDAS, PARTES, PRECIOS, aLaVista, cambiosDeLook, colorMochila, comprar, conPrenda, eventoAbierto, leerCartera, leerLook, ponerse, prendasDeLook, sumarMonedas } from './tienda.ts';
 
 describe('la tienda de aspectos (decisión 109)', () => {
-  it('cada artículo tiene id único, su parte y el precio de su parte', () => {
+  it('cada artículo tiene id único y su parte; los colores, el precio de su parte; los estilos, de 60 a 150 y su nombre', () => {
     expect(new Set(CATALOGO.map((a) => a.id)).size).toBe(CATALOGO.length);
     for (const a of CATALOGO) {
-      expect(a.id).toBe(`${a.parte}-${a.color}`);
-      expect(a.precio).toBe(PRECIOS[a.parte]);
+      expect(a.id.startsWith(`${a.parte}-`)).toBe(true);
+      if (a.color) {
+        expect(a.id).toBe(`${a.parte}-${a.color}`);
+        expect(a.precio).toBe(PRECIOS[a.parte as keyof typeof PRECIOS]);
+      } else {
+        expect(a.precio).toBeGreaterThanOrEqual(60);
+        expect(a.precio).toBeLessThanOrEqual(150);
+        expect(ES, a.id).toHaveProperty(`estilo_${a.id.replace('-', '_')}`);
+      }
     }
   });
 
@@ -33,6 +41,42 @@ describe('la tienda de aspectos (decisión 109)', () => {
     expect(c.puesto.cabeza).toBe('cabeza-verde');
     c = ponerse(c, 'ropa', 'cabeza-verde'); // de otra parte: no
     expect(c.puesto.ropa).toBeUndefined();
+  });
+
+  it('los eventos (decisión 138): Navidad, del 1 de diciembre al 6 de enero, los dos incluidos', () => {
+    const abierto = (d: string) => eventoAbierto('navidad', new Date(`${d}T12:00`));
+    expect(['2026-12-01', '2026-12-19', '2026-12-31', '2027-01-01', '2027-01-06'].every(abierto)).toBe(true);
+    expect(['2026-11-30', '2027-01-07', '2027-07-15'].some(abierto)).toBe(false);
+  });
+
+  it('lo de Navidad solo se ve y se compra en sus fechas, pero lo comprado es para siempre', () => {
+    const dic = new Date('2026-12-19T12:00');
+    const feb = new Date('2027-02-10T12:00');
+    const id = 'gorro-papanoel';
+    const rico = { ...CARTERA_VACIA, monedas: 500 };
+    expect(comprar(rico, id, feb)).toEqual({ cartera: rico, resultado: 'fueraDeFecha' });
+    const { cartera, resultado } = comprar(rico, id, dic);
+    expect(resultado).toBe('comprado');
+    const ids = (compradas: string[], d: Date) => aLaVista(compradas, d).map((a) => a.id);
+    expect(ids([], dic)).toContain(id);
+    expect(ids([], feb)).not.toContain(id);
+    expect(ids(cartera.compradas, feb)).toContain(id);
+    // Y, quitado en febrero, se lo vuelve a poner.
+    const quitado = ponerse(cartera, 'gorro', null);
+    expect(quitado.puesto.gorro).toBeUndefined();
+    expect(ponerse(quitado, 'gorro', id).puesto.gorro).toBe(id);
+    // Fuera de las fechas no se queda ninguna parte vacía.
+    for (const parte of PARTES) expect(aLaVista([], feb).some((a) => a.parte === parte), parte).toBe(true);
+  });
+
+  it('el casco (o el tinte) va debajo del gorro: al ponértelo, el gorro se quita; lo demás se combina', () => {
+    const look = { gorro: 'gorro-lana', cara: 'cara-sol', cuello: 'cuello-capa', dibujo: 'dibujo-lobo', lobo: 'lobo-gafas' };
+    expect(conPrenda(look, 'cabeza', 'cabeza-verde')).toEqual({ ...look, gorro: undefined, cabeza: 'cabeza-verde' });
+    expect(conPrenda({ cabeza: 'cabeza-verde' }, 'gorro', 'gorro-lana')).toEqual({ cabeza: 'cabeza-verde', gorro: 'gorro-lana' });
+    // Para el muñeco, lo que tiene forma; lo del lobo, en el lobo.
+    expect(prendasDeLook(look)).toEqual(['dibujo-lobo', 'gorro-lana', 'cara-sol', 'cuello-capa']);
+    expect(leerLook(look)).toEqual(look);
+    expect(cambiosDeLook('escalador', look)).toEqual([]);
   });
 
   it('las monedas se suman, sin pasar del máximo', () => {

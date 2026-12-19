@@ -18,7 +18,7 @@ Es la versión 3D de [Vía al Cielo](https://gabi37smx.github.io/mi-web/juego.ht
 - **Nada se atraviesa**: ni los salientes (de lado ni con la cabeza, tampoco los bloques gruesos), ni las paredes, los bordillos, los coches o las barandillas.
 - **🧭 La Expedición · El Sello del Cielo**: la misma subida con historia. Busca las 12 piezas del Sello, escondidas una en cada pantalla, con la ayuda de **tu lobo**, que crece contigo: te lleva a la pieza, espanta a los animales y te rescata de las caídas (más, si le das de comer). En cada ciudad, un vendedor de comida típica. El progreso se guarda.
 - **La Expedición en grupo** (de 2 a 8, en red): las piezas son de todos, un lobo para el grupo y a la ciudad siguiente se pasa cuando estáis todos.
-- **Monedas y la tienda «La Cordada»**: una sala donde se entra para comprar ropa y cascos para el escalador.
+- **Monedas y la tienda «La Cordada»**: una sala donde se entra para comprar ropa, gorros, camisetas con dibujo, gafas o una capa para el escalador, y cosas para el lobo. En Navidad, decorada y con su colección.
 - **Carrera de 2 a 8 jugadores en red**, por etapas y con puntos, con **enlaces directos entre navegadores** (WebRTC) y rivales del ordenador para rellenar, estrellas de cima, modo espectador, reacciones, la posibilidad de entrar con la carrera empezada y de **volver si se corta la conexión**.
 - **Se instala**: como app del navegador (📲 Instalar, abre también sin red) o como programa de Windows (un .exe que no hace falta instalar). Ver «Instalarlo», más abajo.
 - **Ranking mundial** del juego 3D y ranking del dispositivo.

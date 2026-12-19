@@ -21,7 +21,8 @@ import { clone as clonarConEsqueleto } from 'three/addons/utils/SkeletonUtils.js
 import { CONFIG } from '../config.ts';
 import type { Aspecto } from '../red/protocolo.ts';
 import type { Postura } from './control.ts';
-import { ROPA_ESCALADORA, recolocarEnPaleta, type CambioColor } from './paleta.ts';
+import { ROPA_ESCALADORA, casillaDe, recolocarEnPaleta, type CambioColor } from './paleta.ts';
+import { materialPrenda, pegarDibujo, prenda, texturaDibujo } from './prendas.ts';
 
 export interface Personaje {
   raiz: THREE.Group;
@@ -35,9 +36,10 @@ export interface Personaje {
   ponerCrampones(puestos: boolean): void;
   /**
    * Lo comprado en la tienda (decisión 109): los colores de la ropa (cambios de la paleta, sobre la ropa de
-   * serie) y la mochila de escalada (`mochila`: su color, o null sin mochila). Solo cambia a este personaje.
+   * serie), la mochila de escalada (`mochila`: su color, o null sin mochila) y las prendas con forma o dibujo
+   * (`prendas`: sus id, decisión 138). Solo cambia a este personaje.
    */
-  vestir(cambios: readonly CambioColor[], mochila: string | null): void;
+  vestir(cambios: readonly CambioColor[], mochila: string | null, prendas?: readonly string[]): void;
   /** Con la mochila del paracaídas puesta, la de escalada se esconde (irían en el mismo sitio). */
   taparMochila(tapada: boolean): void;
   /**
@@ -185,6 +187,9 @@ const SUELA = { ancho: 0.3, largo: 0.46, centroZ: -0.017, alto: 0.085 } as const
  */
 const MOCHILA = { alto: 0.55 } as const;
 
+/** Las casillas de la paleta que usa el casco de obra del escalador (la escaladora no lleva). */
+const CASILLAS_CASCO = [{ columna: 1, fila: 3 }, { columna: 0, fila: 3 }] as const;
+
 /** Un crampón (en metros, con la planta en y = 0): se comparte entre todos. */
 let cramponModelo: THREE.Group | undefined;
 function crearCrampones(): THREE.Group {
@@ -317,7 +322,7 @@ export function crearPersonaje(gltf: GLTF): Personaje {
 
   // Lo de la tienda (decisión 109): cada personaje vestido tiene su PROPIA copia de la geometría (los demás
   // clones comparten la del modelo), y se recolocan sus coordenadas de textura desde las de serie.
-  const mallas: { malla: THREE.SkinnedMesh; deSerie: Float32Array; huesos: string[]; propia: boolean }[] = [];
+  const mallas: { malla: THREE.SkinnedMesh; deSerie: Float32Array; huesos: string[]; propia: boolean; posDeSerie?: Float32Array }[] = [];
   modelo.traverse((o) => {
     const malla = o as THREE.SkinnedMesh;
     if (malla.isSkinnedMesh) mallas.push({ malla, deSerie: Float32Array.from(malla.geometry.attributes.uv!.array), huesos: huesosDeVertices(malla), propia: false });
@@ -349,10 +354,104 @@ export function crearPersonaje(gltf: GLTF): Personaje {
     torso.add(mochila.grupo);
   }
 
+  // Las prendas con forma (decisión 138) van colgadas de su hueso. Dónde cae el muñeco en reposo visto desde cada
+  // hueso se mide ahora: al vestirse, ya estará en medio de una animación.
+  raiz.updateMatrixWorld(true);
+  const enReposo = modelo.getObjectByName('body-mesh')?.parent ?? modelo;
+  const colgadores = new Map<string, THREE.Object3D>();
+  for (const nombre of ['head', 'torso']) {
+    const hueso = modelo.getObjectByName(nombre);
+    if (!hueso) continue;
+    const colgador = new THREE.Group();
+    hueso.matrixWorld.clone().invert().multiply(enReposo.matrixWorld).decompose(colgador.position, colgador.quaternion, colgador.scale);
+    hueso.add(colgador);
+    colgadores.set(nombre, colgador);
+  }
+  /** Los vértices de las caras del torso (en reposo), para pegarles el dibujo de la camiseta. */
+  const aReposo = enReposo.matrixWorld.clone().invert();
+  const carasTorso: THREE.Vector3[] = [];
+  for (const m of mallas) {
+    const indice = m.malla.geometry.index;
+    for (let i = 0; i < (indice?.count ?? m.huesos.length); i += 3) {
+      const cara = [i, i + 1, i + 2].map((k) => indice?.getX(k) ?? k);
+      if (!cara.every((j) => m.huesos[j] === 'torso')) continue;
+      for (const j of cara) carasTorso.push(m.malla.getVertexPosition(j, new THREE.Vector3()).applyMatrix4(m.malla.matrixWorld).applyMatrix4(aReposo));
+    }
+  }
+  let prendasPuestas: { objeto: THREE.Object3D; material: THREE.Material; propia: THREE.BufferGeometry | null }[] = [];
+  let quePrendas = '';
+  let capa: THREE.Object3D | null = null;
+  let vuelo = 0;
+  function ponerPrendas(ids: readonly string[]) {
+    const clave = `${ids.join()}|${conMochila}`;
+    if (clave === quePrendas) return;
+    quePrendas = clave;
+    for (const p of prendasPuestas) {
+      p.objeto.removeFromParent();
+      p.material.dispose();
+      p.propia?.dispose();
+    }
+    prendasPuestas = [];
+    capa = null;
+    for (const id of ids) {
+      const p = prenda(id);
+      const dibujo = p ? undefined : texturaDibujo(id);
+      let malla: THREE.Mesh;
+      if (p) malla = new THREE.Mesh(p.geometria, materialPrenda(p));
+      // Con alphaTest, lo que no es dibujo no se pinta; y va un pelo por delante de la tela.
+      else if (dibujo) malla = new THREE.Mesh(pegarDibujo(carasTorso), new THREE.MeshStandardMaterial({ map: dibujo, alphaTest: 0.5, roughness: 0.85, polygonOffset: true, polygonOffsetFactor: -2 }));
+      else continue;
+      malla.castShadow = p !== undefined;
+      let objeto: THREE.Object3D = malla;
+      if (p?.cuelgaDe) {
+        // La capa gira alrededor de donde cuelga y va por detrás de lo que haya en la espalda (la escaladora trae una mochilita).
+        const bulto = -0.163 - Math.min(...carasTorso.map((q) => q.z)) + (conMochila ? 0.15 : 0);
+        const [x, y, z] = p.cuelgaDe;
+        objeto = capa = new THREE.Group();
+        objeto.position.set(x, y, z);
+        malla.position.set(-x, -y, -z - bulto);
+        objeto.add(malla);
+      }
+      const material = malla.material as THREE.Material;
+      ponerOpacidad(material, opacidadActual);
+      colgadores.get(p?.hueso ?? 'torso')?.add(objeto);
+      prendasPuestas.push({ objeto, material, propia: p ? null : malla.geometry });
+    }
+  }
+  /** Con un gorro: el casco de obra se encoge dentro de la cabeza (no se ve) y el pelo de arriba se aplasta, que no asome. */
+  let conGorro = false;
+  function prepararCabeza(si: boolean) {
+    if (si === conGorro) return;
+    conGorro = si;
+    for (const m of mallas) {
+      if (!m.huesos.includes('head')) continue;
+      const pos = m.malla.geometry.attributes.position!;
+      const deSerie = (m.posDeSerie ??= Float32Array.from(pos.array));
+      m.huesos.forEach((hueso, i) => {
+        if (hueso !== 'head') return;
+        const [x, y, z] = [deSerie[i * 3]!, deSerie[i * 3 + 1]!, deSerie[i * 3 + 2]!];
+        const c = casillaDe(m.deSerie[i * 2]!, m.deSerie[i * 2 + 1]!);
+        if (!si) pos.setXYZ(i, x, y, z);
+        else if (CASILLAS_CASCO.some((k) => k.columna === c.columna && k.fila === c.fila)) pos.setXYZ(i, 0, 0.5, 0);
+        // Por encima de la frente (las coletas, que van por fuera, se quedan).
+        else if (y > 0.55 && Math.abs(x) < 0.23) pos.setXYZ(i, x * 0.8, Math.min(y, 0.65), z * 0.8);
+      });
+      pos.needsUpdate = true;
+    }
+  }
+
   let aplastado = 0;
   /** Lo transparente (decisión 123): los materiales propios (los copia al hacerse transparente por primera vez). */
   let opacidadActual = 1;
   let propios: THREE.Material[] | null = null;
+  function ponerOpacidad(m: THREE.Material, o: number) {
+    const antes = m.transparent;
+    m.transparent = o < 1;
+    m.opacity = o;
+    // Con depthWrite, del cuerpo solo se ve la cara de delante (no los brazos por dentro de la cabeza).
+    m.depthWrite = true;
+    if (antes !== m.transparent) m.needsUpdate = true;
+  }
   function materialesPropios(): THREE.Material[] {
     if (propios) return propios;
     const copias = new Map<THREE.Material, THREE.Material>();
@@ -366,7 +465,7 @@ export function crearPersonaje(gltf: GLTF): Personaje {
     };
     raiz.traverse((o) => {
       const malla = o as THREE.Mesh;
-      if (!malla.isMesh) return;
+      if (!malla.isMesh || prendasPuestas.some((p) => p.material === malla.material)) return; // las prendas ya son solo suyas
       malla.material = Array.isArray(malla.material) ? malla.material.map(copiar) : copiar(malla.material);
     });
     // La tela de la mochila se tiñe al vestir: la copia.
@@ -403,6 +502,9 @@ export function crearPersonaje(gltf: GLTF): Personaje {
 
       // Voltereta del doble salto y aplastamiento al aterrizar, encima de la animación.
       aplastado = Math.max(aplastado - dt * 6, 0);
+      // La capa se levanta al correr y, cayendo, vuela hacia arriba.
+      vuelo += ((postura === 'cayendo' ? 1.1 : Math.min(rapidez / 12, 1) * 0.75) - vuelo) * Math.min(dt * 6, 1);
+      if (capa) capa.rotation.x = vuelo * (1 + Math.sin(performance.now() / 90) * 0.06);
       cuerpo.rotation.x = postura === 'dobleSalto' ? progreso * Math.PI * 2 : inclinado;
       cuerpo.scale.set(1 + aplastado * 0.15, 1 - aplastado * 0.25, 1 + aplastado * 0.15);
     },
@@ -412,9 +514,10 @@ export function crearPersonaje(gltf: GLTF): Personaje {
     ponerCrampones(puestos) {
       for (const c of piezasCrampon) c.visible = puestos;
     },
-    vestir(cambios, colorDeMochila) {
+    vestir(cambios, colorDeMochila, prendas = []) {
+      const gorro = prendas.some((id) => id.startsWith('gorro-'));
       for (const m of mallas) {
-        if (!m.propia && cambios.length === 0) continue; // de serie y sin copia: ya está
+        if (!m.propia && cambios.length === 0 && !gorro) continue; // de serie y sin copia: ya está
         if (!m.propia) {
           m.malla.geometry = m.malla.geometry.clone();
           m.propia = true;
@@ -429,23 +532,21 @@ export function crearPersonaje(gltf: GLTF): Personaje {
       conMochila = colorDeMochila !== null;
       mochila.grupo.visible = conMochila && !tapada;
       if (colorDeMochila) mochila.tela.color.set(colorDeMochila);
+      prepararCabeza(gorro);
+      ponerPrendas(prendas);
+      if (capa) capa.visible = !tapada;
     },
     taparMochila(si) {
       tapada = si;
       mochila.grupo.visible = conMochila && !tapada;
+      if (capa) capa.visible = !tapada;
     },
     transparentar(opacidad) {
       const o = Math.min(Math.max(opacidad, 0), 1);
       if (o === opacidadActual) return;
       opacidadActual = o;
-      for (const m of materialesPropios()) {
-        const antes = m.transparent;
-        m.transparent = o < 1;
-        m.opacity = o;
-        // Con depthWrite, del cuerpo solo se ve la cara de delante (no los brazos por dentro de la cabeza).
-        m.depthWrite = true;
-        if (antes !== m.transparent) m.needsUpdate = true;
-      }
+      for (const m of materialesPropios()) ponerOpacidad(m, o);
+      for (const p of prendasPuestas) ponerOpacidad(p.material, o);
     },
   };
 }

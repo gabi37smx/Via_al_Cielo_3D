@@ -14,7 +14,7 @@ import { crearPersonaje, type Personaje } from '../jugador/personaje.ts';
 import { Interpolador } from '../red/interpolacion.ts';
 import type { Aspecto, EstadoRed, LoboRed, Miembro } from '../red/protocolo.ts';
 import { sinSenal } from '../red/protocolo.ts';
-import { cambiosDeLook, colorMochila } from '../nucleo/tienda.ts';
+import { cambiosDeLook, colorMochila, prendasDeLook } from '../nucleo/tienda.ts';
 import { CONFIG } from '../config.ts';
 
 /** Colores de los nombres por orden de llegada a la sala. */
@@ -81,7 +81,7 @@ export function crearRivales(escena: THREE.Scene, modelos: Record<Aspecto, GLTF>
   /** Lo comprado en la tienda (decisión 109). */
   function vestir(p: Personaje, m: Miembro) {
     const look = m.look ?? {};
-    p.vestir(cambiosDeLook(m.aspecto, look), colorMochila(look));
+    p.vestir(cambiosDeLook(m.aspecto, look), colorMochila(look), prendasDeLook(look));
   }
 
   function ponerCrampones(p: Personaje, x: number, y: number, z: number) {
@@ -184,6 +184,8 @@ export function crearRivales(escena: THREE.Scene, modelos: Record<Aspecto, GLTF>
     loboDe(id: string): LoboRed | null {
       return rivales.get(id)?.ultimo?.lobo ?? null;
     },
+    /** Lo que `id` le ha comprado al lobo (decisión 138). */
+    prendaLoboDe: (id: string): string | undefined => rivales.get(id)?.miembro.look?.lobo,
     /** Altura de cada rival (para la lista de la sala). */
     alturas(): Map<string, number> {
       return new Map([...rivales].map(([id, r]) => [id, r.ultimo?.y ?? 0]));
