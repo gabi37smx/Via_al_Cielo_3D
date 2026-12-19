@@ -551,6 +551,19 @@ Cada una en **su propia rama**: se prueba y, si no convence, no se fusiona y `ma
   - «Copa Europa» (las pantallas 10 a 18) es la **Copa Cinco Continentes**: de El Cairo a China se pasa por África, Asia, América, Oceanía y Europa. Sigue apagada hasta que estén sus pantallas.
   - Solo cambian los nombres (en los tres idiomas). Las decisiones de antes se quedan con el nombre que tenían entonces.
 
+- **132 · El pasillo de la montaña: ni la cámara en la roca ni la cabeza por el techo (19-dic).** Quedaba apuntado en la 126: a la salida del pasillo (440 m), a lo loco, la cámara se metía a veces en algo.
+  - **La cámara.** `acortarFuera` solo miraba dónde acababa la cámara y daba por bueno el pasillo a cualquier altura: saltando delante de la boca, se quedaba dentro de la roca de encima; y desde dentro, girándola, atravesaba las paredes. Ahora se recorre el segmento entero y se para donde entra en la colina (`enRocaDeLaColina`: paredes, techo y dintel).
+  - **El techo.** El pasillo mide 4 m y con el doble salto la cabeza llega a 7: se atravesaba. Ahora la cabeza se para en él (`Suelo.techo`, que no es algo que se pise ni un borde del que agarrarse), y desde la explanada, saltando contra la boca, lo de encima es pared. Se cruza andando igual que antes.
+  - **Con la cámara pegada** al escalador (a menos de `sinEscalador`, 1,3 m, porque una pared no la deja irse más lejos), no se le dibuja: solo se vería el casco. Vale para todas las pantallas.
+  - **Medido:** a lo loco por el pasillo y la explanada, con la cámara del juego y girándola a mano, estaba dentro de la roca en 6 260 de 43 200 pasos (14 %); ahora, en 0. `npm run lobo -- 3 3`: de 19 avisos de la cámara a ninguno en 807 partidas. `npm run simular -- 20 - 3` (y `- 2`): 20/20. La prueba, en `mundo/camaraPasillo.test.ts`.
+
+- **133 · La salida de la cueva, dibujada donde choca (19-dic).** Gabi, probando la 132: «aún atraviesa las paredes, se mete dentro y luego sale, como un mago o un fantasma», y se veía un hueco entre el pasillo, la pared que cierra la cueva y su bóveda. Eran fallos de antes, y los choques se creían bien:
+  - **La pared de la colina** se dibujaba en cono, 1,5 m más ancha abajo, y lo que choca es recto: por fuera se andaba dentro de la roca, y la boca del pasillo quedaba por detrás de ella, con un hueco a los lados y por encima. Ahora es recta, justo en `RADIO_COLINA`.
+  - **Las puntas del pasillo** eran rectas y las dos paredes son redondas: por dentro de la cueva asomaba un marco de 40 cm que no chocaba. Ahora se cortan con la curva de cada pared (`geometriaPasillo`).
+  - **Las esquinas de las bocas**: rozarlas (en 80 cm a cada lado) ponía al escalador 70 cm más allá, dentro del pasillo, en un solo paso. Ahora la roca lo saca por donde menos se haya metido.
+  - **Los pinos** de la explanada no chocaban: sus sitios pasan a las reglas (`pinosLadera`) y chocan con la copa entera, que baja hasta la cintura.
+  - Pruebas: `reglas/bocaPasillo.test.ts` (ningún empujón mayor que el paso) y `mundo/colinaDibujada.test.ts` (los vértices del dibujo contra lo que choca). El lobo no lo veía porque compara la física consigo misma: **lo que se ve fuera de su choque solo lo cazan una captura o una prueba del dibujo**.
+
 ## Pendiente
 
 - **Rúbrica de la sesión 8** (release y defensa): aún no está publicada. La semana que viene el profesor publicará una guía y la rúbrica irá saliendo poco a poco, como en los otros proyectos. El 13-dic, las sesiones 5 a 8 de la página del curso siguen «próximamente»: ni rúbrica ni fechas.

@@ -169,9 +169,11 @@ describe('por dónde no se pasa (límite del mundo)', () => {
     expect(dentro.choque).toBeNull();
     const contraLaPared = prueba(16, TUNEL.ancho / 2 + 0.2, BASE_LADERA);
     expect(Math.abs(contraLaPared.u)).toBeCloseTo(TUNEL.ancho / 2 - R);
-    // Saltando dentro del pasillo tampoco vuelve de golpe al pozo.
-    const saltando = prueba(18, 0, BASE_LADERA + 5);
+    // Saltando dentro del pasillo, hasta dar con la cabeza en el techo, tampoco vuelve de golpe al pozo.
+    const saltando = prueba(18, 0, BASE_LADERA + TUNEL.alto - CONFIG.escalador.alto);
     expect(saltando.d).toBeCloseTo(18);
+    // Más arriba ya es roca (decisión 132): saltando contra la boca desde la explanada, es pared.
+    expect(prueba(21.5, 0, BASE_LADERA + 3.5).r).toBeCloseTo(RADIO_COLINA + R);
   });
 
   it('en la roca de la colina fuera del pasillo, a lo más cercano: el pozo o la explanada', () => {

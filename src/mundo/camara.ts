@@ -74,6 +74,8 @@ export interface CamaraTerceraPersona {
    * `lejos`: con el paracaídas (se ve la vela). `trepando`: algo más lejos y mirando más arriba (decisión 102).
    */
   seguir(x: number, y: number, z: number, dt: number, acortar?: (mira: THREE.Vector3Like, camara: THREE.Vector3Like) => number, lejos?: boolean, trepando?: boolean): void;
+  /** A qué distancia (m) ha quedado de donde mira, ya apartada de las paredes. */
+  readonly distancia: number;
   /** Un golpe: la cámara tiembla un momento (`trauma` 0-1, decisión 105; mundo/temblor.ts). */
   temblar(trauma: number): void;
 }
@@ -104,6 +106,9 @@ export function crearCamaraTerceraPersona(camara: THREE.PerspectiveCamera, giroI
   return {
     get giro() {
       return giro;
+    },
+    get distancia() {
+      return camara.position.distanceTo(mira);
     },
     get girada() {
       return girada;
