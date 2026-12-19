@@ -173,6 +173,9 @@ export const CONFIG = {
     /** A cuánto de ti huele un fragmento (m) y el rato que se para a olerlo (s). */
     olfato: 18,
     olfatear: 1.8,
+    /** Lo que tarda en comerse el hueso (s; decisión 137), y desde qué distancia viene a por él de un salto (m). */
+    comer: 3,
+    comerDesde: 4,
     /** Llevándote a la pieza (La Expedición, decisión 111): a cuánto de ella se para (m), a cuánto de ti te espera (m) y hasta dónde tantea el paso (m). */
     guiaLlega: 1.6,
     guiaEspera: 9,

@@ -8,6 +8,7 @@
  * 1. Ana crea la sala en Valencia y entra Beto: la misma torre, la misma
  *    ciudad, y no es una carrera.
  * 2. El lobo va con Ana y Beto lo ve a su lado. Beto pulsa L: va con él.
+ *    Beto le compra un hueso (decisión 137): ha comido para los dos.
  * 3. Ana encuentra la pieza: Beto también la tiene.
  * 4. Ana se queda sin vida: vuelve ella sola al principio; Beto, donde estaba.
  * 5. Ana sube al tren: espera. Beto sube: los dos a Madrid.
@@ -106,6 +107,23 @@ try {
   const loboB = await hasta(ana, (v) => v.grupo.loboCon === 'Beto' && lejos(v.grupo.loboVisto, dondeBeto) < 6);
   comprobar(loboB?.grupo.loboCon === 'Beto' && lejos(loboB.grupo.loboVisto, dondeBeto) < 6, `Beto pulsa L y el lobo va con él; Ana lo ve allí (a ${lejos(loboB?.grupo.loboVisto, dondeBeto).toFixed(1)} m de Beto)`);
   await capturar(ana, 'lobo');
+
+  // El hueso: Ana, sin el lobo al lado, no puede dárselo; Beto sí, y vale para los dos.
+  const comer = (p) =>
+    p.evaluate(async () => {
+      window.juego.darMonedas(30);
+      window.juego.irAlVendedor();
+      await new Promise((r) => setTimeout(r, 1200));
+      window.juego.darDeComerAlLobo();
+      return { comido: window.juego.poderesLobo.comido, cartera: window.juego.monedas.cartera };
+    });
+  const huesoA = await comer(ana);
+  comprobar(!huesoA.comido && huesoA.cartera === 30, `Ana no puede darle el hueso: el lobo está con Beto (no gasta: ${huesoA.cartera})`);
+  const huesoB = await comer(beto);
+  await esperar(4000);
+  const [podA, podB] = [await ana.evaluate(() => window.juego.poderesLobo), await beto.evaluate(() => window.juego.poderesLobo)];
+  comprobar(huesoB.cartera === 20 && podB.comido && podA.comido, `Beto se lo da (le quedan ${huesoB.cartera} monedas) y ha comido para los dos`);
+  comprobar(podB.quedanRescates === 1 && podA.quedanRescates === 0, `Rescata a quien va con él (Beto ${podB.quedanRescates}, Ana ${podA.quedanRescates})`);
 
   // 3 · La pieza
   await ana.evaluate(() => {

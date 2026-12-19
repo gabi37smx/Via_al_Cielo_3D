@@ -187,11 +187,11 @@ import { crearBanderines } from './mundo/controles.ts';
 import { crearOsosVista } from './mundo/osos.ts';
 import { crearLoboVista } from './mundo/loboCompanero.ts';
 import { crearOndasAullido } from './mundo/ondasAullido.ts';
-import { abalanzarse, crearCompanero, guiarA, pasoCompanero, sitioDetras } from './bots/companero.ts';
+import { abalanzarse, comerAqui, crearCompanero, guiarA, pasoCompanero, sitioDetras } from './bots/companero.ts';
 import { OSOS, ahuyentarOso, crearOsos, osoCazandoCerca, osoPersiguiendoCerca } from './reglas/osos.ts';
 import { VENDEDORES, aLaVenta, chocaPuesto, comprarComida, vendedorDe, type Vendedor } from './reglas/vendedores.ts';
 import { crearVendedores } from './mundo/vendedores.ts';
-import { PODERES_LOBO, nivelLobo, poderesLobo, subeDeNivel, tocaAhuyentar, type PoderesLobo } from './reglas/poderesLobo.ts';
+import { PODERES_LOBO, comprarHueso, nivelLobo, poderesLobo, subeDeNivel, tocaAhuyentar, type PoderesLobo } from './reglas/poderesLobo.ts';
 import { ESPANTO, espantar, olvidarHuidas, type Espantadas } from './reglas/espanto.ts';
 import { ACECHO, ahuyentarAcecho, cazadorAcecho, crearAcecho, golpeoAcecho, pasoAcecho, reiniciarAcecho, type AnimalAcecho } from './reglas/acecho.ts';
 import { crearEstrellasDeCima } from './mundo/estrellas.ts';
@@ -330,7 +330,7 @@ function grupoParaCrear(e: Eleccion, vuelta: Vuelta | null): { estado: EstadoGru
   else return null;
   // Con `npm run dev`, cualquier capítulo; en el juego publicado, hasta el último al que ha llegado ese grupo.
   const tope = import.meta.env.DEV ? SELLO.piezas - 1 : (guardado?.alcanzada ?? 0);
-  return { estado: estadoInicial(Math.min(Math.max(Math.floor(pedido), 0), tope), guardado?.piezas), semilla: guardado?.semilla ?? semillaPropia };
+  return { estado: estadoInicial(Math.min(Math.max(Math.floor(pedido), 0), tope), guardado?.piezas, guardado?.comio), semilla: guardado?.semilla ?? semillaPropia };
 }
 while (eleccion.modo === 'crear' || eleccion.modo === 'unirse') {
   const codigo = eleccion.modo === 'crear' ? generarCodigo() : eleccion.codigo;
@@ -378,7 +378,7 @@ if (sala?.yo.expedicion) {
   const guardada = gruposGuardados().find((x) => x.semilla === sala!.semilla);
   expedicion = llegarACapitulo(guardada ?? nuevaExpedicion(sala.semilla), capitulo);
   for (const p of g.piezas) expedicion = encontrarPieza(expedicion, p);
-  expedicion = { semilla: expedicion.semilla, alcanzada: expedicion.alcanzada, piezas: expedicion.piezas, completada: expedicion.completada };
+  expedicion = { semilla: expedicion.semilla, alcanzada: expedicion.alcanzada, piezas: expedicion.piezas, completada: expedicion.completada, ...(g.comio >= 0 ? { comio: g.comio } : {}) };
   guardarProgreso();
   empezarEnCapitulo(capitulo);
 } else if (eleccion.modo === 'expedicion') {
@@ -535,7 +535,9 @@ let buscandoPieza = 0;
 let loboOfrecido = false;
 const textoPista = (p: Pieza) => t(`expPista_${p.pista}` as Clave);
 /** Los poderes del lobo (decisión 113): solo en La Expedición (donde va siempre), y según las piezas encontradas. */
-const poderes = (): PoderesLobo | null => (expedicion ? poderesLobo(nivelLobo(expedicion.piezas.length)) : null);
+const poderes = (): PoderesLobo | null => (expedicion ? poderesLobo(nivelLobo(expedicion.piezas.length), loboComido()) : null);
+/** ¿Ha comido el lobo en esta ciudad? (decisión 137; en grupo, se lo dé quien se lo dé) */
+const loboComido = (): boolean => (grupo ? grupo.loboComido() : expedicion?.comio === capitulo);
 /** Lo que le falta al lobo para poder volver a espantar a un animal (s). */
 let recargaLobo = 0;
 /** El vendedor de la ciudad en la que se juega (decisión 114; solo en La Expedición), si ya ha saludado y lo que falta para poder volver a comprar (s). */
@@ -563,6 +565,44 @@ function comprarAlVendedor() {
   else hud.avisar(t('vendeLleno'), 'info');
 }
 entrada.alPulsar('KeyB', comprarAlVendedor);
+/** El lobo ya ha comido: se guarda, puede volver a espantar antes y tiene un rescate más. */
+function loboSaciado(rescatesAntes: number) {
+  if (!expedicion) return;
+  expedicion = { ...expedicion, comio: capitulo };
+  guardarProgreso();
+  jugador.partida.rescatesCaida = (jugador.partida.rescatesCaida ?? 0) + Math.max((poderes()?.rescates ?? 0) - rescatesAntes, 0);
+  recargaLobo = Math.min(recargaLobo, poderes()?.recarga ?? 0);
+}
+/** H (o tocar su tarjeta): comprarle el hueso al lobo en el puesto del vendedor (decisión 137). */
+function darDeComerAlLobo() {
+  if (!vendedor || !expedicion || carrera || esperaCompra > 0) return;
+  const e = jugador.escalador;
+  if (!aLaVenta(vendedor, e.x, e.y, e.z)) return;
+  esperaCompra = VENDEDORES.espera;
+  const r = comprarHueso(cartera().monedas, loboComido());
+  if (r.resultado === 'lleno') return hud.avisar(t('loboLleno'), 'info');
+  // En grupo hay un lobo para todos: se le da de comer a quien lo tiene al lado.
+  if (grupo && !grupo.loboConmigo()) return hud.avisar(t('loboConOtro', { nombre: grupo.nombreDelLobo() }), 'info');
+  if (r.resultado === 'faltan') return hud.avisar(t('vendeFaltan', { n: PODERES_LOBO.precioHueso - cartera().monedas }), 'malo');
+  guardarCartera({ ...cartera(), monedas: r.monedas });
+  const antes = poderes()?.rescates ?? 0;
+  const sabia = nivelLobo(expedicion.piezas.length) >= 2;
+  grupo?.darDeComer();
+  loboSaciado(antes);
+  const l = companero.cuerpo;
+  if (Math.hypot(l.x - e.x, l.z - e.z) > CONFIG.companero.comerDesde || Math.abs(l.y - e.y) > 1) traerLobo();
+  vendedoresVista.dar({
+    donde: () => l,
+    alLlegar() {
+      comerAqui(companero, e.x, e.z, CONFIG.companero.comer);
+      loboVista.comer(CONFIG.companero.comer);
+      audio.sonar('roer');
+      particulas.soltar('vida', l.x, l.y + 0.8, l.z);
+    },
+  });
+  historia.contar(t('loboComeTitulo'), t(sabia ? 'loboCome' : 'loboComeNivel1'));
+}
+entrada.alPulsar('KeyH', darDeComerAlLobo);
 /** L (o tocar la tarjeta): que el lobo te lleve a la pieza; antes de tiempo, te repite la pista. */
 function pedirLobo() {
   if (!expedicion || carrera) return;
@@ -652,11 +692,21 @@ function pasoExpedicion(paso: number) {
     if (!saludado && aLaVenta(vendedor, e.x, e.y, e.z)) {
       saludado = true;
       const c = vendedor.comida;
-      historia.contar(
-        t(`vendedor_${c}` as Clave),
-        `${t(`saludo_${c}` as Clave)} ${t('vendeOferta', { comida: t(`comida_${c}` as Clave), precio: VENDEDORES.precio, vida: VENDEDORES.vida })}`,
-        comprarAlVendedor,
-      );
+      const ofertas = [
+        () =>
+          historia.contar(
+            t(`vendedor_${c}` as Clave),
+            `${t(`saludo_${c}` as Clave)} ${t('vendeOferta', { comida: t(`comida_${c}` as Clave), precio: VENDEDORES.precio, vida: VENDEDORES.vida })}`,
+            comprarAlVendedor,
+          ),
+      ];
+      // Y el hueso del lobo (decisión 137); con la vida llena, lo primero: lo tuyo no te hace falta.
+      if (!loboComido() && (conLobo() || grupo)) {
+        const hueso = () => historia.contar(t('loboHambreTitulo'), t('loboHambre', { precio: PODERES_LOBO.precioHueso }), darDeComerAlLobo, () => !loboComido());
+        if (jugador.partida.vida >= REGLAS.vidaMaxima) ofertas.unshift(hueso);
+        else ofertas.push(hueso);
+      }
+      for (const contar of ofertas) contar();
     } else if (saludado && Math.hypot(e.x - vendedor.x, e.z - vendedor.z) > VENDEDORES.lejos) saludado = false;
   }
   if (pieza && tocaPieza(pieza, { x: e.x, y: e.y + REGLAS.centroCuerpo, z: e.z })) {
@@ -1310,6 +1360,11 @@ const grupo = sala?.yo.expedicion
         hud.avisar(conmigo ? t('grupoLoboViene') : t('grupoLoboVa', { nombre }), 'info');
         if (conmigo) traerLobo();
         else guiarA(companero, null);
+      },
+      alComer(nombre) {
+        // Lo mío ya está puesto: antes no había comido, así que los rescates de antes son sin el hueso.
+        loboSaciado(poderesLobo(nivelLobo(expedicion?.piezas.length ?? 0)).rescates);
+        hud.avisar(t('grupoLoboCome', { nombre }), 'bueno');
       },
       alReaccion(id, cual) {
         const quien = id === sala?.yo.id ? personaje.raiz : rivales.raizDe(id);
@@ -3018,7 +3073,7 @@ const bucle = crearBucle({
       tramo: carrera ? carrera.etiqueta() : t('tramo', { n: enTramo + 1, nombre: nombreEscenario(enTramo) }),
       monedas: cartera().monedas,
       // Con el nivel del lobo (decisión 113).
-      sello: expedicion ? `${expedicion.piezas.length}/${SELLO.piezas} · 🐺 ${nivelLobo(expedicion.piezas.length)}` : undefined,
+      sello: expedicion ? `${expedicion.piezas.length}/${SELLO.piezas} · 🐺 ${nivelLobo(expedicion.piezas.length)}${loboComido() ? ' 🍖' : ''}` : undefined,
     });
 
     // Aviso para herramientas/captura.mjs: la escena ya se ha pintado varias veces.
@@ -3065,7 +3120,7 @@ if (import.meta.env.DEV) Object.assign(window, {
     },
     /** Los poderes del lobo ahora (decisión 113): su nivel, lo que le falta para volver a espantar y los rescates que quedan. */
     get poderesLobo() {
-      return { ...poderes(), falta: recargaLobo, quedanRescates: jugador.partida.rescatesCaida ?? 0 };
+      return { ...poderes(), comido: loboComido(), falta: recargaLobo, quedanRescates: jugador.partida.rescatesCaida ?? 0 };
     },
     /** El vendedor de esta ciudad (decisión 114): dónde está y qué vende. */
     get vendedor() {
@@ -3083,6 +3138,8 @@ if (import.meta.env.DEV) Object.assign(window, {
     },
     /** Comprarle (como pulsar B). */
     comprarAlVendedor,
+    /** Darle el hueso al lobo en el puesto (como pulsar H; decisión 137). */
+    darDeComerAlLobo,
     /** Pone al lobo detrás de ti (para probar sus poderes sin esperar a que llegue). */
     traerLobo() {
       const s = sitioDetras(jugador.escalador, suelo);

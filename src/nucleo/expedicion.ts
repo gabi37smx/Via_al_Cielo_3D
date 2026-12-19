@@ -20,6 +20,8 @@ export interface Expedicion {
   piezas: number[];
   /** Ya se abrió el Portal con las 12 piezas. */
   completada: boolean;
+  /** El último capítulo en el que el lobo ha comido (decisión 137): sigue con la barriga llena aunque se cierre el juego. */
+  comio?: number;
 }
 
 const ULTIMA = SELLO.piezas - 1;
@@ -40,7 +42,8 @@ export function leerExpedicion(texto: string | null): Expedicion | null {
     const piezas = Array.isArray(o.piezas)
       ? [...new Set(o.piezas.filter((n): n is number => Number.isInteger(n) && n >= 0 && n <= alcanzada))].sort((a, b) => a - b)
       : [];
-    return { semilla: o.semilla >>> 0, alcanzada, piezas, completada: o.completada === true && piezas.length === SELLO.piezas };
+    const comio = Number.isInteger(o.comio) && (o.comio as number) >= 0 && (o.comio as number) <= alcanzada ? { comio: o.comio as number } : {};
+    return { semilla: o.semilla >>> 0, alcanzada, piezas, completada: o.completada === true && piezas.length === SELLO.piezas, ...comio };
   } catch {
     return null;
   }

@@ -152,7 +152,7 @@ Cada una en **su propia rama**: se prueba y, si no convence, no se fusiona y `ma
 | I14 | **La tienda, a lo grande** (Gabi, 5-dic, al fusionar la decisión 109): además de colores, **estilos** distintos (otra ropa, otros cascos y peinados, no solo otro color) y cosas de **eventos** (Navidad, Halloween…). «Ahora lo justo para que esté; luego lo vamos ampliando» | Para más adelante |
 | I15 | **Hablar con el lobo** (Gabi, 5-dic): darle órdenes, primero **con el teclado** (busca, ven, quieto, ahuyenta…) y luego **hablando**. Viable: con teclas, sin problema; con la voz, con el reconocimiento de voz del navegador (Web Speech API: funciona en Chrome y Edge, no en Firefox; en Safari, a medias; necesita internet y pedir permiso del micrófono), para **órdenes fijas** («lobo, busca»). Una conversación libre necesitaría una IA con una clave, y en un juego público la clave no puede ir (se quedó fuera en la decisión 092) | Para más adelante, con el grupo de La Expedición en red |
 | I16 | **La tienda como una pantalla** (Gabi, 5-dic, al fusionar la decisión 113): en vez del menú de ahora, **un sitio donde se entra**, con la ropa y los cachivaches **expuestos** (en perchas, estantes y maniquíes; te acercas a uno y ves qué es y lo que cuesta) y un **PNJ tendero** detrás del mostrador, el mismo tipo de personaje que los vendedores de las ciudades (I13). Va bien con I14 (estilos y cosas de eventos: más cosas que exponer) | Junto con los PNJ vendedores (I13): comparten el personaje |
-| I17 | **Dar de comer al lobo** (Gabi, 5-dic, al probar los vendedores de la decisión 114): comprarle también algo al lobo en los puestos (un hueso, una salchicha…). Podría darle experiencia (sube antes de nivel, decisión 113) o recargarle antes los poderes | Para la segunda parte del juego, junto con hablar con el lobo (I15) |
+| I17 | **Dar de comer al lobo** — **hecho, decisión 137** (Gabi, 5-dic, al probar los vendedores de la decisión 114): comprarle también algo al lobo en los puestos (un hueso, una salchicha…). Podría darle experiencia (sube antes de nivel, decisión 113) o recargarle antes los poderes | Para la segunda parte del juego, junto con hablar con el lobo (I15) |
 
 ## Decisiones
 
@@ -591,6 +591,13 @@ Cada una en **su propia rama**: se prueba y, si no convence, no se fusiona y `ma
   - **Por qué:** quien entra tiene el navegador parado unos segundos mientras carga el mundo (11 s en el PC de las pruebas, con 8 a la vez). Quien le llama se rendía a los 10 s y, tras 3 intentos, para siempre. Además, la respuesta atrasada a la primera llamada se le aplicaba a la segunda y también la estropeaba.
   - **Ahora** cada llamada lleva su número, y solo vale su respuesta (`respondeA`); y se vuelve a llamar siempre, cada vez más espaciado: 4, 4, 8, 16, 32 y 60 s (`esperaReintento`). Una versión anterior, que no manda el número, sigue entrando.
   - Con el arreglo, 4 de 4 pasadas con los 28 enlaces.
+
+- **137 · Dar de comer al lobo (19-dic).** La idea I17 de Gabi. En el puesto del vendedor de cada ciudad se le compra un **hueso** (10 monedas, uno por ciudad) con **H** o tocando su tarjeta. De tres opciones (energía, experiencia o las dos), Gabi eligió **energía en esa ciudad**: hasta la siguiente, espanta a los animales **el doble de a menudo** y te **rescata de una caída más**, tenga el nivel que tenga. El nivel lo siguen dando solo las piezas (113).
+  - **El de nivel 1**, que aún no sabe espantar, con el hueso se atreve (a la recarga normal, 10 s). Así sirve ya desde Valencia.
+  - **Se ve**: el hueso sale del mostrador, vuela a su boca y se queda quieto royéndolo, con su sonido (`roer`). Mientras dura, 🍖 junto a su nivel en el marcador.
+  - **Con la vida llena**, la tarjeta del hueso sale antes que la de la comida. Si el lobo ya ha comido, no sale.
+  - **Se guarda** con el progreso (`comio`, el capítulo): cerrar el juego o perder la vida no se lo quita.
+  - **En grupo** (135) el lobo es de todos: se lo da quien lo tiene al lado y vale para todos (`EstadoGrupo.comio`). Con la versión 1.5.0, que no lo manda, la sala sigue funcionando.
 
 ## Pendiente
 

@@ -37,6 +37,14 @@ describe('el progreso de la Expedición (decisión 110)', () => {
   });
 });
 
+describe('la comida del lobo, guardada (decisión 137)', () => {
+  it('se recuerda en qué ciudad comió; si no vale, como si no hubiera comido', () => {
+    const e = { ...nuevaExpedicion(1), alcanzada: 5 };
+    expect(leerExpedicion(JSON.stringify({ ...e, comio: 4 }))).toEqual({ ...e, comio: 4 });
+    for (const comio of [9, -1, 'tres', 2.5]) expect(leerExpedicion(JSON.stringify({ ...e, comio }))).toEqual(e);
+  });
+});
+
 describe('las Expediciones en grupo guardadas (decisión 135)', () => {
   const grupo = (semilla: number, con: string[], hora: number) => ({ ...nuevaExpedicion(semilla), con, hora });
 

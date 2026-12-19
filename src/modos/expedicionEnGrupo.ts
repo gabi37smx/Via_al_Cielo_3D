@@ -33,6 +33,8 @@ export interface OpcionesGrupo {
   alListo(nombre: string): void;
   /** El lobo ha cambiado de compañero: ahora va con `nombre` (o conmigo). */
   alLobo(conmigo: boolean, nombre: string): void;
+  /** Otro le ha dado de comer al lobo en esta ciudad (decisión 137). */
+  alComer(nombre: string): void;
   alReaccion(id: string, cual: number): void;
 }
 
@@ -79,7 +81,9 @@ export function crearExpedicionEnGrupo(op: OpcionesGrupo) {
       poner(fundir(mio, [o.estado]));
       op.alPiezas(nuevas, o.nombre);
     }
+    const comio = mio.comio;
     poner(fundir(mio, otros.map((o) => o.estado)));
+    if (mio.comio > comio && mio.comio === mio.capitulo) op.alComer(otros.find((o) => o.estado.comio === mio.comio)?.nombre ?? '');
     const sitio = sitioDeCapitulo(mio.capitulo);
     for (const o of otros) if (o.estado.listo === sitio && (antes.get(o.id)?.listo ?? sitio) < sitio) op.alListo(o.nombre);
     mirarLobo();
@@ -108,6 +112,10 @@ export function crearExpedicionEnGrupo(op: OpcionesGrupo) {
     listos: (): ReadonlySet<string> => new Set(delGrupo().filter((m) => m.estado.listo >= sitioDeCapitulo(m.estado.capitulo)).map((m) => m.id)),
 
     loboConmigo: () => dueno() === yo,
+    nombreDelLobo: () => delGrupo().find((m) => m.id === dueno())?.nombre ?? '',
+    /** ¿Ha comido ya el lobo en esta ciudad? (vale para todos; decisión 137) */
+    loboComido: () => mio.comio === mio.capitulo,
+    darDeComer: () => poner({ ...mio, comio: Math.max(mio.comio, mio.capitulo) }),
     duenoDelLobo: dueno,
     llamarAlLobo: () => poner({ ...mio, lobo: llamarAlLobo(mio.lobo, yo, mio.capitulo) }),
     /** Los rescates que le quedan al lobo en esta ciudad, de los `total` que sabe hacer. */

@@ -21,13 +21,14 @@ export function crearHistoria() {
   caja.append(titulo, mas, texto);
   document.body.append(caja);
 
-  const cola: { titulo: string; texto: string; alTocar?: () => void }[] = [];
+  const cola: { titulo: string; texto: string; alTocar?: () => void; vale?: () => boolean }[] = [];
   let actual: (() => void) | undefined;
   let reloj: ReturnType<typeof setTimeout> | undefined;
 
   function siguiente() {
     clearTimeout(reloj);
-    const t = cola.shift();
+    let t = cola.shift();
+    while (t?.vale && !t.vale()) t = cola.shift(); // ya no viene a cuento
     if (!t) {
       caja.hidden = true;
       return;
@@ -49,9 +50,9 @@ export function crearHistoria() {
   });
 
   return {
-    /** Una tarjeta: sale ya o, si hay otra, detrás. */
-    contar(tituloTarjeta: string, textoTarjeta: string, alTocar?: () => void) {
-      cola.push({ titulo: tituloTarjeta, texto: textoTarjeta, alTocar });
+    /** Una tarjeta: sale ya o, si hay otra, detrás. Con `vale`, al llegarle el turno solo sale si aún vale. */
+    contar(tituloTarjeta: string, textoTarjeta: string, alTocar?: () => void, vale?: () => boolean) {
+      cola.push({ titulo: tituloTarjeta, texto: textoTarjeta, alTocar, vale });
       if (caja.hidden) siguiente();
       else mas.textContent = `+${cola.length}`;
     },

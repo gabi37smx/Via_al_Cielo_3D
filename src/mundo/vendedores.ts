@@ -21,6 +21,7 @@ import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { crearPersonaje, type Personaje } from '../jugador/personaje.ts';
 import { cambiosDeLook, type Look } from '../nucleo/tienda.ts';
 import type { Aspecto } from '../red/protocolo.ts';
+import { crearHueso } from './hueso.ts';
 import { VENDEDORES, type Comida, type Vendedor } from '../reglas/vendedores.ts';
 
 /** Cómo es cada puesto: quién vende, con qué ropa, los colores del toldo y del mostrador. */
@@ -155,6 +156,9 @@ function comida(c: Comida): THREE.Group {
   return g;
 }
 
+/** Dónde está el hueso en el mostrador (m, a un lado de la comida). */
+const HUESO_EN_PUESTO = 0.82;
+
 /** El puesto entero, en el marco del vendedor (él en el origen mirando a +z). */
 function puesto(c: Comida, textoLetrero: string): THREE.Group {
   const e = ESTILO[c];
@@ -189,7 +193,11 @@ function puesto(c: Comida, textoLetrero: string): THREE.Group {
   // La comida, encima del tablero.
   const plato = comida(c);
   plato.position.set(0, M.alto, M.desde + M.fondo / 2);
-  g.add(frente, tablero, toldo, faldon, cartel, plato);
+  // Y, en una esquina, el hueso para el lobo (decisión 137).
+  const hueso = crearHueso();
+  hueso.position.set(HUESO_EN_PUESTO, M.alto + 0.055, M.desde + M.fondo / 2 + 0.12);
+  hueso.rotation.y = 0.5;
+  g.add(frente, tablero, toldo, faldon, cartel, plato, hueso);
   g.traverse((o) => {
     if ((o as THREE.Mesh).isMesh && o !== cartel) {
       o.castShadow = true;
@@ -393,6 +401,12 @@ export function taburete(alto: number): THREE.Group {
   return g;
 }
 
+/** El hueso va al lobo: dónde está y qué hacer cuando lo coge. */
+export interface ParaElLobo {
+  donde(): { x: number; y: number; z: number };
+  alLlegar(): void;
+}
+
 export function crearVendedores(modelos: Record<Aspecto, GLTF>, textoLetrero: (c: Comida) => string) {
   const grupo = new THREE.Group();
   grupo.name = 'vendedores';
@@ -408,7 +422,7 @@ export function crearVendedores(modelos: Record<Aspecto, GLTF>, textoLetrero: (c
   }
   let actual: { v: Vendedor; persona: Personaje; puesto: THREE.Group; mira: number } | null = null;
   /** La comida que te está dando: sale del mostrador y vuela hasta ti (`t` de 0 a 1 en `dura` s). */
-  let entrega: { cosa: THREE.Group; desde: THREE.Vector3; t: number } | null = null;
+  let entrega: { cosa: THREE.Group; desde: THREE.Vector3; t: number; perro?: ParaElLobo } | null = null;
   const DURA_ENTREGA = 0.8;
   function quitarEntrega() {
     if (!entrega) return;
@@ -459,18 +473,18 @@ export function crearVendedores(modelos: Record<Aspecto, GLTF>, textoLetrero: (c
       grupo.add(p);
       actual = { v, persona, puesto: p, mira: v.orientacion };
     },
-    /** Te da la comida (al comprar): sale de encima del mostrador. */
-    dar() {
+    /** Te da la comida (al comprar): sale de encima del mostrador. Con `perro`, el hueso, que vuela hasta la boca del lobo. */
+    dar(perro?: ParaElLobo) {
       if (!actual) return;
       quitarEntrega();
       const { v } = actual;
-      const cosa = comida(v.comida);
+      const cosa = perro ? crearHueso() : comida(v.comida);
       const delante = VENDEDORES.mostrador.desde + VENDEDORES.mostrador.fondo / 2;
       const desde = new THREE.Vector3(v.x + Math.sin(v.orientacion) * delante, v.y + VENDEDORES.mostrador.alto + 0.05, v.z + Math.cos(v.orientacion) * delante);
       cosa.position.copy(desde);
       cosa.rotation.y = v.orientacion;
       grupo.add(cosa);
-      entrega = { cosa, desde, t: 0 };
+      entrega = { cosa, desde, t: 0, perro };
     },
     /** Cada fotograma: respira (la animación de quieto), si estás cerca se gira hacia ti y, si te está dando la comida, vuela hasta ti. */
     actualizar(dt: number, jugador: { x: number; y: number; z: number }) {
@@ -478,11 +492,15 @@ export function crearVendedores(modelos: Record<Aspecto, GLTF>, textoLetrero: (c
         entrega.t = Math.min(entrega.t + dt / DURA_ENTREGA, 1);
         const f = entrega.t;
         // Hasta el pecho del escalador, en un arco; menguando al final (se la come).
-        const hasta = new THREE.Vector3(jugador.x, jugador.y + 1, jugador.z);
+        const a = entrega.perro?.donde();
+        const hasta = a ? new THREE.Vector3(a.x, a.y + 0.8, a.z) : new THREE.Vector3(jugador.x, jugador.y + 1, jugador.z);
         entrega.cosa.position.lerpVectors(entrega.desde, hasta, f);
         entrega.cosa.position.y += Math.sin(Math.PI * f) * 0.6;
-        entrega.cosa.scale.setScalar(f < 0.75 ? 1.6 : 1.6 * (1 - (f - 0.75) / 0.25));
-        if (f >= 1) quitarEntrega();
+        entrega.cosa.scale.setScalar(entrega.perro ? 1 : f < 0.75 ? 1.6 : 1.6 * (1 - (f - 0.75) / 0.25));
+        if (f >= 1) {
+          entrega.perro?.alLlegar();
+          quitarEntrega();
+        }
       }
       if (!actual) return;
       const { v, persona } = actual;

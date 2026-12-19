@@ -16,6 +16,15 @@ describe('La Expedición en grupo (decisión 135)', () => {
     expect(iguales(fundir(junto, [b, c, junto]), junto)).toBe(true);
   });
 
+  it('el hueso del lobo vale para todos, y la 1.5.0, que no lo manda, sigue entrando (decisión 137)', () => {
+    expect(fundir(con(4), [con(4, { comio: 4 }), con(4, { comio: 3 })]).comio).toBe(4);
+    expect(estadoAlEntrar([con(5, { comio: 5 })]).comio).toBe(5);
+    expect(iguales(con(4), con(4, { comio: 4 }))).toBe(false);
+    const { comio: _, ...deAntes } = con(4);
+    expect(leerEstadoGrupo(deAntes)).toEqual(con(4));
+    expect(leerEstadoGrupo(con(4, { comio: 99 }))).toBeNull();
+  });
+
   it('dónde está cada uno y si está listo solo lo dice él', () => {
     const f = fundir(con(3), [con(4, { listo: 4 })]);
     expect(f.capitulo).toBe(3);

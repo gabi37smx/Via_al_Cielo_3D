@@ -37,6 +37,8 @@ export interface EstadoGrupo {
   piezas: number[];
   /** El capítulo más alto cuyo Portal ha abierto alguien (−1: ninguno). */
   portal: number;
+  /** El último capítulo en el que el lobo del grupo ha comido (−1: ninguno; decisión 137). */
+  comio: number;
   lobo: LoboGrupo | null;
 }
 
@@ -54,8 +56,8 @@ export function sitioDeCapitulo(capitulo: number): number {
   return Math.max(capitulo, 2);
 }
 
-export function estadoInicial(capitulo: number, piezas: readonly number[] = []): EstadoGrupo {
-  return { capitulo, listo: -1, piezas: [...piezas], portal: -1, lobo: null };
+export function estadoInicial(capitulo: number, piezas: readonly number[] = [], comio = -1): EstadoGrupo {
+  return { capitulo, listo: -1, piezas: [...piezas], portal: -1, comio, lobo: null };
 }
 
 const entero = (v: unknown, min: number, max: number): v is number => Number.isInteger(v) && (v as number) >= min && (v as number) <= max;
@@ -63,10 +65,11 @@ const entero = (v: unknown, min: number, max: number): v is number => Number.isI
 /** Valida lo que llega de la red; null si no tiene buena pinta. */
 export function leerEstadoGrupo(v: unknown): EstadoGrupo | null {
   if (typeof v !== 'object' || v === null) return null;
-  const { capitulo, listo, piezas, portal, lobo } = v as Record<string, unknown>;
-  if (!entero(capitulo, 0, ULTIMO) || !entero(listo, -1, ULTIMO) || !entero(portal, -1, ULTIMO)) return null;
+  // La 1.5.0 no manda `comio`: como si no hubiera comido.
+  const { capitulo, listo, piezas, portal, comio = -1, lobo } = v as Record<string, unknown>;
+  if (!entero(capitulo, 0, ULTIMO) || !entero(listo, -1, ULTIMO) || !entero(portal, -1, ULTIMO) || !entero(comio, -1, ULTIMO)) return null;
   if (!Array.isArray(piezas) || piezas.length > SELLO.piezas || !piezas.every((p) => entero(p, 0, ULTIMO))) return null;
-  const estado: EstadoGrupo = { capitulo, listo, portal, piezas: juntar(piezas as number[], []), lobo: null };
+  const estado: EstadoGrupo = { capitulo, listo, portal, comio, piezas: juntar(piezas as number[], []), lobo: null };
   if (lobo === null || lobo === undefined) return estado;
   if (typeof lobo !== 'object') return null;
   const l = lobo as Record<string, unknown>;
@@ -89,18 +92,19 @@ function loboQueVale(a: LoboGrupo | null, b: LoboGrupo | null): LoboGrupo | null
 
 /** Lo mío, con lo compartido que saben los demás. Dónde estoy y si estoy listo, solo lo digo yo. */
 export function fundir(mio: EstadoGrupo, otros: readonly EstadoGrupo[]): EstadoGrupo {
-  let { piezas, portal, lobo } = mio;
+  let { piezas, portal, comio, lobo } = mio;
   for (const o of otros) {
     piezas = juntar(piezas, o.piezas);
     portal = Math.max(portal, o.portal);
+    comio = Math.max(comio, o.comio);
     lobo = loboQueVale(lobo, o.lobo);
   }
-  return { ...mio, piezas, portal, lobo };
+  return { ...mio, piezas, portal, comio, lobo };
 }
 
 /** ¿Dicen lo mismo? (para no volver a publicarlo) */
 export function iguales(a: EstadoGrupo, b: EstadoGrupo): boolean {
-  return JSON.stringify([a.capitulo, a.listo, a.portal, a.piezas, a.lobo]) === JSON.stringify([b.capitulo, b.listo, b.portal, b.piezas, b.lobo]);
+  return JSON.stringify([a.capitulo, a.listo, a.portal, a.comio, a.piezas, a.lobo]) === JSON.stringify([b.capitulo, b.listo, b.portal, b.comio, b.piezas, b.lobo]);
 }
 
 /**
