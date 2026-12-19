@@ -270,6 +270,18 @@ export function alturaSueloLadera(l: Ladera, x: number, z: number, techo: number
   return mejor;
 }
 
+/**
+ * El techo del pasillo sobre (x, z), o Infinity si ahí no hay (decisión 132):
+ * la cabeza se para en él. Llega justo hasta donde llega la roca para el
+ * cuerpo (`limiteMundo`): un paso más allá, en el pozo o en la explanada, cielo.
+ */
+export function alturaTechoLadera(l: Ladera, x: number, z: number): number {
+  const r = Math.hypot(x, z);
+  if (r <= RADIO_PARED - RADIO_CUERPO || r >= RADIO_COLINA + RADIO_CUERPO) return Infinity;
+  const { d, u } = aLocal(l, x, z);
+  return d > 0 && Math.abs(u) <= TUNEL.ancho / 2 + RADIO_CUERPO ? l.base + TUNEL.alto : Infinity;
+}
+
 /* ---------- Por dónde no se puede pasar ---------- */
 
 /**
@@ -330,9 +342,9 @@ export function limiteMundo(l: Ladera): Limite {
     // 2 · Dentro de la roca de la colina (entre el pozo y la explanada).
     const enColina = r > rPozo && r < RADIO_COLINA + RADIO_CUERPO && y < ALTO_COLINA;
     if (enColina) {
-      if (d > 0 && Math.abs(u) <= TUNEL.ancho / 2 + RADIO_CUERPO) {
-        // En el pasillo: sus paredes de lado. A cualquier altura: saltando
-        // dentro no debe devolverle de golpe al pozo (el techo no frena).
+      if (d > 0 && Math.abs(u) <= TUNEL.ancho / 2 + RADIO_CUERPO && y <= l.base + TUNEL.alto - CONFIG.escalador.alto + 0.01) {
+        // En el pasillo: sus paredes de lado. Solo si cabe debajo de su techo, que
+        // frena la cabeza (decisión 132): más arriba, la boca es pared, por los dos lados.
         const max = TUNEL.ancho / 2 - RADIO_CUERPO;
         if (Math.abs(u) <= max) return null;
         const lado = Math.sign(u);
@@ -381,10 +393,32 @@ export function limiteMundo(l: Ladera): Limite {
 }
 
 /**
+ * ¿El punto está dentro de la roca de la COLINA que rodea el pozo, o a menos
+ * de `margen` de ella? El hueco del pasillo no lo es: sus dos paredes, su
+ * techo y la boca (el dintel de encima) sí (decisión 132).
+ */
+export function enRocaDeLaColina(l: Ladera, x: number, y: number, z: number, margen = 0): boolean {
+  const r = Math.hypot(x, z);
+  if (y >= ALTO_COLINA + margen || r <= RADIO_PARED - margen || r >= RADIO_COLINA + margen) return false;
+  const { d, u } = aLocal(l, x, z);
+  return !(d > 0 && Math.abs(u) < TUNEL.ancho / 2 - margen && y < l.base + TUNEL.alto - margen);
+}
+
+/** Los márgenes de la cámara con la colina (m): el primero en el que cabe la mira (pegado a una pared, queda cerca). */
+const MARGENES_COLINA = [0.3, 0.15, 0.02] as const;
+/** Cada cuánto se mira el segmento (m) y cuántas veces se afina por dónde entra en la roca. */
+const PASO_COLINA = 0.2;
+const AFINAR_COLINA = 6;
+
+/**
  * La cámara, fuera, tampoco puede meterse en la roca: ni en la cara de la
  * montaña ni en la colina (salvo por el pasillo). Recibe el segmento que va de
  * donde mira (`m`, junto al escalador) a donde querría estar (`c`) y devuelve
  * qué fracción se puede usar (0-1). Igual que `acortarPorPared` en el pozo.
+ *
+ * La colina se recorre a trocitos (decisión 132): antes solo se miraba dónde
+ * acababa la cámara y se daba por bueno el pasillo a cualquier altura, así que
+ * se metía en la roca de encima, y desde dentro atravesaba sus paredes.
  */
 export function acortarFuera(l: Ladera, m: { x: number; y: number; z: number }, c: { x: number; y: number; z: number }, margen = 0.4): number {
   let t = 1;
@@ -395,17 +429,29 @@ export function acortarFuera(l: Ladera, m: { x: number; y: number; z: number }, 
   const f0 = exceso(a.d, m.y);
   const f1 = exceso(b.d, c.y);
   if (f1 > 0 && f0 <= 0) t = Math.min(t, -f0 / (f1 - f0));
-  // 2 · La colina: fuera del círculo de RADIO_COLINA (por debajo de su cima y fuera del pasillo).
-  const enPasillo = Math.abs(b.u) < TUNEL.ancho / 2 && b.d > 0;
-  if (c.y < ALTO_COLINA && !enPasillo && Math.hypot(c.x, c.z) < RADIO_COLINA + margen && Math.hypot(m.x, m.z) >= RADIO_COLINA + margen) {
-    // |m + t·(c − m)| = R: la raíz más pequeña.
-    const dx = c.x - m.x;
-    const dz = c.z - m.z;
-    const A = dx * dx + dz * dz;
-    const B = 2 * (m.x * dx + m.z * dz);
-    const C = m.x * m.x + m.z * m.z - (RADIO_COLINA + margen) ** 2;
-    const disc = B * B - 4 * A * C;
-    if (A > 1e-9 && disc >= 0) t = Math.min(t, Math.max((-B - Math.sqrt(disc)) / (2 * A), 0));
+  // 2 · La colina, por el primer sitio por el que el segmento entra en su roca.
+  const dx = c.x - m.x;
+  const dy = c.y - m.y;
+  const dz = c.z - m.z;
+  const largo = Math.hypot(dx, dy, dz);
+  if (Math.hypot(m.x, m.z) - largo < RADIO_COLINA + 1) {
+    const roca = (k: number, g: number) => enRocaDeLaColina(l, m.x + dx * k, m.y + dy * k, m.z + dz * k, g);
+    const hueco = MARGENES_COLINA.find((g) => !roca(0, g));
+    if (hueco !== undefined) {
+      const trozos = Math.ceil(largo / PASO_COLINA);
+      for (let i = 1; i <= trozos; i++) {
+        if (!roca(i / trozos, hueco)) continue;
+        let libre = (i - 1) / trozos;
+        let dentro = i / trozos;
+        for (let n = 0; n < AFINAR_COLINA; n++) {
+          const medio = (libre + dentro) / 2;
+          if (roca(medio, hueco)) dentro = medio;
+          else libre = medio;
+        }
+        t = Math.min(t, libre);
+        break;
+      }
+    }
   }
   return Math.max(t, 0);
 }

@@ -2709,6 +2709,8 @@ const bucle = crearBucle({
     const foco = focoDeCamara();
     if (!pose && foco) camara.seguir(foco.x, foco.y, foco.z, dtReal, acortar);
     else if (!pose) camara.seguir(pintado.x, pintado.y, pintado.z, dtReal, acortar, e.paracaidas === 'abierto', !sueloParaCorrer && trepandoParaCamara(pintado.x, pintado.y, pintado.z));
+    // Con la cámara pegada a él (girada contra una pared), no se le dibuja: solo se vería el casco (decisión 132).
+    if (!pose && camara.distancia < CONFIG.camara.sinEscalador) personaje.raiz.visible = false;
     verChoques.actualizar(pintado.x, pintado.y, pintado.z, dtReal);
     bocadillos.actualizar(dtReal);
     if (carrera) carrera.pintarMirando(jugador);

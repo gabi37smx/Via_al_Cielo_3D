@@ -199,6 +199,8 @@ export const CONFIG = {
     velocidadGiro: 2.5,
     /** Distancia mínima a la pared para no meterse dentro (m). */
     margenPared: 0.3,
+    /** Si una pared la deja a menos de esto del escalador (m), no se le dibuja: el casco taparía la pantalla (decisión 132). */
+    sinEscalador: 1.3,
     /**
      * Recolocación sola: si no se toca la cámara durante `esperaRecolocar` s,
      * vuelve poco a poco a ponerse entre el centro del pozo y el escalador,
