@@ -3244,8 +3244,8 @@ const bucle = crearBucle({
     if (canguros.grupo.visible) canguros.actualizar(segundos, acecho.desvios);
     bloquesVista.actualizar(dtReal, performance.now() / 1000, pantallaConBloques(lugar), dureza.bloques);
     grandeVista.actualizar(dtReal, performance.now() / 1000, dureza.grande, pintado);
-    const ventaja = ventajaGrande(dureza.grande, e);
-    hud.perseguidor(ventaja === null ? null : t('grandeVentaja', { animal: t(dureza.grande.tramo!.especie), metros: Math.max(Math.round(ventaja), 1) }), ventaja !== null && ventaja < 5);
+    const ventaja = ventajaGrande(dureza.grande);
+    hud.perseguidor(ventaja === null ? null : t('grandeVentaja', { animal: t(dureza.grande.tramo!.especie), metros: Math.max(Math.round(ventaja), 1) }), ventaja !== null && ventaja < 2.6);
     // Los demás, medio transparentes; al que sigue la cámara, entero (decisión 123).
     rivales.mirar(carrera?.mirandoA(jugador)?.id ?? null);
     rivales.pintar(performance.now(), dtReal);

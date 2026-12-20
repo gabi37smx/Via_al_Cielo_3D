@@ -29,7 +29,7 @@ Lo que quedaba del plan de la sesión 11: jugar La Expedición con amigos, no so
 - [x] La tienda: 6 pruebas nuevas (761 en total), `prueba-red -- --corta` (Beto ve a Ana con su gorro y su capa), `prueba-grupo` (Ana ve la bufanda que Beto le compra al lobo), `prueba-movil`, `npm run build` y capturas de cada prenda en los dos escaladores y en el lobo, y de la sala en diciembre y en febrero.
 - [x] El tráiler (139): se ve, suena y se puede mover la barra en Edge, en el móvil (tumbado y de pie, simulado) y en el programa de Windows; `npm run build` y las 761 pruebas.
 - [x] Sídney: 22 pruebas nuevas (783 en total), 20 de 20 subidas simuladas, el lobo probador sin fallos, el viaje desde Río, el final y La Expedición en el navegador, `medir`, `sonidos`, `npm run build` y capturas.
-- [x] La dificultad: 20 pruebas nuevas (803 en total), 20 de 20 subidas simuladas en las cuatro pantallas, medido a qué ritmo te alcanza el animal, el lobo probador (8079 partidas a lo loco, ningún bloque atravesado), `prueba-movil`, `medir` (Sídney, la que más: 128 llamadas y 237 000 triángulos), `sonidos`, `npm run build` y capturas.
+- [x] La dificultad: 21 pruebas nuevas (804 en total), 20 de 20 subidas simuladas en las cuatro pantallas, medido a qué ritmo te alcanza el animal, el lobo probador (8079 partidas a lo loco, ningún bloque atravesado), `prueba-movil`, `medir` (Sídney, la que más: 128 llamadas y 237 000 triángulos), `sonidos`, `npm run build` y capturas.
 - [x] La dificultad en red: `prueba-red` (las 13 etapas) y `prueba-grupo`, todo bien. La primera vez se cortaron porque el PC se quedó sin memoria.
 - [ ] Jugarla con personas de verdad.
 
@@ -41,7 +41,7 @@ Lo que quedaba del plan de la sesión 11: jugar La Expedición con amigos, no so
 4. «Ya lo he probado, fusiona la 117 y la 118» y «prepara y publica la v1.6.0 con el .exe».
 5. «Prepara la demo: mira las escenas más llamativas y alguna desde arriba, por ejemplo la panorámica de Tokio» y «nombra los tres modos de juego»: el tráiler de 45 segundos, con su botón en el menú.
 6. «Prepara la siguiente pantalla» y, a partir de Perú, más dificultad: bloques que desaparecen, un animal grande que te persigue, cofres, una cuerda y unos piolets. La IA lo concretó y Gabi: «sí a todo, empieza con Sídney», y más difícil ya desde El Cairo, por bloques de 9 (ideas I18 a I20).
-7. «Fusiona tú y borra la rama, y empieza con la dificultad». Al probarla: «te persigue pocos metros» (de 22 a 35 m).
+7. «Fusiona tú y borra la rama, y empieza con la dificultad». Al probarla: «te persigue pocos metros» y «que te persiga y ataque durante 30 o 40 metros y luego desista».
 
 ## Qué falló y cómo se arregló
 
@@ -61,7 +61,8 @@ Lo que quedaba del plan de la sesión 11: jugar La Expedición con amigos, no so
 - **El puente no se veía desde arriba**: lo tapaba la última vela. Va más grande y más al oeste.
 - **`npm run sonidos` se rompió** al añadir la canción de Sídney: las grabaciones, todas juntas, ya no cabían. Ahora van de una en una.
 - **El animal gigante te pillaba casi al salir**: parándose 2 segundos en cada bloque, a los 2 segundos de empezar. Se vio en las fotos de una subida; ahora sale de más abajo y avisa más rato, y se ha medido con seis ritmos distintos.
-- **Y, subiendo bien, no se le veía**: va por debajo de la cámara y solo quedaba el cartel. Ahora, al avisar, sube primero a tu lado.
+- **Y, subiendo bien, no se le veía**: va por debajo de la cámara y solo quedaba el cartel. Al avisar, sube primero a tu lado.
+- **La IA entendió mal lo de «te persigue pocos metros»**: alargó el tramo, pero el animal seguía yendo de lejos y se iba al primer golpe. Gabi lo explicó otra vez; ahora va pegado a ti, siempre a la vista, y ataca hasta el final.
 
 ## Lo que queda
 

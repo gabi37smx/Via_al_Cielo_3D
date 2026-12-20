@@ -2,13 +2,12 @@
  * El ANIMAL GRANDE que se ve (decisión 141): el halcón, la grulla, el tucán o
  * el canguro de su ciudad, enorme y con un halo rojo detrás (como el mini-jefe
  * del 2D). Los dibujos son los de siempre (aire, grullas, tucanes, canguros),
- * con uno solo puesto aquí. Las aves vuelan por delante de la pared, algo
- * separadas, y se arriman al alcanzarte; el canguro sube a saltos por los
- * mismos bloques que tú. Dónde va lo dice reglas/animalGrande.ts; esto solo lo
- * suaviza.
+ * con uno solo puesto aquí. Mientras te persigue va a tu lado, por delante de la
+ * pared y siempre a la vista: cuanto menos le falta para alcanzarte, más encima
+ * de ti está. Lo que le falta lo dice reglas/animalGrande.ts.
  */
 import * as THREE from 'three';
-import { GRANDE, trechoGrande, type EspecieGrande, type EstadoGrande } from '../reglas/animalGrande.ts';
+import { GRANDE, type EspecieGrande, type EstadoGrande } from '../reglas/animalGrande.ts';
 import type { PosicionCanguro } from '../reglas/canguros.ts';
 import { crearAguilas } from './aire.ts';
 import { crearCanguros } from './canguros.ts';
@@ -19,8 +18,8 @@ const TAMANO: Readonly<Record<EspecieGrande, number>> = { halconGigante: 2.6, gr
 /** Lo que las aves se separan de la pared (m) y lo alto que va su cuerpo sobre los pies de quien persiguen. */
 const FUERA = 2.1;
 const ALTO = 1.1;
-/** En su entrada, lo que se pone a un lado de ti (m). */
-const LADO = 3.6;
+/** Lo que se pone a un lado de ti (m): los de pico o cuello largo, más lejos. */
+const LADO: Readonly<Record<EspecieGrande, number>> = { halconGigante: 3.8, grullaGigante: 4.4, tucanGigante: 5, canguroGigante: 3.8 };
 
 const suavizar = (v: number) => {
   const q = Math.min(Math.max(v, 0), 1);
@@ -70,7 +69,10 @@ export function crearAnimalGrande() {
 
   const pos = new THREE.Vector3();
   const va = new THREE.Vector3();
-  const bajo = new THREE.Vector3();
+  const desde = new THREE.Vector3();
+  /** A qué lado va (+1 o −1) y dónde estabas la última vez que cambiaste de bloque. */
+  let lado = 1;
+  let antesX = 0;
   const giro = new THREE.Quaternion();
   const euler = new THREE.Euler();
   const tam = new THREE.Vector3();
@@ -96,34 +98,35 @@ export function crearAnimalGrande() {
       brinca.salto = 0;
       brinca.brinco = -1;
       if (g.fase === 'avisa') {
-        // Su entrada: sube por un lado hasta tu altura, se planta delante para que lo veas y se deja caer hasta donde empieza.
+        // Su entrada: sube por un lado hasta tu altura, se planta ahí para que lo veas y, al acabar, va a por ti.
         const u = Math.min(g.t / GRANDE.aviso, 1);
         const sube = suavizar(u / 0.3);
-        const baja = suavizar((u - 0.68) / 0.32);
-        const alto = presa.y + (ave ? 2.2 : 0.9) + Math.sin(tiempo * 3) * 0.2;
-        va.set(presa.x + LADO, alto - 9 * (1 - sube), presa.z - FUERA - 5 * (1 - sube));
-        va.lerp(bajo.set(g.x, g.y + (ave ? ALTO : 0), g.z - FUERA), baja);
-        cabeceoVa = baja > 0 ? 0.6 : -0.15;
-        brinca.brinco = u < 0.3 ? u / 0.3 : baja > 0 ? 0.6 : 0.45;
-      } else if (g.fase === 'persigue' && ave) {
-        // Cuanto más cerca, más se arrima (al alcanzarte está encima de ti).
-        const cerca = Math.hypot(g.x - presa.x, g.y - presa.y, g.z - presa.z);
-        va.set(g.x, g.y + ALTO, g.z - FUERA * Math.min(Math.max((cerca - 1) / 3, 0.25), 1));
+        lado = 1;
+        va.set(presa.x + LADO[especie], presa.y + (ave ? 2.2 : 0.9) + Math.sin(tiempo * 3) * 0.2 - 9 * (1 - sube), presa.z - FUERA - 5 * (1 - sube));
+        cabeceoVa = -0.15;
+        brinca.brinco = u < 0.3 ? u / 0.3 : 0.45;
       } else if (g.fase === 'persigue') {
-        // De bloque en bloque: se agazapa y brinca al siguiente por un arco (algo por fuera, para no meterse en el de arriba).
-        const { f, largo } = trechoGrande(g, presa);
-        const b = largo > 0.5 ? Math.min(Math.max((f - 0.3) / 0.7, 0), 1) : 0;
-        const meta = g.rastro[0] ?? presa;
-        const s = b * b * (3 - 2 * b);
-        const arco = 4 * b * (1 - b);
-        va.set(g.desde.x + (meta.x - g.desde.x) * s, g.desde.y + (meta.y - g.desde.y) * Math.min(b * 1.5, 1), g.desde.z + (meta.z - g.desde.z) * s - 0.35 - 1.1 * arco);
-        brinca.salto = arco * 0.5;
-        brinca.brinco = b > 0 && b < 1 ? b : -1;
-        sigue = 20;
+        // A tu lado, por detrás según subes y siempre a la vista: cuanto menos le falta para alcanzarte, más encima de ti está.
+        const lejos = Math.min(g.hueco / GRANDE.atras, 1);
+        if (Math.abs(presa.x - antesX) > 1.2) {
+          lado = Math.sign(antesX - presa.x);
+          antesX = presa.x;
+        }
+        const amaga = Math.sin(tiempo * 2.3) * 0.35 * lejos;
+        va.set(presa.x + lado * LADO[especie] * lejos + amaga, presa.y + (ave ? ALTO : 0.1) - 1.5 * lejos + Math.sin(tiempo * 3.1) * 0.25 * lejos, presa.z - 0.7 - (FUERA - 0.7) * lejos);
+        cabeceoVa = -0.35;
+        if (!ave) {
+          // El canguro, a brincos: se agacha y salta hacia ti una y otra vez.
+          const b = (tiempo * 1.15) % 1;
+          brinca.brinco = b > 0.22 ? (b - 0.22) / 0.78 : -1;
+          brinca.salto = b > 0.22 ? 4 * brinca.brinco * (1 - brinca.brinco) * 1.3 : 0;
+        }
+        sigue = 5.5;
       } else {
-        // Se va: hacia fuera y hacia arriba (el canguro, saltando abajo).
+        // Desiste: se va hacia fuera y hacia arriba (el canguro, saltando abajo).
         const { t } = g;
-        va.set(g.x + 3 * t, g.y + (ave ? ALTO + 3.5 * t : 1.6 * t - 4.5 * t * t), g.z - FUERA - 7 * t);
+        if (t < 0.05 || nuevo) desde.copy(pos);
+        va.set(desde.x + 3 * t, desde.y + (ave ? 3.5 * t : 1.6 * t - 4.5 * t * t), desde.z - 7 * t);
         rumboVa = Math.PI;
         cabeceoVa = -0.25;
         brinca.brinco = 0.5;
@@ -131,6 +134,7 @@ export function crearAnimalGrande() {
       if (nuevo) {
         pos.copy(va);
         rumbo = 0; // de cara a la pared
+        antesX = presa.x;
         nuevo = false;
       }
       pos.lerp(va, 1 - Math.exp(-dt * sigue));

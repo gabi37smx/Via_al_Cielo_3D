@@ -70,5 +70,5 @@ export function antesDeMoverse(d: Dureza, e: Escalador, paso: number): PasoBloqu
 /** Después de moverlo: su animal grande (`esta`: false si no se le puede perseguir: sin vida, reapareciendo). */
 export function despuesDeMoverse(d: Dureza, e: Escalador, esta: boolean, protegido: boolean, paso: number): PasoGrande {
   const indice = INDICE_DE[lugarEn(e.x, e.z)] ?? -1;
-  return pasoGrande(d.grande, esta ? { x: e.x, y: e.y, z: e.z, enSuelo: e.enSuelo, protegido } : null, indice, paso);
+  return pasoGrande(d.grande, esta ? { y: e.y, enSuelo: e.enSuelo, protegido } : null, indice, paso);
 }

@@ -9,7 +9,7 @@ import { crearPantallas } from './pantallas.ts';
 
 const PASO = 1 / 60;
 const tramo: TramoGrande = { indice: 9, especie: 'halconGigante', rapidez: 1.5, y0: 100, y1: 122 };
-const presa = (y: number, mas: Partial<Presa> = {}): Presa => ({ x: 0, y, z: 0, enSuelo: true, protegido: false, ...mas });
+const presa = (y: number, mas: Partial<Presa> = {}): Presa => ({ y, enSuelo: true, protegido: false, ...mas });
 
 describe('dónde sale', () => {
   it('un tramo corto antes de una parada, ni la primera ni la de arriba; el mismo para toda la sala', () => {
@@ -35,24 +35,41 @@ describe('la persecución', () => {
   function subir(porSegundo: number, segundos = 60) {
     const g = crearEstadoGrande([tramo]);
     const pasa: string[] = [];
+    let quita = 0;
     for (let t = 0; t < segundos; t += PASO) {
-      const r = pasoGrande(g, presa(100 + Math.floor((porSegundo * t) / 2) * 2), 9, PASO);
-      for (const k of ['aparece', 'persigue', 'golpea', 'aSalvo', 'tePierde'] as const) if (r[k]) pasa.push(k);
+      const r = pasoGrande(g, presa(Math.min(100 + Math.floor((porSegundo * t) / 2) * 2, 122)), 9, PASO);
+      for (const k of ['aparece', 'aSalvo', 'tePierde'] as const) if (r[k]) pasa.push(k);
+      if (r.golpea) pasa.push('golpea');
+      quita += r.golpea;
     }
-    return pasa;
+    return { pasa, quita };
   }
 
-  it('avisa, persigue y alcanza a quien se para; una sola vez', () => {
-    expect(subir(0)).toEqual(['aparece', 'persigue', 'golpea']);
+  it('a quien se para le da, retrocede y vuelve a por él: no se va', () => {
+    const { pasa, quita } = subir(0, 20);
+    expect(pasa.slice(0, 3)).toEqual(['aparece', 'golpea', 'golpea']);
+    expect(pasa).not.toContain('tePierde');
+    expect(quita).toBe(GRANDE.danio + (pasa.length - 2) * GRANDE.danioOtra);
   });
 
-  it('quien sube deprisa llega a la parada, a salvo, y ya no vuelve', () => {
-    expect(subir(2.2)).toEqual(['aparece', 'persigue', 'aSalvo']);
-  });
-
-  it('durante el aviso no golpea, aunque esté al lado', () => {
+  it('a quien sube deprisa no le alcanza, pero va detrás hasta la parada', () => {
+    expect(subir(2).pasa).toEqual(['aparece', 'aSalvo']);
     const g = crearEstadoGrande([tramo]);
-    for (let t = 0; t < GRANDE.aviso - 0.1; t += PASO) expect(pasoGrande(g, presa(101), 9, PASO).golpea).toBe(false);
+    for (let t = 0; t < 10; t += PASO) pasoGrande(g, presa(100 + Math.floor(t) * 2), 9, PASO);
+    expect(g.fase).toBe('persigue');
+    expect(ventajaGrande(g)!).toBeLessThanOrEqual(GRANDE.atras);
+  });
+
+  it('saltar arriba y abajo en el sitio no le aleja', () => {
+    const g = crearEstadoGrande([tramo]);
+    let golpes = 0;
+    for (let t = 0; t < 12; t += PASO) if (pasoGrande(g, presa(101 + Math.abs(Math.sin(t * 3)) * 2, { enSuelo: Math.sin(t * 3) ** 2 < 0.001 }), 9, PASO).golpea) golpes++;
+    expect(golpes).toBeGreaterThan(0);
+  });
+
+  it('durante el aviso no golpea', () => {
+    const g = crearEstadoGrande([tramo]);
+    for (let t = 0; t < GRANDE.aviso - 0.1; t += PASO) expect(pasoGrande(g, presa(101), 9, PASO).golpea).toBe(0);
   });
 
   it('si te caes muy abajo te pierde, y al volver a subir sale otra vez', () => {
@@ -63,19 +80,17 @@ describe('la persecución', () => {
     expect(pasoGrande(g, presa(101), 9, PASO).aparece).toBe(true);
   });
 
-  it('a quien está protegido de otro golpe no le quita vida hasta que se le pasa', () => {
+  it('si te quita toda la vida, no vuelve a salir al reaparecer', () => {
     const g = crearEstadoGrande([tramo]);
-    for (let t = 0; t < 10; t += PASO) expect(pasoGrande(g, presa(101, { protegido: true }), 9, PASO).golpea).toBe(false);
-    expect(pasoGrande(g, presa(101), 9, PASO).golpea).toBe(true);
+    for (let t = 0; t < 12; t += PASO) pasoGrande(g, presa(101), 9, PASO);
+    for (let t = 0; t < 10; t += PASO) pasoGrande(g, null, 9, PASO);
+    for (let t = 0; t < 5; t += PASO) expect(pasoGrande(g, presa(101), 9, PASO).aparece).toBe(false);
   });
 
-  it('la ventaja cuenta los metros por el rastro', () => {
+  it('a quien está protegido de otro golpe no le quita vida hasta que se le pasa', () => {
     const g = crearEstadoGrande([tramo]);
-    expect(ventajaGrande(g, presa(100))).toBeNull();
-    for (let t = 0; t < GRANDE.aviso + 0.1; t += PASO) pasoGrande(g, presa(100 + Math.min(Math.floor(t), 2) * 2), 9, PASO);
-    const v = ventajaGrande(g, presa(104))!;
-    expect(v).toBeGreaterThan(GRANDE.ventaja + 3.5);
-    expect(v).toBeLessThan(GRANDE.ventaja + 4.1);
+    for (let t = 0; t < 10; t += PASO) expect(pasoGrande(g, presa(101, { protegido: true }), 9, PASO).golpea).toBe(0);
+    expect(pasoGrande(g, presa(101), 9, PASO).golpea).toBe(GRANDE.danio);
   });
 });
 
@@ -87,22 +102,32 @@ describe('en las pantallas de verdad', () => {
     const c = crearCorredor(p, 0);
     const d = crearDureza(m);
     const cerebro = crearCerebro((e, a) => p.objetivo(e, a), { pausaMax, azar: crearAzar(semilla * 31 + indice) });
-    const r = { aparece: 0, quita: 0, llego: false };
+    const r = { aparece: 0, quita: 0, llego: false, metros: 0 };
+    let y0 = 0;
     for (let t = 0; t < 400 && !r.llego; t += PASO) {
       const antes = c.partida.vida;
       const s = pasoCorredor(c, cerebro.pensar(c.escalador, PASO, d.suelo, m.limite), p, d.suelo, m.peligros, t, PASO, { limite: m.limite, dureza: d });
-      if (s.grande?.aparece) r.aparece++;
+      if (s.grande?.aparece) {
+        r.aparece++;
+        y0 = c.escalador.y;
+      }
+      if (s.grande?.aSalvo) r.metros = c.escalador.y - y0;
       if (s.grande?.golpea) r.quita += antes - c.partida.vida;
       r.llego = s.llego;
     }
     return r;
   }
 
-  it('sale una vez en cada una, y quien sube sin pararse se escapa', () => {
-    for (const i of [9, 10, 11, 12]) expect(jugar(3, i, 0.5)).toEqual({ aparece: 1, quita: 0, llego: true });
+  it('sale una vez en cada una, va detrás unos 30 o 40 m y quien sube sin pararse se escapa', () => {
+    for (const i of [9, 10, 11, 12]) {
+      const r = jugar(3, i, 0.5);
+      expect(r).toMatchObject({ aparece: 1, quita: 0, llego: true });
+      expect(r.metros).toBeGreaterThan(28);
+      expect(r.metros).toBeLessThan(40);
+    }
   });
 
-  it('a quien se entretiene le quita la mitad de la vida', () => {
-    expect(jugar(1, 12, 4).quita).toBe(50);
+  it('a quien se entretiene le da más de una vez', () => {
+    expect(jugar(1, 12, 4).quita).toBeGreaterThan(50);
   });
 });

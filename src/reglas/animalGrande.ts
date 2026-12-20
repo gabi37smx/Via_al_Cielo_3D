@@ -1,12 +1,12 @@
 /*
  * EL ANIMAL GRANDE (decisión 141), el mini-jefe del Vía al Cielo 2D. LÓGICA PURA.
  *
- * Desde El Cairo (la pantalla 10), en un tramo de cada subida (35 m), antes de
- * una parada, aparece un animal enorme: avisa un momento y te persigue POR
- * DONDE HAS SUBIDO (tu rastro: los sitios que has pisado), a una rapidez fija,
- * algo menor que la de subir sin pararse. Si te alcanza, te quita la mitad de
- * la vida y se va. Si llegas a la parada, estás a salvo y se va. Una vez por
- * pantalla: te pille o no, ya no vuelve.
+ * Desde El Cairo (la pantalla 10), en un tramo de cada subida (35 m, hasta una
+ * parada), un animal enorme avisa un momento y va A POR TI hasta el final del
+ * tramo. Nunca se queda a más de 5 m: SUBIENDO te alejas lo que subes, y todo
+ * el rato se te va acercando, a una rapidez fija. Si te alcanza, te quita la
+ * mitad de la vida, retrocede y vuelve a por ti (las siguientes veces quita
+ * menos). Al llegar a la parada estás a salvo y desiste. Una vez por pantalla.
  *
  * Dónde está su tramo sale de la semilla; la persecución es de cada jugador,
  * como los osos (decisión 053).
@@ -16,31 +16,32 @@ import { crearAzar, derivarSemilla } from './azar.ts';
 export type EspecieGrande = 'halconGigante' | 'grullaGigante' | 'tucanGigante' | 'canguroGigante';
 
 export const GRANDE = {
-  /** Lo que quita (la mitad de la vida). */
+  /** Lo que quita la primera vez que te alcanza (la mitad de la vida) y las siguientes. */
   danio: 50,
+  danioOtra: 15,
   /** Lo que mide su tramo, hasta la parada donde se está a salvo (m). */
   tramo: 35,
-  /** Lo que avisa antes de salir detrás de ti (s). */
+  /** Lo que avisa antes de ir a por ti (s). */
   aviso: 3,
-  /** Sale desde estos metros por debajo de donde estabas: la ventaja que te da. */
-  ventaja: 4,
-  /** A cuánto del cuerpo te alcanza (m). */
-  radioGolpe: 1.5,
+  /** Lo más que se queda atrás (m): por deprisa que subas, no te lo quitas de encima. Y lo que retrocede tras darte. */
+  atras: 5,
   /** Cayendo más de esto por debajo del tramo, te pierde (m); y lo que tarda en poder volver a salir (s). */
   pierde: 9,
   espera: 5,
   /** Lo más que te persigue (s). */
-  dura: 90,
+  dura: 120,
+  /** Cada cuánto ruge mientras te persigue (s). */
+  ruge: 6,
   /** Lo que tarda en irse (s): mientras, ya no golpea. */
   seVa: 2.5,
 } as const;
 
-/** Cómo es el de cada pantalla (por su índice): cada una, algo más rápido. */
+/** Cómo es el de cada pantalla (por su índice) y los metros que se te acerca por segundo: cada una, algo más. */
 export const GRANDES: Readonly<Record<number, { especie: EspecieGrande; rapidez: number }>> = {
-  9: { especie: 'halconGigante', rapidez: 1.25 }, // El Cairo
-  10: { especie: 'grullaGigante', rapidez: 1.35 }, // Tokio
-  11: { especie: 'tucanGigante', rapidez: 1.42 }, // Río
-  12: { especie: 'canguroGigante', rapidez: 1.5 }, // Sídney
+  9: { especie: 'halconGigante', rapidez: 0.7 }, // El Cairo
+  10: { especie: 'grullaGigante', rapidez: 0.76 }, // Tokio
+  11: { especie: 'tucanGigante', rapidez: 0.82 }, // Río
+  12: { especie: 'canguroGigante', rapidez: 0.88 }, // Sídney
 };
 
 /** Su tramo en una pantalla: de `y0` a la parada, `y1` (m del juego). */
@@ -66,12 +67,6 @@ export function tramoGrande(semilla: number, indice: number, paradas: readonly n
   return { indice, ...como, y0: y1 - GRANDE.tramo, y1 };
 }
 
-interface Punto {
-  x: number;
-  y: number;
-  z: number;
-}
-
 export type FaseGrande = 'espera' | 'avisa' | 'persigue' | 'seVa';
 
 export interface EstadoGrande {
@@ -83,48 +78,44 @@ export interface EstadoGrande {
   tramo: TramoGrande | null;
   /** Lo que lleva en esta fase (s). */
   t: number;
-  /** Dónde va: sobre el rastro, a la altura de los pies de quien lo dejó. */
-  x: number;
-  y: number;
-  z: number;
-  /** Hacia dónde mira (rad, 0 = +z). */
-  rumbo: number;
-  /** Los sitios que ha pisado el jugador y por los que aún no ha pasado el animal. */
-  rastro: Punto[];
-  /** El último sitio del que salió y lo que lleva andado hacia el siguiente (para los saltos del canguro). */
-  desde: Punto;
+  /** Lo que le falta para alcanzarte (m). */
+  hueco: number;
+  /** Dónde pisabas la última vez: lo que subas desde ahí es lo que te alejas. */
+  pisada: number;
+  /** Las veces que te ha dado. */
+  golpes: number;
   /** Lo que falta para poder volver a salir, si te perdió (s). */
   descansa: number;
 }
 
 export function crearEstadoGrande(tramos: readonly TramoGrande[]): EstadoGrande {
-  const cero = { x: 0, y: 0, z: 0 };
-  return { tramos, hechos: new Set(), fase: 'espera', tramo: null, t: 0, ...cero, rumbo: 0, rastro: [], desde: cero, descansa: 0 };
+  return { tramos, hechos: new Set(), fase: 'espera', tramo: null, t: 0, hueco: GRANDE.atras, pisada: 0, golpes: 0, descansa: 0 };
 }
 
 export interface PasoGrande {
   /** Acaba de aparecer (para el aviso y el sonido). */
   aparece: boolean;
-  /** Acaba de salir detrás de ti. */
-  persigue: boolean;
-  /** Te ha alcanzado. */
-  golpea: boolean;
-  /** Has llegado a la parada: a salvo. */
+  /** Ruge: al salir a por ti y, de vez en cuando, persiguiéndote. */
+  ruge: boolean;
+  /** Te ha alcanzado: lo que quita (0: no). */
+  golpea: number;
+  /** Has llegado a la parada: a salvo, desiste. */
   aSalvo: boolean;
   /** Te ha perdido (te has caído) o se ha cansado. */
   tePierde: boolean;
 }
 
-/** A quién persigue: dónde está, si pisa algo y si se le puede golpear. */
-export interface Presa extends Punto {
+/** A quién persigue: a qué altura está, si pisa algo y si se le puede golpear. */
+export interface Presa {
+  y: number;
   enSuelo: boolean;
   /** Protegido (acaba de recibir otro golpe) o sin vida. */
   protegido: boolean;
 }
 
-const distancia = (a: Punto, b: Punto) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
-
 function irse(g: EstadoGrande): void {
+  // Si ya te ha dado, esta pantalla está hecha: no vuelve a salir (ni al reaparecer).
+  if (g.golpes > 0) g.hechos.add(g.tramo!.indice);
   g.fase = 'seVa';
   g.t = 0;
 }
@@ -134,9 +125,10 @@ function irse(g: EstadoGrande): void {
  * viaje, reapareciendo). `indice`: la pantalla en la que está.
  */
 export function pasoGrande(g: EstadoGrande, presa: Presa | null, indice: number, paso: number): PasoGrande {
-  const r: PasoGrande = { aparece: false, persigue: false, golpea: false, aSalvo: false, tePierde: false };
+  const r: PasoGrande = { aparece: false, ruge: false, golpea: 0, aSalvo: false, tePierde: false };
   if (g.tramos.length === 0) return r;
   g.descansa = Math.max(g.descansa - paso, 0);
+  const antes = g.t;
   g.t += paso;
 
   if (g.fase === 'seVa') {
@@ -150,9 +142,7 @@ export function pasoGrande(g: EstadoGrande, presa: Presa | null, indice: number,
     if (!presa || !presa.enSuelo || g.descansa > 0 || g.hechos.has(indice)) return r;
     const tramo = g.tramos.find((x) => x.indice === indice && presa.y >= x.y0 && presa.y < x.y1 - GRANDE.tramo / 2);
     if (!tramo) return r;
-    Object.assign(g, { fase: 'avisa', tramo, t: 0, x: presa.x, y: presa.y - GRANDE.ventaja, z: presa.z });
-    g.desde = { x: g.x, y: g.y, z: g.z };
-    g.rastro = [{ x: presa.x, y: presa.y, z: presa.z }];
+    Object.assign(g, { fase: 'avisa', tramo, t: 0, hueco: GRANDE.atras, pisada: presa.y, golpes: 0 });
     r.aparece = true;
     return r;
   }
@@ -165,47 +155,31 @@ export function pasoGrande(g: EstadoGrande, presa: Presa | null, indice: number,
     irse(g);
     return r;
   }
-  // El rastro: cada sitio nuevo que pisa (separados: andando por uno ancho no se llena).
-  const ultimo = g.rastro[g.rastro.length - 1] ?? g.desde;
-  if (presa.enSuelo && distancia(presa, ultimo) > 1) g.rastro.push({ x: presa.x, y: presa.y, z: presa.z });
   if (presa.enSuelo && presa.y >= tramo.y1 - 0.6) {
     g.hechos.add(tramo.indice);
     r.aSalvo = true;
     irse(g);
     return r;
   }
+  // Te alejas lo que subes, de pisada en pisada (saltando en el sitio, nada).
+  if (presa.enSuelo) {
+    if (presa.y > g.pisada) g.hueco = Math.min(g.hueco + presa.y - g.pisada, GRANDE.atras);
+    g.pisada = presa.y;
+  }
   if (g.fase === 'avisa') {
     if (g.t >= GRANDE.aviso) {
       g.fase = 'persigue';
       g.t = 0;
-      r.persigue = true;
+      r.ruge = true;
     }
     return r;
   }
-  // Detrás, por el rastro; al final de él, derecho a por ti.
-  let queda = tramo.rapidez * paso;
-  while (queda > 1e-9) {
-    const meta = g.rastro[0] ?? presa;
-    const d = distancia(g, meta);
-    if (d > 1e-6) g.rumbo = Math.abs(meta.x - g.x) + Math.abs(meta.z - g.z) > 0.05 ? Math.atan2(meta.x - g.x, meta.z - g.z) : g.rumbo;
-    if (d > queda) {
-      const f = queda / d;
-      g.x += (meta.x - g.x) * f;
-      g.y += (meta.y - g.y) * f;
-      g.z += (meta.z - g.z) * f;
-      break;
-    }
-    g.x = meta.x;
-    g.y = meta.y;
-    g.z = meta.z;
-    queda -= d;
-    if (g.rastro.length === 0) break;
-    g.desde = g.rastro.shift()!;
-  }
-  if (!presa.protegido && distancia(g, presa) <= GRANDE.radioGolpe) {
-    g.hechos.add(tramo.indice);
-    r.golpea = true;
-    irse(g);
+  if (Math.floor(antes / GRANDE.ruge) < Math.floor(g.t / GRANDE.ruge)) r.ruge = true;
+  g.hueco = Math.max(g.hueco - tramo.rapidez * paso, 0);
+  if (g.hueco === 0 && !presa.protegido) {
+    r.golpea = g.golpes === 0 ? GRANDE.danio : GRANDE.danioOtra;
+    g.golpes++;
+    g.hueco = GRANDE.atras;
   } else if (g.t > GRANDE.dura) {
     g.hechos.add(tramo.indice);
     r.tePierde = true;
@@ -214,21 +188,7 @@ export function pasoGrande(g: EstadoGrande, presa: Presa | null, indice: number,
   return r;
 }
 
-/** Los metros que le faltan para alcanzarte, por tu rastro (null si no te persigue). Para el marcador. */
-export function ventajaGrande(g: EstadoGrande, presa: Punto): number | null {
-  if (g.fase !== 'persigue') return null;
-  let total = 0;
-  let antes: Punto = g;
-  for (const p of g.rastro) {
-    total += distancia(antes, p);
-    antes = p;
-  }
-  return total + distancia(antes, presa);
-}
-
-/** Lo que lleva hecho del trecho entre dos sitios pisados (0-1) y lo que mide: para los saltos del canguro. */
-export function trechoGrande(g: EstadoGrande, presa: Punto): { f: number; largo: number } {
-  const meta = g.rastro[0] ?? presa;
-  const largo = distancia(g.desde, meta);
-  return { f: largo > 0.01 ? Math.min(distancia(g.desde, g) / largo, 1) : 0, largo };
+/** Los metros que le faltan para alcanzarte (null si no te persigue). Para el marcador. */
+export function ventajaGrande(g: EstadoGrande): number | null {
+  return g.fase === 'persigue' ? g.hueco : null;
 }

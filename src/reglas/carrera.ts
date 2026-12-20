@@ -17,7 +17,7 @@
  * - En cada etapa llega antes quien tiene menos tiempo (contado en pasos de
  *   lógica desde su salida); si dos empatan, decide el orden en que se supo.
  */
-import { GRANDE, type PasoGrande } from './animalGrande.ts';
+import type { PasoGrande } from './animalGrande.ts';
 import type { PasoBloques } from './bloquesQueCaen.ts';
 import { antesDeMoverse, despuesDeMoverse, type Dureza } from './dureza.ts';
 import { crearEscalador, pasoEscalador, type Escalador, type Ordenes, type Suelo, type Sucesos } from '../jugador/control.ts';
@@ -266,11 +266,11 @@ export function pasoCorredor(
     r.osoCaza = pasoOsos(op.osos, presa, paso).empiezaCaza;
     if (presa && c.partida.invulnerable === 0 && !c.partida.terminada && golpeOso(op.osos, presa)) r.jugadas.push(...golpeDeAnimal(c.partida, OSOS.danio, 'oso'));
   }
-  // El animal grande (decisión 141): le persigue por donde ha subido y, si le alcanza, le quita la mitad de la vida.
+  // El animal grande (decisión 141): va a por él hasta la parada y, cada vez que le alcanza, le quita vida.
   if (dureza) {
     r.grande = despuesDeMoverse(dureza, e, !c.partida.terminada, c.partida.invulnerable > 0, paso);
     const suyo = dureza.grande.tramo;
-    if (r.grande.golpea && suyo) r.jugadas.push(...golpeDeAnimal(c.partida, GRANDE.danio, suyo.especie));
+    if (r.grande.golpea && suyo) r.jugadas.push(...golpeDeAnimal(c.partida, r.grande.golpea, suyo.especie));
   }
   if (r.jugadas.some((j) => j.tipo === 'fin')) c.reaparecerEn = CARRERA.reaparicion;
   if (c.llegada === null && haLlegado(pantalla, e)) {

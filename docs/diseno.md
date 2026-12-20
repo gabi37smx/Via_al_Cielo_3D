@@ -633,18 +633,18 @@ Cada una en **su propia rama**: se prueba y, si no convence, no se fusiona y `ma
 - **141 · Más difícil desde El Cairo: bloques que se caen y el animal grande (20-dic, idea I18).** Gabi: «fusiona tú y borra la rama, y empieza con la dificultad». El juego va por bloques de 9 pantallas: de la 1 a la 9, como siempre; **de la 10 en adelante**, cada una algo más difícil que la anterior. No cambia ningún saliente de sitio ni las monedas ni los fragmentos.
   - **Los bloques que se caen** (`reglas/bloquesQueCaen.ts`): se reconocen desde abajo por sus grietas negras. Al pisarlos (o colgarse de ellos) tiemblan, se ponen rojizos y se caen; a los 3 s vuelven (si hay alguien en su sitio, esperan). Nunca dos seguidos, ni los descansillos, ni el primero ni el último de cada trozo, ni debajo de un fragmento. Salen de la semilla: los mismos para toda la sala.
 
-    | Pantalla | Se caen | Tiemblan | Animal grande | Va a |
+    | Pantalla | Se caen | Tiemblan | Animal grande | Se acerca a |
     |---|---|---|---|---|
-    | 10 · El Cairo | 14 % | 1,6 s | 🦅 halcón | 1,25 m/s |
-    | 11 · Tokio | 16 % | 1,4 s | 🕊 grulla | 1,35 m/s |
-    | 12 · Río | 18 % | 1,2 s | 🦜 tucán | 1,42 m/s |
-    | 13 · Sídney | 20 % | 1 s | 🦘 canguro | 1,5 m/s |
+    | 10 · El Cairo | 14 % | 1,6 s | 🦅 halcón | 0,7 m/s |
+    | 11 · Tokio | 16 % | 1,4 s | 🕊 grulla | 0,76 m/s |
+    | 12 · Río | 18 % | 1,2 s | 🦜 tucán | 0,82 m/s |
+    | 13 · Sídney | 20 % | 1 s | 🦘 canguro | 0,88 m/s |
 
-  - **El animal grande** (`reglas/animalGrande.ts`), el mini-jefe del 2D: uno por pantalla, en los 35 m de antes de una parada del medio (cuál, la semilla): casi todo el trecho entre dos descansos. Eran 22 m; Gabi lo probó: «te persigue pocos metros». Avisa 3 s: sube a tu lado con un rugido y un cartel, para que lo veas, y se deja caer; empieza 4 m por debajo de ti. Te sigue **por donde has subido**, a paso fijo. Quita **el 50 %** y se va; si llegas a la parada, estás a salvo. Una vez por pantalla; solo repite si te caes más de 9 m por debajo de su tramo. Como viene por detrás de la cámara, el marcador dice **a cuántos metros está**. El lobo no lo espanta.
+  - **El animal grande** (`reglas/animalGrande.ts`), el mini-jefe del 2D: uno por pantalla, en los 35 m de antes de una parada del medio (cuál, la semilla). Avisa 3 s a tu lado, con un rugido y un cartel, y **va a por ti hasta la parada**: nunca se queda a más de 5 m y siempre se le ve. Subiendo te alejas lo que subes; parado, se te va acercando a paso fijo. Si te alcanza quita **el 50 %**, retrocede y vuelve a por ti (las siguientes veces, 15). En la parada estás a salvo y desiste. Una vez por pantalla; solo repite si te caes más de 9 m por debajo de su tramo sin que te haya dado. El marcador dice a cuántos metros está. El lobo no lo espanta. La primera versión te seguía de lejos y se iba al primer golpe; Gabi: «que te persiga y ataque durante 30 o 40 metros y luego desista».
   - **Nunca las dos cosas a la vez:** en el tramo del animal no hay bloques que se caigan.
   - **Cada jugador, lo suyo** (como los osos, 053): a uno se le cae un bloque y otro puede seguir encima, y entonces se le ve de pie en el aire. Sincronizarlo obligaría a esperar a la red para saber si se pisa suelo. Los rivales del ordenador también tienen sus bloques y su animal (`reglas/dureza.ts` junta las dos cosas).
   - **Nada se atraviesa:** `sueloSinCaidos` envuelve el suelo del mundo y lo usan la física, la sombra, la cámara y el lobo. En un bloque que se cae no se reaparece.
-  - **Medido:** `npm run simular`, 20 de 20 en las cuatro. Con el escalador del ordenador parándose siempre lo mismo en cada saliente (6 torres por pantalla): hasta 1,5 s, se escapa en todas; con 2 s le pillan casi siempre en Río y Sídney, y nunca en El Cairo ni en Tokio; con 3 s, siempre.
+  - **Medido:** `npm run simular`, 20 de 20 en las cuatro. Con el escalador del ordenador parándose siempre lo mismo en cada saliente (6 torres por pantalla): hasta 1,5 s, no le da en ninguna; con 2 s, algunas veces en Río y Sídney; con 3 s, casi siempre y más de una vez, y entonces ya cuesta llegar arriba en Río y Sídney.
 
 ## Pendiente
 

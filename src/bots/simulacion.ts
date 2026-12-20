@@ -41,7 +41,6 @@ import { generarCamellos } from '../reglas/camellos.ts';
 import { aMundoParis } from '../reglas/paris.ts';
 import { crearMundo } from '../reglas/mundo.ts';
 import { antesDeMoverse, crearDureza, despuesDeMoverse, type Dureza } from '../reglas/dureza.ts';
-import { GRANDE } from '../reglas/animalGrande.ts';
 import { INDICE_PUERTA, Z_CARA, alturaSueloMadridConPuerta, generarFragmentosPuerta, generarPuerta, limiteMadridConPuerta } from '../reglas/puerta.ts';
 import { aMundoMadrid } from '../reglas/madrid.ts';
 import { INDICE_PALAU, SUELO_PALAU, generarFragmentosPalau, generarPalau, zInterior } from '../reglas/palau.ts';
@@ -348,8 +347,9 @@ export function simularSubida(semilla: number, op: OpcionesSimulacion = {}): Res
     if (sucesos.agarre) r.agarres++;
     if (sucesos.aterrizaje > 5) r.tropiezos++;
     pasoPartida(partida, { x: e.x, y: e.y, z: e.z, aterrizaje: sucesos.aterrizaje }, peligros, PASO);
-    if (dureza && despuesDeMoverse(dureza, e, !partida.terminada, partida.invulnerable > 0, PASO).golpea) {
-      golpeDeAnimal(partida, GRANDE.danio, dureza.grande.tramo!.especie);
+    const quita = dureza ? despuesDeMoverse(dureza, e, !partida.terminada, partida.invulnerable > 0, PASO).golpea : 0;
+    if (dureza && quita > 0) {
+      golpeDeAnimal(partida, quita, dureza.grande.tramo!.especie);
       r.alcanzado = true;
     }
     r.segundos = t;

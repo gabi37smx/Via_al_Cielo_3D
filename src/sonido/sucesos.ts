@@ -103,7 +103,7 @@ export function sonidosDelPaso(o: Oido, r: PasoCorredor, e: Escalador, paso: num
   if (r.osoCaza) tocar('oso');
   if (r.bloques?.tiemblan.length) tocar('crujido');
   if (r.bloques?.caen.length) tocar('derrumbe');
-  if (r.grande?.aparece || r.grande?.persigue) tocar('bestia');
+  if (r.grande?.aparece || r.grande?.ruge) tocar('bestia', r.grande.aparece ? 1 : 0.7);
   if (s.dobleSalto) tocar('dobleSalto');
   else if (s.salto) tocar('salto');
   if (s.agarre) tocar('agarre');
