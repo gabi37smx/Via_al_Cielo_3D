@@ -24,9 +24,9 @@ describe('dónde sale', () => {
   });
 
   it('uno distinto en cada pantalla, y cada uno más rápido', () => {
-    const todos = [9, 10, 11, 12].map((i) => GRANDES[i]!);
-    expect(new Set(todos.map((g) => g.especie)).size).toBe(4);
-    for (let i = 1; i < 4; i++) expect(todos[i]!.rapidez).toBeGreaterThan(todos[i - 1]!.rapidez);
+    const todos = [9, 10, 11, 12, 13].map((i) => GRANDES[i]!);
+    expect(new Set(todos.map((g) => g.especie)).size).toBe(todos.length);
+    for (let i = 1; i < todos.length; i++) expect(todos[i]!.rapidez).toBeGreaterThan(todos[i - 1]!.rapidez);
   });
 });
 
@@ -118,8 +118,8 @@ describe('en las pantallas de verdad', () => {
     return r;
   }
 
-  it('sale una vez en cada una, va detrás unos 30 o 40 m y quien sube sin pararse se escapa', () => {
-    for (const i of [9, 10, 11, 12]) {
+  it('sale una vez en cada una, va detrás unos 30 o 40 m y quien sube sin pararse se escapa', { timeout: 90_000 }, () => {
+    for (const i of [9, 10, 11, 12, 13]) {
       const r = jugar(3, i, 0.5);
       expect(r).toMatchObject({ aparece: 1, quita: 0, llego: true });
       expect(r.metros).toBeGreaterThan(28);

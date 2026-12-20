@@ -37,6 +37,7 @@ export const DUREZA_BLOQUES: Readonly<Record<number, DurezaBloques>> = {
   10: { parte: 0.16, tiembla: 1.4 }, // Tokio
   11: { parte: 0.18, tiembla: 1.2 }, // Río
   12: { parte: 0.2, tiembla: 1 }, // Sídney
+  13: { parte: 0.22, tiembla: 0.85 }, // Marrakech
 };
 
 /** Un bloque que se cae: su caja en el mundo. */

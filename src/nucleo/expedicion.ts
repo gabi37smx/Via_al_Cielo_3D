@@ -14,11 +14,11 @@ import { SELLO } from '../reglas/sello.ts';
 
 export interface Expedicion {
   semilla: number;
-  /** El capítulo más alto al que se ha llegado (0 = la cueva … 12 = Sídney). */
+  /** El capítulo más alto al que se ha llegado (0 = la cueva … 13 = Marrakech). */
   alcanzada: number;
   /** Las piezas encontradas (su pantalla), sin repetir. */
   piezas: number[];
-  /** Ya se abrió el Portal con las 13 piezas. */
+  /** Ya se abrió el Portal con las 14 piezas. */
   completada: boolean;
   /** El último capítulo en el que el lobo ha comido (decisión 137): sigue con la barriga llena aunque se cierre el juego. */
   comio?: number;

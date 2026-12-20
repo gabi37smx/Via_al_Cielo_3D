@@ -25,6 +25,7 @@ import { aLocalRoma, enRoma, grosorParadaRoma, sobreSalienteRoma, type Coliseo }
 import { PARADAS_PIRAMIDE, aLocalElCairo, enElCairo, sobreSalientePiramide, type Piramide } from './elCairo.ts';
 import { aLocalTokio, enTokio, grosorParadaTokio, sobreSalientePagoda, type Pagoda } from './tokio.ts';
 import { aLocalRio, enRio, grosorParadaRio, sobreSalienteCorcovado, type Corcovado } from './rio.ts';
+import { aLocalMarrakech, enMarrakech, grosorParadaMarrakech, sobreSalienteKoutoubia, type Koutoubia } from './marrakech.ts';
 import { aLocalSidney, enSidney, grosorParadaSidney, sobreSalienteOpera, type Opera } from './sidney.ts';
 import { grosorEnParadas } from './techos.ts';
 
@@ -106,4 +107,10 @@ export function grosorOpera(t: Opera, x: number, z: number, arriba: number): num
   if (!enSidney(x, z)) return 0;
   const l = aLocalSidney(x, z);
   return grosorEnSalientes(t.salientes, arriba, (s) => sobreSalienteOpera(s, l.x, l.z)) || grosorParadaSidney(l.x, l.z, arriba);
+}
+
+export function grosorKoutoubia(t: Koutoubia, x: number, z: number, arriba: number): number {
+  if (!enMarrakech(x, z)) return 0;
+  const l = aLocalMarrakech(x, z);
+  return grosorEnSalientes(t.salientes, arriba, (s) => sobreSalienteKoutoubia(s, l.x, l.z)) || grosorParadaMarrakech(l.x, l.z, arriba);
 }

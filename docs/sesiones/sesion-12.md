@@ -1,6 +1,6 @@
 # Sesión 12 · La Expedición en grupo
 
-> Empezada el 19-dic-2026 · abierta · etiquetas `v1.5.0`, `v1.6.0`, `v1.7.0` y `v1.8.0` · PR #115 a #126 · decisiones 135 a 143
+> Empezada el 19-dic-2026 · abierta · etiquetas `v1.5.0`, `v1.6.0`, `v1.7.0` y `v1.8.0` · PR #115 a #126 · decisiones 135 a 144
 
 Lo que quedaba del plan de la sesión 11: jugar La Expedición con amigos, no solo en solitario.
 
@@ -21,6 +21,7 @@ Lo que quedaba del plan de la sesión 11: jugar La Expedición con amigos, no so
 - **Cofres con monedas** (142, idea I19): uno o dos por pantalla, apartados del camino, con 15-25 monedas. Los de la cueva, que eran de adorno, ya dan monedas.
 - **La cuerda y los piolets** (143, idea I20), lo más caro de la tienda y solo para La Expedición: la cuerda te engancha si te caes (3 veces por ciudad) y con los piolets se trepan unos 50 m por la pared, hasta la repisa más cercana, donde se descansan 4 segundos.
 - **Versión 1.8.0** (20-dic): lleva los cofres, la cuerda y los piolets.
+- **Marrakech** (144), la pantalla 14: la Koutoubia al anochecer, la plaza con sus puestos y farolillos y los monos, que van a carreritas. El mono gigante trepa a tu lado. La Expedición pasa a 14 piezas. Y los piolets pasan a la C, para que la E vuelva a girar la cámara.
 
 ## Comprobaciones
 
@@ -37,6 +38,7 @@ Lo que quedaba del plan de la sesión 11: jugar La Expedición con amigos, no so
 - [x] Los cofres: 6 pruebas nuevas (810 en total), `npm run build`, `captura`, `sonidos`, `medir`, `prueba-movil`, `prueba-red -- --corta` y el lobo probador en la cueva. Fotos de los cofres de tres torres.
 - [x] La dificultad en red: `prueba-red` (las 13 etapas) y `prueba-grupo`, todo bien. La primera vez se cortaron porque el PC se quedó sin memoria.
 - [x] La cuerda y los piolets: 23 pruebas nuevas (833 en total), probados desde uno de cada tres salientes de las 13 pantallas, en el navegador (Roma y la cueva) y con el dedo en el móvil simulado; `prueba-movil`, `prueba-grupo`, el lobo probador, `sonidos`, `npm run build` y `captura`, todo bien. Con la 1.8.0, también `prueba-instalable -- --exe`, `prueba-red -- --corta` y `medir`.
+- [x] Marrakech: 18 pruebas nuevas (851 en total), 20 de 20 subidas simuladas, el lobo probador sin fallos, `medir` (128 llamadas y 282 000 triángulos), `prueba-red` (las 14 etapas, con el viaje de Sídney a Marrakech), `prueba-grupo`, `prueba-movil`, `sonidos`, `npm run build`, `captura` y fotos de la plaza, la subida, las vistas, los monos, el gigante y la vendedora.
 - [ ] Jugarla con personas de verdad.
 
 ## Qué se le pidió a la IA
@@ -50,6 +52,7 @@ Lo que quedaba del plan de la sesión 11: jugar La Expedición con amigos, no so
 7. «Fusiona tú y borra la rama, y empieza con la dificultad». Al probarla: «te persigue pocos metros» y «que te persiga y ataque durante 30 o 40 metros y luego desista».
 8. «Sí, empieza con los cofres».
 9. «Empieza con la cuerda y los piolets tal como te los propongo, pero que con los piolets puedas trepar 50 m más o menos, hasta la repisa que te pille más cerca, y descansas en ella unos 5 segundos o menos». Quedó en 4.
+10. «Sí, empieza con Marrakech»: la pantalla 14, con sus bloques que se caen y su animal gigante, un poco más difícil que Sídney. Al probarla: «¿por qué no pones la escalada en la C de *climb*, así la E sigue siendo para la cámara?».
 
 ## Qué falló y cómo se arregló
 
@@ -76,6 +79,11 @@ Lo que quedaba del plan de la sesión 11: jugar La Expedición con amigos, no so
 - **Los piolets se metían en callejones sin salida**: la pared de la montaña se inclina, la subida de la cueva da vueltas y las paradas ocupan toda la pared. Se vio probándolos desde uno de cada tres salientes de las 13 pantallas; ahora siguen la línea de los salientes y rodean lo que les tapa.
 - **En la cueva solo subían 25 m**: ir de lado cansaba igual que subir. Se vio al jugarlo en el navegador.
 - **En la tienda, la cuerda quedó en un rincón detrás del perchero** y, al acercarse, salía una camiseta. Se vio en la foto; se movieron las mochilas para hacerles sitio.
+- **Marrakech pasaba del presupuesto**: 376 000 triángulos. Lo dijo `medir`; los naranjos, las palmeras y los monos tenían más detalle del que se ve, y se aligeraron.
+- **La calesa y los taxis estaban aparcados en el césped.** Se vio en las fotos; se movió la hierba.
+- **El mono gigante parecía de barro**, todo del mismo marrón. Lleva la cara, las orejas y la barriga más claras.
+- **Con los piolets puestos, la cámara solo giraba hacia un lado**: la E era para trepar. Lo vio Gabi; ahora se trepa con la C.
+- **Una prueba del animal gigante tardaba más de lo permitido** con cinco pantallas difíciles: se le dio más tiempo.
 
 ## Lo que queda
 

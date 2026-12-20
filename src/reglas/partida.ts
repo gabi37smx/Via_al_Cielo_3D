@@ -19,6 +19,7 @@ import { GALLOS, posicionGallo, type Gallo } from './gallos.ts';
 import { CUERVOS, posicionCuervo, type Cuervo } from './cuervos.ts';
 import { GRULLAS, posicionGrulla, type Grulla } from './grullas.ts';
 import { TUCANES, posicionTucan, type Tucan } from './tucanes.ts';
+import { MONOS, golpeaMono, type Mono } from './monos.ts';
 import { CANGUROS, golpeaCanguro, type Canguro } from './canguros.ts';
 import { RATAS, muerdeRata, type Rata } from './ratas.ts';
 import { GATOS, aranaGato, type Gato } from './gatos.ts';
@@ -231,7 +232,7 @@ export interface Partida {
 export type Jugada =
   | { tipo: 'fragmento'; id: number; enTramo: number }
   | { tipo: 'vidaExtra'; cantidad: number }
-  | { tipo: 'golpe'; danio: number; animal: 'murcielago' | 'aguila' | 'oso' | 'gallo' | 'cuervo' | 'rata' | 'gato' | 'camello' | 'canguro' | 'grulla' | 'tucan' | EspecieGrande }
+  | { tipo: 'golpe'; danio: number; animal: 'murcielago' | 'aguila' | 'oso' | 'gallo' | 'cuervo' | 'rata' | 'gato' | 'camello' | 'canguro' | 'mono' | 'grulla' | 'tucan' | EspecieGrande }
   | { tipo: 'caida'; metros: number; danio: number }
   | { tipo: 'rescateCaida'; metros: number }
   | { tipo: 'fin' };
@@ -263,7 +264,9 @@ export interface Peligros {
   tucanes?: Tucan[];
   /** Los canguros de Sídney (reglas/canguros.ts); sin ellos, ninguno. */
   canguros?: Canguro[];
-  /** Lo que se han desviado de su recta a por este jugador las ratas, los gatos, los camellos y los canguros (su acecho, decisión 112); sin él, ninguno. */
+  /** Los monos de Marrakech (reglas/monos.ts); sin ellos, ninguno. */
+  monos?: Mono[];
+  /** Lo que se han desviado de su recta a por este jugador las ratas, los gatos, los camellos, los canguros y los monos (su acecho, decisión 112); sin él, ninguno. */
   desvios?: Desvios;
   /** Las aves que ha espantado el lobo de este jugador (decisión 118): mientras huyen, no golpean. Sin ellas, ninguna. */
   espantadas?: Espantadas;
@@ -497,6 +500,14 @@ export function pasoPartida(p: Partida, s: Situacion, mundo: Peligros, paso: num
     p.invulnerable = REGLAS.invulnerabilidad;
     p.golpes++;
     jugadas.push({ tipo: 'golpe', danio: CANGUROS.danio, animal: 'canguro' });
+  }
+
+  // Monos (decisión 144): 15, como en el 2D; bajitos: saltando se les pasa por encima.
+  if (p.invulnerable === 0 && mundo.monos && golpeaMono(mundo.monos, p.tiempo, s.x, s.y, s.z, mundo.desvios)) {
+    danar(p, MONOS.danio);
+    p.invulnerable = REGLAS.invulnerabilidad;
+    p.golpes++;
+    jugadas.push({ tipo: 'golpe', danio: MONOS.danio, animal: 'mono' });
   }
 
   if (p.vida <= 0) {

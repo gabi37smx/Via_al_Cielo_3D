@@ -32,6 +32,8 @@ import { HONDO, KAMINARIMON, NAKAMISE } from './tokio.ts';
 import { aMundoTokio } from './tokioMarco.ts';
 import { ARCOS_LAPA, CARROZA, PILARES_LAPA, TRENCITO } from './rio.ts';
 import { aMundoRio } from './rioMarco.ts';
+import { ALFOMBRAS, CALESA, FUENTE_MARRAKECH } from './marrakech.ts';
+import { aMundoMarrakech } from './marrakechMarco.ts';
 import { FARO, FURGONETA, SOCORRISTA } from './sidney.ts';
 import { aMundoSidney } from './sidneyMarco.ts';
 import type { Limite } from './ladera.ts';
@@ -49,7 +51,7 @@ import { aMundoValencia, HEMISFERIC, PISTA_VALENCIA } from './valencia.ts';
 
 export const SELLO = {
   /** Cuántas piezas tiene el Sello (una por pantalla). */
-  piezas: 13,
+  piezas: 14,
   /** A qué altura sobre el suelo flota (m) y a qué distancia del centro del cuerpo se coge. */
   altura: 1,
   radio: 1.2,
@@ -96,10 +98,13 @@ export type PistaSello =
   | 'trencito'
   | 'faro'
   | 'furgoneta'
-  | 'socorrista';
+  | 'socorrista'
+  | 'alfombras'
+  | 'azulejos'
+  | 'calesa';
 
 export interface Pieza {
-  /** La pantalla (0-12): también es el número de la pieza. */
+  /** La pantalla (0-13): también es el número de la pieza. */
   pantalla: number;
   x: number;
   y: number;
@@ -211,6 +216,15 @@ const ESCONDITES_CIUDAD: Readonly<Record<number, { aMundo: (x: number, z: number
       ['faro', FARO.x, FARO.z + FARO.radio + 1.4],
       ['furgoneta', FURGONETA.x, FURGONETA.z + FURGONETA.mz + 1.4],
       ['socorrista', SOCORRISTA.x, SOCORRISTA.z + SOCORRISTA.m + 1.4],
+    ],
+  },
+  // Marrakech: detrás del tendedero de alfombras, de la fuente de azulejos y de la calesa.
+  13: {
+    aMundo: aMundoMarrakech,
+    sitios: [
+      ['alfombras', ALFOMBRAS.x, ALFOMBRAS.z + ALFOMBRAS.mz + 1.4],
+      ['azulejos', FUENTE_MARRAKECH.x, FUENTE_MARRAKECH.z + FUENTE_MARRAKECH.mz + 1.4],
+      ['calesa', CALESA.x, CALESA.z + CALESA.mz + 1.4],
     ],
   },
 };

@@ -1,7 +1,7 @@
 /*
  * Lo que CAE del cielo alrededor de la cámara: los PÉTALOS DE CEREZO de Tokio
- * (decisión 128), el CONFETI de carnaval de Río (decisión 130) y las flores
- * de JACARANDA de Sídney (decisión 140). Motas que
+ * (decisión 128), el CONFETI de carnaval de Río (decisión 130) las flores de
+ * JACARANDA de Sídney (decisión 140) y el AZAHAR de Marrakech (decisión 144). Motas que
  * bajan despacio, meciéndose de lado a lado, en una caja que va con la cámara
  * (como la lluvia de Londres: las que salen por un lado vuelven a entrar por
  * el otro). Una sola llamada de dibujo. Solo se ven.
@@ -141,5 +141,26 @@ export function crearFloresJacaranda() {
     abajo: 0.8,
     lado: 0.9,
     vaiven: 0.8,
+  });
+}
+
+/** El azahar de los naranjos de Marrakech: florecitas blancas de cinco pétalos, pocas y despacio. */
+export function crearAzahar() {
+  return crearCaida({
+    nombre: 'azahar',
+    cuantos: 130,
+    colores: [0xfffaf0, 0xfff0d8, 0xffe4c8],
+    tam: 0.14,
+    forma(ctx) {
+      for (let i = 0; i < 5; i++) {
+        const a = (i / 5) * Math.PI * 2;
+        ctx.beginPath();
+        ctx.ellipse(16 + Math.cos(a) * 8, 16 + Math.sin(a) * 8, 7, 4, a, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    },
+    abajo: 0.7,
+    lado: 1.1,
+    vaiven: 0.9,
   });
 }
