@@ -9,7 +9,7 @@
 import { ASPECTOS, leerAspecto, limpiarNombre, normalizarCodigo, type Aspecto } from '../red/protocolo.ts';
 import { codigoReciente } from '../red/vuelta.ts';
 import { IDIOMAS, SIGLAS, idioma, ponerIdioma, t } from '../idiomas/idioma.ts';
-import { panelAjustes, panelAyuda, panelCreditos, panelExpedicion, panelGrupo, panelRanking } from './paneles.ts';
+import { panelAjustes, panelAyuda, panelCreditos, panelExpedicion, panelGrupo, panelRanking, panelTrailer } from './paneles.ts';
 import { textoPantallaCompleta, type PantallaCompleta } from './pantallaCompleta.ts';
 import type { Instalacion } from '../nucleo/instalar.ts';
 
@@ -105,6 +105,7 @@ export function mostrarMenu(raiz: HTMLElement, hayRed: boolean, error = '', extr
         <button type="button" class="menu-ayuda">${t('botonAyuda')}</button>
         <button type="button" class="menu-ranking">${t('botonRanking')}</button>
         <button type="button" class="menu-creditos">${t('botonCreditos')}</button>
+        <button type="button" class="menu-trailer">${t('botonTrailer')}</button>
         <button type="button" class="menu-pantalla"></button>
         <button type="button" class="menu-ajustes">${t('botonAjustes')}</button>
         <button type="button" class="menu-tienda">${t('botonTienda')}</button>
@@ -200,6 +201,7 @@ export function mostrarMenu(raiz: HTMLElement, hayRed: boolean, error = '', extr
       $('.menu-ayuda').addEventListener('click', () => abrirPanel((v) => panelAyuda(extras?.tactil ?? false, v), '.menu-ayuda'));
       $('.menu-ranking').addEventListener('click', () => abrirPanel(panelRanking, '.menu-ranking'));
       $('.menu-creditos').addEventListener('click', () => abrirPanel(panelCreditos, '.menu-creditos'));
+      $('.menu-trailer').addEventListener('click', () => abrirPanel(panelTrailer, '.menu-trailer'));
       $('.menu-ajustes').addEventListener('click', () => abrirPanel(panelAjustes, '.menu-ajustes'));
       // Pantalla completa (o salir): solo si el navegador la deja (en el iPhone, no).
       const pantalla = $<HTMLButtonElement>('.menu-pantalla');

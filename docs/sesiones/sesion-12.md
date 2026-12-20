@@ -24,6 +24,7 @@ Lo que quedaba del plan de la sesión 11: jugar La Expedición con amigos, no so
 - [x] `npm run prueba-ocho`: fallaba 3 de 4 veces (136); con el arreglo, 4 de 4 con los 28 enlaces. Y otra vez `prueba-grupo`, `prueba-corte` y `prueba-recarga`, todo bien.
 - [x] El hueso del lobo: 4 pruebas nuevas (755 en total), `prueba-grupo` con tres comprobaciones más (no se lo puede dar quien no lo tiene al lado, vale para todos y no gasta de más) y capturas de cómo se lo come.
 - [x] La tienda: 6 pruebas nuevas (761 en total), `prueba-red -- --corta` (Beto ve a Ana con su gorro y su capa), `prueba-grupo` (Ana ve la bufanda que Beto le compra al lobo), `prueba-movil`, `npm run build` y capturas de cada prenda en los dos escaladores y en el lobo, y de la sala en diciembre y en febrero.
+- [x] El tráiler (139): se ve, suena y se puede mover la barra en Edge, en el móvil (tumbado y de pie, simulado) y en el programa de Windows; `npm run build` y las 761 pruebas.
 - [ ] Jugarla con personas de verdad.
 
 ## Qué se le pidió a la IA
@@ -32,6 +33,7 @@ Lo que quedaba del plan de la sesión 11: jugar La Expedición con amigos, no so
 2. «Sí, pasa la prueba de 8 y publica la v1.5.0».
 3. «Vamos a darle de comer al lobo, y a mejorar la tienda». Eligió: el hueso da energía en esa ciudad (no experiencia); en la tienda, gorros, camisetas con dibujo, accesorios y cosas para el lobo, con los eventos solo en sus fechas y precios de 60 a 150.
 4. «Ya lo he probado, fusiona la 117 y la 118» y «prepara y publica la v1.6.0 con el .exe».
+5. «Prepara la demo: mira las escenas más llamativas y alguna desde arriba, por ejemplo la panorámica de Tokio» y «nombra los tres modos de juego»: el tráiler de 45 segundos, con su botón en el menú.
 
 ## Qué falló y cómo se arregló
 
@@ -45,6 +47,7 @@ Lo que quedaba del plan de la sesión 11: jugar La Expedición con amigos, no so
 - **A la escaladora le asomaba el flequillo por los gorros**, la mochila atravesaba la capa y el pañuelo del lobo flotaba delante del pecho. Se vio en una hoja con todas las prendas puestas en los dos escaladores y en el lobo.
 - **El espejo de la tienda no reflejaba nada** desde la decisión 115 (era una placa oscura), el cartel de abajo tapaba la lista y, en el móvil, tapaba justo lo que te probabas. Se vio en las capturas.
 - **`prueba-grupo` falló una vez de cuatro**: tras el corte de Beto, Carla tardó más de un minuto en seguir a Ana a París (llegó sola). No se ha repetido ni se sabe la causa. La prueba apunta ahora cuándo se entera, cuándo sale y cuándo llega, por si vuelve.
+- **En el programa de Windows, mover la barra del tráiler lo devolvía al principio**: servía los archivos enteros y el vídeo se pide a trozos. Se vio al probarlo en los cuatro sitios; ahora manda el trozo que le piden.
 
 ## Lo que queda
 

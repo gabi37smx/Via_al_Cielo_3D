@@ -494,8 +494,9 @@ body {
   display: none;
 }
 
-/* Los ajustes (decisión 076): en el menú, el botón ocupa la fila entera; en el panel, una fila por ajuste. */
-.menu-caja .menu-mas .menu-ajustes {
+/* Los ajustes (decisión 076): en el panel, una fila por ajuste. */
+/* Con siete botones, la tienda ocupa su fila entera (que no quede ninguno suelto). */
+.menu-mas:has(.menu-pantalla:not([hidden])):has(.menu-instalar[hidden]) .menu-tienda {
   grid-column: 1 / -1;
 }
 
@@ -1365,6 +1366,24 @@ body,
   display: none;
 }
 
+/* El tráiler (decisión 139): tan ancho como quepa, sin pasarse de alto. */
+.panel-caja.panel-trailer {
+  width: min(960px, 94vw, calc((100dvh - 170px) * 16 / 9));
+  min-width: min(320px, 94vw);
+}
+
+.panel-video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 8px;
+  background: #000;
+}
+
+.panel-video[hidden] {
+  display: none;
+}
+
 .panel-caja {
   display: flex;
   flex-direction: column;
@@ -1557,6 +1576,10 @@ body,
   .menu-mas {
     grid-template-columns: repeat(4, 1fr);
     gap: 6px;
+  }
+
+  .menu-mas:has(.menu-pantalla:not([hidden])):has(.menu-instalar[hidden]) .menu-tienda {
+    grid-column: auto;
   }
 
   .menu-caja .menu-mas button {
