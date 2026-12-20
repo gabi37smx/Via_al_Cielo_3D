@@ -21,8 +21,9 @@ import { CIMA_ROMA, DESCANSOS_ROMA, INDICE_ROMA, aMundoRoma, puntoEnParada as pu
 import { CIMA_EL_CAIRO, INDICE_EL_CAIRO, PARADAS_EL_CAIRO, aMundoElCairo, puntoEnParada as puntoEnParadaElCairo, zCaraSalientePiramide } from './elCairo.ts';
 import { CIMA_TOKIO, INDICE_TOKIO, PARADAS_TOKIO, aMundoTokio, alturaEnParada as alturaEnParadaTokio, puntoEnParada as puntoEnParadaTokio, zCaraSalientePagoda } from './tokio.ts';
 import { CIMA_RIO, INDICE_RIO, PARADAS_RIO, aMundoRio, puntoEnParada as puntoEnParadaRio, zCaraSalienteCorcovado } from './rio.ts';
+import { CIMA_MARRAKECH, INDICE_MARRAKECH, PARADAS_MARRAKECH, aMundoMarrakech, puntoEnParada as puntoEnParadaMarrakech, zCaraSalienteKoutoubia } from './marrakech.ts';
 import { CIMA_SIDNEY, INDICE_SIDNEY, PARADAS_SIDNEY, aMundoSidney, puntoEnParada as puntoEnParadaSidney, zCaraSalienteOpera } from './sidney.ts';
-import { siguienteObjetivo, siguienteObjetivoColiseo, siguienteObjetivoCorcovado, siguienteObjetivoOpera, siguienteObjetivoPagoda, siguienteObjetivoPiramide, siguienteObjetivoEiffel, siguienteObjetivoEmpire, siguienteObjetivoShard, siguienteObjetivoLadera, siguienteObjetivoPalau, siguienteObjetivoPuerta, type Objetivo } from '../bots/cerebro.ts';
+import { siguienteObjetivo, siguienteObjetivoColiseo, siguienteObjetivoCorcovado, siguienteObjetivoKoutoubia, siguienteObjetivoOpera, siguienteObjetivoPagoda, siguienteObjetivoPiramide, siguienteObjetivoEiffel, siguienteObjetivoEmpire, siguienteObjetivoShard, siguienteObjetivoLadera, siguienteObjetivoPalau, siguienteObjetivoPuerta, type Objetivo } from '../bots/cerebro.ts';
 import { PLATAFORMAS, SOBRE_LA_CARA, caraEiffel, zCaraSaliente } from './eiffel.ts';
 import { aMundoParis } from './paris.ts';
 import { aMundo, alturaEnSaliente, centroSaliente, dCara, ejes, type Ladera, RADIO_COLINA } from './ladera.ts';
@@ -48,7 +49,7 @@ export const NOMBRES_BLOQUES = ['Naturaleza', 'España y París', 'De Londres a 
 export const ESTRELLAS = { alturas: [3.2, 4.6, 6], radio: REGLAS.radioRecoger } as const;
 
 /** Cómo se pasa de una pantalla a la siguiente. */
-export type Transicion = 'ninguna' | 'avioneta' | 'tren' | 'portal' | 'portalLondres' | 'portalNuevaYork' | 'portalRoma' | 'portalElCairo' | 'portalTokio' | 'portalRio' | 'portalSidney';
+export type Transicion = 'ninguna' | 'avioneta' | 'tren' | 'portal' | 'portalLondres' | 'portalNuevaYork' | 'portalRoma' | 'portalElCairo' | 'portalTokio' | 'portalRio' | 'portalSidney' | 'portalMarrakech';
 
 export const PUNTOS_DE_CONTROL = {
   /** Cuántos tramos iguales hace cada pantalla: 4 (3 puntos y la meta), cada 55 m en la montaña y cada 37,5 m en las ciudades (decisión 097). */
@@ -340,7 +341,27 @@ export function crearPantallas(m: Mundo): Pantalla[] {
         ...PARADAS_SIDNEY.slice(0, -1).map((y) => ({ ...aMundoSidney(0, puntoEnParadaSidney(y)), y })),
       ].sort((a, b) => a.y - b.y),
       objetivo: (es, apoyo) => siguienteObjetivoOpera(es, m.opera, apoyo),
-      // De momento la última (Marrakech llegará por el Portal de la terraza).
+      // A Marrakech, por el Portal de la terraza (decisión 144).
+      transicion: 'portalMarrakech',
+    },
+    {
+      indice: INDICE_MARRAKECH,
+      nombre: ESCENARIOS[INDICE_MARRAKECH],
+      lugar: 'marrakech',
+      base: m.koutoubia.base,
+      meta: m.koutoubia.rellano,
+      // Al pie de la Koutoubia, delante de su primer saliente, mirando a ella (+z).
+      salida: (puesto) => ({ ...aMundoMarrakech(m.koutoubia.salientes[0]!.u + lado(puesto), zCaraSalienteKoutoubia(m.koutoubia.salientes[0]!) - 9 - atras(puesto)), y: m.koutoubia.base, orientacion: 0 }),
+      // En la terraza de arriba, justo detrás del borde.
+      puntoDeMeta: { ...aMundoMarrakech(-6, puntoEnParadaMarrakech(CIMA_MARRAKECH)), y: CIMA_MARRAKECH },
+      estrellas: [-12, -6, 0].map((x, i) => ({ ...aMundoMarrakech(x, puntoEnParadaMarrakech(CIMA_MARRAKECH) + 1), y: CIMA_MARRAKECH + ESTRELLAS.alturas[i]! })),
+      // Los salientes y los tres balcones.
+      apoyos: [
+        ...m.koutoubia.salientes.map((s) => ({ ...aMundoMarrakech(s.u, zCaraSalienteKoutoubia(s) - s.fondo / 2), y: s.y })),
+        ...PARADAS_MARRAKECH.slice(0, -1).map((y) => ({ ...aMundoMarrakech(0, puntoEnParadaMarrakech(y)), y })),
+      ].sort((a, b) => a.y - b.y),
+      objetivo: (es, apoyo) => siguienteObjetivoKoutoubia(es, m.koutoubia, apoyo),
+      // De momento la última (Machu Picchu llegará por el Portal de la terraza).
       transicion: 'ninguna',
     },
   ];

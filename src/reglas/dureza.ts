@@ -11,6 +11,8 @@ import { crearEstadoBloques, generarBloques, pasoBloques, sueloSinCaidos, type B
 import { CENTRO_EL_CAIRO } from './elCairoMarco.ts';
 import { INDICE_EL_CAIRO, PARADAS_EL_CAIRO, zCaraSalientePiramide, type Piramide } from './elCairo.ts';
 import { lugarEn } from './madrid.ts';
+import { CENTRO_MARRAKECH } from './marrakechMarco.ts';
+import { INDICE_MARRAKECH, PARADAS_MARRAKECH, zCaraSalienteKoutoubia, type Koutoubia } from './marrakech.ts';
 import { CENTRO_RIO } from './rioMarco.ts';
 import { INDICE_RIO, PARADAS_RIO, zCaraSalienteCorcovado, type Corcovado } from './rio.ts';
 import { CENTRO_SIDNEY } from './sidneyMarco.ts';
@@ -25,7 +27,7 @@ export interface LoDificil {
   grandes: TramoGrande[];
 }
 
-export function generarLoDificil(semilla: number, m: { piramide: Piramide; pagoda: Pagoda; corcovado: Corcovado; opera: Opera }, fragmentos: readonly { x: number; y: number; z: number }[]): LoDificil {
+export function generarLoDificil(semilla: number, m: { piramide: Piramide; pagoda: Pagoda; corcovado: Corcovado; opera: Opera; koutoubia: Koutoubia }, fragmentos: readonly { x: number; y: number; z: number }[]): LoDificil {
   const r: LoDificil = { bloques: [], grandes: [] };
   const poner = (indice: number, centro: { x: number; z: number }, salientes: readonly SalienteCara[], paradas: readonly number[], cara: (s: SalienteCara) => number, detras = cara) => {
     const tramo = tramoGrande(semilla, indice, paradas);
@@ -45,6 +47,7 @@ export function generarLoDificil(semilla: number, m: { piramide: Piramide; pagod
   poner(INDICE_TOKIO, CENTRO_TOKIO, m.pagoda.salientes, PARADAS_TOKIO, zCaraSalientePagoda);
   poner(INDICE_RIO, CENTRO_RIO, m.corcovado.salientes, PARADAS_RIO, zCaraSalienteCorcovado);
   poner(INDICE_SIDNEY, CENTRO_SIDNEY, m.opera.salientes, PARADAS_SIDNEY, zCaraSalienteOpera, zDetrasSalienteOpera);
+  poner(INDICE_MARRAKECH, CENTRO_MARRAKECH, m.koutoubia.salientes, PARADAS_MARRAKECH, zCaraSalienteKoutoubia);
   return r;
 }
 
@@ -60,7 +63,7 @@ export function crearDureza(m: { suelo: Suelo; dificil: LoDificil }): Dureza {
   return { bloques, grande: crearEstadoGrande(m.dificil.grandes), suelo: sueloSinCaidos(m.suelo, bloques) };
 }
 
-const INDICE_DE: Readonly<Record<string, number>> = { elcairo: INDICE_EL_CAIRO, tokio: INDICE_TOKIO, rio: INDICE_RIO, sidney: INDICE_SIDNEY };
+const INDICE_DE: Readonly<Record<string, number>> = { elcairo: INDICE_EL_CAIRO, tokio: INDICE_TOKIO, rio: INDICE_RIO, sidney: INDICE_SIDNEY, marrakech: INDICE_MARRAKECH };
 
 /** Antes de mover al escalador: sus bloques tiemblan, se caen o vuelven. */
 export function antesDeMoverse(d: Dureza, e: Escalador, paso: number): PasoBloques {

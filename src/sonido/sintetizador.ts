@@ -431,6 +431,7 @@ export const DURACION: Record<Sonido, number> = {
   gato: 1.3,
   camello: 1.3,
   canguro: 0.85,
+  mono: 0.8,
   grulla: 1.05,
   tucan: 0.8,
   aullido: 2.4,
@@ -670,6 +671,15 @@ export function tocar(ctx: Contexto, destino: AudioNode, sonido: Sonido, t0: num
     case 'camello':
       // El bramido de un camello (decisión 079): grave, ronco y gorgoteante.
       bramido(ctx, destino, t0, 105 * v, fuerza);
+      break;
+    case 'mono':
+      // Un macaco (decisión 144): tres chillidos que suben («¡uh, uh, AH!») y un chasquido de dientes al final.
+      for (const [d, desde, hasta, dur, vol] of [[0, 520, 700, 0.11, 0.2], [0.16, 600, 860, 0.11, 0.24], [0.33, 900, 1750, 0.2, 0.3]] as const) {
+        tono(ctx, destino, { forma: 'sawtooth', desde: desde * v, hasta: hasta * v, t0: t0 + d, dur, vol: vol * 0.5 * fuerza, ataque: 0.015 });
+        tono(ctx, destino, { forma: 'triangle', desde: desde * v, hasta: hasta * v, t0: t0 + d, dur, vol: vol * fuerza, ataque: 0.015 });
+        soplo(ctx, destino, { filtro: 'bandpass', desde: desde * 2.4 * v, hasta: hasta * 2.4 * v, q: 2.5, t0: t0 + d, dur, vol: 0.2 * fuerza, ataque: 0.01 });
+      }
+      for (const d of [0.58, 0.65]) soplo(ctx, destino, { filtro: 'highpass', desde: 3200, hasta: 2400, q: 0.8, t0: t0 + d, dur: 0.04, vol: 0.22 * fuerza, ataque: 0.002 });
       break;
     case 'canguro':
       // Un canguro (decisión 140): el golpe sordo de las patas contra el suelo, dos veces, y un «¡chj, chj!» ronco, como una tos seca.

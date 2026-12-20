@@ -679,7 +679,7 @@ function crearGuirnaldas(): THREE.Mesh[] {
 }
 
 /** Las hojas de una palmera: arcos que caen, doblados a lo largo. En el origen, a la altura de la copa. */
-function hojasDePalmera(): THREE.BufferGeometry {
+export function hojasDePalmera(): THREE.BufferGeometry {
   const pos: number[] = [];
   const hojas = 11;
   const tramos = 6;

@@ -223,7 +223,7 @@ describe('generarTramo', () => {
     expect(alturaSueloTorre(tramos, 0, 0, 100)).toBe(alturaSuelo(cueva!, 0, 0, 100));
   });
 
-  it('tramoEnAltura: 0 en la cueva, 1 en la grieta, 2 en la ladera (también en la cima), 3 en Valencia, 4 en Madrid, 5 en París, 6 en Londres, 7 en Nueva York, 8 en Roma, 9 en El Cairo, 10 en Tokio, 11 en Río y 12 en Sídney', () => {
+  it('tramoEnAltura: 0 en la cueva, 1 en la grieta, 2 en la ladera (también en la cima), 3 en Valencia, 4 en Madrid, 5 en París, 6 en Londres, 7 en Nueva York, 8 en Roma, 9 en El Cairo, 10 en Tokio, 11 en Río, 12 en Sídney y 13 en Marrakech', () => {
     expect(tramoEnAltura(0)).toBe(0);
     expect(tramoEnAltura(219.9)).toBe(0);
     expect(tramoEnAltura(220)).toBe(1);
@@ -272,7 +272,11 @@ describe('generarTramo', () => {
     expect(tramoEnAltura(5000, 'rio')).toBe(11);
     expect(tramoEnAltura(2010, 'sidney')).toBe(12);
     expect(ESCENARIOS[12]).toBe('Sídney');
-    expect(tramoEnAltura(5000, 'sidney')).toBe(ESCENARIOS.length - 1);
+    // En la terraza de la Ópera aún es Sídney: a Marrakech se va por el Portal (decisión 144).
+    expect(tramoEnAltura(5000, 'sidney')).toBe(12);
+    expect(tramoEnAltura(2160, 'marrakech')).toBe(13);
+    expect(ESCENARIOS[13]).toBe('Marrakech');
+    expect(tramoEnAltura(5000, 'marrakech')).toBe(ESCENARIOS.length - 1);
   });
 
   it('un tramo tiene entre 73 y 110 salientes: ni un paseo ni eterno', () => {

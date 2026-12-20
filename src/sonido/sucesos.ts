@@ -55,6 +55,7 @@ export const SONIDOS = [
   'gato',
   'camello',
   'canguro',
+  'mono',
   'grulla',
   'tucan',
   'aullido',
@@ -93,7 +94,7 @@ export function crearOido(): Oido {
 }
 
 /** La voz de cada animal grande (decisión 141): la de los suyos, con el rugido grave de «bestia». */
-const VOZ_GRANDE = { halconGigante: 'graznido', grullaGigante: 'grulla', tucanGigante: 'tucan', canguroGigante: 'canguro' } as const satisfies Record<EspecieGrande, Sonido>;
+const VOZ_GRANDE = { halconGigante: 'graznido', grullaGigante: 'grulla', tucanGigante: 'tucan', canguroGigante: 'canguro', monoGigante: 'mono' } as const satisfies Record<EspecieGrande, Sonido>;
 
 const limitar = (v: number) => Math.min(Math.max(v, 0), 1);
 
@@ -153,6 +154,10 @@ export function sonidosDelPaso(o: Oido, r: PasoCorredor, e: Escalador, paso: num
     } else if (j.tipo === 'golpe' && j.animal === 'camello') {
       tocar('golpe');
       tocar('camello');
+      tocar('au');
+    } else if (j.tipo === 'golpe' && j.animal === 'mono') {
+      tocar('golpe');
+      tocar('mono');
       tocar('au');
     } else if (j.tipo === 'golpe' && j.animal === 'canguro') {
       tocar('golpe');

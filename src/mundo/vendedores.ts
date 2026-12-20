@@ -35,6 +35,7 @@ const ESTILO: Record<Comida, { aspecto: Aspecto; look: Look; toldo: [string, str
   falafel: { aspecto: 'escalador', look: { ropa: 'ropa-naranja', pantalones: 'pantalones-marron', cabeza: 'cabeza-blanco' }, toldo: ['#f2c14a', '#8a4a22'], frente: 0x8a5a32 },
   dango: { aspecto: 'escaladora', look: { ropa: 'ropa-rosa', pantalones: 'pantalones-negro', cabeza: 'cabeza-negro' }, toldo: ['#f4b8cc', '#ffffff'], frente: 0xc8342c, traje: 'kimono' },
   acai: { aspecto: 'escaladora', look: { ropa: 'ropa-amarillo', pantalones: 'pantalones-verde', cabeza: 'cabeza-negro' }, toldo: ['#ffd23a', '#2f9a4a'], frente: 0x6a2f86, traje: 'carnaval' },
+  tajin: { aspecto: 'escaladora', look: { ropa: 'ropa-naranja', pantalones: 'pantalones-marron', cabeza: 'cabeza-negro' }, toldo: ['#c84838', '#f4dca4'], frente: 0x1f7a6a },
   meatpie: { aspecto: 'escalador', look: { ropa: 'ropa-verde', pantalones: 'pantalones-marron', cabeza: 'cabeza-blanco' }, toldo: ['#f4c83a', '#1f7a4a'], frente: 0x1f6a44 },
 };
 
@@ -151,6 +152,20 @@ function comida(c: Comida): THREE.Group {
         for (let i = 0; i < 4; i++) poner(new THREE.CylinderGeometry(0.03, 0.03, 0.012, 10), 0xfbe8a4, x - 0.07 + i * 0.045, 0.158, 0.045, [0.3, 0, 0]);
         for (let i = 0; i < 8; i++) poner(new THREE.BoxGeometry(0.018, 0.014, 0.018), i % 2 ? 0xc08a44 : 0xe0b468, x - 0.07 + (i % 4) * 0.045, 0.152, -0.03 - Math.floor(i / 4) * 0.03);
         poner(new THREE.SphereGeometry(0.026, 8, 6), 0xd8283c, x + 0.08, 0.15, 0);
+      }
+      break;
+    case 'tajin':
+      // El tajín: la cazuela de barro vidriado con su tapa de cono; una, destapada, con el cuscús, la verdura y los trozos de carne.
+      for (const x of [-0.4, 0.34]) {
+        poner(new THREE.CylinderGeometry(0.2, 0.15, 0.08, 20), 0xb85a30, x, 0.05, 0);
+        poner(new THREE.CylinderGeometry(0.205, 0.205, 0.02, 20), 0x2a7a8a, x, 0.095, 0);
+      }
+      poner(new THREE.ConeGeometry(0.185, 0.3, 20), 0xc8683a, -0.4, 0.255, 0);
+      poner(new THREE.SphereGeometry(0.035, 10, 8), 0x2a7a8a, -0.4, 0.415, 0);
+      poner(new THREE.SphereGeometry(0.17, 16, 8).scale(1, 0.42, 1), 0xf0c860, 0.34, 0.1, 0);
+      for (let i = 0; i < 9; i++) {
+        const a = (i / 9) * Math.PI * 2;
+        poner(new THREE.SphereGeometry(0.034, 7, 5), [0xe8702a, 0x7a3a20, 0x5a9a3a][i % 3]!, 0.34 + Math.cos(a) * 0.1, 0.155, Math.sin(a) * 0.1);
       }
       break;
     case 'meatpie':

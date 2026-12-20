@@ -23,7 +23,7 @@
  */
 import { crearAzar, type Azar } from '../reglas/azar.ts';
 
-export const ESTILOS = ['cueva', 'grieta', 'montana', 'valencia', 'madrid', 'paris', 'londres', 'nuevayork', 'roma', 'elcairo', 'tokio', 'rio', 'sidney'] as const;
+export const ESTILOS = ['cueva', 'grieta', 'montana', 'valencia', 'madrid', 'paris', 'londres', 'nuevayork', 'roma', 'elcairo', 'tokio', 'rio', 'sidney', 'marrakech'] as const;
 export type Estilo = (typeof ESTILOS)[number];
 
 export type Instrumento =
@@ -398,6 +398,31 @@ export const RECETAS: Record<Estilo, Receta> = {
     swing: 0,
     volumenMelodia: 0.42,
   },
+  // Marrakech (decisión 144), de reserva: un modo con la segunda baja y la tercera alta (el de la música andalusí), la guitarra punteada como un laúd sobre un bajo sincopado; en re.
+  marrakech: {
+    bpm: [96, 104],
+    pulsosPorCompas: 4,
+    tonica: 50, // re
+    escala: [0, 1, 4, 5, 7, 8, 10],
+    progresiones: [
+      [[0, 'M'], [1, 'M'], [0, 'M'], [10, 'm'], [0, 'M'], [1, 'M'], [10, 'm'], [0, 'M']],
+      [[0, 'M'], [5, 'm'], [1, 'M'], [0, 'M'], [5, 'm'], [1, 'M'], [10, 'm'], [0, 'M']],
+    ],
+    melodia: 'guitarra',
+    registro: 64,
+    motivos: [
+      [0.5, 0.5, 0.5, 0.5, 1, 1, 0.5, 0.5, 1, 2],
+      [1, 0.5, 0.5, 0.5, 0.5, 1, 2, 2],
+      [1.5, 0.5, 0.5, 0.5, 1, 1, 3],
+    ],
+    bateria: 'latina',
+    bajo: 'sincopado',
+    instrumentoBajo: 'bajo',
+    relleno: 'contratiempo',
+    instrumentoRelleno: 'guitarra',
+    swing: 0,
+    volumenMelodia: 0.45,
+  },
   // Tokio (decisión 128), de reserva: la escala japonesa hirajoshi (cinco notas), el koto (punteado) despacio y con aire, sobre un arpa; en la.
   tokio: {
     bpm: [78, 86],
@@ -734,6 +759,8 @@ export const ARCHIVO_MUSICA: Record<Estilo, string | null> = {
   // Río (decisión 130) y Sídney (140): la canción que Gabi generó para las dos.
   rio: 'musica/rio-sidney.mp3',
   sidney: 'musica/rio-sidney.mp3',
+  // Marrakech (decisión 144): la canción que Gabi generó para Marruecos y Perú, que será la siguiente.
+  marrakech: 'musica/marrakech-machupicchu.mp3',
 };
 
 /** La escena de cada tramo (0 = la cueva…). */

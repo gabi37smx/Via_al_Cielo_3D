@@ -116,13 +116,13 @@ export function crearControlesTactiles(raiz: HTMLElement, op: OpcionesTactil) {
   piolets.setAttribute('aria-label', t('botonPiolets'));
   piolets.hidden = true;
   // Mantenido: la tecla baja al poner el dedo y sube al quitarlo (o al perderlo).
-  const teclaE = (tipo: 'keydown' | 'keyup') => window.dispatchEvent(new KeyboardEvent(tipo, { code: 'KeyE', key: 'KeyE', bubbles: true }));
+  const teclaC = (tipo: 'keydown' | 'keyup') => window.dispatchEvent(new KeyboardEvent(tipo, { code: 'KeyC', key: 'KeyC', bubbles: true }));
   piolets.addEventListener('pointerdown', (e) => {
     e.preventDefault();
     piolets.setPointerCapture(e.pointerId);
-    teclaE('keydown');
+    teclaC('keydown');
   });
-  for (const tipo of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) piolets.addEventListener(tipo, () => teclaE('keyup'));
+  for (const tipo of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) piolets.addEventListener(tipo, () => teclaC('keyup'));
   const arriba = crear('div', 'tactil-arriba');
   const pausa = crear('button', 'tactil-boton tactil-pequeno', '⏸');
   pausa.setAttribute('aria-label', t('pausa'));
@@ -244,7 +244,7 @@ export function crearControlesTactiles(raiz: HTMLElement, op: OpcionesTactil) {
       subirBotonesDePagina(si);
       if (!si) {
         soltarJoystick();
-        teclaE('keyup');
+        teclaC('keyup');
         dedos.clear();
       }
     },
