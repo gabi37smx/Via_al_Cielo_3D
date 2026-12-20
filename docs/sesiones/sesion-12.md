@@ -1,6 +1,6 @@
 # Sesión 12 · La Expedición en grupo
 
-> Empezada el 19-dic-2026 · abierta · etiquetas `v1.5.0`, `v1.6.0` y `v1.7.0` · PR #115 a #125 · decisiones 135 a 143
+> Empezada el 19-dic-2026 · abierta · etiquetas `v1.5.0`, `v1.6.0`, `v1.7.0` y `v1.8.0` · PR #115 a #126 · decisiones 135 a 143
 
 Lo que quedaba del plan de la sesión 11: jugar La Expedición con amigos, no solo en solitario.
 
@@ -20,6 +20,7 @@ Lo que quedaba del plan de la sesión 11: jugar La Expedición con amigos, no so
 - **Versión 1.7.0** (20-dic): lleva el tráiler, Sídney y la dificultad nueva.
 - **Cofres con monedas** (142, idea I19): uno o dos por pantalla, apartados del camino, con 15-25 monedas. Los de la cueva, que eran de adorno, ya dan monedas.
 - **La cuerda y los piolets** (143, idea I20), lo más caro de la tienda y solo para La Expedición: la cuerda te engancha si te caes (3 veces por ciudad) y con los piolets se trepan unos 50 m por la pared, hasta la repisa más cercana, donde se descansan 4 segundos.
+- **Versión 1.8.0** (20-dic): lleva los cofres, la cuerda y los piolets.
 
 ## Comprobaciones
 
@@ -35,7 +36,7 @@ Lo que quedaba del plan de la sesión 11: jugar La Expedición con amigos, no so
 - [x] La dificultad: 21 pruebas nuevas (804 en total), 20 de 20 subidas simuladas en las cuatro pantallas, medido a qué ritmo te alcanza el animal, el lobo probador (8079 partidas a lo loco, ningún bloque atravesado), `prueba-movil`, `medir` (Sídney, la que más: 128 llamadas y 237 000 triángulos), `sonidos`, `npm run build` y capturas.
 - [x] Los cofres: 6 pruebas nuevas (810 en total), `npm run build`, `captura`, `sonidos`, `medir`, `prueba-movil`, `prueba-red -- --corta` y el lobo probador en la cueva. Fotos de los cofres de tres torres.
 - [x] La dificultad en red: `prueba-red` (las 13 etapas) y `prueba-grupo`, todo bien. La primera vez se cortaron porque el PC se quedó sin memoria.
-- [x] La cuerda y los piolets: 23 pruebas nuevas (833 en total), probados desde uno de cada tres salientes de las 13 pantallas, en el navegador (Roma y la cueva) y con el dedo en el móvil simulado; `prueba-movil`, `prueba-grupo`, el lobo probador, `sonidos`, `npm run build` y `captura`, todo bien.
+- [x] La cuerda y los piolets: 23 pruebas nuevas (833 en total), probados desde uno de cada tres salientes de las 13 pantallas, en el navegador (Roma y la cueva) y con el dedo en el móvil simulado; `prueba-movil`, `prueba-grupo`, el lobo probador, `sonidos`, `npm run build` y `captura`, todo bien. Con la 1.8.0, también `prueba-instalable -- --exe`, `prueba-red -- --corta` y `medir`.
 - [ ] Jugarla con personas de verdad.
 
 ## Qué se le pidió a la IA
