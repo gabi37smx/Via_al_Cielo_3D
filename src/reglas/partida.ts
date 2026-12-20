@@ -18,6 +18,7 @@ import { GALLOS, posicionGallo, type Gallo } from './gallos.ts';
 import { CUERVOS, posicionCuervo, type Cuervo } from './cuervos.ts';
 import { GRULLAS, posicionGrulla, type Grulla } from './grullas.ts';
 import { TUCANES, posicionTucan, type Tucan } from './tucanes.ts';
+import { CANGUROS, golpeaCanguro, type Canguro } from './canguros.ts';
 import { RATAS, muerdeRata, type Rata } from './ratas.ts';
 import { GATOS, aranaGato, type Gato } from './gatos.ts';
 import { CAMELLOS, golpeaCamello, type Camello } from './camellos.ts';
@@ -229,7 +230,7 @@ export interface Partida {
 export type Jugada =
   | { tipo: 'fragmento'; id: number; enTramo: number }
   | { tipo: 'vidaExtra'; cantidad: number }
-  | { tipo: 'golpe'; danio: number; animal: 'murcielago' | 'aguila' | 'oso' | 'gallo' | 'cuervo' | 'rata' | 'gato' | 'camello' | 'grulla' | 'tucan' }
+  | { tipo: 'golpe'; danio: number; animal: 'murcielago' | 'aguila' | 'oso' | 'gallo' | 'cuervo' | 'rata' | 'gato' | 'camello' | 'canguro' | 'grulla' | 'tucan' }
   | { tipo: 'caida'; metros: number; danio: number }
   | { tipo: 'rescateCaida'; metros: number }
   | { tipo: 'fin' };
@@ -259,7 +260,9 @@ export interface Peligros {
   grullas?: Grulla[];
   /** Los tucanes de Río (reglas/tucanes.ts); sin ellos, ninguno. */
   tucanes?: Tucan[];
-  /** Lo que se han desviado de su recta a por este jugador las ratas, los gatos y los camellos (su acecho, decisión 112); sin él, ninguno. */
+  /** Los canguros de Sídney (reglas/canguros.ts); sin ellos, ninguno. */
+  canguros?: Canguro[];
+  /** Lo que se han desviado de su recta a por este jugador las ratas, los gatos, los camellos y los canguros (su acecho, decisión 112); sin él, ninguno. */
   desvios?: Desvios;
   /** Las aves que ha espantado el lobo de este jugador (decisión 118): mientras huyen, no golpean. Sin ellas, ninguna. */
   espantadas?: Espantadas;
@@ -484,6 +487,14 @@ export function pasoPartida(p: Partida, s: Situacion, mundo: Peligros, paso: num
     p.invulnerable = REGLAS.invulnerabilidad;
     p.golpes++;
     jugadas.push({ tipo: 'golpe', danio: CAMELLOS.danio, animal: 'camello' });
+  }
+
+  // Canguros (decisión 140): 20, como en el 2D; en el aire no se pasa por encima ni por debajo: hay que pillarles el ritmo.
+  if (p.invulnerable === 0 && mundo.canguros && golpeaCanguro(mundo.canguros, p.tiempo, s.x, s.y, s.z, mundo.desvios)) {
+    danar(p, CANGUROS.danio);
+    p.invulnerable = REGLAS.invulnerabilidad;
+    p.golpes++;
+    jugadas.push({ tipo: 'golpe', danio: CANGUROS.danio, animal: 'canguro' });
   }
 
   if (p.vida <= 0) {

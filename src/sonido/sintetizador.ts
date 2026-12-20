@@ -427,6 +427,7 @@ export const DURACION: Record<Sonido, number> = {
   rata: 0.5,
   gato: 1.3,
   camello: 1.3,
+  canguro: 0.85,
   grulla: 1.05,
   tucan: 0.8,
   aullido: 2.4,
@@ -645,6 +646,17 @@ export function tocar(ctx: Contexto, destino: AudioNode, sonido: Sonido, t0: num
     case 'camello':
       // El bramido de un camello (decisión 079): grave, ronco y gorgoteante.
       bramido(ctx, destino, t0, 105 * v, fuerza);
+      break;
+    case 'canguro':
+      // Un canguro (decisión 140): el golpe sordo de las patas contra el suelo, dos veces, y un «¡chj, chj!» ronco, como una tos seca.
+      for (const d of [0, 0.16]) {
+        tono(ctx, destino, { forma: 'sine', desde: 120 * v, hasta: 48, t0: t0 + d, dur: 0.13, vol: 0.38 * fuerza, ataque: 0.004 });
+        soplo(ctx, destino, { filtro: 'lowpass', desde: 420, hasta: 140, q: 0.8, t0: t0 + d, dur: 0.09, vol: 0.3 * fuerza, ataque: 0.004 });
+      }
+      for (const d of [0.34, 0.54]) {
+        soplo(ctx, destino, { filtro: 'bandpass', desde: 1500 * v, hasta: 760 * v, q: 1.6, t0: t0 + d, dur: 0.15, vol: 0.42 * fuerza, ataque: 0.012 });
+        tono(ctx, destino, { forma: 'sawtooth', desde: 170 * v, hasta: 110 * v, t0: t0 + d, dur: 0.12, vol: 0.09 * fuerza, ataque: 0.01 });
+      }
       break;
     case 'tucan':
       // El «¡crroc, crroc, crroc!» de un tucán (decisión 130): como una rana, tres golpes secos y huecos, con el chasquido del pico delante.

@@ -13,7 +13,7 @@
  *   a este lado, en su jardín, el GRAN BUDA de bronce.
  * - A la izquierda, cerca, el CASTILLO del Palacio Imperial, en su foso; y
  *   detrás, los rascacielos de SHINJUKU: las torres gemelas y la del capullo.
- * - A la derecha, la CÚPULA del estadio y la NORIA, que gira.
+ * - A la derecha, la CÚPULA del estadio.
  * - Detrás del templo pasa el TREN BALA, por su viaducto, cada medio minuto.
  * - Al sur (a la espalda, al subir), la BAHÍA y el PUENTE DEL ARCOÍRIS.
  *
@@ -31,11 +31,10 @@ export const SKYTREE = { x: -270, z: 470, alto: 290 } as const;
 export const TORRE_TOKIO = { x: 165, z: 400, alto: 165, medio: 24 } as const;
 /** El río: su orilla de este lado (x) y su ancho; y el puente rojo (z). */
 export const SUMIDA = { x: -230, ancho: 80, puente: 40 } as const;
-/** El castillo (medio lado del foso), Shinjuku, la cúpula, la noria, el de la llama, el Buda, el viaducto (z) y la bahía (hasta qué z y dónde está el puente). */
+/** El castillo (medio lado del foso), Shinjuku, la cúpula, el de la llama, el Buda, el viaducto (z) y la bahía (hasta qué z y dónde está el puente). */
 export const CASTILLO = { x: 245, z: 285, foso: 76 } as const;
 export const SHINJUKU = { x: 430, z: 330 } as const;
 export const CUPULA = { x: -140, z: 325, radio: 44 } as const;
-export const NORIA = { x: -62, z: 290, radio: 30 } as const;
 export const LLAMA = { x: -352, z: -20 } as const;
 export const BUDA = { x: -188, z: 70 } as const;
 export const VIADUCTO = { z: 178, alto: 10, medio: 5 } as const;
@@ -48,7 +47,7 @@ export function ocupadoPorVistasTokio(x: number, z: number): boolean {
   if (Math.hypot(x - TORRE_TOKIO.x, z - TORRE_TOKIO.z) < 46) return true;
   const cerca = (s: { x: number; z: number }, r: number) => Math.hypot(x - s.x, z - s.z) < r;
   if (Math.max(Math.abs(x - CASTILLO.x), Math.abs(z - CASTILLO.z)) < CASTILLO.foso + 26) return true;
-  if (cerca(SHINJUKU, 75) || cerca(CUPULA, CUPULA.radio + 28) || cerca(NORIA, 48) || cerca(LLAMA, 48) || cerca(BUDA, 45)) return true;
+  if (cerca(SHINJUKU, 75) || cerca(CUPULA, CUPULA.radio + 28) || cerca(LLAMA, 48) || cerca(BUDA, 45)) return true;
   if (z < BAHIA.z + 24 || Math.abs(z - VIADUCTO.z) < VIADUCTO.medio + 22) return true;
   return Math.abs(z - SUMIDA.puente) < 14 && x < SUMIDA.x + 60 && x > SUMIDA.x - SUMIDA.ancho - 60;
 }
@@ -301,35 +300,6 @@ function crearCupula(): THREE.Mesh[] {
   ];
 }
 
-/** La rueda de la noria (gira) y sus patas. */
-function crearNoria(): { rueda: THREE.Mesh; patas: THREE.Mesh } {
-  const { x, z, radio } = NORIA;
-  const cy = radio + 8;
-  const aros: THREE.Mesh[] = [];
-  const blanco: THREE.BufferGeometry[] = [];
-  for (const s of [-1, 1]) {
-    blanco.push(new THREE.TorusGeometry(radio, 0.5, 5, 40).translate(0, 0, s * 2), new THREE.TorusGeometry(radio * 0.55, 0.3, 4, 30).translate(0, 0, s * 2));
-    for (let k = 0; k < 16; k++) {
-      const a = (k / 16) * Math.PI * 2;
-      blanco.push(barra([0, 0, s * 2], [Math.cos(a) * radio, Math.sin(a) * radio, s * 2], 0.2));
-    }
-  }
-  blanco.push(new THREE.CylinderGeometry(1.6, 1.6, 8, 12).rotateX(Math.PI / 2));
-  aros.push(new THREE.Mesh(juntar(blanco), mate(0xf8f0f4)));
-  [0xe84a5a, 0xf2b840, 0x4aa8c8, 0x7ac080].forEach((c, i) => {
-    const cabinas: THREE.BufferGeometry[] = [];
-    for (let k = i; k < 16; k += 4) {
-      const a = (k / 16) * Math.PI * 2;
-      cabinas.push(new THREE.SphereGeometry(1.9, 8, 6).translate(Math.cos(a) * radio, Math.sin(a) * radio, 0));
-    }
-    aros.push(new THREE.Mesh(juntar(cabinas), mate(c)));
-  });
-  const rueda = fundir(aros);
-  rueda.position.set(x, cy, z);
-  const patas = new THREE.Mesh(juntar([-1, 1].flatMap((s) => [-1, 1].map((l) => barra([x + l * 15, 0, z + s * 7], [x, cy, z + s * 3.6], 0.9)))), mate(0xe0d8e0));
-  return { rueda, patas };
-}
-
 /** Al otro lado del río: la torre dorada con su espuma y el edificio negro de la llama. */
 function crearLlama(): THREE.Mesh[] {
   const { x, z } = LLAMA;
@@ -434,21 +404,19 @@ function crearPuenteArcoiris(): THREE.Mesh[] {
 /** El tren bala: cada cuánto pasa (s), a qué velocidad (m/s) y desde qué x entra (m). */
 const PASO_TREN = { cada: 30, rapidez: 75, desde: 900 } as const;
 
-/** Todas las vistas, en el marco de Tokio. `actualizar(t)`: la noria gira y el tren bala pasa, una vez hacia cada lado. */
+/** Todas las vistas, en el marco de Tokio. `actualizar(t)`: el tren bala pasa, una vez hacia cada lado. */
 export function crearVistasTokio(): { grupo: THREE.Group; actualizar(t: number): void } {
   const grupo = new THREE.Group();
   grupo.name = 'vistas-tokio';
-  const { rueda, patas } = crearNoria();
   const tren = crearTrenBala();
   // El agua: el río, la bahía y el foso (cada una en su sitio, sin pisarse), por encima del suelo sin parpadear.
   const C = CASTILLO;
   const x0 = SUMIDA.x - SUMIDA.ancho;
   const agua = new THREE.Mesh(juntar([plano(x0, SUMIDA.x, BAHIA.z, 1000, 0.12), plano(-1000, 1000, -1000, BAHIA.z, 0.12), plano(C.x - C.foso, C.x + C.foso, C.z - C.foso, C.z + C.foso, 0.12)]), encimaDe(mate(0x9cc0ea, { roughness: 0.35 }), 2));
-  grupo.add(crearFuji(), agua, fundir([...crearSkytree(), ...crearTorreTokio(), ...crearSumida(), ...crearCastillo(), ...crearShinjuku(), ...crearCupula(), patas, ...crearLlama(), ...crearBuda(), crearViaducto(), ...crearPuenteArcoiris()]), rueda, tren);
+  grupo.add(crearFuji(), agua, fundir([...crearSkytree(), ...crearTorreTokio(), ...crearSumida(), ...crearCastillo(), ...crearShinjuku(), ...crearCupula(), ...crearLlama(), ...crearBuda(), crearViaducto(), ...crearPuenteArcoiris()]), tren);
   return {
     grupo,
     actualizar(t) {
-      rueda.rotation.z = t * 0.06;
       const vuelta = Math.floor(t / PASO_TREN.cada);
       const sentido = vuelta % 2 === 0 ? 1 : -1;
       const x = -PASO_TREN.desde + PASO_TREN.rapidez * (t - vuelta * PASO_TREN.cada);

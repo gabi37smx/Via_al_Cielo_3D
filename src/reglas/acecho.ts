@@ -4,7 +4,7 @@
  * tú no te quitan vida. Deberían ir todos a por ti cuando pasas cerca, no en
  * plan horda: las ratas, pasas al lado y como si nada; los gatos, igual»).
  *
- * Las ratas, los gatos y los camellos siguen yendo y viniendo por su recta
+ * Las ratas, los gatos, los camellos y los canguros siguen yendo y viniendo por su recta
  * (salen de la semilla y del tiempo: en una sala todos los ven igual). Encima
  * de eso, cada jugador lleva su ACECHO: un desvío de cada animal respecto a
  * su recta.
@@ -39,6 +39,8 @@ export const ACECHO = {
   rata: { vista: 7, pierde: 11, rapidez: 5, alcance: 9, dura: 4, espera: 4 },
   gato: { vista: 7, pierde: 11, rapidez: 5.5, alcance: 9, dura: 3.5, espera: 4 },
   camello: { vista: 8, pierde: 12, rapidez: 3, alcance: 10, dura: 5, espera: 5 },
+  /** (decisión 140) Solo en el aire, en el brinco: agazapado no avanza (`maneraCanguro`). */
+  canguro: { vista: 8, pierde: 12, rapidez: 5, alcance: 9, dura: 5, espera: 5 },
   /** Hasta qué desnivel (m) te ve: en otra terraza u otra cornisa, no. */
   desnivel: 0.6,
 } as const satisfies Record<string, ManeraDeAcechar | number>;

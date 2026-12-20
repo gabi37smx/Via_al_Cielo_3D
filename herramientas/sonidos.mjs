@@ -118,12 +118,15 @@ try {
         archivos.push({ archivo: a, segundos: 0, pico: '-', rms: '-', problema: `NO CARGA (${e instanceof Error ? e.message : e})` });
       }
     }
-    return { frecuencia, salida, archivos };
+    // Las muestras se quedan en la página y se piden de una en una: todas juntas (una canción por ciudad) ya no caben de una vez.
+    window.__muestras = salida.map((g) => g.muestras);
+    return { frecuencia, salida: salida.map(({ nombre, duracion }) => ({ nombre, duracion })), archivos };
   });
 
   await mkdir(carpeta, { recursive: true });
   const filas = [];
-  for (const g of grabaciones.salida) {
+  for (const [i, datos] of grabaciones.salida.entries()) {
+    const g = { ...datos, muestras: await pagina.evaluate((k) => window.__muestras[k], i) };
     const pico = g.muestras.reduce((m, x) => Math.max(m, Math.abs(x)), 0);
     const rms = Math.sqrt(g.muestras.reduce((m, x) => m + x * x, 0) / g.muestras.length);
     // ¿Se apaga antes de acabar la grabación? (si no, el sonido se corta)

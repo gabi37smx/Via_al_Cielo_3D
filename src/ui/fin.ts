@@ -149,7 +149,7 @@ export function crearPantallaFin(raiz: HTMLElement, op: OpcionesFin) {
       raiz.innerHTML = `
         <div class="fin-caja">
           <h1>${victoria ? t('loMasAlto') : t('finDeLaPartida')}</h1>
-          ${victoria ? `<p class="fin-record">${t('cimaDeRio')}</p>` : ''}
+          ${victoria ? `<p class="fin-record">${t('cimaDeSidney')}</p>` : ''}
           ${r.recordNuevo ? `<p class="fin-record">${t('recordNuevo')}</p>` : ''}
           <dl>
             <dt>${t('alturaMaxima')}</dt><dd>${Math.floor(r.altura)} m</dd>

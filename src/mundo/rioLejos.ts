@@ -58,7 +58,7 @@ export function ocupadoPorVistasRio(x: number, z: number): boolean {
   return Math.hypot((x - LAGUNA.x) / (LAGUNA.rx + 24), (z - LAGUNA.z) / (LAGUNA.rz + 24)) < 1;
 }
 
-interface Cerro {
+export interface Cerro {
   x: number;
   z: number;
   radio: number;
@@ -66,7 +66,7 @@ interface Cerro {
 }
 
 /** Un cerro: de laderas redondas (`punta` 2: media bola; más, más empinado), con algo de relieve. De `q0` a `q1` de su alto. */
-function cerro(c: Cerro, punta: number, q0 = 0, q1 = 1, lados = 32): THREE.BufferGeometry {
+export function cerro(c: Cerro, punta: number, q0 = 0, q1 = 1, lados = 32): THREE.BufferGeometry {
   const pisos = 10;
   const pos: number[] = [];
   const p = (i: number, j: number): [number, number, number] => {

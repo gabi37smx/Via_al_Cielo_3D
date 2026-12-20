@@ -3,6 +3,8 @@ import { cabeAnimal, rectaLibre } from './caminos.ts';
 import { RATAS, entornoNuevaYork, generarRatas } from './ratas.ts';
 import { CUERPO_GATO, entornoRoma, generarGatos } from './gatos.ts';
 import { CUERPO_CAMELLO, entornoElCairo, generarCamellos } from './camellos.ts';
+import { CUERPO_CANGURO, entornoSidney, generarCanguros } from './canguros.ts';
+import { generarOpera } from './sidney.ts';
 import { generarEmpire, TAXIS_NUEVA_YORK } from './nuevaYork.ts';
 import { generarColiseo, VESPAS_ROMA } from './roma.ts';
 import { generarPiramide, PALMERAS_EL_CAIRO } from './elCairo.ts';
@@ -23,7 +25,7 @@ describe('por dónde pueden ir los animales que andan (decisión 086)', () => {
   });
 
   for (const semilla of [1, 2, 3, 4, 5]) {
-    it(`semilla ${semilla}: las ratas, los gatos y los camellos van y vienen sin cruzar nada`, () => {
+    it(`semilla ${semilla}: las ratas, los gatos, los camellos y los canguros van y vienen sin cruzar nada`, () => {
       const empire = generarEmpire(semilla);
       const coliseo = generarColiseo(semilla);
       const piramide = generarPiramide(semilla);
@@ -34,6 +36,9 @@ describe('por dónde pueden ir los animales que andan (decisión 086)', () => {
       for (const r of generarRatas(semilla, empire)) expect(rectaLibre(ny, r.desde, r.hasta, r.y, RATAS.cuerpo), `rata ${r.id}`).toBe(true);
       for (const g of generarGatos(semilla, coliseo)) expect(rectaLibre(roma, g.desde, g.hasta, g.y, CUERPO_GATO), `gato ${g.id}`).toBe(true);
       for (const c of generarCamellos(semilla, piramide)) expect(rectaLibre(cairo, c.desde, c.hasta, c.y, CUERPO_CAMELLO), `camello ${c.id}`).toBe(true);
+      const opera = generarOpera(semilla);
+      const sidney = entornoSidney(opera);
+      for (const c of generarCanguros(semilla, opera)) expect(rectaLibre(sidney, c.desde, c.hasta, c.y, CUERPO_CANGURO), `canguro ${c.id}`).toBe(true);
       expect(generarRatas(semilla, empire).length).toBe(16);
     });
   }

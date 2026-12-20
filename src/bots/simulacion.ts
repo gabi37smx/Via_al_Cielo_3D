@@ -20,7 +20,7 @@ import { grosorLadera, grosorPalau, grosorPuerta, grosorTorre } from '../reglas/
 import { INDICE_LADERA, alturaSueloLadera, alturaTechoLadera, conCrampones, generarLadera, limiteMundo, salidaLadera, type Ladera, type Limite } from '../reglas/ladera.ts';
 import { generarFragmentosLadera } from '../reglas/partida.ts';
 import { alturaSuelo, generarTramo, puntoDeSalida } from '../reglas/torre.ts';
-import { crearCerebro, siguienteObjetivoColiseo, siguienteObjetivoCorcovado, siguienteObjetivoPagoda, siguienteObjetivoPiramide, siguienteObjetivoEiffel, siguienteObjetivoEmpire, siguienteObjetivoShard, siguienteObjetivoLadera, siguienteObjetivoPalau, siguienteObjetivoPuerta, type Cerebro } from './cerebro.ts';
+import { crearCerebro, siguienteObjetivoColiseo, siguienteObjetivoCorcovado, siguienteObjetivoOpera, siguienteObjetivoPagoda, siguienteObjetivoPiramide, siguienteObjetivoEiffel, siguienteObjetivoEmpire, siguienteObjetivoShard, siguienteObjetivoLadera, siguienteObjetivoPalau, siguienteObjetivoPuerta, type Cerebro } from './cerebro.ts';
 import { INDICE_PARIS, generarFragmentosEiffel, zCaraSaliente } from '../reglas/eiffel.ts';
 import { generarGallos } from '../reglas/gallos.ts';
 import { INDICE_LONDRES, aMundoLondres, generarFragmentosShard, zCaraSalienteShard } from '../reglas/londres.ts';
@@ -33,6 +33,8 @@ import { INDICE_TOKIO, aMundoTokio, generarFragmentosPagoda, zCaraSalientePagoda
 import { generarGrullas } from '../reglas/grullas.ts';
 import { INDICE_RIO, aMundoRio, generarFragmentosCorcovado, zCaraSalienteCorcovado } from '../reglas/rio.ts';
 import { generarTucanes } from '../reglas/tucanes.ts';
+import { INDICE_SIDNEY, aMundoSidney, generarFragmentosOpera, zCaraSalienteOpera } from '../reglas/sidney.ts';
+import { generarCanguros } from '../reglas/canguros.ts';
 import { INDICE_EL_CAIRO, aMundoElCairo, generarFragmentosPiramide, zCaraSalientePiramide } from '../reglas/elCairo.ts';
 import { generarCamellos } from '../reglas/camellos.ts';
 import { aMundoParis } from '../reglas/paris.ts';
@@ -95,6 +97,25 @@ interface Escenario {
 }
 
 function escenario(semilla: number, indice: number, murcielagos?: number): Escenario {
+  if (indice === INDICE_SIDNEY) {
+    // La Ópera (Sídney): se sale del muelle, delante de la primera vela, con el mundo entero y sus canguros.
+    const m = crearMundo(semilla);
+    const t = m.opera;
+    const s = t.salientes[0]!;
+    return {
+      base: t.base,
+      rellano: t.rellano,
+      suelo: m.suelo,
+      limite: m.limite,
+      peligros: {
+        fragmentos: generarFragmentosOpera(semilla, t, REGLAS.fragmentosPorTramo).map((f) => ({ ...f, ...aMundoSidney(f.x, f.z) })),
+        murcielagos: [],
+        canguros: murcielagos === 0 ? [] : generarCanguros(semilla, t),
+      },
+      salida: aMundoSidney(s.u, zCaraSalienteOpera(s) - 9),
+      cerebro: crearCerebro((es, apoyo) => siguienteObjetivoOpera(es, t, apoyo)),
+    };
+  }
   if (indice === INDICE_RIO) {
     // El Corcovado (Río): se sale del pie de la montaña, delante de la cara sur, con el mundo entero y sus grupitos de tucanes.
     const m = crearMundo(semilla);
