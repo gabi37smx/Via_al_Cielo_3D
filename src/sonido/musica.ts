@@ -23,7 +23,7 @@
  */
 import { crearAzar, type Azar } from '../reglas/azar.ts';
 
-export const ESTILOS = ['cueva', 'grieta', 'montana', 'valencia', 'madrid', 'paris', 'londres', 'nuevayork', 'roma', 'elcairo', 'tokio', 'rio'] as const;
+export const ESTILOS = ['cueva', 'grieta', 'montana', 'valencia', 'madrid', 'paris', 'londres', 'nuevayork', 'roma', 'elcairo', 'tokio', 'rio', 'sidney'] as const;
 export type Estilo = (typeof ESTILOS)[number];
 
 export type Instrumento =
@@ -373,6 +373,31 @@ export const RECETAS: Record<Estilo, Receta> = {
     swing: 0,
     volumenMelodia: 0.42,
   },
+  // Sídney (decisión 140), de reserva: un aire de surf tranquilo, la guitarra a contratiempo y la marimba, con acordes abiertos; en sol.
+  sidney: {
+    bpm: [92, 100],
+    pulsosPorCompas: 4,
+    tonica: 55, // sol
+    escala: [0, 2, 4, 5, 7, 9, 11],
+    progresiones: [
+      [[0, 'M'], [7, 'M'], [9, 'm'], [5, 'M'], [0, 'M'], [7, 'M'], [5, 'M'], [7, 'M']],
+      [[0, 'M'], [4, 'm'], [5, 'M'], [7, 'M'], [9, 'm'], [5, 'M'], [2, 'm'], [7, 'M']],
+    ],
+    melodia: 'marimba',
+    registro: 67,
+    motivos: [
+      [1, 0.5, 0.5, 1, 1, 1.5, 0.5, 2],
+      [0.5, 0.5, 1, 1, 0.5, 0.5, 2, 2],
+      [1.5, 0.5, 1, 1, 1, 1, 2],
+    ],
+    bateria: 'latina',
+    bajo: 'sincopado',
+    instrumentoBajo: 'bajo',
+    relleno: 'contratiempo',
+    instrumentoRelleno: 'guitarra',
+    swing: 0,
+    volumenMelodia: 0.42,
+  },
   // Tokio (decisión 128), de reserva: la escala japonesa hirajoshi (cinco notas), el koto (punteado) despacio y con aire, sobre un arpa; en la.
   tokio: {
     bpm: [78, 86],
@@ -706,8 +731,9 @@ export const ARCHIVO_MUSICA: Record<Estilo, string | null> = {
   // El Cairo y Tokio (decisión 128): la canción que Gabi generó para las dos.
   elcairo: 'musica/elcairo-tokio.mp3',
   tokio: 'musica/elcairo-tokio.mp3',
-  // Río (decisión 130): la canción que Gabi generó para Río y Sídney, que será la siguiente.
+  // Río (decisión 130) y Sídney (140): la canción que Gabi generó para las dos.
   rio: 'musica/rio-sidney.mp3',
+  sidney: 'musica/rio-sidney.mp3',
 };
 
 /** La escena de cada tramo (0 = la cueva…). */

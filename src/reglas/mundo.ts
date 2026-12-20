@@ -28,12 +28,14 @@ import { aMundoTokio, alturaSueloTokio, enTokio, generarFragmentosPagoda, genera
 import { generarGrullas, type Grulla } from './grullas.ts';
 import { alturaSueloRio, aMundoRio, enRio, generarCorcovado, generarFragmentosCorcovado, limiteRio, type Corcovado } from './rio.ts';
 import { generarTucanes, type Tucan } from './tucanes.ts';
+import { alturaSueloSidney, aMundoSidney, enSidney, generarFragmentosOpera, generarOpera, limiteSidney, type Opera } from './sidney.ts';
+import { generarCanguros, type Canguro } from './canguros.ts';
 import { alturaSueloTorre, generarTramo, type Tramo } from './torre.ts';
 import { aMundoValencia, alturaSueloValencia, enValencia, grosorAvionetaValencia, limiteValencia } from './valencia.ts';
 import { obstaculosCima } from './vuelo.ts';
 import { fueraDeObstaculos, grosorObstaculos, sueloObstaculos } from './obstaculos.ts';
 import { adornosDelSuelo, obstaculosCueva } from './adornosCueva.ts';
-import { grosorColiseo, grosorCorcovado, grosorEiffel, grosorEmpire, grosorLadera, grosorPagoda, grosorPalau, grosorPiramide, grosorPuerta, grosorShard, grosorTorre } from './grosores.ts';
+import { grosorColiseo, grosorCorcovado, grosorEiffel, grosorEmpire, grosorLadera, grosorOpera, grosorPagoda, grosorPalau, grosorPiramide, grosorPuerta, grosorShard, grosorTorre } from './grosores.ts';
 
 export interface Mundo {
   semilla: number;
@@ -59,12 +61,14 @@ export interface Mundo {
   pagoda: Pagoda;
   /** La subida del Corcovado (Río, decisión 130). */
   corcovado: Corcovado;
+  /** La subida de la Ópera (Sídney, decisión 140). */
+  opera: Opera;
   /** Dónde se pisa en (x, z) sin pasar de `techo`, en cualquier sitio del mundo (y dónde resbala: solo en el hielo de la montaña). */
   suelo: Suelo;
   /** Por dónde no se puede pasar, en cualquier sitio del mundo. */
   limite: Limite;
-  /** Fragmentos, murciélagos (en el pozo y el Palau), águilas (en la montaña), gallos (en la Torre Eiffel), cuervos (en The Shard), ratas (en Nueva York), gatos (en Roma), camellos (en El Cairo), grullas (en Tokio) y tucanes (en Río). */
-  peligros: Peligros & { aguilas: Aguila[]; gallos: Gallo[]; cuervos: Cuervo[]; ratas: Rata[]; gatos: Gato[]; camellos: Camello[]; grullas: Grulla[]; tucanes: Tucan[] };
+  /** Fragmentos, murciélagos (en el pozo y el Palau), águilas (en la montaña), gallos (en la Torre Eiffel), cuervos (en The Shard), ratas (en Nueva York), gatos (en Roma), camellos (en El Cairo), grullas (en Tokio), tucanes (en Río) y canguros (en Sídney). */
+  peligros: Peligros & { aguilas: Aguila[]; gallos: Gallo[]; cuervos: Cuervo[]; ratas: Rata[]; gatos: Gato[]; camellos: Camello[]; grullas: Grulla[]; tucanes: Tucan[]; canguros: Canguro[] };
 }
 
 export function crearMundo(semilla: number): Mundo {
@@ -79,6 +83,7 @@ export function crearMundo(semilla: number): Mundo {
   const piramide = generarPiramide(semilla);
   const pagoda = generarPagoda(semilla);
   const corcovado = generarCorcovado(semilla);
+  const opera = generarOpera(semilla);
   const limiteLadera = limiteMundo(ladera);
   // La avioneta de la cima, pieza a pieza (decisión 087): sus alas se pisan y no se atraviesan.
   const avioneta = obstaculosCima(ladera);
@@ -113,6 +118,7 @@ export function crearMundo(semilla: number): Mundo {
     piramide,
     pagoda,
     corcovado,
+    opera,
     suelo: Object.assign(
       (x: number, z: number, techo: number) =>
         enMadrid(x, z)
@@ -131,12 +137,14 @@ export function crearMundo(semilla: number): Mundo {
             ? alturaSueloTokio(pagoda, x, z, techo)
           : enRio(x, z)
             ? alturaSueloRio(corcovado, x, z, techo)
+          : enSidney(x, z)
+            ? alturaSueloSidney(opera, x, z, techo)
           : enValencia(x, z)
             ? alturaSueloValencia(x, z, techo, palau)
             : Math.max(alturaSueloTorre(tramos, x, z, techo), alturaSueloLadera(ladera, x, z, techo), sueloAvioneta(x, z, techo)),
       // Solo hay hielo en la montaña: en las ciudades, las cuestas (la rampa del Portal) no resbalan.
       {
-        resbala: (x: number, z: number) => !enMadrid(x, z) && !enValencia(x, z) && !enParis(x, z) && !enLondres(x, z) && !enNuevaYork(x, z) && !enRoma(x, z) && !enElCairo(x, z) && !enTokio(x, z) && !enRio(x, z),
+        resbala: (x: number, z: number) => !enMadrid(x, z) && !enValencia(x, z) && !enParis(x, z) && !enLondres(x, z) && !enNuevaYork(x, z) && !enRoma(x, z) && !enElCairo(x, z) && !enTokio(x, z) && !enRio(x, z) && !enSidney(x, z),
         // El techo del pasillo que sale a la montaña (decisión 132): está en el centro del mundo, lejos de las ciudades.
         techo: (x: number, z: number) => alturaTechoLadera(ladera, x, z),
         // Lo grueso de cada saliente (decisión 084): su canto choca y, saltando por debajo, la cabeza.
@@ -157,13 +165,15 @@ export function crearMundo(semilla: number): Mundo {
                         ? grosorPagoda(pagoda, x, z, arriba)
                       : enRio(x, z)
                         ? grosorCorcovado(corcovado, x, z, arriba)
+                      : enSidney(x, z)
+                        ? grosorOpera(opera, x, z, arriba)
                       : enValencia(x, z)
                         ? grosorPalau(palau, x, z, arriba) || grosorAvionetaValencia(x, z, arriba)
                         : grosorTorre(tramos, x, z, arriba) || grosorLadera(ladera, x, z, arriba) || grosorAvioneta(x, z, arriba),
       },
     ),
     limite: (p, y, a) =>
-      enMadrid(p.x, p.z) ? limiteMadridConPuerta(p, y, a) : enParis(p.x, p.z) ? limiteEiffelMundo(p, y, a) ?? limiteParisConPortal(p, y) : enLondres(p.x, p.z) ? limiteLondres(p, y, a) : enNuevaYork(p.x, p.z) ? limiteNuevaYork(p, y, a) : enRoma(p.x, p.z) ? limiteRoma(p, y, a) : enElCairo(p.x, p.z) ? limiteElCairo(p, y, a) : enTokio(p.x, p.z) ? limiteTokio(p, y, a) : enRio(p.x, p.z) ? limiteRio(p, y, a) : enValencia(p.x, p.z) ? limiteValencia(p, y) : limiteMontana(p, y),
+      enMadrid(p.x, p.z) ? limiteMadridConPuerta(p, y, a) : enParis(p.x, p.z) ? limiteEiffelMundo(p, y, a) ?? limiteParisConPortal(p, y) : enLondres(p.x, p.z) ? limiteLondres(p, y, a) : enNuevaYork(p.x, p.z) ? limiteNuevaYork(p, y, a) : enRoma(p.x, p.z) ? limiteRoma(p, y, a) : enElCairo(p.x, p.z) ? limiteElCairo(p, y, a) : enTokio(p.x, p.z) ? limiteTokio(p, y, a) : enRio(p.x, p.z) ? limiteRio(p, y, a) : enSidney(p.x, p.z) ? limiteSidney(p, y, a) : enValencia(p.x, p.z) ? limiteValencia(p, y) : limiteMontana(p, y),
     peligros: {
       fragmentos: [
         ...tramos.flatMap((t) => generarFragmentos(semilla, t)),
@@ -177,6 +187,7 @@ export function crearMundo(semilla: number): Mundo {
         ...generarFragmentosPiramide(semilla, piramide, REGLAS.fragmentosPorTramo).map((f) => ({ ...f, ...aMundoElCairo(f.x, f.z) })),
         ...generarFragmentosPagoda(semilla, pagoda, REGLAS.fragmentosPorTramo).map((f) => ({ ...f, ...aMundoTokio(f.x, f.z) })),
         ...generarFragmentosCorcovado(semilla, corcovado, REGLAS.fragmentosPorTramo).map((f) => ({ ...f, ...aMundoRio(f.x, f.z) })),
+        ...generarFragmentosOpera(semilla, opera, REGLAS.fragmentosPorTramo).map((f) => ({ ...f, ...aMundoSidney(f.x, f.z) })),
       ],
       // Los de la cueva y la grieta y, en Valencia, los rat penats entre los salientes del Palau.
       murcielagos: [...tramos.flatMap((t) => generarMurcielagos(semilla, t, murcielagosDelTramo(t.indice))), ...generarRatPenats(semilla, palau)],
@@ -196,6 +207,8 @@ export function crearMundo(semilla: number): Mundo {
       grullas: generarGrullas(semilla, pagoda),
       // Y en Río, los tucanes (por la cara del Corcovado).
       tucanes: generarTucanes(semilla, corcovado),
+      // Y en Sídney, los canguros (por el muelle y los miradores de la Ópera).
+      canguros: generarCanguros(semilla, opera),
     },
   };
 }

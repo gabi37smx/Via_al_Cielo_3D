@@ -32,6 +32,8 @@ import { HONDO, KAMINARIMON, NAKAMISE } from './tokio.ts';
 import { aMundoTokio } from './tokioMarco.ts';
 import { ARCOS_LAPA, CARROZA, PILARES_LAPA, TRENCITO } from './rio.ts';
 import { aMundoRio } from './rioMarco.ts';
+import { FARO, FURGONETA, SOCORRISTA } from './sidney.ts';
+import { aMundoSidney } from './sidneyMarco.ts';
 import type { Limite } from './ladera.ts';
 import { CABINAS_LONDRES, PORTAL_LLEGADA_LONDRES } from './londres.ts';
 import { aMundoLondres } from './londresMarco.ts';
@@ -47,7 +49,7 @@ import { aMundoValencia, HEMISFERIC, PISTA_VALENCIA } from './valencia.ts';
 
 export const SELLO = {
   /** Cuántas piezas tiene el Sello (una por pantalla). */
-  piezas: 12,
+  piezas: 13,
   /** A qué altura sobre el suelo flota (m) y a qué distancia del centro del cuerpo se coge. */
   altura: 1,
   radio: 1.2,
@@ -91,10 +93,13 @@ export type PistaSello =
   | 'templo'
   | 'lapa'
   | 'carroza'
-  | 'trencito';
+  | 'trencito'
+  | 'faro'
+  | 'furgoneta'
+  | 'socorrista';
 
 export interface Pieza {
-  /** La pantalla (0-11): también es el número de la pieza. */
+  /** La pantalla (0-12): también es el número de la pieza. */
   pantalla: number;
   x: number;
   y: number;
@@ -197,6 +202,15 @@ const ESCONDITES_CIUDAD: Readonly<Record<number, { aMundo: (x: number, z: number
       ['lapa', PILARES_LAPA[2]!, ARCOS_LAPA.z + ARCOS_LAPA.fondo + 1.4],
       ['carroza', CARROZA.x, CARROZA.z + CARROZA.base.mz + 1.5],
       ['trencito', TRENCITO.x, TRENCITO.z + TRENCITO.ancho / 2 + 1.5],
+    ],
+  },
+  // Sídney: detrás del faro de rayas, de la furgoneta de surf y de la caseta de los socorristas.
+  12: {
+    aMundo: aMundoSidney,
+    sitios: [
+      ['faro', FARO.x, FARO.z + FARO.radio + 1.4],
+      ['furgoneta', FURGONETA.x, FURGONETA.z + FURGONETA.mz + 1.4],
+      ['socorrista', SOCORRISTA.x, SOCORRISTA.z + SOCORRISTA.m + 1.4],
     ],
   },
 };

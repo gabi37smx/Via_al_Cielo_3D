@@ -1,6 +1,7 @@
 /*
  * Lo que CAE del cielo alrededor de la cámara: los PÉTALOS DE CEREZO de Tokio
- * (decisión 128) y el CONFETI de carnaval de Río (decisión 130). Motas que
+ * (decisión 128), el CONFETI de carnaval de Río (decisión 130) y las flores
+ * de JACARANDA de Sídney (decisión 140). Motas que
  * bajan despacio, meciéndose de lado a lado, en una caja que va con la cámara
  * (como la lluvia de Londres: las que salen por un lado vuelven a entrar por
  * el otro). Una sola llamada de dibujo. Solo se ven.
@@ -118,5 +119,27 @@ export function crearConfeti() {
     abajo: 1.1,
     lado: 0.5,
     vaiven: 1,
+  });
+}
+
+/** Las flores moradas de las jacarandas de Sídney: campanitas, pocas y despacio. */
+export function crearFloresJacaranda() {
+  return crearCaida({
+    nombre: 'flores-jacaranda',
+    cuantos: 150,
+    colores: [0xa884e0, 0x8f6ad2, 0xc4a8ee],
+    tam: 0.16,
+    forma(ctx) {
+      ctx.beginPath();
+      ctx.moveTo(13, 3);
+      ctx.lineTo(19, 3);
+      ctx.bezierCurveTo(20, 14, 22, 20, 30, 27);
+      ctx.bezierCurveTo(20, 31, 12, 31, 2, 27);
+      ctx.bezierCurveTo(10, 20, 12, 14, 13, 3);
+      ctx.fill();
+    },
+    abajo: 0.8,
+    lado: 0.9,
+    vaiven: 0.8,
   });
 }

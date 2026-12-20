@@ -29,7 +29,7 @@ Es la versión 3D de [Vía al Cielo](https://gabi37smx.github.io/mi-web/juego.ht
 
 Lo que trajo cada versión: [docs/sesiones/](docs/sesiones/) (la 1.0, en la sesión 8; la 1.1, en la sesión 9; la 1.2, en la sesión 10; la 1.2.1, la 1.2.2, la 1.3 y la 1.4, a mitad de la sesión 11; la 1.5 y la 1.6, en la sesión 12).
 
-**Tecnología:** Vite + TypeScript + Three.js, y Supabase Realtime para la carrera. Las físicas (el suelo y los choques) son lógica propia, sin Rapier (decisión 019; el profesor confirmó que no es obligatorio, decisión 103). Hay 761 pruebas de la lógica con Vitest y pruebas en el navegador con Playwright.
+**Tecnología:** Vite + TypeScript + Three.js, y Supabase Realtime para la carrera. Las físicas (el suelo y los choques) son lógica propia, sin Rapier (decisión 019; el profesor confirmó que no es obligatorio, decisión 103). Hay 783 pruebas de la lógica con Vitest y pruebas en el navegador con Playwright.
 
 ## Probarlo en local
 
@@ -89,7 +89,7 @@ Los demás abren `http://<la IP del ordenador>:4173` (la del cable de clase; las
 | `npm run build` | Comprobar tipos y generar `dist/` para publicar |
 | `npm run captura` | Guardar una captura del juego en `capturas/captura.png` (la primera vez: `npx playwright install chromium`) |
 | `npm run simular` | Simular subidas con el escalador del ordenador (para el equilibrio) |
-| `npm run lobo` | El lobo probador: sube y pasea por las 12 pantallas y escribe en `informes/lobo.md` lo que falla |
+| `npm run lobo` | El lobo probador: sube y pasea por las 13 pantallas y escribe en `informes/lobo.md` lo que falla |
 | `npm run medir` | Lo que cuesta dibujar cada pantalla (llamadas de dibujo, triángulos, ms) |
 | `npm run prueba-red` | La carrera de 10 etapas con dos navegadores automáticos (~12 min) |
 | `npm run prueba-ocho` | Ocho navegadores en una sala, con sus 28 enlaces directos (~2 min) |

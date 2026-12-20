@@ -17,14 +17,14 @@ describe('el progreso de la Expedición (decisión 110)', () => {
     expect(e.piezas).toEqual([0, 2]);
     expect(tienePieza(e, 2)).toBe(true);
     expect(tienePieza(e, 1)).toBe(false);
-    expect(llegarACapitulo(e, 25).alcanzada).toBe(11);
+    expect(llegarACapitulo(e, 25).alcanzada).toBe(12);
   });
 
-  it('el Sello está completo con las 12', () => {
-    let e = llegarACapitulo(nuevaExpedicion(1), 11);
-    for (let i = 0; i < 11; i++) e = encontrarPieza(e, i);
+  it('el Sello está completo con las 13', () => {
+    let e = llegarACapitulo(nuevaExpedicion(1), 12);
+    for (let i = 0; i < 12; i++) e = encontrarPieza(e, i);
     expect(selloCompleto(e)).toBe(false);
-    expect(selloCompleto(encontrarPieza(e, 11))).toBe(true);
+    expect(selloCompleto(encontrarPieza(e, 12))).toBe(true);
   });
 
   it('lo guardado se lee y se limpia; si no vale, no hay Expedición', () => {
@@ -32,7 +32,7 @@ describe('el progreso de la Expedición (decisión 110)', () => {
     expect(leerExpedicion('{roto')).toBeNull();
     expect(leerExpedicion('{"alcanzada":3}')).toBeNull(); // sin torre
     const e = leerExpedicion(JSON.stringify({ semilla: 5, alcanzada: 4.7, piezas: [1, 1, 3, 7, -1, 'x'], completada: true }));
-    // Las piezas de capítulos a los que no se ha llegado, fuera; completada, solo con las 12.
+    // Las piezas de capítulos a los que no se ha llegado, fuera; completada, solo con las 13.
     expect(e).toEqual({ semilla: 5, alcanzada: 4, piezas: [1, 3], completada: false });
   });
 });

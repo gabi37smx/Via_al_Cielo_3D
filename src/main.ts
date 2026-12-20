@@ -64,7 +64,7 @@ import { crearPantallaVuelo } from './ui/vuelo.ts';
 import { crearViaje } from './modos/viaje.ts';
 import { DURACION_VUELO, tocaAvioneta } from './reglas/vuelo.ts';
 import { aLocalValencia, aMundoValencia, enEstacion, enValencia, llegadaValencia } from './reglas/valencia.ts';
-import { GIRO_EL_CAIRO, GIRO_LONDRES, GIRO_MADRID, GIRO_NUEVA_YORK, GIRO_PALAU, GIRO_PARIS, GIRO_RIO, GIRO_ROMA, GIRO_TOKIO, GIRO_VALENCIA, acortarDeLugar, enElExterior, giroEnCiudad, giroEnValencia, giroFueraDe, trepandoParaCamara } from './reglas/vistaCamara.ts';
+import { GIRO_EL_CAIRO, GIRO_LONDRES, GIRO_MADRID, GIRO_NUEVA_YORK, GIRO_PALAU, GIRO_PARIS, GIRO_RIO, GIRO_ROMA, GIRO_SIDNEY, GIRO_TOKIO, GIRO_VALENCIA, acortarDeLugar, enElExterior, giroEnCiudad, giroEnValencia, giroFueraDe, trepandoParaCamara } from './reglas/vistaCamara.ts';
 import { CIMA_PALAU, PALAU, Z_MIRADOR, zInterior } from './reglas/palau.ts';
 import { crearParacaidas } from './mundo/paracaidas.ts';
 import { crearMadrid } from './mundo/madrid.ts';
@@ -84,7 +84,7 @@ import { crearCamellos } from './mundo/camellos.ts';
 import { camelloCerca, posicionCamello } from './reglas/camellos.ts';
 import { crearTokio } from './mundo/tokio.ts';
 import { crearGrullas } from './mundo/grullas.ts';
-import { crearConfeti, crearPetalos } from './mundo/petalos.ts';
+import { crearConfeti, crearFloresJacaranda, crearPetalos } from './mundo/petalos.ts';
 import { grullaCerca } from './reglas/grullas.ts';
 import {
   CIMA_TOKIO,
@@ -117,6 +117,23 @@ import {
   puntoEnParada as puntoEnParadaRio,
   zCaraSalienteCorcovado,
 } from './reglas/rio.ts';
+import { crearSidney } from './mundo/sidney.ts';
+import { crearCanguros } from './mundo/canguros.ts';
+import { canguroCerca, maneraCanguro, posicionCanguro } from './reglas/canguros.ts';
+import {
+  CIMA_SIDNEY,
+  INDICE_SIDNEY,
+  PORTAL_LLEGADA_SIDNEY,
+  PORTAL_MARRAKECH,
+  SUELO_SIDNEY,
+  aLocalSidney,
+  aMarcoDeMarrakech,
+  aMundoSidney,
+  enSidney,
+  llegadaPortalSidney,
+  puntoEnParada as puntoEnParadaSidney,
+  zCaraSalienteOpera,
+} from './reglas/sidney.ts';
 import {
   CIMA_EL_CAIRO,
   INDICE_EL_CAIRO,
@@ -236,6 +253,8 @@ import { traumaDeDanio } from './mundo/temblor.ts';
  *                           con 1860, en su terraza; con &portal=1, en la terraza con los 3 de Tokio: el Portal hacia Río)
  *   ?rio=1                  empieza ya en Río, al pie de la rampa del Portal de llegada (con &altura=1940, subiendo el Corcovado;
  *                           con 2010, a los pies del Cristo; con &portal=1, allí con los 3 de Río: el Portal hacia Sídney)
+ *   ?sidney=1               empieza ya en Sídney, al pie de la rampa del Portal de llegada (con &altura=2090, subiendo la Ópera;
+ *                           con 2160, en su terraza; con &portal=1, allí con los 3 de Sídney: el Portal hacia Marrakech)
  *                           (con &altura=990, ya subiendo la torre; con &altura=1100, en la azotea, junto al Portal)
  */
 const parametros = new URLSearchParams(location.search);
@@ -247,12 +266,12 @@ const ciudad = (nombre: (typeof ESCENARIOS)[number]) => nombreEscenario(ESCENARI
 quitarAtajos(parametros, import.meta.env.DEV);
 // ?portal=1: arriba del todo de la ciudad (sin ciudad, Madrid) con los 3 fragmentos de allí, la llave de su Portal
 // (?madrid=1&portal=1: la azotea de la Puerta de Europa; ?paris=1&portal=1: la terraza de la Torre Eiffel).
-let alturaInicial = Number(parametros.get('altura')) || (parametros.has('portal') ? (parametros.has('rio') ? CIMA_RIO : parametros.has('tokio') ? CIMA_TOKIO : parametros.has('elcairo') ? CIMA_EL_CAIRO : parametros.has('roma') ? CIMA_ROMA : parametros.has('nuevayork') ? CIMA_NUEVA_YORK : parametros.has('londres') ? CIMA_LONDRES : parametros.has('paris') ? CIMA_PARIS : CIMA_PUERTA) : 0);
+let alturaInicial = Number(parametros.get('altura')) || (parametros.has('portal') ? (parametros.has('sidney') ? CIMA_SIDNEY : parametros.has('rio') ? CIMA_RIO : parametros.has('tokio') ? CIMA_TOKIO : parametros.has('elcairo') ? CIMA_EL_CAIRO : parametros.has('roma') ? CIMA_ROMA : parametros.has('nuevayork') ? CIMA_NUEVA_YORK : parametros.has('londres') ? CIMA_LONDRES : parametros.has('paris') ? CIMA_PARIS : CIMA_PUERTA) : 0);
 /**
  * La ciudad en la que se empieza (o null: en la cueva, o a `alturaInicial` en la montaña). Con `npm run dev`, la de
  * la dirección (?paris=1…; ?portal=1 solo, Madrid); en La Expedición, la del capítulo que se juega (decisión 110).
  */
-const CIUDADES_INICIO: readonly Lugar[] = ['rio', 'tokio', 'elcairo', 'roma', 'nuevayork', 'londres', 'paris', 'madrid', 'valencia'];
+const CIUDADES_INICIO: readonly Lugar[] = ['sidney', 'rio', 'tokio', 'elcairo', 'roma', 'nuevayork', 'londres', 'paris', 'madrid', 'valencia'];
 let ciudadInicial: Lugar | null = CIUDADES_INICIO.find((c) => parametros.has(c)) ?? (parametros.has('portal') ? 'madrid' : null);
 const semillaPropia = Number(parametros.get('semilla')) || Math.floor(Math.random() * 1e9);
 const configRed = configuracionRed();
@@ -281,7 +300,7 @@ if (codigoUrl) eleccion = { modo: 'unirse', codigo: codigoUrl, nombre: limpiarNo
 else if (parametros.has('expedicion')) eleccion = { modo: 'expedicion', pantalla: Number(parametros.get('expedicion')) || 0, nueva: false };
 // ?tienda: directo a la tienda (decisión 115).
 else if (parametros.has('tienda')) eleccion = { modo: 'tienda' };
-else if (['semilla', 'altura', 'solo', 'valencia', 'madrid', 'portal', 'paris', 'londres', 'nuevayork', 'roma', 'elcairo', 'tokio', 'rio'].some((p) => parametros.has(p))) eleccion = { modo: 'solo' };
+else if (['semilla', 'altura', 'solo', 'valencia', 'madrid', 'portal', 'paris', 'londres', 'nuevayork', 'roma', 'elcairo', 'tokio', 'rio', 'sidney'].some((p) => parametros.has(p))) eleccion = { modo: 'solo' };
 // Se ha recargado la página estando en una sala a la que se entró desde el menú (decisión 122): de vuelta a ella.
 else if (configRed && vueltaVigente(vueltaDeLaPestana(), Date.now())) {
   const v = vueltaDeLaPestana()!;
@@ -393,7 +412,7 @@ if (sala?.yo.expedicion) {
 }
 /** Dónde empieza cada capítulo de La Expedición: en la cueva, a la altura de la grieta o de la explanada, o en su ciudad. */
 function empezarEnCapitulo(n: number) {
-  const ciudades: (Lugar | null)[] = [null, null, null, 'valencia', 'madrid', 'paris', 'londres', 'nuevayork', 'roma', 'elcairo', 'tokio', 'rio'];
+  const ciudades: (Lugar | null)[] = [null, null, null, 'valencia', 'madrid', 'paris', 'londres', 'nuevayork', 'roma', 'elcairo', 'tokio', 'rio', 'sidney'];
   ciudadInicial = ciudades[n] ?? null;
   alturaInicial = n === 1 || n === 2 ? BASE_PANTALLA[n]! : 0;
 }
@@ -500,7 +519,7 @@ const monedasTorre = generarMonedas(semilla, pantallas, peligros.fragmentos);
 const monedas = crearMonedas(monedasTorre);
 /** Las monedas cogidas en esta partida (al volver a empezar, vuelven todas). */
 let monedasCogidas = new Set<number>();
-// El acecho (decisión 112): las ratas, los gatos y los camellos que te ven salen de su recta a por ti (de uno en uno).
+// El acecho (decisión 112): las ratas, los gatos, los camellos y los canguros que te ven salen de su recta a por ti (de uno en uno).
 // Como los osos, cada jugador el suyo: a los rivales del ordenador les siguen pasando por su recta.
 const acecho = crearAcecho();
 // Las aves que ha espantado el lobo aullando (decisión 118): mientras huyen, no golpean.
@@ -515,6 +534,10 @@ function animalesAcecho(t: number): AnimalAcecho[] {
   for (const r of peligros.ratas) meter(r.id, posicionRata(r, t), ACECHO.rata);
   for (const g of peligros.gatos) meter(g.id, posicionGato(g, t), ACECHO.gato);
   for (const c of peligros.camellos) meter(c.id, posicionCamello(c, t), ACECHO.camello);
+  for (const c of peligros.canguros) {
+    const p = posicionCanguro(c, t);
+    meter(c.id, p, maneraCanguro(p));
+  }
   return lista;
 }
 /** ¿Puede estar un animal en (x, z), a su altura? Su mismo suelo (sin tirarse de una cornisa) y nada que choque. */
@@ -731,7 +754,7 @@ function pasoExpedicion(paso: number) {
   }
   if (!arribaContado && e.enSuelo && subido >= p.meta - 0.5) contarArriba();
 }
-/** En lo más alto (a los pies del Cristo, en Río): con las 12 piezas, el final; si no, cuántas faltan. */
+/** En lo más alto (la terraza de la Ópera, en Sídney): con las 13 piezas, el final; si no, cuántas faltan. */
 function finalExpedicion() {
   if (!expedicion) return;
   if (selloCompleto(expedicion)) {
@@ -744,7 +767,7 @@ function finalExpedicion() {
 }
 /** Ya se había llegado a lo más alto y faltaba esta pieza (bajando a por ella o, en grupo, la encuentra otro): el final. */
 function finalSiToca() {
-  if (expedicion && !expedicion.completada && cimaCorcovadoAlcanzada && selloCompleto(expedicion)) finalExpedicion();
+  if (expedicion && !expedicion.completada && cimaOperaAlcanzada && selloCompleto(expedicion)) finalExpedicion();
 }
 const murcielagos = crearMurcielagos(peligros.murcielagos);
 const aguilas = crearAguilas(peligros.aguilas);
@@ -791,6 +814,10 @@ const petalos = crearPetalos();
 const rio = crearRio(reglasMundo.corcovado);
 const tucanes = crearTucanes(peligros.tucanes);
 const confetiRio = crearConfeti();
+// Sídney (decisión 140): la Ópera y el Harbour Bridge al atardecer, sus canguros y las flores de jacaranda (solo se ven allí).
+const sidney = crearSidney(reglasMundo.opera);
+const canguros = crearCanguros(peligros.canguros);
+const floresSidney = crearFloresJacaranda();
 // Las partículas (decisión 063): polvo, destellos, chispas, confeti y brillos de los Portales.
 const particulas = crearParticulas();
 mundo.escena.add(particulas.objeto);
@@ -807,6 +834,7 @@ function colorPolvo(x: number, y: number, z: number): readonly number[] {
   if (lugar === 'elcairo') return [0xe0bc80, 0xecd09a]; // la arena del desierto
   if (lugar === 'tokio') return [0xd8ccc4, 0xf0c4d0]; // la piedra del templo y los pétalos
   if (lugar === 'rio') return [0xb8a88c, 0x8aa05a]; // la roca y la hierba
+  if (lugar === 'sidney') return [0xe0c8b4, 0xc8b0c8]; // el granito rosado del muelle
   if (y >= BASE_LADERA - 1) return [0xf4f7fa, 0xe6edf4]; // la nieve de la montaña
   return y >= 220 ? [0xa89880, 0xbcae96] : [0x6e6052, 0x84766a];
 }
@@ -824,7 +852,7 @@ const avioneta = crearAvioneta();
 // El tren (decisión 047): uno solo, que espera en Valencia y se queda en Madrid.
 const tren = crearTren();
 // Los fragmentos y los murciélagos, siempre (hay en la montaña y en el Palau: los rat penats).
-mundo.escena.add(...deLaMontana, valencia.grupo, madrid.grupo, paris.grupo, gallos.grupo, londres.grupo, cuervos.grupo, lluvia.objeto, nuevaYork.grupo, ratas.grupo, roma.grupo, gatos.grupo, elCairo.grupo, camellos.grupo, tokio.grupo, grullas.grupo, petalos.objeto, rio.grupo, tucanes.grupo, confetiRio.objeto, avioneta.grupo, tren.grupo, fragmentos.grupo, monedas.grupo, piezaVista.grupo, murcielagos.grupo, banderines.grupo, estrellasCima.grupo);
+mundo.escena.add(...deLaMontana, valencia.grupo, madrid.grupo, paris.grupo, gallos.grupo, londres.grupo, cuervos.grupo, lluvia.objeto, nuevaYork.grupo, ratas.grupo, roma.grupo, gatos.grupo, elCairo.grupo, camellos.grupo, tokio.grupo, grullas.grupo, petalos.objeto, rio.grupo, tucanes.grupo, confetiRio.objeto, sidney.grupo, canguros.grupo, floresSidney.objeto, avioneta.grupo, tren.grupo, fragmentos.grupo, monedas.grupo, piezaVista.grupo, murcielagos.grupo, banderines.grupo, estrellasCima.grupo);
 
 // Aplica un nivel de calidad gráfica a todo lo que dibuja (decisión 106): la escena (resolución y sombras),
 // las partículas, la nieve, la lluvia, los murciélagos (niveles de detalle) y las vistas lejanas de las ciudades.
@@ -841,6 +869,7 @@ function aplicarNivelGrafico(nivel: Nivel) {
   lluvia.cantidad(p.particulas);
   petalos.cantidad(p.particulas);
   confetiRio.cantidad(p.particulas);
+  floresSidney.cantidad(p.particulas);
   murcielagos.calidad(p);
   // En el ordenador, los monumentos se ven también en Baja (decisión 129): son pocas llamadas, y arriba del todo es lo que se mira.
   for (const v of vistasLejanas) v.visible = p.vistasLejanas || !tactil;
@@ -859,7 +888,7 @@ alCambiarAjustes(() => {
  * Enseña la montaña, Valencia, Madrid o París (nunca dos a la vez: están
  * lejos y gastaría). `palau`: en Valencia, junto al costado de la subida.
  */
-type LugarVisible = 'montana' | 'valencia' | 'palau' | 'madrid' | 'paris' | 'londres' | 'nuevayork' | 'roma' | 'elcairo' | 'tokio' | 'rio';
+type LugarVisible = 'montana' | 'valencia' | 'palau' | 'madrid' | 'paris' | 'londres' | 'nuevayork' | 'roma' | 'elcairo' | 'tokio' | 'rio' | 'sidney';
 let lugarVisible: LugarVisible | null = null;
 function verLugar(lugar: LugarVisible) {
   if (lugar === lugarVisible) return;
@@ -875,6 +904,7 @@ function verLugar(lugar: LugarVisible) {
   elCairo.grupo.visible = camellos.grupo.visible = lugar === 'elcairo';
   tokio.grupo.visible = grullas.grupo.visible = lugar === 'tokio';
   rio.grupo.visible = tucanes.grupo.visible = lugar === 'rio';
+  sidney.grupo.visible = canguros.grupo.visible = lugar === 'sidney';
   // Fuera, el sol viene desde detrás de quien mira: a la montaña, al Palau
   // (+x) o, subiéndolo, a su cáscara (+z); si no, la cáscara queda de canto y gris.
   // En Madrid se mira al norte, a las torres (+z).
@@ -892,6 +922,8 @@ function verLugar(lugar: LugarVisible) {
   else if (lugar === 'tokio') mundo.orientarSol(0, 1, 14);
   // En Río, al atardecer: el sol bajo, por la espalda de quien sube (dora la cara sur y el Cristo).
   else if (lugar === 'rio') mundo.orientarSol(0, 1, 12);
+  // En Sídney, el sol se pone al oeste, por detrás y a la izquierda de quien sube: dora un lado de las velas y el otro queda azulado.
+  else if (lugar === 'sidney') mundo.orientarSol(-0.9, 0.43, 11);
   else if (lugar === 'valencia') mundo.orientarSol(1, 0);
   else if (lugar === 'palau' || lugar === 'madrid') mundo.orientarSol(0, 1);
   else mundo.orientarSol(ejesLadera.nx, ejesLadera.nz);
@@ -1058,6 +1090,19 @@ const viajeRio = crearViajePortal({
 });
 /** Segundos desde que se llegó a Río por el Portal (−1: aún no): su Portal se cierra al poco. */
 let tLlegadaRio = -1;
+// El viaje por el Portal de Río a Sídney (decisión 140): el mismo túnel de luz. Sus estados: 'madrid' = aún
+// en Río, 'viajando' y 'paris' = ya en Sídney.
+const viajeSidney = crearViajePortal({
+  pantalla: crearPantallaVuelo(document.querySelector<HTMLElement>('#portal-sidney')!, {
+    titulo: t('rumboSidney'),
+    saltar: t('saltarViaje'),
+    fundido: '#0b2a6b',
+    claseFundido: 'tunel',
+  }),
+  sonar: audio.sonar,
+});
+/** Segundos desde que se llegó a Sídney por el Portal (−1: aún no): su Portal se cierra al poco. */
+let tLlegadaSidney = -1;
 /** El límite del mundo sabiendo qué Portales de salida están abiertos: cerrado, su ojo no se atraviesa (decisión 089). */
 const limiteConPortales: Limite = (p, y) => {
   // El puesto del vendedor (La Expedición, decisión 114) choca: no se atraviesa. Y lo demás también,
@@ -1072,6 +1117,7 @@ const limiteConPortales: Limite = (p, y) => {
     elCairo: faseApertura(tPortalTokio).abierto,
     tokio: faseApertura(tPortalRio).abierto,
     rio: faseApertura(tPortalSidney).abierto,
+    sidney: faseApertura(tPortalMarrakech).abierto,
   });
   return mundo ?? puesto;
 };
@@ -1090,6 +1136,13 @@ let enPortalSidney = false;
 let cimaCorcovadoAlcanzada = false;
 /** Segundos hasta que pueda volver a oírse un tucán que pasa cerca. */
 let esperaTucan = 0;
+/** El Portal hacia Marrakech (decisión 140), en la terraza de la Ópera, en Sídney: como el de Madrid. */
+let tPortalMarrakech = -1;
+let enRampaMarrakech = false;
+let enPortalMarrakech = false;
+let cimaOperaAlcanzada = false;
+/** Segundos hasta que pueda volver a oírse un canguro que pasa cerca. */
+let esperaCanguro = 0;
 /** El Portal hacia Tokio (decisión 079), en la cúspide de la Gran Pirámide: como el de Madrid. */
 let tPortalTokio = -1;
 let enRampaTokio = false;
@@ -1143,6 +1196,7 @@ entrada.alPulsar('Enter', () => {
   viajeElCairo.saltar();
   viajeTokio.saltar();
   viajeRio.saltar();
+  viajeSidney.saltar();
 });
 
 /** Al bajar de la avioneta: junto a la puerta, mirando al Palau, sin crampones. */
@@ -1259,6 +1313,21 @@ function llegarARio() {
   camara.colocar(GIRO_RIO, CONFIG.camara.inclinacionFuera);
   verLugar('rio');
   tLlegadaRio = 0;
+}
+
+/** Al salir del Portal en Sídney: al pie de la rampa del Portal de llegada, en el muelle, entre jacarandas, mirando a la Ópera. */
+function llegarASidney() {
+  const l = llegadaPortalSidney();
+  const w = aMundoSidney(l.x, l.z);
+  const e = jugador.escalador;
+  Object.assign(e, { x: w.x, y: l.y, z: w.z, vx: 0, vy: 0, vz: 0, enSuelo: true, orientacion: l.orientacion });
+  Object.assign(e, { agarre: null, trepar: 0, crampones: false, paracaidas: 'sin' as const, postura: 'quieto' as const });
+  e.alturaMaxima = l.y;
+  jugador.partida.alturaMaxima = Math.max(jugador.partida.alturaMaxima, SUELO_SIDNEY);
+  Object.assign(anterior, { x: w.x, y: l.y, z: w.z });
+  camara.colocar(GIRO_SIDNEY, CONFIG.camara.inclinacionFuera);
+  verLugar('sidney');
+  tLlegadaSidney = 0;
 }
 
 /** Al bajar del tren: en el andén de Madrid, delante de la escalera, mirando hacia ella. */
@@ -1421,7 +1490,7 @@ function salirDeViaje(desde: number) {
 }
 /** El viaje del capítulo `desde` al siguiente. */
 function empezarViaje(desde: number) {
-  const viajes = [viaje, viajeTren, viajePortal, viajeLondres, viajeNuevaYork, viajeRoma, viajeElCairo, viajeTokio, viajeRio];
+  const viajes = [viaje, viajeTren, viajePortal, viajeLondres, viajeNuevaYork, viajeRoma, viajeElCairo, viajeTokio, viajeRio, viajeSidney];
   viajes[desde - 2]?.empezar();
   if (desde >= 4) audio.sonar('portal');
 }
@@ -1522,6 +1591,10 @@ function reiniciar(puestoCarrera?: number) {
   tLlegadaRio = -1;
   tPortalSidney = -1;
   enRampaSidney = enPortalSidney = cimaCorcovadoAlcanzada = false;
+  viajeSidney.reiniciar();
+  tLlegadaSidney = -1;
+  tPortalMarrakech = -1;
+  enRampaMarrakech = enPortalMarrakech = cimaOperaAlcanzada = false;
   tLlegadaElCairo = -1;
   tPortalTokio = -1;
   enRampaTokio = enPortalTokio = cimaPiramideAlcanzada = false;
@@ -1538,7 +1611,26 @@ function reiniciar(puestoCarrera?: number) {
   tPortalRoma = -1;
   enRampaRoma = enPortalRoma = cimaEmpireAlcanzada = false;
   verLugar('montana');
-  if (puestoCarrera === undefined && !salaDeCarrera && ciudadInicial === 'rio') {
+  if (puestoCarrera === undefined && !salaDeCarrera && ciudadInicial === 'sidney') {
+    // Ya en Sídney, recién salido del Portal (como si se hubiera subido todo: el Corcovado, 2010 m).
+    viaje.yaEnValencia();
+    viajeTren.yaEnMadrid();
+    for (const v of [viajePortal, viajeLondres, viajeNuevaYork, viajeRoma, viajeElCairo, viajeTokio, viajeRio, viajeSidney]) v.yaEnParis();
+    llegarASidney();
+    tLlegadaSidney = 99; // su Portal, ya cerrado
+    tramoAlcanzado = tramoEnAltura(SUELO_SIDNEY, 'sidney');
+    cimaAlcanzada = cimaPalauAlcanzada = estacionAlcanzada = cimaPuertaAlcanzada = cimaEiffelAlcanzada = cimaShardAlcanzada = cimaEmpireAlcanzada = cimaColiseoAlcanzada = cimaPiramideAlcanzada = cimaPagodaAlcanzada = cimaCorcovadoAlcanzada = true;
+    // Con ?altura (más de 2010 m): ya subiendo la Ópera, en el primer saliente desde esa altura; con 2160, en su terraza.
+    if (alturaInicial > SUELO_SIDNEY) {
+      const s = sitioEnLaOpera(alturaInicial);
+      Object.assign(e, { ...s, vx: 0, vy: 0, vz: 0, enSuelo: true, alturaMaxima: s.y, orientacion: 0 });
+      Object.assign(anterior, s);
+      jugador.partida.alturaMaxima = s.y;
+      camara.colocar(GIRO_SIDNEY, CONFIG.camara.inclinacionFuera);
+    }
+    // ?sidney=1&portal=1: con los 3 fragmentos de Sídney, la llave del Portal hacia Marrakech.
+    if (parametros.has('portal')) cogerLlaves(INDICE_SIDNEY);
+  } else if (puestoCarrera === undefined && !salaDeCarrera && ciudadInicial === 'rio') {
     // Ya en Río, recién salido del Portal (como si se hubiera subido todo: la pagoda, 1860 m).
     viaje.yaEnValencia();
     viajeTren.yaEnMadrid();
@@ -1748,14 +1840,15 @@ function colocarEnEtapa(p: Pantalla, puestoEtapa: number, nueva: boolean) {
   viaje.acabarYa();
   viajeTren.acabarYa();
   if (p.lugar !== 'montana') viaje.yaEnValencia();
-  if (p.lugar === 'madrid' || p.lugar === 'paris' || p.lugar === 'londres' || p.lugar === 'nuevayork' || p.lugar === 'roma' || p.lugar === 'elcairo' || p.lugar === 'tokio' || p.lugar === 'rio') viajeTren.yaEnMadrid();
-  if (p.lugar === 'paris' || p.lugar === 'londres' || p.lugar === 'nuevayork' || p.lugar === 'roma' || p.lugar === 'elcairo' || p.lugar === 'tokio' || p.lugar === 'rio') viajePortal.yaEnParis();
-  if (p.lugar === 'londres' || p.lugar === 'nuevayork' || p.lugar === 'roma' || p.lugar === 'elcairo' || p.lugar === 'tokio' || p.lugar === 'rio') viajeLondres.yaEnParis();
-  if (p.lugar === 'nuevayork' || p.lugar === 'roma' || p.lugar === 'elcairo' || p.lugar === 'tokio' || p.lugar === 'rio') viajeNuevaYork.yaEnParis();
-  if (p.lugar === 'roma' || p.lugar === 'elcairo' || p.lugar === 'tokio' || p.lugar === 'rio') viajeRoma.yaEnParis();
-  if (p.lugar === 'elcairo' || p.lugar === 'tokio' || p.lugar === 'rio') viajeElCairo.yaEnParis();
-  if (p.lugar === 'tokio' || p.lugar === 'rio') viajeTokio.yaEnParis();
-  if (p.lugar === 'rio') viajeRio.yaEnParis();
+  if (p.lugar === 'madrid' || p.lugar === 'paris' || p.lugar === 'londres' || p.lugar === 'nuevayork' || p.lugar === 'roma' || p.lugar === 'elcairo' || p.lugar === 'tokio' || p.lugar === 'rio' || p.lugar === 'sidney') viajeTren.yaEnMadrid();
+  if (p.lugar === 'paris' || p.lugar === 'londres' || p.lugar === 'nuevayork' || p.lugar === 'roma' || p.lugar === 'elcairo' || p.lugar === 'tokio' || p.lugar === 'rio' || p.lugar === 'sidney') viajePortal.yaEnParis();
+  if (p.lugar === 'londres' || p.lugar === 'nuevayork' || p.lugar === 'roma' || p.lugar === 'elcairo' || p.lugar === 'tokio' || p.lugar === 'rio' || p.lugar === 'sidney') viajeLondres.yaEnParis();
+  if (p.lugar === 'nuevayork' || p.lugar === 'roma' || p.lugar === 'elcairo' || p.lugar === 'tokio' || p.lugar === 'rio' || p.lugar === 'sidney') viajeNuevaYork.yaEnParis();
+  if (p.lugar === 'roma' || p.lugar === 'elcairo' || p.lugar === 'tokio' || p.lugar === 'rio' || p.lugar === 'sidney') viajeRoma.yaEnParis();
+  if (p.lugar === 'elcairo' || p.lugar === 'tokio' || p.lugar === 'rio' || p.lugar === 'sidney') viajeElCairo.yaEnParis();
+  if (p.lugar === 'tokio' || p.lugar === 'rio' || p.lugar === 'sidney') viajeTokio.yaEnParis();
+  if (p.lugar === 'rio' || p.lugar === 'sidney') viajeRio.yaEnParis();
+  if (p.lugar === 'sidney') viajeSidney.yaEnParis();
   jugador.puesto = puestoReal;
   ponerEnEtapa(jugador, p);
   const e = jugador.escalador;
@@ -1769,6 +1862,7 @@ function colocarEnEtapa(p: Pantalla, puestoEtapa: number, nueva: boolean) {
   else if (p.lugar === 'elcairo') camara.colocar(GIRO_EL_CAIRO, CONFIG.camara.inclinacionFuera);
   else if (p.lugar === 'tokio') camara.colocar(GIRO_TOKIO, CONFIG.camara.inclinacionFuera);
   else if (p.lugar === 'rio') camara.colocar(GIRO_RIO, CONFIG.camara.inclinacionFuera);
+  else if (p.lugar === 'sidney') camara.colocar(GIRO_SIDNEY, CONFIG.camara.inclinacionFuera);
   else if (p.lugar === 'valencia') camara.colocar(giroEnValencia(e.x, e.z), CONFIG.camara.inclinacionFuera);
   else if (fuera(e.x, e.z, e.y)) camara.colocar(giroFuera, CONFIG.camara.inclinacionFuera);
   else camara.colocar(giroHaciaPared(e.x, e.z), CONFIG.camara.inclinacion);
@@ -1813,6 +1907,14 @@ function sitioEnElCorcovado(altura: number): { x: number; y: number; z: number }
   if (altura >= CIMA_RIO) return { ...aMundoRio(PORTAL_SIDNEY.x, puntoEnParadaRio(CIMA_RIO)), y: CIMA_RIO };
   const s = t.salientes.find((x) => x.y >= altura) ?? t.salientes[t.salientes.length - 1]!;
   return { ...aMundoRio(s.u, zCaraSalienteCorcovado(s) - s.fondo / 2), y: s.y };
+}
+
+/** En la Ópera: de pie en el primer saliente desde `altura` o, desde 2160, en la terraza, delante de la rampa del Portal hacia Marrakech. */
+function sitioEnLaOpera(altura: number): { x: number; y: number; z: number } {
+  const t = reglasMundo.opera;
+  if (altura >= CIMA_SIDNEY) return { ...aMundoSidney(PORTAL_MARRAKECH.x, puntoEnParadaSidney(CIMA_SIDNEY)), y: CIMA_SIDNEY };
+  const s = t.salientes.find((x) => x.y >= altura) ?? t.salientes[t.salientes.length - 1]!;
+  return { ...aMundoSidney(s.u, zCaraSalienteOpera(s) - s.fondo / 2), y: s.y };
 }
 
 /** En la Gran Pirámide: de pie en el primer saliente desde `altura` o, desde 2200, en la cúspide, delante de la rampa del Portal hacia Tokio. */
@@ -2083,8 +2185,8 @@ const CORCOVADO_SOBRE_MADRID = CIMA_RIO - CIMA_PUERTA;
  * El Portal hacia Sídney, a los pies del Cristo, en Río (decisión 130):
  * como el de Madrid. Jugando solo, se abre al acercarse a su rampa con los 3
  * fragmentos de Río; en la carrera, lo abren los primeros que llegan. Al
- * cruzarlo, de momento, Sídney llegará muy pronto. Y es lo más alto del juego
- * (por ahora): jugando solo, al llegar a la terraza sale «¡Lo más alto!».
+ * cruzarlo, jugando solo, se viaja a Sídney (decisión 140); en la carrera,
+ * Sídney llega con su etapa.
  */
 function portalHaciaSidney(paso: number) {
   const yo = jugador.escalador;
@@ -2096,17 +2198,7 @@ function portalHaciaSidney(paso: number) {
   if (!carrera && !cimaCorcovadoAlcanzada && arriba) {
     cimaCorcovadoAlcanzada = true;
     hud.avisar(t('cimaCorcovado', { metros: CIMA_RIO }), 'bueno');
-    // Lo más alto del juego (por ahora): al poco, la pantalla de «¡Lo más alto!» con el ranking (decisión 070).
-    setTimeout(() => {
-      if (carrera || jugador.partida.terminada || fin.visible) return;
-      // En La Expedición, en vez del ranking, el final de la historia (decisión 110).
-      if (expedicion) return finalExpedicion();
-      pausa.bloquear(true);
-      const p = jugador.partida;
-      const recordNuevo = guardarRecord(p.alturaMaxima);
-      fin.mostrar({ altura: p.alturaMaxima, fragmentos: p.recogidos.length, segundos: p.tiempo, record: leerRecord(), recordNuevo, ranking: rankingDePartida(), victoria: true });
-    }, 3500);
-    hud.avisar(llaves >= LLAVES_PORTAL ? t('subeRampa', { ciudad: ciudad('Río') }) : t('portalCerrado', { destino: t('ciudadSidney'), ciudad: ciudad('Río'), n: llaves }), 'info');
+    hud.avisar(llaves >= LLAVES_PORTAL ? t('subeRampa', { ciudad: ciudad('Río') }) : t('portalCerrado', { destino: ciudad('Sídney'), ciudad: ciudad('Río'), n: llaves }), 'info');
     audio.sonar('victoria');
     confeti();
   }
@@ -2125,10 +2217,69 @@ function portalHaciaSidney(paso: number) {
   enRampaSidney = rampa;
   const dentro = faseApertura(tPortalSidney).abierto && tocaPortal(m.x, yo.y - CORCOVADO_SOBRE_MADRID, m.z);
   if (dentro && !enPortalSidney) {
-    hud.avisar(t('sidneyPronto'), 'info');
-    audio.sonar('estrella');
+    if (!carrera && !jugador.partida.terminada) {
+      salirDeViaje(11);
+    } else {
+      hud.avisar(t('portalProntoCarrera', { destino: ciudad('Sídney') }), 'info');
+      audio.sonar('estrella');
+    }
   }
   enPortalSidney = dentro;
+}
+
+/** Lo que está la terraza de la Ópera por encima de la azotea de Madrid (para usar las reglas de su Portal). */
+const OPERA_SOBRE_MADRID = CIMA_SIDNEY - CIMA_PUERTA;
+
+/**
+ * El Portal hacia Marrakech, en la terraza de la Ópera, en Sídney (decisión 140):
+ * como el de Madrid. Jugando solo, se abre al acercarse a su rampa con los 3
+ * fragmentos de Sídney; en la carrera, lo abren los primeros que llegan. Al
+ * cruzarlo, de momento, Marrakech llegará muy pronto. Y es lo más alto del juego
+ * (por ahora): jugando solo, al llegar a la terraza sale «¡Lo más alto!».
+ */
+function portalHaciaMarrakech(paso: number) {
+  const yo = jugador.escalador;
+  if (!enSidney(yo.x, yo.z)) return;
+  const l = aLocalSidney(yo.x, yo.z);
+  const m = aMarcoDeMarrakech(l.x, l.z);
+  const arriba = yo.enSuelo && yo.y >= CIMA_SIDNEY - 0.01;
+  const llaves = jugador.partida.recogidos.filter((id) => Math.floor(id / 10) === INDICE_SIDNEY).length;
+  if (!carrera && !cimaOperaAlcanzada && arriba) {
+    cimaOperaAlcanzada = true;
+    hud.avisar(t('cimaOpera', { metros: CIMA_SIDNEY }), 'bueno');
+    // Lo más alto del juego (por ahora): al poco, la pantalla de «¡Lo más alto!» con el ranking (decisión 070).
+    setTimeout(() => {
+      if (carrera || jugador.partida.terminada || fin.visible) return;
+      // En La Expedición, en vez del ranking, el final de la historia (decisión 110).
+      if (expedicion) return finalExpedicion();
+      pausa.bloquear(true);
+      const p = jugador.partida;
+      const recordNuevo = guardarRecord(p.alturaMaxima);
+      fin.mostrar({ altura: p.alturaMaxima, fragmentos: p.recogidos.length, segundos: p.tiempo, record: leerRecord(), recordNuevo, ranking: rankingDePartida(), victoria: true });
+    }, 3500);
+    hud.avisar(llaves >= LLAVES_PORTAL ? t('subeRampa', { ciudad: ciudad('Sídney') }) : t('portalCerrado', { destino: t('ciudadMarrakech'), ciudad: ciudad('Sídney'), n: llaves }), 'info');
+    audio.sonar('victoria');
+    confeti();
+  }
+  const rampa = llegaALaRampa(m.x, yo.y - OPERA_SOBRE_MADRID, m.z);
+  const abrenLosDemas = grupo?.portalAbierto(12) || (carrera !== null && carrera.pantallaActual().lugar === 'sidney' && carrera.hayLlegadas());
+  if (tPortalMarrakech >= 0) tPortalMarrakech += paso;
+  else if (abrenLosDemas || (!carrera && rampa && llaves >= LLAVES_PORTAL)) {
+    tPortalMarrakech = 0;
+    if (!carrera) hud.avisar(abrenLosDemas ? t('grupoPortal') : t('portalAbre', { ciudad: ciudad('Sídney') }), 'bueno');
+    grupo?.abrirPortal(12);
+    audio.sonar('portal');
+  } else if (!carrera && rampa && !enRampaMarrakech) {
+    const faltan = LLAVES_PORTAL - llaves;
+    hud.avisar(faltan === 1 ? t('falta1', { ciudad: ciudad('Sídney') }) : t('faltanN', { n: faltan, ciudad: ciudad('Sídney') }), 'malo');
+  }
+  enRampaMarrakech = rampa;
+  const dentro = faseApertura(tPortalMarrakech).abierto && tocaPortal(m.x, yo.y - OPERA_SOBRE_MADRID, m.z);
+  if (dentro && !enPortalMarrakech) {
+    hud.avisar(t('marrakechPronto'), 'info');
+    audio.sonar('estrella');
+  }
+  enPortalMarrakech = dentro;
 }
 
 /**
@@ -2249,6 +2400,14 @@ function brillosDePortales(dt: number) {
     const w = aMundoRio(PORTAL_SIDNEY.x, PORTAL_SIDNEY.z);
     abiertos.push(centro(w.x, w.z, CIMA_RIO));
   }
+  if (sidney.grupo.visible && faseLlegadaParis(tLlegadaSidney).remolino > 0.5) {
+    const w = aMundoSidney(PORTAL_LLEGADA_SIDNEY.x, PORTAL_LLEGADA_SIDNEY.z);
+    abiertos.push(centro(w.x, w.z, SUELO_SIDNEY));
+  }
+  if (sidney.grupo.visible && faseApertura(tPortalMarrakech).remolino > 0.5) {
+    const w = aMundoSidney(PORTAL_MARRAKECH.x, PORTAL_MARRAKECH.z);
+    abiertos.push(centro(w.x, w.z, CIMA_SIDNEY));
+  }
   if (abiertos.length === 0) return;
   brillosPendientes += dt * 40;
   while (brillosPendientes >= 1) {
@@ -2266,7 +2425,7 @@ function brillosDePortales(dt: number) {
  * ellos: `?portal=1` y `juego.cogerLlaves()`. Sin tramo, los de la ciudad
  * en la que se está (Madrid o París).
  */
-function cogerLlaves(tramo = enRio(jugador.escalador.x, jugador.escalador.z) ? INDICE_RIO : enTokio(jugador.escalador.x, jugador.escalador.z) ? INDICE_TOKIO : enElCairo(jugador.escalador.x, jugador.escalador.z) ? INDICE_EL_CAIRO : enRoma(jugador.escalador.x, jugador.escalador.z) ? INDICE_ROMA : enNuevaYork(jugador.escalador.x, jugador.escalador.z) ? INDICE_NUEVA_YORK : enLondres(jugador.escalador.x, jugador.escalador.z) ? INDICE_LONDRES : enParis(jugador.escalador.x, jugador.escalador.z) ? INDICE_PARIS : INDICE_PUERTA) {
+function cogerLlaves(tramo = enSidney(jugador.escalador.x, jugador.escalador.z) ? INDICE_SIDNEY : enRio(jugador.escalador.x, jugador.escalador.z) ? INDICE_RIO : enTokio(jugador.escalador.x, jugador.escalador.z) ? INDICE_TOKIO : enElCairo(jugador.escalador.x, jugador.escalador.z) ? INDICE_EL_CAIRO : enRoma(jugador.escalador.x, jugador.escalador.z) ? INDICE_ROMA : enNuevaYork(jugador.escalador.x, jugador.escalador.z) ? INDICE_NUEVA_YORK : enLondres(jugador.escalador.x, jugador.escalador.z) ? INDICE_LONDRES : enParis(jugador.escalador.x, jugador.escalador.z) ? INDICE_PARIS : INDICE_PUERTA) {
   for (let i = 0; i < LLAVES_PORTAL; i++) {
     const id = tramo * 10 + i;
     if (jugador.partida.recogidos.includes(id)) continue;
@@ -2285,7 +2444,7 @@ function palauOPuerta(altura: number): { x: number; y: number; z: number } {
 
 /** Lo que dura cada viaje entre etapas (s). */
 function duracionViaje(t: Transicion): number {
-  return t === 'avioneta' ? DURACION_VUELO : t === 'tren' ? DURACION_TREN : t === 'portal' || t === 'portalLondres' || t === 'portalNuevaYork' || t === 'portalRoma' || t === 'portalElCairo' || t === 'portalTokio' || t === 'portalRio' ? VIAJE_PORTAL.duracion : 0;
+  return t === 'avioneta' ? DURACION_VUELO : t === 'tren' ? DURACION_TREN : t === 'portal' || t === 'portalLondres' || t === 'portalNuevaYork' || t === 'portalRoma' || t === 'portalElCairo' || t === 'portalTokio' || t === 'portalRio' || t === 'portalSidney' ? VIAJE_PORTAL.duracion : 0;
 }
 
 // 3 · La carrera (solo en una sala), por etapas: sala de espera, cuenta atrás, metas, marcador y viajes.
@@ -2314,6 +2473,7 @@ const carrera = sala && salaDeCarrera
         else if (t === 'portalElCairo') viajeElCairo.empezar();
         else if (t === 'portalTokio') viajeTokio.empezar();
         else if (t === 'portalRio') viajeRio.empezar();
+        else if (t === 'portalSidney') viajeSidney.empezar();
       },
       duracionViaje,
       sonar: (sonido) => {
@@ -2447,10 +2607,10 @@ function atender(j: Jugada) {
       {
         // En Valencia, los murciélagos son rat penats (como en el 2D).
         const enValenciaAhora = enValencia(jugador.escalador.x, jugador.escalador.z);
-        const nombre = { murcielago: enValenciaAhora ? t('ratPenat') : t('murcielago'), aguila: t('aguila'), oso: t('oso'), gallo: t('gallo'), cuervo: t('cuervo'), rata: t('rata'), gato: t('gato'), camello: t('camello'), grulla: t('grulla'), tucan: t('tucan') }[j.animal];
+        const nombre = { murcielago: enValenciaAhora ? t('ratPenat') : t('murcielago'), aguila: t('aguila'), oso: t('oso'), gallo: t('gallo'), cuervo: t('cuervo'), rata: t('rata'), gato: t('gato'), camello: t('camello'), canguro: t('canguro'), grulla: t('grulla'), tucan: t('tucan') }[j.animal];
         hud.avisar(t('golpe', { animal: nombre, danio: j.danio }), 'malo');
         // El que te perseguía se aparta (vuelve a su recta) y tarda en volver a por ti.
-        if (j.animal === 'rata' || j.animal === 'gato' || j.animal === 'camello') golpeoAcecho(acecho, ACECHO[j.animal].espera);
+        if (j.animal === 'rata' || j.animal === 'gato' || j.animal === 'camello' || j.animal === 'canguro') golpeoAcecho(acecho, ACECHO[j.animal].espera);
         particulas.soltar('chispa', jugador.escalador.x, jugador.escalador.y + REGLAS.centroCuerpo, jugador.escalador.z);
       }
       hud.destello();
@@ -2606,11 +2766,21 @@ const bucle = crearBucle({
       carrera?.antesDelPaso(paso);
       return;
     }
+    // Y por el del Corcovado: a mitad de la escena, se pasa a Sídney (decisión 140).
+    if (viajeSidney.viajando()) {
+      entrada.pararCorrer();
+      Object.assign(anterior, { x: jugador.escalador.x, y: jugador.escalador.y, z: jugador.escalador.z });
+      if (m.saltar) viajeSidney.saltar();
+      if (viajeSidney.paso(paso).cambio) llegarASidney();
+      carrera?.antesDelPaso(paso);
+      return;
+    }
     if (tLlegadaParis >= 0) tLlegadaParis += paso;
     if (tLlegadaRoma >= 0) tLlegadaRoma += paso;
     if (tLlegadaElCairo >= 0) tLlegadaElCairo += paso;
     if (tLlegadaTokio >= 0) tLlegadaTokio += paso;
     if (tLlegadaRio >= 0) tLlegadaRio += paso;
+    if (tLlegadaSidney >= 0) tLlegadaSidney += paso;
     if (tLlegadaLondres >= 0) tLlegadaLondres += paso;
     if (tLlegadaNuevaYork >= 0) tLlegadaNuevaYork += paso;
     // La sensibilidad de los ajustes (ratón y dedo) y, si se pide, el eje vertical al revés (decisión 076).
@@ -2740,7 +2910,7 @@ const bucle = crearBucle({
           else {
             ahuyentarAcecho(acecho, PODERES_LOBO.esperaEspantado);
             const m = cazador!.manera;
-            nombre = m === ACECHO.rata ? t('rata') : m === ACECHO.gato ? t('gato') : t('camello');
+            nombre = m === ACECHO.rata ? t('rata') : m === ACECHO.gato ? t('gato') : m === ACECHO.camello ? t('camello') : t('canguro');
           }
           hud.avisar(t('loboAhuyenta', { animal: nombre }), 'bueno');
           recargaLobo = pod.recarga;
@@ -2806,6 +2976,7 @@ const bucle = crearBucle({
       if (ESCENARIOS[enTramo] === 'El Cairo') hud.avisar(t('elCairoLlegada'), 'info');
       if (ESCENARIOS[enTramo] === 'Tokio') hud.avisar(t('tokioLlegada'), 'info');
       if (ESCENARIOS[enTramo] === 'Río') hud.avisar(t('rioLlegada'), 'info');
+      if (ESCENARIOS[enTramo] === 'Sídney') hud.avisar(t('sidneyLlegada'), 'info');
       audio.sonar('tramo');
     }
     // Después de mirar si se ha llegado a otra ciudad: antes, recién llegado, aún parecía estar en la de antes y se repetía el viaje.
@@ -2902,6 +3073,13 @@ const bucle = crearBucle({
     if (esperaTucan === 0 && enRio(yoMadrid.x, yoMadrid.z) && tucanCerca(peligros.tucanes, jugador.partida.tiempo, yoMadrid.x, yoMadrid.y + 1, yoMadrid.z, 6)) {
       audio.sonar('tucan', 0.45);
       esperaTucan = 5;
+    }
+    portalHaciaMarrakech(paso);
+    // Y en Sídney, los canguros que saltan cerca.
+    esperaCanguro = Math.max(esperaCanguro - paso, 0);
+    if (esperaCanguro === 0 && enSidney(yoMadrid.x, yoMadrid.z) && canguroCerca(peligros.canguros, jugador.partida.tiempo, yoMadrid.x, yoMadrid.y, yoMadrid.z, 7)) {
+      audio.sonar('canguro', 0.45);
+      esperaCanguro = 4;
     }
     // Un camello que anda cerca se oye bramar (más flojo que al golpear).
     esperaCamello = Math.max(esperaCamello - paso, 0);
@@ -3024,16 +3202,18 @@ const bucle = crearBucle({
     if (camellos.grupo.visible) camellos.actualizar(segundos, acecho.desvios);
     if (grullas.grupo.visible) grullas.actualizar(segundos, espantadas);
     if (tucanes.grupo.visible) tucanes.actualizar(segundos, espantadas);
+    if (canguros.grupo.visible) canguros.actualizar(segundos, acecho.desvios);
     // Los demás, medio transparentes; al que sigue la cámara, entero (decisión 123).
     rivales.mirar(carrera?.mirandoA(jugador)?.id ?? null);
     rivales.pintar(performance.now(), dtReal);
     const mezcla = mezclaEscenario(pintado.y);
     // Volando por la cima ya se está fuera (el escalador va dentro de la avioneta).
     const exterior = enCiudad || pose ? 1 : mezclaExterior(aLocal(ladera, pintado.x, pintado.z).d, pintado.y, BASE_LADERA);
-    mundo.ambientar(mezcla, exterior, enCiudad ? 1 : 0, lugar === 'paris' ? 1 : 0, lugar === 'londres' ? 1 : 0, lugar === 'nuevayork' ? 1 : 0, lugar === 'roma' ? 1 : 0, lugar === 'elcairo' ? 1 : 0, lugar === 'tokio' ? 1 : 0, lugar === 'rio' ? 1 : 0);
+    mundo.ambientar(mezcla, exterior, enCiudad ? 1 : 0, lugar === 'paris' ? 1 : 0, lugar === 'londres' ? 1 : 0, lugar === 'nuevayork' ? 1 : 0, lugar === 'roma' ? 1 : 0, lugar === 'elcairo' ? 1 : 0, lugar === 'tokio' ? 1 : 0, lugar === 'rio' ? 1 : 0, lugar === 'sidney' ? 1 : 0);
     lluvia.actualizar(dtReal, mundo.camara.position, lugar === 'londres' ? 1 : 0);
     petalos.actualizar(dtReal, mundo.camara.position, lugar === 'tokio' ? 1 : 0);
     confetiRio.actualizar(dtReal, mundo.camara.position, lugar === 'rio' ? 1 : 0);
+    floresSidney.actualizar(dtReal, mundo.camara.position, lugar === 'sidney' ? 1 : 0);
     // Los copos y las rayas del viento: con la ráfaga de ahora, alrededor de la cámara (en Valencia, no).
     const rafaga = rafagaEn(ladera, segundos);
     const soplo = rafaga.intensidad * rafaga.fuerza * rafaga.sentido;
@@ -3047,6 +3227,7 @@ const bucle = crearBucle({
     elCairo.actualizar(mundo.camara.position, performance.now() / 1000, faseLlegadaParis(tLlegadaElCairo), faseApertura(tPortalTokio));
     tokio.actualizar(mundo.camara.position, performance.now() / 1000, faseLlegadaParis(tLlegadaTokio), faseApertura(tPortalRio));
     rio.actualizar(mundo.camara.position, performance.now() / 1000, faseLlegadaParis(tLlegadaRio), faseApertura(tPortalSidney));
+    sidney.actualizar(mundo.camara.position, performance.now() / 1000, faseLlegadaParis(tLlegadaSidney), faseApertura(tPortalMarrakech));
     brillosDePortales(dtReal);
     particulas.actualizar(dtReal, mundo.renderer.domElement.height, mundo.camara);
     ondas.actualizar(dtReal);
@@ -3240,10 +3421,10 @@ if (import.meta.env.DEV) Object.assign(window, {
     colocarCamara(giro: number, inclinacion: number) {
       camara.colocar(giro, inclinacion);
     },
-    /** Pone al escalador junto a un animal del suelo (la `i`-ésima rata, gato o camello), a `lejos` m: para ver cómo es (capturas). */
-    irJuntoA(animal: 'rata' | 'gato' | 'camello', i = 0, lejos = 1.6) {
+    /** Pone al escalador junto a un animal del suelo (la `i`-ésima rata, gato, camello o canguro), a `lejos` m: para ver cómo es (capturas). */
+    irJuntoA(animal: 'rata' | 'gato' | 'camello' | 'canguro', i = 0, lejos = 1.6) {
       const t = jugador.partida.tiempo;
-      const p = animal === 'rata' ? posicionRata(peligros.ratas![i]!, t) : animal === 'gato' ? posicionGato(peligros.gatos![i]!, t) : posicionCamello(peligros.camellos![i]!, t);
+      const p = animal === 'rata' ? posicionRata(peligros.ratas![i]!, t) : animal === 'gato' ? posicionGato(peligros.gatos![i]!, t) : animal === 'canguro' ? posicionCanguro(peligros.canguros[i]!, t) : posicionCamello(peligros.camellos![i]!, t);
       const x = p.x + Math.sin(p.rumbo + Math.PI / 2) * lejos;
       const z = p.z + Math.cos(p.rumbo + Math.PI / 2) * lejos;
       Object.assign(jugador.escalador, { x, y: p.y + 0.05, z, vx: 0, vy: 0, vz: 0, enSuelo: false });
@@ -3370,6 +3551,14 @@ if (import.meta.env.DEV) Object.assign(window, {
     /** El viaje a Río: `madrid` (aún en Tokio), `viajando` o `paris` (ya en Río). */
     get viajeRio() {
       return viajeRio.estado;
+    },
+    /** El viaje por el Portal del Corcovado a Sídney (`desde`: en ese segundo). */
+    viajarASidney(desde = 0) {
+      viajeSidney.empezar(desde);
+    },
+    /** El viaje a Sídney: `madrid` (aún en Río), `viajando` o `paris` (ya en Sídney). */
+    get viajeSidney() {
+      return viajeSidney.estado;
     },
     /** El viaje por el Portal del Empire State a Roma (`desde`: en ese segundo). */
     viajarARoma(desde = 0) {

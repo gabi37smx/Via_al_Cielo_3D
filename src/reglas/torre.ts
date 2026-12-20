@@ -29,7 +29,7 @@ export const METROS_POR_TRAMO = 220;
  * y de allí en tren a Madrid (tren.ts y madrid.ts), el quinto; por el Portal
  * de lo alto de Madrid se llega a París (paris.ts), el sexto.
  */
-export const ESCENARIOS = ['La cueva', 'La grieta', 'Aire libre', 'Valencia', 'Madrid', 'París', 'Londres', 'Nueva York', 'Roma', 'El Cairo', 'Tokio', 'Río'] as const;
+export const ESCENARIOS = ['La cueva', 'La grieta', 'Aire libre', 'Valencia', 'Madrid', 'París', 'Londres', 'Nueva York', 'Roma', 'El Cairo', 'Tokio', 'Río', 'Sídney'] as const;
 
 /** Los tramos de la montaña (cueva, grieta y ladera): de su cima se sigue en avioneta. */
 export const TRAMOS_MONTANA = 3;
@@ -58,7 +58,7 @@ export const BASE_PANTALLA: readonly number[] = ESCENARIOS.map((_, i) => {
 export const CIMA_DEL_JUEGO = BASE_PANTALLA[ESCENARIOS.length - 1]! + altoDePantalla(ESCENARIOS.length - 1);
 
 /** Dónde se está: en la montaña o en una de las ciudades (están lejos unas de otras). */
-export type Lugar = 'montana' | 'valencia' | 'madrid' | 'paris' | 'londres' | 'nuevayork' | 'roma' | 'elcairo' | 'tokio' | 'rio';
+export type Lugar = 'montana' | 'valencia' | 'madrid' | 'paris' | 'londres' | 'nuevayork' | 'roma' | 'elcairo' | 'tokio' | 'rio' | 'sidney';
 
 /** Los tramos de cada sitio (primero y último). */
 const TRAMOS_DE: Record<Lugar, readonly [number, number]> = {
@@ -71,7 +71,8 @@ const TRAMOS_DE: Record<Lugar, readonly [number, number]> = {
   roma: [TRAMOS_MONTANA + 5, TRAMOS_MONTANA + 5],
   elcairo: [TRAMOS_MONTANA + 6, TRAMOS_MONTANA + 6],
   tokio: [TRAMOS_MONTANA + 7, TRAMOS_MONTANA + 7],
-  rio: [TRAMOS_MONTANA + 8, ESCENARIOS.length - 1],
+  rio: [TRAMOS_MONTANA + 8, TRAMOS_MONTANA + 8],
+  sidney: [TRAMOS_MONTANA + 9, ESCENARIOS.length - 1],
 };
 
 /**

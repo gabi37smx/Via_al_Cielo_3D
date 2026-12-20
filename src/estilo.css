@@ -177,7 +177,8 @@ body {
 #portal-roma,
 #portal-elcairo,
 #portal-tokio,
-#portal-rio {
+#portal-rio,
+#portal-sidney {
   position: fixed;
   inset: 0;
   pointer-events: none;
@@ -191,7 +192,8 @@ body {
 #portal-roma[hidden],
 #portal-elcairo[hidden],
 #portal-tokio[hidden],
-#portal-rio[hidden] {
+#portal-rio[hidden],
+#portal-sidney[hidden] {
   display: none;
 }
 
@@ -232,7 +234,8 @@ body {
 #portal-roma.abierto .vuelo-banda,
 #portal-elcairo.abierto .vuelo-banda,
 #portal-tokio.abierto .vuelo-banda,
-#portal-rio.abierto .vuelo-banda {
+#portal-rio.abierto .vuelo-banda,
+#portal-sidney.abierto .vuelo-banda {
   transform: translateY(0);
 }
 

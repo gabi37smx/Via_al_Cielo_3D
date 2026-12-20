@@ -17,6 +17,7 @@ import { esconditesCiudad, sitioDePieza } from '../reglas/sello.ts';
 import { llegadaValencia } from '../reglas/valencia.ts';
 import { aMundoTokio, llegadaPortalTokio } from '../reglas/tokio.ts';
 import { aMundoRio, llegadaPortalRio } from '../reglas/rio.ts';
+import { aMundoSidney, llegadaPortalSidney } from '../reglas/sidney.ts';
 import { crearCompanero, guiarA, pasoCompanero } from './companero.ts';
 
 /** Dónde se aparece al llegar a cada ciudad (en el mundo, con su altura). */
@@ -32,6 +33,7 @@ function llegadas(): Record<number, { x: number; y: number; z: number }> {
     9: w(aMundoElCairo, llegadaPortalElCairo()),
     10: w(aMundoTokio, llegadaPortalTokio()),
     11: w(aMundoRio, llegadaPortalRio()),
+    12: w(aMundoSidney, llegadaPortalSidney()),
   };
 }
 

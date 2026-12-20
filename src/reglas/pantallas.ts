@@ -21,7 +21,8 @@ import { CIMA_ROMA, DESCANSOS_ROMA, INDICE_ROMA, aMundoRoma, puntoEnParada as pu
 import { CIMA_EL_CAIRO, INDICE_EL_CAIRO, PARADAS_EL_CAIRO, aMundoElCairo, puntoEnParada as puntoEnParadaElCairo, zCaraSalientePiramide } from './elCairo.ts';
 import { CIMA_TOKIO, INDICE_TOKIO, PARADAS_TOKIO, aMundoTokio, alturaEnParada as alturaEnParadaTokio, puntoEnParada as puntoEnParadaTokio, zCaraSalientePagoda } from './tokio.ts';
 import { CIMA_RIO, INDICE_RIO, PARADAS_RIO, aMundoRio, puntoEnParada as puntoEnParadaRio, zCaraSalienteCorcovado } from './rio.ts';
-import { siguienteObjetivo, siguienteObjetivoColiseo, siguienteObjetivoCorcovado, siguienteObjetivoPagoda, siguienteObjetivoPiramide, siguienteObjetivoEiffel, siguienteObjetivoEmpire, siguienteObjetivoShard, siguienteObjetivoLadera, siguienteObjetivoPalau, siguienteObjetivoPuerta, type Objetivo } from '../bots/cerebro.ts';
+import { CIMA_SIDNEY, INDICE_SIDNEY, PARADAS_SIDNEY, aMundoSidney, puntoEnParada as puntoEnParadaSidney, zCaraSalienteOpera } from './sidney.ts';
+import { siguienteObjetivo, siguienteObjetivoColiseo, siguienteObjetivoCorcovado, siguienteObjetivoOpera, siguienteObjetivoPagoda, siguienteObjetivoPiramide, siguienteObjetivoEiffel, siguienteObjetivoEmpire, siguienteObjetivoShard, siguienteObjetivoLadera, siguienteObjetivoPalau, siguienteObjetivoPuerta, type Objetivo } from '../bots/cerebro.ts';
 import { PLATAFORMAS, SOBRE_LA_CARA, caraEiffel, zCaraSaliente } from './eiffel.ts';
 import { aMundoParis } from './paris.ts';
 import { aMundo, alturaEnSaliente, centroSaliente, dCara, ejes, type Ladera, RADIO_COLINA } from './ladera.ts';
@@ -47,7 +48,7 @@ export const NOMBRES_BLOQUES = ['Naturaleza', 'España y París', 'De Londres a 
 export const ESTRELLAS = { alturas: [3.2, 4.6, 6], radio: REGLAS.radioRecoger } as const;
 
 /** Cómo se pasa de una pantalla a la siguiente. */
-export type Transicion = 'ninguna' | 'avioneta' | 'tren' | 'portal' | 'portalLondres' | 'portalNuevaYork' | 'portalRoma' | 'portalElCairo' | 'portalTokio' | 'portalRio';
+export type Transicion = 'ninguna' | 'avioneta' | 'tren' | 'portal' | 'portalLondres' | 'portalNuevaYork' | 'portalRoma' | 'portalElCairo' | 'portalTokio' | 'portalRio' | 'portalSidney';
 
 export const PUNTOS_DE_CONTROL = {
   /** Cuántos tramos iguales hace cada pantalla: 4 (3 puntos y la meta), cada 55 m en la montaña y cada 37,5 m en las ciudades (decisión 097). */
@@ -317,7 +318,27 @@ export function crearPantallas(m: Mundo): Pantalla[] {
         ...PARADAS_RIO.slice(0, -1).map((y) => ({ ...aMundoRio(0, puntoEnParadaRio(y)), y })),
       ].sort((a, b) => a.y - b.y),
       objetivo: (es, apoyo) => siguienteObjetivoCorcovado(es, m.corcovado, apoyo),
-      // De momento la última (Sídney llegará por el Portal de la terraza).
+      // A Sídney, por el Portal de la terraza (decisión 140).
+      transicion: 'portalSidney',
+    },
+    {
+      indice: INDICE_SIDNEY,
+      nombre: ESCENARIOS[INDICE_SIDNEY],
+      lugar: 'sidney',
+      base: m.opera.base,
+      meta: m.opera.rellano,
+      // Al pie de la Ópera, delante de su primera vela y de su primer saliente, mirando a ella (+z).
+      salida: (puesto) => ({ ...aMundoSidney(m.opera.salientes[0]!.u + lado(puesto), zCaraSalienteOpera(m.opera.salientes[0]!) - 9 - atras(puesto)), y: m.opera.base, orientacion: 0 }),
+      // En la terraza de arriba, justo detrás del borde.
+      puntoDeMeta: { ...aMundoSidney(6, puntoEnParadaSidney(CIMA_SIDNEY)), y: CIMA_SIDNEY },
+      estrellas: [12, 6, 0].map((x, i) => ({ ...aMundoSidney(x, puntoEnParadaSidney(CIMA_SIDNEY) + 1), y: CIMA_SIDNEY + ESTRELLAS.alturas[i]! })),
+      // Los salientes y los tres miradores.
+      apoyos: [
+        ...m.opera.salientes.map((s) => ({ ...aMundoSidney(s.u, zCaraSalienteOpera(s) - s.fondo / 2), y: s.y })),
+        ...PARADAS_SIDNEY.slice(0, -1).map((y) => ({ ...aMundoSidney(0, puntoEnParadaSidney(y)), y })),
+      ].sort((a, b) => a.y - b.y),
+      objetivo: (es, apoyo) => siguienteObjetivoOpera(es, m.opera, apoyo),
+      // De momento la última (Marrakech llegará por el Portal de la terraza).
       transicion: 'ninguna',
     },
   ];

@@ -19,6 +19,7 @@ import { enRoma } from './romaMarco.ts';
 import { enElCairo } from './elCairoMarco.ts';
 import { enTokio } from './tokioMarco.ts';
 import { enRio } from './rioMarco.ts';
+import { enSidney } from './sidneyMarco.ts';
 import { acortarValencia, aLocalValencia, enValencia } from './valencia.ts';
 import { BASE_PANTALLA, tramoEnAltura } from './torre.ts';
 
@@ -44,6 +45,8 @@ export const GIRO_EL_CAIRO = Math.PI;
 export const GIRO_TOKIO = Math.PI;
 /** En Río, detrás del escalador mirando al norte (hacia +z): el Corcovado. */
 export const GIRO_RIO = Math.PI;
+/** En Sídney, detrás del escalador mirando al norte (hacia +z): la Ópera. */
+export const GIRO_SIDNEY = Math.PI;
 
 /** Fuera, la cámara va detrás del escalador, mirando a la montaña (hacia +N). */
 export function giroFueraDe(l: Ladera): number {
@@ -58,12 +61,12 @@ export function giroEnValencia(x: number, z: number): number {
 
 /** La cámara en una ciudad: en Madrid, mirando a las torres; en París, a la Torre Eiffel; en Londres, a The Shard; en Nueva York, al Empire State; en Roma, al Coliseo; en Valencia, al Palau. */
 export function giroEnCiudad(x: number, z: number): number {
-  return enMadrid(x, z) ? GIRO_MADRID : enParis(x, z) ? GIRO_PARIS : enLondres(x, z) ? GIRO_LONDRES : enNuevaYork(x, z) ? GIRO_NUEVA_YORK : enRoma(x, z) ? GIRO_ROMA : enElCairo(x, z) ? GIRO_EL_CAIRO : enTokio(x, z) ? GIRO_TOKIO : enRio(x, z) ? GIRO_RIO : giroEnValencia(x, z);
+  return enMadrid(x, z) ? GIRO_MADRID : enParis(x, z) ? GIRO_PARIS : enLondres(x, z) ? GIRO_LONDRES : enNuevaYork(x, z) ? GIRO_NUEVA_YORK : enRoma(x, z) ? GIRO_ROMA : enElCairo(x, z) ? GIRO_EL_CAIRO : enTokio(x, z) ? GIRO_TOKIO : enRio(x, z) ? GIRO_RIO : enSidney(x, z) ? GIRO_SIDNEY : giroEnValencia(x, z);
 }
 
 /** ¿Está en el pasillo o fuera? (ahí la cámara mira a la montaña, no a la pared del pozo) */
 export function enElExterior(l: Ladera, x: number, z: number, y: number): boolean {
-  if (enValencia(x, z) || enMadrid(x, z) || enParis(x, z) || enLondres(x, z) || enNuevaYork(x, z) || enRoma(x, z) || enElCairo(x, z) || enTokio(x, z) || enRio(x, z)) return false;
+  if (enValencia(x, z) || enMadrid(x, z) || enParis(x, z) || enLondres(x, z) || enNuevaYork(x, z) || enRoma(x, z) || enElCairo(x, z) || enTokio(x, z) || enRio(x, z) || enSidney(x, z)) return false;
   if (y < BASE_LADERA - 1) return false;
   const { d, u } = aLocal(l, x, z);
   return Math.hypot(x, z) > RADIO_COLINA - 1 || (d > 11 && Math.abs(u) < TUNEL.ancho);
@@ -137,7 +140,7 @@ export function acortarConChoques(m: ChoquesDelMundo, mira: Punto3, c: Punto3, t
  * Qué aparta la cámara de las paredes según el sitio (fuera del pozo): una
  * función de la mira y la cámara que da qué fracción del segmento se puede
  * usar. La montaña tiene lo suyo; París, Londres, Nueva York,
- * Roma, El Cairo, Tokio y Río, lo que choca del mundo (`acortarConChoques`); y Madrid y Valencia, las
+ * Roma, El Cairo, Tokio, Río y Sídney, lo que choca del mundo (`acortarConChoques`); y Madrid y Valencia, las
  * dos cosas: lo suyo (la trinchera y el tren; el Palau) y lo que choca de la plaza (con
  * la cámara más lejos al trepar, decisión 102, el lobo la vio metida en algo).
  */

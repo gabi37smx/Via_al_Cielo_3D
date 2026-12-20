@@ -35,6 +35,7 @@ const ESTILO: Record<Comida, { aspecto: Aspecto; look: Look; toldo: [string, str
   falafel: { aspecto: 'escalador', look: { ropa: 'ropa-naranja', pantalones: 'pantalones-marron', cabeza: 'cabeza-blanco' }, toldo: ['#f2c14a', '#8a4a22'], frente: 0x8a5a32 },
   dango: { aspecto: 'escaladora', look: { ropa: 'ropa-rosa', pantalones: 'pantalones-negro', cabeza: 'cabeza-negro' }, toldo: ['#f4b8cc', '#ffffff'], frente: 0xc8342c, traje: 'kimono' },
   acai: { aspecto: 'escaladora', look: { ropa: 'ropa-amarillo', pantalones: 'pantalones-verde', cabeza: 'cabeza-negro' }, toldo: ['#ffd23a', '#2f9a4a'], frente: 0x6a2f86, traje: 'carnaval' },
+  meatpie: { aspecto: 'escalador', look: { ropa: 'ropa-verde', pantalones: 'pantalones-marron', cabeza: 'cabeza-blanco' }, toldo: ['#f4c83a', '#1f7a4a'], frente: 0x1f6a44 },
 };
 
 /** Una textura de rayas (para el toldo). */
@@ -150,6 +151,16 @@ function comida(c: Comida): THREE.Group {
         for (let i = 0; i < 4; i++) poner(new THREE.CylinderGeometry(0.03, 0.03, 0.012, 10), 0xfbe8a4, x - 0.07 + i * 0.045, 0.158, 0.045, [0.3, 0, 0]);
         for (let i = 0; i < 8; i++) poner(new THREE.BoxGeometry(0.018, 0.014, 0.018), i % 2 ? 0xc08a44 : 0xe0b468, x - 0.07 + (i % 4) * 0.045, 0.152, -0.03 - Math.floor(i / 4) * 0.03);
         poner(new THREE.SphereGeometry(0.026, 8, 6), 0xd8283c, x + 0.08, 0.15, 0);
+      }
+      break;
+    case 'meatpie':
+      // El pastelito redondo de carne, con su tapa dorada de borde rizado y un buen chorro de kétchup encima.
+      for (const x of [-0.35, 0.3]) {
+        plato(x);
+        poner(new THREE.CylinderGeometry(0.13, 0.1, 0.07, 18), 0xd89a4a, x, 0.06, 0);
+        poner(new THREE.CylinderGeometry(0.12, 0.13, 0.022, 18), 0xe8b25c, x, 0.105, 0);
+        for (let i = 0; i < 14; i++) poner(new THREE.SphereGeometry(0.017, 6, 5), 0xc88838, x + Math.cos((i / 14) * Math.PI * 2) * 0.125, 0.1, Math.sin((i / 14) * Math.PI * 2) * 0.125);
+        poner(new THREE.SphereGeometry(0.06, 12, 6).scale(1, 0.28, 1), 0xc8201c, x, 0.118, 0);
       }
       break;
   }

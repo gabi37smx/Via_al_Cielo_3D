@@ -1,6 +1,6 @@
 # Sesión 12 · La Expedición en grupo
 
-> Empezada el 19-dic-2026 · abierta · etiquetas `v1.5.0` y `v1.6.0` · PR #115 a #119 · decisiones 135 a 138
+> Empezada el 19-dic-2026 · abierta · etiquetas `v1.5.0` y `v1.6.0` · PR #115 a #121 · decisiones 135 a 140
 
 Lo que quedaba del plan de la sesión 11: jugar La Expedición con amigos, no solo en solitario.
 
@@ -14,6 +14,8 @@ Lo que quedaba del plan de la sesión 11: jugar La Expedición con amigos, no so
 - **Dar de comer al lobo** (137, idea I17): un hueso en el puesto de cada ciudad (H, 10 monedas). Hasta la siguiente, espanta el doble de a menudo y rescata una vez más.
 - **La tienda, a lo grande** (138, idea I14): 21 estilos con su forma o su dibujo (gorros, camisetas, gafas, bufandas, una capa y cosas para el lobo), la colección de Navidad solo en sus fechas, la sala más grande y decorada, un espejo de verdad y un lobo que se prueba lo suyo.
 - **Versión 1.6.0** (20-dic): lleva el hueso del lobo y la tienda a lo grande, que Gabi probó antes, con la colección de Navidad a tiempo.
+- **El tráiler** (139): 45 segundos grabados del propio juego, con su botón en el menú.
+- **Sídney** (140), la pantalla 13: la Ópera por el lomo de sus velas, el Harbour Bridge al lado y los canguros, a los que hay que pillarles el ritmo. La Expedición pasa a 13 piezas.
 
 ## Comprobaciones
 
@@ -25,6 +27,7 @@ Lo que quedaba del plan de la sesión 11: jugar La Expedición con amigos, no so
 - [x] El hueso del lobo: 4 pruebas nuevas (755 en total), `prueba-grupo` con tres comprobaciones más (no se lo puede dar quien no lo tiene al lado, vale para todos y no gasta de más) y capturas de cómo se lo come.
 - [x] La tienda: 6 pruebas nuevas (761 en total), `prueba-red -- --corta` (Beto ve a Ana con su gorro y su capa), `prueba-grupo` (Ana ve la bufanda que Beto le compra al lobo), `prueba-movil`, `npm run build` y capturas de cada prenda en los dos escaladores y en el lobo, y de la sala en diciembre y en febrero.
 - [x] El tráiler (139): se ve, suena y se puede mover la barra en Edge, en el móvil (tumbado y de pie, simulado) y en el programa de Windows; `npm run build` y las 761 pruebas.
+- [x] Sídney: 22 pruebas nuevas (783 en total), 20 de 20 subidas simuladas, el lobo probador sin fallos, el viaje desde Río, el final y La Expedición en el navegador, `medir`, `sonidos`, `npm run build` y capturas.
 - [ ] Jugarla con personas de verdad.
 
 ## Qué se le pidió a la IA
@@ -34,6 +37,7 @@ Lo que quedaba del plan de la sesión 11: jugar La Expedición con amigos, no so
 3. «Vamos a darle de comer al lobo, y a mejorar la tienda». Eligió: el hueso da energía en esa ciudad (no experiencia); en la tienda, gorros, camisetas con dibujo, accesorios y cosas para el lobo, con los eventos solo en sus fechas y precios de 60 a 150.
 4. «Ya lo he probado, fusiona la 117 y la 118» y «prepara y publica la v1.6.0 con el .exe».
 5. «Prepara la demo: mira las escenas más llamativas y alguna desde arriba, por ejemplo la panorámica de Tokio» y «nombra los tres modos de juego»: el tráiler de 45 segundos, con su botón en el menú.
+6. «Prepara la siguiente pantalla» y, a partir de Perú, más dificultad: bloques que desaparecen, un animal grande que te persigue, cofres, una cuerda y unos piolets. La IA lo concretó y Gabi: «sí a todo, empieza con Sídney», y más difícil ya desde El Cairo, por bloques de 9 (ideas I18 a I20).
 
 ## Qué falló y cómo se arregló
 
@@ -48,6 +52,10 @@ Lo que quedaba del plan de la sesión 11: jugar La Expedición con amigos, no so
 - **El espejo de la tienda no reflejaba nada** desde la decisión 115 (era una placa oscura), el cartel de abajo tapaba la lista y, en el móvil, tapaba justo lo que te probabas. Se vio en las capturas.
 - **`prueba-grupo` falló una vez de cuatro**: tras el corte de Beto, Carla tardó más de un minuto en seguir a Ana a París (llegó sola). No se ha repetido ni se sabe la causa. La prueba apunta ahora cuándo se entera, cuándo sale y cuándo llega, por si vuelve.
 - **En el programa de Windows, mover la barra del tráiler lo devolvía al principio**: servía los archivos enteros y el vídeo se pide a trozos. Se vio al probarlo en los cuatro sitios; ahora manda el trozo que le piden.
+- **La Ópera parecía un huevo**: las cinco velas encajadas, del mismo blanco, se leían como una sola cosa. Se vio en la primera hoja de fotos; con dos velas más por costado y la sombra de unas sobre otras, ya es la Ópera.
+- **La noria salía en tres ciudades** (Londres, Tokio y Sídney). Lo vio Gabi; ahora, solo en Londres.
+- **El puente no se veía desde arriba**: lo tapaba la última vela. Va más grande y más al oeste.
+- **`npm run sonidos` se rompió** al añadir la canción de Sídney: las grabaciones, todas juntas, ya no cabían. Ahora van de una en una.
 
 ## Lo que queda
 
