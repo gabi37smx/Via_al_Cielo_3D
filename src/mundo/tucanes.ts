@@ -47,7 +47,8 @@ function pico(desde: number, hasta: number): THREE.BufferGeometry {
   return g;
 }
 
-export function crearTucanes(tucanes: Tucan[]) {
+/** `grande`: el sitio del tucán gigante (decisión 141); con él, se dibuja ahí. */
+export function crearTucanes(tucanes: Tucan[], grande?: THREE.Matrix4) {
   const n = tucanes.length;
   const de = (color: number, ...piezas: THREE.BufferGeometry[]) => piezas.map((g) => new THREE.Mesh(g, mate(color)));
   // El cuerpo entero (mira a +z), de una pieza: cada parte, con su color en los vértices.
@@ -102,10 +103,11 @@ export function crearTucanes(tucanes: Tucan[]) {
         }
         giro.setFromAxisAngle(ejeY, rumboHuida(espantadas, clave, tiempo) ?? (p.sentido > 0 ? Math.PI / 2 : -Math.PI / 2));
         base.compose(pos.set(p.x, p.y, p.z), giro, tamano);
+        if (grande) base.copy(grande);
         cuerpos.setMatrixAt(i, base);
         // Tres aletazos seguidos y un planeo con las alas abiertas (huyendo, sin parar).
         const ciclo = (tiempo * 0.8 + g.fase * 7 + g.puesto * 0.37) % 1;
-        const angulo = huye ? Math.sin(tiempo * 30) * 0.8 + 0.1 : ciclo < 0.6 ? Math.sin((ciclo / 0.6) * Math.PI * 6) * 0.8 + 0.12 : 0.12;
+        const angulo = grande ? Math.sin(tiempo * 9) * 0.65 + 0.15 : huye ? Math.sin(tiempo * 30) * 0.8 + 0.1 : ciclo < 0.6 ? Math.sin((ciclo / 0.6) * Math.PI * 6) * 0.8 + 0.12 : 0.12;
         local.makeRotationZ(angulo).setPosition(0.09, 0.05, 0.02);
         tmp.multiplyMatrices(base, local);
         alas.setMatrixAt(i * 2, tmp);

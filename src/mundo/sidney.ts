@@ -262,12 +262,13 @@ function crearOpera(): THREE.Group {
 }
 
 /** Las repisas de la subida: granito rosa, el suelo claro y el canto dorado de delante (para que se distingan de la vela). */
-function crearSalientes(t: Opera): THREE.Group {
+function crearSalientes(t: Opera, seCaen: ReadonlySet<number>): THREE.Group {
   const grupo = new THREE.Group();
   const cuerpos: THREE.BufferGeometry[] = [];
   const suelos: THREE.BufferGeometry[] = [];
   const cantos: THREE.BufferGeometry[] = [];
-  for (const v of t.salientes) {
+  for (const [i, v] of t.salientes.entries()) {
+    if (seCaen.has(i)) continue; // los que se caen los dibuja bloques.ts (decisión 141)
     const h = v.y - SUELO_SIDNEY;
     const zc = zDetrasSalienteOpera(v) + 0.3;
     const z0 = zCaraSalienteOpera(v) - v.fondo;
@@ -572,7 +573,8 @@ export interface EscenarioSidney {
   actualizar(camara: THREE.Vector3, t: number, llegada: FaseApertura, marrakech: FaseApertura): void;
 }
 
-export function crearSidney(t: Opera): EscenarioSidney {
+/** `seCaen`: los puestos de los salientes que se caen (no se dibujan aquí, decisión 141). */
+export function crearSidney(t: Opera, seCaen: ReadonlySet<number>): EscenarioSidney {
   const grupo = new THREE.Group();
   grupo.name = 'sidney';
   // En su sitio del mundo: lejos de todo y con el suelo a 2010 m.
@@ -597,7 +599,7 @@ export function crearSidney(t: Opera): EscenarioSidney {
   // El Portal hacia Marrakech, en la terraza: con Sídney encendida.
   const marrakech = crearPortal(10);
   marrakech.grupo.position.set(PORTAL_MARRAKECH.x - PORTAL.x, ALTOS_OPERA[3] - TORRES.alto, PORTAL_MARRAKECH.z - PORTAL.z);
-  grupo.add(cielo, crearSuelo(losas), crearOpera(), crearSalientes(t), crearArriba(losas), muelle, ...crearSenal(), ...crearGuirnaldas(), crearArboles(), vistas.grupo, ciudad, orilla, giro, marrakech.grupo);
+  grupo.add(cielo, crearSuelo(losas), crearOpera(), crearSalientes(t, seCaen), crearArriba(losas), muelle, ...crearSenal(), ...crearGuirnaldas(), crearArboles(), vistas.grupo, ciudad, orilla, giro, marrakech.grupo);
   return {
     grupo,
     actualizar(camara, tiempo, faseLlegada, faseMarrakech) {

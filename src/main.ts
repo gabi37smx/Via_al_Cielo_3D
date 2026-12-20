@@ -5,7 +5,7 @@ import { sePuedeCorrer } from './nucleo/correrSolo.ts';
 import { quitarAtajos } from './nucleo/atajos.ts';
 import './estilo.css';
 import { CONFIG } from './config.ts';
-import { enCaidaGrande, progresoPostura, type Ordenes } from './jugador/control.ts';
+import { enCaidaGrande, progresoPostura, type Ordenes, type Suelo } from './jugador/control.ts';
 import { cargarModelos, crearPersonaje } from './jugador/personaje.ts';
 import { ENVIOS_POR_SEGUNDO, generarCodigo, leerAspecto, limpiarNombre, normalizarCodigo, type LoboRed } from './red/protocolo.ts';
 import { ErrorSala, configuracionRed, unirseASala, type Sala } from './red/sala.ts';
@@ -22,6 +22,10 @@ import { crearBucle } from './nucleo/bucle.ts';
 import { crearEntrada } from './nucleo/entrada.ts';
 import { REGLAS, avesCerca, murcielagoCerca, type Jugada } from './reglas/partida.ts';
 import { BASE_LADERA, CIMA, TUNEL, aLocal, aMundo, alturaEnSaliente, centroSaliente, conCrampones, dCara, ejes, salidaLadera, type Limite } from './reglas/ladera.ts';
+import { ventajaGrande } from './reglas/animalGrande.ts';
+import { crearDureza } from './reglas/dureza.ts';
+import { crearAnimalGrande } from './mundo/animalGrande.ts';
+import { crearBloquesQueCaen } from './mundo/bloques.ts';
 import { crearCorredor, pasoCorredor, ponerEnEtapa, type Corredor } from './reglas/carrera.ts';
 import { crearMundo } from './reglas/mundo.ts';
 import type { Rodaje } from './nucleo/rodaje.ts';
@@ -480,7 +484,18 @@ window.addEventListener('resize', mundo.redimensionar);
 // que están lejos. Lo que se pisa, lo que choca y los peligros son los mismos
 // para el jugador y para los rivales del ordenador.
 const reglasMundo = crearMundo(semilla);
-const { tramos, ladera, palau, suelo, limite, peligros } = reglasMundo;
+const { tramos, ladera, palau, limite, peligros } = reglasMundo;
+/** Lo difícil desde El Cairo (decisión 141), lo de este jugador: sus bloques caídos y su animal grande. Nuevo en cada partida. */
+let dureza = crearDureza(reglasMundo);
+let avisoBloque = false;
+/** El suelo, sin los bloques que se le han caído a este jugador. */
+const suelo: Suelo = Object.assign((x: number, z: number, techo: number) => dureza.suelo(x, z, techo), {
+  ...(reglasMundo.suelo.resbala && { resbala: reglasMundo.suelo.resbala }),
+  ...(reglasMundo.suelo.techo && { techo: reglasMundo.suelo.techo }),
+  ...(reglasMundo.suelo.grosor && { grosor: reglasMundo.suelo.grosor }),
+  tiembla: (x: number, z: number, y: number) => dureza.suelo.tiembla?.(x, z, y) ?? false,
+  falta: (x: number, z: number, y: number) => dureza.suelo.falta?.(x, z, y) ?? false,
+});
 // Ver los choques (decisión 104): solo para probar, con `npm run dev`.
 const verChoques = crearVerChoques(suelo, limite);
 if (import.meta.env.DEV) {
@@ -803,21 +818,27 @@ const ratas = crearRatas(peligros.ratas);
 // Roma (decisión 077): el Coliseo, su andamio y sus gatos (solo se ven allí).
 const roma = crearRoma(reglasMundo.coliseo, { salida: t('cartelSalida'), subida: t('cartelSubida') });
 const gatos = crearGatos(peligros.gatos);
+/** Los puestos de los salientes de una pantalla que se caen: los dibuja mundo/bloques.ts. */
+const seCaenEn = (indice: number): ReadonlySet<number> => new Set(reglasMundo.dificil.bloques.filter((b) => b.indice === indice).map((b) => b.id % 1000));
 // El Cairo (decisión 079): la Gran Pirámide, el desierto de Guiza y sus camellos (solo se ven allí).
-const elCairo = crearElCairo(reglasMundo.piramide);
+const elCairo = crearElCairo(reglasMundo.piramide, seCaenEn(INDICE_EL_CAIRO));
 const camellos = crearCamellos(peligros.camellos);
 // Tokio (decisión 128): la pagoda de Asakusa al amanecer, sus grullas y los pétalos de los cerezos (solo se ven allí).
-const tokio = crearTokio(reglasMundo.pagoda);
+const tokio = crearTokio(reglasMundo.pagoda, seCaenEn(INDICE_TOKIO));
 const grullas = crearGrullas(peligros.grullas);
 const petalos = crearPetalos();
 // Río (decisión 130): el Corcovado y el Cristo al atardecer de carnaval, sus tucanes y el confeti (solo se ven allí).
-const rio = crearRio(reglasMundo.corcovado);
+const rio = crearRio(reglasMundo.corcovado, seCaenEn(INDICE_RIO));
 const tucanes = crearTucanes(peligros.tucanes);
 const confetiRio = crearConfeti();
 // Sídney (decisión 140): la Ópera y el Harbour Bridge al atardecer, sus canguros y las flores de jacaranda (solo se ven allí).
-const sidney = crearSidney(reglasMundo.opera);
+const sidney = crearSidney(reglasMundo.opera, seCaenEn(INDICE_SIDNEY));
 const canguros = crearCanguros(peligros.canguros);
 const floresSidney = crearFloresJacaranda();
+// Los bloques que se caen y el animal grande de esas cuatro pantallas (decisión 141).
+const bloquesVista = crearBloquesQueCaen(reglasMundo.dificil.bloques);
+const grandeVista = crearAnimalGrande();
+mundo.escena.add(bloquesVista.malla, grandeVista.grupo);
 // Las partículas (decisión 063): polvo, destellos, chispas, confeti y brillos de los Portales.
 const particulas = crearParticulas();
 mundo.escena.add(particulas.objeto);
@@ -888,6 +909,10 @@ alCambiarAjustes(() => {
  * Enseña la montaña, Valencia, Madrid o París (nunca dos a la vez: están
  * lejos y gastaría). `palau`: en Valencia, junto al costado de la subida.
  */
+/** La pantalla (por su índice) de cada ciudad con bloques que se caen; −1, si no tiene. */
+function pantallaConBloques(lugar: string): number {
+  return lugar === 'elcairo' ? INDICE_EL_CAIRO : lugar === 'tokio' ? INDICE_TOKIO : lugar === 'rio' ? INDICE_RIO : lugar === 'sidney' ? INDICE_SIDNEY : -1;
+}
 type LugarVisible = 'montana' | 'valencia' | 'palau' | 'madrid' | 'paris' | 'londres' | 'nuevayork' | 'roma' | 'elcairo' | 'tokio' | 'rio' | 'sidney';
 let lugarVisible: LugarVisible | null = null;
 function verLugar(lugar: LugarVisible) {
@@ -1536,6 +1561,8 @@ let caidaLentaAvisada = false;
 
 /** Al principio, al «volver a jugar» (solo) y en cada salida de carrera (con su puesto). */
 function reiniciar(puestoCarrera?: number) {
+  dureza = crearDureza(reglasMundo);
+  avisoBloque = false;
   caidaLentaAvisada = false;
   // La Expedición no va al ranking (decisión 110): sin token.
   if (!sala && !expedicion) pedirTokenRanking();
@@ -2607,7 +2634,7 @@ function atender(j: Jugada) {
       {
         // En Valencia, los murciélagos son rat penats (como en el 2D).
         const enValenciaAhora = enValencia(jugador.escalador.x, jugador.escalador.z);
-        const nombre = { murcielago: enValenciaAhora ? t('ratPenat') : t('murcielago'), aguila: t('aguila'), oso: t('oso'), gallo: t('gallo'), cuervo: t('cuervo'), rata: t('rata'), gato: t('gato'), camello: t('camello'), canguro: t('canguro'), grulla: t('grulla'), tucan: t('tucan') }[j.animal];
+        const nombre = { murcielago: enValenciaAhora ? t('ratPenat') : t('murcielago'), aguila: t('aguila'), oso: t('oso'), gallo: t('gallo'), cuervo: t('cuervo'), rata: t('rata'), gato: t('gato'), camello: t('camello'), canguro: t('canguro'), grulla: t('grulla'), tucan: t('tucan'), halconGigante: t('halconGigante'), grullaGigante: t('grullaGigante'), tucanGigante: t('tucanGigante'), canguroGigante: t('canguroGigante') }[j.animal];
         hud.avisar(t('golpe', { animal: nombre, danio: j.danio }), 'malo');
         // El que te perseguía se aparta (vuelve a su recta) y tarda en volver a por ti.
         if (j.animal === 'rata' || j.animal === 'gato' || j.animal === 'camello' || j.animal === 'canguro') golpeoAcecho(acecho, ACECHO[j.animal].espera);
@@ -2838,7 +2865,19 @@ const bucle = crearBucle({
     pasoAcecho(acecho, animalesAcecho(tiempo), jugador.escalador, paso, puedeIrAnimal);
     olvidarHuidas(espantadas, jugador.partida.tiempo);
     const peligrosJugador = acecho.desvios.size > 0 || espantadas.size > 0 ? { ...peligros, desvios: acecho.desvios, espantadas } : peligros;
-    const r = pasoCorredor(jugador, ordenes, pantallaJugador, suelo, peligrosJugador, tiempo, paso, { limite: limiteConPortales, ladera: enCiudad ? undefined : ladera, rescate: carrera !== null, osos: manada });
+    const r = pasoCorredor(jugador, ordenes, pantallaJugador, suelo, peligrosJugador, tiempo, paso, { limite: limiteConPortales, ladera: enCiudad ? undefined : ladera, rescate: carrera !== null, osos: manada, dureza });
+    // Los bloques que se caen y el animal grande (decisión 141).
+    for (const b of r.bloques?.tiemblan ?? []) {
+      particulas.soltar('polvo', (b.x0 + b.x1) / 2, b.y - b.grosor, b.z0 + 0.4, 8, colorPolvo(b.x0, b.y, b.z0));
+      if (!avisoBloque) hud.avisar(t('bloqueTiembla'), 'malo', true);
+      avisoBloque = true;
+    }
+    for (const b of r.bloques?.caen ?? []) particulas.soltar('polvo', (b.x0 + b.x1) / 2, b.y - 0.3, (b.z0 + b.z1) / 2, 26, colorPolvo(b.x0, b.y, b.z0));
+    for (const b of r.bloques?.vuelven ?? []) particulas.soltar('polvo', (b.x0 + b.x1) / 2, b.y + 0.05, (b.z0 + b.z1) / 2, 8, colorPolvo(b.x0, b.y, b.z0));
+    const grande = dureza.grande.tramo;
+    if (grande && r.grande?.aparece) hud.avisar(t('grandeAparece', { animal: t(grande.especie) }), 'malo', true);
+    if (grande && r.grande?.aSalvo) hud.avisar(t('grandeASalvo'), 'bueno');
+    if (grande && r.grande?.tePierde) hud.avisar(t('grandePierde', { animal: t(grande.especie) }), 'info');
     if (r.osoCaza && !avisoOso) {
       avisoOso = true;
       hud.avisar(t('osoTePersigue'), 'malo');
@@ -3203,6 +3242,10 @@ const bucle = crearBucle({
     if (grullas.grupo.visible) grullas.actualizar(segundos, espantadas);
     if (tucanes.grupo.visible) tucanes.actualizar(segundos, espantadas);
     if (canguros.grupo.visible) canguros.actualizar(segundos, acecho.desvios);
+    bloquesVista.actualizar(dtReal, performance.now() / 1000, pantallaConBloques(lugar), dureza.bloques);
+    grandeVista.actualizar(dtReal, performance.now() / 1000, dureza.grande, pintado);
+    const ventaja = ventajaGrande(dureza.grande);
+    hud.perseguidor(ventaja === null ? null : t('grandeVentaja', { animal: t(dureza.grande.tramo!.especie), metros: Math.max(Math.round(ventaja), 1) }), ventaja !== null && ventaja < 2.6);
     // Los demás, medio transparentes; al que sigue la cámara, entero (decisión 123).
     rivales.mirar(carrera?.mirandoA(jugador)?.id ?? null);
     rivales.pintar(performance.now(), dtReal);
@@ -3442,6 +3485,31 @@ if (import.meta.env.DEV) Object.assign(window, {
         return y;
       }
       return null;
+    },
+    /** Los bloques que se caen y el animal grande (decisión 141), los de este jugador. */
+    get dureza() {
+      return { bloques: dureza.bloques.bloques, tocados: [...dureza.bloques.tocados], tramos: dureza.grande.tramos, grande: dureza.grande };
+    },
+    /** De pie en el bloque que se cae número `k` de esta ciudad (0, el más bajo): tiembla y se cae (decisión 141); con `antes`, en el saliente de antes. */
+    irABloque(k = 0, antes = false) {
+      const yo = jugador.escalador;
+      const b = dureza.bloques.bloques.filter((x) => x.indice === pantallaConBloques(lugarEn(yo.x, yo.z))).sort((p, q) => p.y - q.y)[k];
+      if (!b) return null;
+      let s = { x: (b.x0 + b.x1) / 2, y: b.y, z: (b.z0 + b.z1) / 2 };
+      if (antes) s = pantallas[b.indice]!.apoyos.filter((a) => a.y < b.y - 0.3).reduce((m, a) => (a.y > m.y ? a : m));
+      Object.assign(yo, { ...s, vx: 0, vy: 0, vz: 0, enSuelo: true, agarre: null });
+      Object.assign(anterior, s);
+      return b;
+    },
+    /** En el primer saliente del tramo del animal grande de esta ciudad: sale enseguida (decisión 141). */
+    irAlGrande() {
+      const yo = jugador.escalador;
+      const g = dureza.grande.tramos.find((x) => x.indice === pantallaConBloques(lugarEn(yo.x, yo.z)));
+      if (!g) return null;
+      const s = pantallas[g.indice]!.apoyos.filter((a) => a.y > g.y0 + 0.5).reduce((m, a) => (a.y < m.y ? a : m));
+      Object.assign(yo, { x: s.x, y: s.y, z: s.z, vx: 0, vy: 0, vz: 0, enSuelo: true, agarre: null });
+      Object.assign(anterior, { x: s.x, y: s.y, z: s.z });
+      return g;
     },
     /** El lobo aúlla ya y espanta a las aves que tengas cerca (decisión 118; sin esperar a que se te echen encima): cuántas huyen. */
     aullar() {

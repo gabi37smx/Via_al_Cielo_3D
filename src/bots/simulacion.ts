@@ -12,6 +12,7 @@ import {
   generarFragmentos,
   generarMurcielagos,
   murcielagosDelTramo,
+  golpeDeAnimal,
   pasoPartida,
   type Peligros,
 } from '../reglas/partida.ts';
@@ -39,6 +40,7 @@ import { INDICE_EL_CAIRO, aMundoElCairo, generarFragmentosPiramide, zCaraSalient
 import { generarCamellos } from '../reglas/camellos.ts';
 import { aMundoParis } from '../reglas/paris.ts';
 import { crearMundo } from '../reglas/mundo.ts';
+import { antesDeMoverse, crearDureza, despuesDeMoverse, type Dureza } from '../reglas/dureza.ts';
 import { INDICE_PUERTA, Z_CARA, alturaSueloMadridConPuerta, generarFragmentosPuerta, generarPuerta, limiteMadridConPuerta } from '../reglas/puerta.ts';
 import { aMundoMadrid } from '../reglas/madrid.ts';
 import { INDICE_PALAU, SUELO_PALAU, generarFragmentosPalau, generarPalau, zInterior } from '../reglas/palau.ts';
@@ -62,6 +64,9 @@ export interface ResultadoSimulacion {
   golpes: number;
   fragmentos: number;
   vida: number;
+  /** Bloques que se le han caído (los pisara aún o no) y si le alcanzó el animal grande (decisión 141). */
+  bloques: number;
+  alcanzado: boolean;
 }
 
 export interface OpcionesSimulacion {
@@ -94,6 +99,8 @@ interface Escenario {
   cerebro: Cerebro;
   /** En la ladera: para ponerse los crampones. */
   ladera?: Ladera;
+  /** Desde El Cairo: los bloques que se caen y el animal grande (decisión 141); con `murcielagos` = 0, sin ellos. */
+  dureza?: Dureza;
 }
 
 function escenario(semilla: number, indice: number, murcielagos?: number): Escenario {
@@ -114,6 +121,7 @@ function escenario(semilla: number, indice: number, murcielagos?: number): Escen
       },
       salida: aMundoSidney(s.u, zCaraSalienteOpera(s) - 9),
       cerebro: crearCerebro((es, apoyo) => siguienteObjetivoOpera(es, t, apoyo)),
+      dureza: murcielagos === 0 ? undefined : crearDureza(m),
     };
   }
   if (indice === INDICE_RIO) {
@@ -133,6 +141,7 @@ function escenario(semilla: number, indice: number, murcielagos?: number): Escen
       },
       salida: aMundoRio(s.u, zCaraSalienteCorcovado(s) - 9),
       cerebro: crearCerebro((es, apoyo) => siguienteObjetivoCorcovado(es, t, apoyo)),
+      dureza: murcielagos === 0 ? undefined : crearDureza(m),
     };
   }
   if (indice === INDICE_TOKIO) {
@@ -152,6 +161,7 @@ function escenario(semilla: number, indice: number, murcielagos?: number): Escen
       },
       salida: aMundoTokio(s.u, zCaraSalientePagoda(s) - 9),
       cerebro: crearCerebro((es, apoyo) => siguienteObjetivoPagoda(es, t, apoyo)),
+      dureza: murcielagos === 0 ? undefined : crearDureza(m),
     };
   }
   if (indice === INDICE_EL_CAIRO) {
@@ -172,6 +182,7 @@ function escenario(semilla: number, indice: number, murcielagos?: number): Escen
       },
       salida: aMundoElCairo(s.u, zCaraSalientePiramide(s) - 9),
       cerebro: crearCerebro((es, apoyo) => siguienteObjetivoPiramide(es, t, apoyo)),
+      dureza: murcielagos === 0 ? undefined : crearDureza(m),
     };
   }
   if (indice === INDICE_ROMA) {
@@ -314,17 +325,19 @@ function escenario(semilla: number, indice: number, murcielagos?: number): Escen
 }
 
 export function simularSubida(semilla: number, op: OpcionesSimulacion = {}): ResultadoSimulacion {
-  const { base, rellano, suelo, limite, peligros, salida, cerebro, ladera } = escenario(semilla, op.tramo ?? 0, op.murcielagos);
+  const { base, rellano, suelo: sueloEntero, limite, peligros, salida, cerebro, ladera, dureza } = escenario(semilla, op.tramo ?? 0, op.murcielagos);
+  const suelo = dureza?.suelo ?? sueloEntero;
   const e = crearEscalador(salida.x, base, salida.z);
   const partida = crearPartida();
   partida.alturaMaxima = base;
   const r: ResultadoSimulacion = {
     semilla, llego: false, murio: false, segundos: 0, saltos: 0, doblesSaltos: 0,
-    agarres: 0, tropiezos: 0, golpes: 0, fragmentos: 0, vida: 100,
+    agarres: 0, tropiezos: 0, golpes: 0, fragmentos: 0, vida: 100, bloques: 0, alcanzado: false,
   };
 
   const tope = op.limite ?? 300;
   for (let t = 0; t < tope; t += PASO) {
+    if (dureza) r.bloques += antesDeMoverse(dureza, e, PASO).caen.length;
     const aire = ladera ? viento(ladera, e.x, e.y, e.z, partida.tiempo) : undefined;
     const sucesos = pasoEscalador(e, cerebro.pensar(e, PASO, suelo, limite), suelo, PASO, limite, aire);
     if (ladera) e.crampones = conCrampones(ladera, e.x, e.y, e.z, e.crampones);
@@ -334,6 +347,11 @@ export function simularSubida(semilla: number, op: OpcionesSimulacion = {}): Res
     if (sucesos.agarre) r.agarres++;
     if (sucesos.aterrizaje > 5) r.tropiezos++;
     pasoPartida(partida, { x: e.x, y: e.y, z: e.z, aterrizaje: sucesos.aterrizaje }, peligros, PASO);
+    const quita = dureza ? despuesDeMoverse(dureza, e, !partida.terminada, partida.invulnerable > 0, PASO).golpea : 0;
+    if (dureza && quita > 0) {
+      golpeDeAnimal(partida, quita, dureza.grande.tramo!.especie);
+      r.alcanzado = true;
+    }
     r.segundos = t;
     if (partida.terminada) {
       r.murio = true;
@@ -423,13 +441,17 @@ export function jugarALoLoco(
     },
   });
   const { base, rellano } = escenario(semilla, tramo, 0);
-  const { suelo, limite } = crearMundo(semilla);
-  const sitio = { suelo, limite, base, rellano };
+  const mundo = crearMundo(semilla);
+  const { limite } = mundo;
   const azar = crearAzar(semilla * 7919 + tramo * 104729 + 126);
   let partida = 0;
   for (const a of apoyos) {
     const cerca = apoyos.filter((b) => b !== a && Math.abs(b.y - a.y) < 7 && Math.hypot(b.x - a.x, b.z - a.z) < 9);
     for (let k = 0; k < porSaliente; k++, partida++) {
+      // Con los bloques que se caen (decisión 141): también al caerse y al volver, nada se atraviesa.
+      const dureza = crearDureza(mundo);
+      const { suelo } = dureza;
+      const sitio = { suelo, limite, base, rellano };
       // Un poco movido del sitio, si sigue pisando lo mismo sin meterse en nada.
       const x = a.x + entre(azar, -0.6, 0.6);
       const z = a.z + entre(azar, -0.6, 0.6);
@@ -457,6 +479,7 @@ export function jugarALoLoco(
           dobleEn = saltoEn >= 0 && azar() < 0.5 ? saltoEn + 6 + Math.floor(azar() * 34) : -1;
           cambio = n + dura;
         }
+        antesDeMoverse(dureza, e, PASO);
         pasoEscalador(e, { moverX: lado, moverY: adelante, saltar: n === saltoEn || n === dobleEn, giroCamara: giro, correrSolo: corre && e.enSuelo }, suelo, PASO, limite);
         traza(e, n * PASO, sitio, partida);
         if (e.y < a.y - 12) break; // se ha caído lejos: otra partida

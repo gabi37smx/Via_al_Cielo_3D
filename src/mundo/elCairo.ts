@@ -223,12 +223,13 @@ function crearEsfinge(): THREE.Group {
 }
 
 /** Los salientes de la subida: bloques de caliza con el canto dorado. */
-function crearSalientes(t: Piramide): THREE.Group {
+function crearSalientes(t: Piramide, seCaen: ReadonlySet<number>): THREE.Group {
   const grupo = new THREE.Group();
   const cuerpos: THREE.BufferGeometry[] = [];
   const chapas: THREE.BufferGeometry[] = [];
   const cantos: THREE.BufferGeometry[] = [];
-  for (const v of t.salientes) {
+  for (const [i, v] of t.salientes.entries()) {
+    if (seCaen.has(i)) continue; // los que se caen los dibuja bloques.ts (decisión 141)
     const h = v.y - SUELO_EL_CAIRO;
     const zc = zCaraSalientePiramide(v);
     const x0 = v.u - v.ancho / 2;
@@ -327,7 +328,8 @@ export interface EscenarioElCairo {
   actualizar(camara: THREE.Vector3, t: number, llegada: FaseApertura, tokio: FaseApertura): void;
 }
 
-export function crearElCairo(t: Piramide): EscenarioElCairo {
+/** `seCaen`: los puestos de los salientes que se caen (no se dibujan aquí, decisión 141). */
+export function crearElCairo(t: Piramide, seCaen: ReadonlySet<number>): EscenarioElCairo {
   const grupo = new THREE.Group();
   grupo.name = 'el-cairo';
   // En su sitio del mundo: lejos de todo y con el suelo a 1560 m (decisión 097).
@@ -354,7 +356,7 @@ export function crearElCairo(t: Piramide): EscenarioElCairo {
   // El Portal hacia Tokio, en la cúspide: sin girar, con su azotea de Madrid a esa altura.
   const tokio = crearPortal(7);
   tokio.grupo.position.set(PORTAL_TOKIO.x - PORTAL.x, PIRAMIDE.alto - TORRES.alto, PORTAL_TOKIO.z - PORTAL.z);
-  grupo.add(cielo, crearSuelo(), crearGranPiramide(), crearOtrasPiramides(), crearEsfinge(), crearPuestos(), crearSalientes(t), crearVistasElCairo(), ciudad, giro, tokio.grupo);
+  grupo.add(cielo, crearSuelo(), crearGranPiramide(), crearOtrasPiramides(), crearEsfinge(), crearPuestos(), crearSalientes(t, seCaen), crearVistasElCairo(), ciudad, giro, tokio.grupo);
   return {
     grupo,
     actualizar(camara, tiempo, faseLlegada, faseTokio) {

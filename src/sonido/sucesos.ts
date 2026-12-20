@@ -10,6 +10,7 @@
  */
 import { CONFIG } from '../config.ts';
 import type { Escalador, Postura } from '../jugador/control.ts';
+import type { EspecieGrande } from '../reglas/animalGrande.ts';
 import type { PasoCorredor } from '../reglas/carrera.ts';
 
 export const SONIDOS = [
@@ -58,6 +59,9 @@ export const SONIDOS = [
   'aullido',
   'ladrido',
   'roer',
+  'crujido',
+  'derrumbe',
+  'bestia',
 ] as const;
 
 export type Sonido = (typeof SONIDOS)[number];
@@ -83,6 +87,9 @@ export function crearOido(): Oido {
   return { posturaAnterior: 'quieto', recorrido: ARRANQUE };
 }
 
+/** La voz de cada animal grande (decisión 141): la de los suyos, con el rugido grave de «bestia». */
+const VOZ_GRANDE = { halconGigante: 'graznido', grullaGigante: 'grulla', tucanGigante: 'tucan', canguroGigante: 'canguro' } as const satisfies Record<EspecieGrande, Sonido>;
+
 const limitar = (v: number) => Math.min(Math.max(v, 0), 1);
 
 export function sonidosDelPaso(o: Oido, r: PasoCorredor, e: Escalador, paso: number): Toque[] {
@@ -94,6 +101,9 @@ export function sonidosDelPaso(o: Oido, r: PasoCorredor, e: Escalador, paso: num
   if (r.crampones) tocar('crampones');
   if (r.rafaga) tocar('rafaga');
   if (r.osoCaza) tocar('oso');
+  if (r.bloques?.tiemblan.length) tocar('crujido');
+  if (r.bloques?.caen.length) tocar('derrumbe');
+  if (r.grande?.aparece || r.grande?.ruge) tocar('bestia', r.grande.aparece ? 1 : 0.7);
   if (s.dobleSalto) tocar('dobleSalto');
   else if (s.salto) tocar('salto');
   if (s.agarre) tocar('agarre');
@@ -146,6 +156,12 @@ export function sonidosDelPaso(o: Oido, r: PasoCorredor, e: Escalador, paso: num
     } else if (j.tipo === 'golpe' && j.animal === 'oso') {
       tocar('golpe');
       tocar('oso');
+      tocar('au');
+    } else if (j.tipo === 'golpe' && j.animal in VOZ_GRANDE) {
+      // El animal grande (decisión 141): su voz y el rugido.
+      tocar('golpe');
+      tocar(VOZ_GRANDE[j.animal as EspecieGrande]);
+      tocar('bestia');
       tocar('au');
     } else if (j.tipo === 'golpe') {
       // Los murciélagos (y los rat penats): golpe, su chillido y el «¡au!».

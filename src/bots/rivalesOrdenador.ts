@@ -10,6 +10,7 @@
 import type { Aspecto } from '../red/protocolo.ts';
 import { crearAzar, derivarSemilla } from '../reglas/azar.ts';
 import { crearCorredor, pasoCorredor, type Corredor, type Participante, type PasoCorredor } from '../reglas/carrera.ts';
+import { crearDureza, type Dureza } from '../reglas/dureza.ts';
 import type { Mundo } from '../reglas/mundo.ts';
 import type { Pantalla } from '../reglas/pantallas.ts';
 import { crearCerebro, type Cerebro } from './cerebro.ts';
@@ -30,6 +31,8 @@ export interface RivalOrdenador extends Participante {
   aspecto: Aspecto;
   corredor: Corredor;
   cerebro: Cerebro;
+  /** Sus bloques caídos y su animal grande (decisión 141): se crea en el primer paso. */
+  dureza?: Dureza;
 }
 
 /** El cerebro de un rival para una etapa: cada ronda y cada etapa, otras pausas (la revancha no es una repetición). */
@@ -61,11 +64,13 @@ export function cerebroDeEtapa(semilla: number, ronda: number, etapa: number, pa
 
 /** Un paso de todos los rivales del ordenador, con las mismas reglas que el jugador. Devuelve lo que le ha pasado a cada uno. */
 export function pasoRivalesOrdenador(rivales: RivalOrdenador[], pantalla: Pantalla, mundo: Mundo, tiempo: number, paso: number): PasoCorredor[] {
-  return rivales.map((r) =>
-    pasoCorredor(r.corredor, r.cerebro.pensar(r.corredor.escalador, paso, mundo.suelo, mundo.limite), pantalla, mundo.suelo, mundo.peligros, tiempo, paso, {
+  return rivales.map((r) => {
+    const dureza = (r.dureza ??= crearDureza(mundo));
+    return pasoCorredor(r.corredor, r.cerebro.pensar(r.corredor.escalador, paso, dureza.suelo, mundo.limite), pantalla, dureza.suelo, mundo.peligros, tiempo, paso, {
       limite: mundo.limite,
       ladera: pantalla.ladera,
       rescate: true,
-    }),
-  );
+      dureza,
+    });
+  });
 }

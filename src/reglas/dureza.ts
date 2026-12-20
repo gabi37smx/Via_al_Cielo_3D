@@ -1,0 +1,74 @@
+/*
+ * LO DIFÍCIL desde El Cairo (decisión 141; idea I18 de Gabi: el juego, por
+ * bloques de 9 pantallas, cada uno más difícil). LÓGICA PURA. Junta lo que
+ * lleva cada jugador (y cada rival del ordenador): los bloques que se le caen
+ * (bloquesQueCaen.ts) y el animal grande que le persigue (animalGrande.ts).
+ * Nunca a la vez: en el tramo del animal no hay bloques que se caigan.
+ */
+import type { Escalador, Suelo } from '../jugador/control.ts';
+import { crearEstadoGrande, pasoGrande, tramoGrande, type EstadoGrande, type PasoGrande, type TramoGrande } from './animalGrande.ts';
+import { crearEstadoBloques, generarBloques, pasoBloques, sueloSinCaidos, type Bloque, type EstadoBloques, type PasoBloques } from './bloquesQueCaen.ts';
+import { CENTRO_EL_CAIRO } from './elCairoMarco.ts';
+import { INDICE_EL_CAIRO, PARADAS_EL_CAIRO, zCaraSalientePiramide, type Piramide } from './elCairo.ts';
+import { lugarEn } from './madrid.ts';
+import { CENTRO_RIO } from './rioMarco.ts';
+import { INDICE_RIO, PARADAS_RIO, zCaraSalienteCorcovado, type Corcovado } from './rio.ts';
+import { CENTRO_SIDNEY } from './sidneyMarco.ts';
+import { INDICE_SIDNEY, PARADAS_SIDNEY, zCaraSalienteOpera, zDetrasSalienteOpera, type Opera } from './sidney.ts';
+import type { SalienteCara } from './subidaCara.ts';
+import { CENTRO_TOKIO } from './tokioMarco.ts';
+import { INDICE_TOKIO, PARADAS_TOKIO, zCaraSalientePagoda, type Pagoda } from './tokio.ts';
+
+/** Lo difícil de una torre, para todos los de la sala: qué bloques se caen y dónde espera cada animal grande. */
+export interface LoDificil {
+  bloques: Bloque[];
+  grandes: TramoGrande[];
+}
+
+export function generarLoDificil(semilla: number, m: { piramide: Piramide; pagoda: Pagoda; corcovado: Corcovado; opera: Opera }, fragmentos: readonly { x: number; y: number; z: number }[]): LoDificil {
+  const r: LoDificil = { bloques: [], grandes: [] };
+  const poner = (indice: number, centro: { x: number; z: number }, salientes: readonly SalienteCara[], paradas: readonly number[], cara: (s: SalienteCara) => number, detras = cara) => {
+    const tramo = tramoGrande(semilla, indice, paradas);
+    if (tramo) r.grandes.push(tramo);
+    const candidatos = salientes.map((s) => ({
+      x0: centro.x + s.u - s.ancho / 2,
+      x1: centro.x + s.u + s.ancho / 2,
+      z0: centro.z + cara(s) - s.fondo,
+      z1: centro.z + detras(s),
+      y: s.y,
+      grosor: s.grosor,
+      descansillo: s.tipo === 'descansillo',
+    }));
+    r.bloques.push(...generarBloques(semilla, indice, candidatos, paradas, tramo, fragmentos));
+  };
+  poner(INDICE_EL_CAIRO, CENTRO_EL_CAIRO, m.piramide.salientes, PARADAS_EL_CAIRO, zCaraSalientePiramide);
+  poner(INDICE_TOKIO, CENTRO_TOKIO, m.pagoda.salientes, PARADAS_TOKIO, zCaraSalientePagoda);
+  poner(INDICE_RIO, CENTRO_RIO, m.corcovado.salientes, PARADAS_RIO, zCaraSalienteCorcovado);
+  poner(INDICE_SIDNEY, CENTRO_SIDNEY, m.opera.salientes, PARADAS_SIDNEY, zCaraSalienteOpera, zDetrasSalienteOpera);
+  return r;
+}
+
+/** Lo que lleva un jugador: sus bloques caídos, su animal grande y el suelo como está para él. */
+export interface Dureza {
+  bloques: EstadoBloques;
+  grande: EstadoGrande;
+  suelo: Suelo;
+}
+
+export function crearDureza(m: { suelo: Suelo; dificil: LoDificil }): Dureza {
+  const bloques = crearEstadoBloques(m.dificil.bloques);
+  return { bloques, grande: crearEstadoGrande(m.dificil.grandes), suelo: sueloSinCaidos(m.suelo, bloques) };
+}
+
+const INDICE_DE: Readonly<Record<string, number>> = { elcairo: INDICE_EL_CAIRO, tokio: INDICE_TOKIO, rio: INDICE_RIO, sidney: INDICE_SIDNEY };
+
+/** Antes de mover al escalador: sus bloques tiemblan, se caen o vuelven. */
+export function antesDeMoverse(d: Dureza, e: Escalador, paso: number): PasoBloques {
+  return pasoBloques(d.bloques, e, paso);
+}
+
+/** Después de moverlo: su animal grande (`esta`: false si no se le puede perseguir: sin vida, reapareciendo). */
+export function despuesDeMoverse(d: Dureza, e: Escalador, esta: boolean, protegido: boolean, paso: number): PasoGrande {
+  const indice = INDICE_DE[lugarEn(e.x, e.z)] ?? -1;
+  return pasoGrande(d.grande, esta ? { y: e.y, enSuelo: e.enSuelo, protegido } : null, indice, paso);
+}

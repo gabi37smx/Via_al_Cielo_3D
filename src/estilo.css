@@ -113,6 +113,8 @@ body {
 
 #avisos {
   position: fixed;
+  width: max-content;
+  max-width: 92vw;
   top: 32%;
   left: 50%;
   transform: translateX(-50%);
@@ -131,6 +133,10 @@ body {
   animation: aviso 1.6s ease-out forwards;
 }
 
+.aviso-largo {
+  animation-duration: 3.2s;
+}
+
 .aviso-bueno {
   color: #3dff8f;
 }
@@ -141,6 +147,37 @@ body {
 
 .aviso-info {
   color: #e6edf3;
+}
+
+/* El animal grande que te persigue (decisión 141). */
+#perseguidor {
+  position: fixed;
+  top: 84px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 4px 16px;
+  border: 2px solid #ffb02e;
+  border-radius: 999px;
+  background: rgb(0 0 0 / 0.65);
+  color: #ffd27a;
+  font: 700 18px/1.4 system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+#perseguidor[hidden] {
+  display: none;
+}
+
+#perseguidor.cerca {
+  border-color: #ff4d4d;
+  color: #ff8b7a;
+  animation: perseguidor-late 0.45s ease-in-out infinite alternate;
+}
+
+@keyframes perseguidor-late {
+  to { transform: translateX(-50%) scale(1.07); }
 }
 
 @keyframes aviso {
@@ -1243,6 +1280,12 @@ body,
   #hud {
     transform: scale(0.72);
     transform-origin: top right;
+  }
+
+  #perseguidor {
+    top: calc(54px + env(safe-area-inset-top));
+    padding: 2px 12px;
+    font-size: 14px;
   }
 
   #fps {

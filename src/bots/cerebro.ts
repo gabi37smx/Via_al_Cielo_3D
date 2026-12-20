@@ -372,7 +372,11 @@ export function crearCerebro(donde: Tramo | Rumbo, opciones: OpcionesCerebro = {
     pensar(e, paso = PASO, suelo, limite) {
       if (e.enSuelo) {
         // Acaba de aterrizar en otro sitio: pausa antes de seguir.
-        if (Math.abs(e.y - apoyo) > 0.3 && azar && pausaMax > 0) espera = azar() * pausaMax;
+        if (Math.abs(e.y - apoyo) > 0.3 && azar && pausaMax > 0) {
+          const pausa = azar() * pausaMax;
+          // En un bloque que se cae (decisión 141), sin pararse.
+          espera = suelo?.tiembla?.(e.x, e.z, e.y) ? 0 : pausa;
+        }
         apoyo = e.y;
       }
       if (espera > 0) {
@@ -380,6 +384,8 @@ export function crearCerebro(donde: Tramo | Rumbo, opciones: OpcionesCerebro = {
         return QUIETO;
       }
       const objetivo = rumbo(e, apoyo);
+      // El siguiente es un bloque que se ha caído (decisión 141): espera a que vuelva.
+      if (e.enSuelo && suelo?.falta?.(objetivo.x, objetivo.z, objetivo.y)) return QUIETO;
       // Con un saliente encima que no deja saltar: primero, apartarse (decisión 085).
       if (suelo && e.enSuelo && e.postura !== 'colgado') {
         if (!aparte && techoBajo(suelo, e.x, e.z, e.y, objetivo.y)) aparte = sitioParaSaltar(suelo, e, objetivo, limite);

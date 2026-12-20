@@ -40,6 +40,11 @@ export function crearHud(raiz: HTMLElement) {
   const avisos = document.querySelector<HTMLElement>('#avisos')!;
   const destello = document.querySelector<HTMLElement>('#destello')!;
   let ultimo = '';
+  // El animal grande que te persigue (decisión 141): viene por detrás de la cámara, así que se dice a cuánto está.
+  const perseguidor = document.createElement('div');
+  perseguidor.id = 'perseguidor';
+  perseguidor.hidden = true;
+  avisos.before(perseguidor);
 
   return {
     actualizar(d: DatosHud) {
@@ -58,13 +63,19 @@ export function crearHud(raiz: HTMLElement) {
       lineaSello.hidden = d.sello === undefined;
       sello.textContent = `✦ ${d.sello ?? ''}`;
     },
-    /** Aviso en el centro que sube y desaparece. */
-    avisar(texto: string, tipo: 'bueno' | 'malo' | 'info' = 'info') {
+    /** Aviso en el centro que sube y desaparece (`largo`: el doble de tiempo, para lo que hay que leer). */
+    avisar(texto: string, tipo: 'bueno' | 'malo' | 'info' = 'info', largo = false) {
       const el = document.createElement('div');
-      el.className = `aviso aviso-${tipo}`;
+      el.className = `aviso aviso-${tipo}${largo ? ' aviso-largo' : ''}`;
       el.textContent = texto;
       avisos.append(el);
       el.addEventListener('animationend', () => el.remove());
+    },
+    /** A cuánto está el animal grande que te persigue (null: ninguno); `cerca`, en rojo y latiendo. */
+    perseguidor(texto: string | null, cerca = false) {
+      perseguidor.hidden = texto === null;
+      if (texto !== null && perseguidor.textContent !== texto) perseguidor.textContent = texto;
+      perseguidor.classList.toggle('cerca', cerca);
     },
     destello() {
       destello.classList.remove('activo');

@@ -17,6 +17,9 @@
  * - En cada etapa llega antes quien tiene menos tiempo (contado en pasos de
  *   lógica desde su salida); si dos empatan, decide el orden en que se supo.
  */
+import type { PasoGrande } from './animalGrande.ts';
+import type { PasoBloques } from './bloquesQueCaen.ts';
+import { antesDeMoverse, despuesDeMoverse, type Dureza } from './dureza.ts';
 import { crearEscalador, pasoEscalador, type Escalador, type Ordenes, type Suelo, type Sucesos } from '../jugador/control.ts';
 import { REGLAS, crearPartida, golpeDeAnimal, pasoPartida, type Jugada, type Partida, type Peligros } from './partida.ts';
 import { aLocalMadrid, enMadrid } from './madrid.ts';
@@ -155,6 +158,9 @@ export interface PasoCorredor {
   rafaga: boolean;
   /** Un oso acaba de empezar a perseguirle (para el gruñido y el aviso). */
   osoCaza: boolean;
+  /** Sus bloques que tiemblan, se caen o vuelven, y lo que hace su animal grande (decisión 141); sin `dureza`, nada. */
+  bloques?: PasoBloques;
+  grande?: PasoGrande;
 }
 
 const QUIETO: Ordenes = { moverX: 0, moverY: 0, saltar: false, giroCamara: 0 };
@@ -172,6 +178,8 @@ export interface OpcionesPasoCorredor {
    * (así siguen siendo iguales en todos los ordenadores).
    */
   osos?: Manada;
+  /** Lo difícil desde El Cairo, lo de ESTE corredor (reglas/dureza.ts): sus bloques caídos y su animal grande. Su suelo (`dureza.suelo`) se pasa en `suelo`. */
+  dureza?: Dureza;
 }
 
 /** Pone al corredor en `sitio`, de pie, mirando a donde miraba. */
@@ -198,10 +206,16 @@ export function pasoCorredor(
   paso: number,
   op: OpcionesPasoCorredor = {},
 ): PasoCorredor {
-  const { limite, ladera, rescate = false } = op;
+  const { limite, ladera, rescate = false, dureza } = op;
   const r: PasoCorredor = { sucesos: { salto: false, dobleSalto: false, aterrizaje: 0, agarre: false }, jugadas: [], llego: false, reaparecio: false, rescatado: false, crampones: false, rafaga: false, osoCaza: false };
+  if (dureza) r.bloques = antesDeMoverse(dureza, c.escalador, paso);
+  // Mientras no está (le recogen, sin vida), el animal grande se va.
+  const noEsta = () => {
+    if (dureza) r.grande = despuesDeMoverse(dureza, c.escalador, false, true, paso);
+  };
 
   if (c.rescateEn > 0) {
+    noEsta();
     // Le han recogido: quieto (no se ve) hasta volver al punto de control, sin daño.
     c.rescateEn = Math.max(c.rescateEn - paso, 0);
     if (c.rescateEn === 0) {
@@ -212,6 +226,7 @@ export function pasoCorredor(
   }
 
   if (c.reaparecerEn > 0) {
+    noEsta();
     // Sin vida: no obedece, pero termina de caer si estaba en el aire.
     r.sucesos = pasoEscalador(c.escalador, { ...QUIETO, giroCamara: ordenes.giroCamara }, suelo, paso, limite);
     c.reaparecerEn = Math.max(c.reaparecerEn - paso, 0);
@@ -250,6 +265,12 @@ export function pasoCorredor(
     const presa = enMadrid(e.x, e.z) ? { ...aLocalMadrid(e.x, e.z), y: e.y, apoyado: e.enSuelo || e.agarre !== null } : null;
     r.osoCaza = pasoOsos(op.osos, presa, paso).empiezaCaza;
     if (presa && c.partida.invulnerable === 0 && !c.partida.terminada && golpeOso(op.osos, presa)) r.jugadas.push(...golpeDeAnimal(c.partida, OSOS.danio, 'oso'));
+  }
+  // El animal grande (decisión 141): va a por él hasta la parada y, cada vez que le alcanza, le quita vida.
+  if (dureza) {
+    r.grande = despuesDeMoverse(dureza, e, !c.partida.terminada, c.partida.invulnerable > 0, paso);
+    const suyo = dureza.grande.tramo;
+    if (r.grande.golpea && suyo) r.jugadas.push(...golpeDeAnimal(c.partida, r.grande.golpea, suyo.especie));
   }
   if (r.jugadas.some((j) => j.tipo === 'fin')) c.reaparecerEn = CARRERA.reaparicion;
   if (c.llegada === null && haLlegado(pantalla, e)) {
