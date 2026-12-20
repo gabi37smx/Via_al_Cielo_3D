@@ -19,7 +19,7 @@ Es la versión 3D de [Vía al Cielo](https://gabi37smx.github.io/mi-web/juego.ht
 - **Nada se atraviesa**: ni los salientes (de lado ni con la cabeza, tampoco los bloques gruesos), ni las paredes, los bordillos, los coches o las barandillas.
 - **🧭 La Expedición · El Sello del Cielo**: la misma subida con historia. Busca las 13 piezas del Sello, escondidas una en cada pantalla, con la ayuda de **tu lobo**, que crece contigo: te lleva a la pieza, espanta a los animales y te rescata de las caídas (más, si le das de comer). En cada ciudad, un vendedor de comida típica. El progreso se guarda.
 - **La Expedición en grupo** (de 2 a 8, en red): las piezas son de todos, un lobo para el grupo y a la ciudad siguiente se pasa cuando estáis todos.
-- **Monedas y la tienda «La Cordada»**: una sala donde se entra para comprar ropa, gorros, camisetas con dibujo, gafas o una capa para el escalador, y cosas para el lobo. En Navidad, decorada y con su colección.
+- **Monedas y la tienda «La Cordada»**: una sala donde se entra para comprar ropa, gorros, camisetas con dibujo, gafas o una capa para el escalador, y cosas para el lobo. En Navidad, decorada y con su colección. Y **cofres** con 15-25 monedas, apartados del camino.
 - **Carrera de 2 a 8 jugadores en red**, por etapas y con puntos, con **enlaces directos entre navegadores** (WebRTC) y rivales del ordenador para rellenar, estrellas de cima, modo espectador, reacciones, la posibilidad de entrar con la carrera empezada y de **volver si se corta la conexión**.
 - **Se instala**: como app del navegador (📲 Instalar, abre también sin red) o como programa de Windows (un .exe que no hace falta instalar). Ver «Instalarlo», más abajo.
 - **Ranking mundial** del juego 3D y ranking del dispositivo.
@@ -31,7 +31,7 @@ Es la versión 3D de [Vía al Cielo](https://gabi37smx.github.io/mi-web/juego.ht
 
 Lo que trajo cada versión: [docs/sesiones/](docs/sesiones/) (la 1.0, en la sesión 8; la 1.1, en la sesión 9; la 1.2, en la sesión 10; la 1.2.1, la 1.2.2, la 1.3 y la 1.4, a mitad de la sesión 11; la 1.5, la 1.6 y la 1.7, en la sesión 12).
 
-**Tecnología:** Vite + TypeScript + Three.js, y Supabase Realtime para la carrera. Las físicas (el suelo y los choques) son lógica propia, sin Rapier (decisión 019; el profesor confirmó que no es obligatorio, decisión 103). Hay 804 pruebas de la lógica con Vitest y pruebas en el navegador con Playwright.
+**Tecnología:** Vite + TypeScript + Three.js, y Supabase Realtime para la carrera. Las físicas (el suelo y los choques) son lógica propia, sin Rapier (decisión 019; el profesor confirmó que no es obligatorio, decisión 103). Hay 810 pruebas de la lógica con Vitest y pruebas en el navegador con Playwright.
 
 ## Probarlo en local
 

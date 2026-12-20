@@ -24,7 +24,9 @@ describe('los cofres y las estalagmitas de la cueva (decisión 088)', () => {
   });
 
   it('un cofre se pisa: su tapa es suelo y, saltando por debajo, tiene su grosor', () => {
-    const c = a.cofres[0]!;
+    // En el centro de su caja (detrás, levantada, está la tapa: más alta).
+    const k = a.cofres[0]!;
+    const c = { x: k.x + Math.sin(k.giro) * 0.1, y: k.y, z: k.z + Math.cos(k.giro) * 0.1 };
     expect(mundo.suelo(c.x, c.z, c.y + 2)).toBeCloseTo(c.y + COFRE.alto, 6);
     expect(mundo.suelo.grosor!(c.x, c.z, c.y + COFRE.alto)).toBeCloseTo(COFRE.alto, 6);
     // Con los pies en el descansillo, choca con el cuerpo.

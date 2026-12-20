@@ -27,7 +27,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { crearAzar, entre, type Azar } from '../reglas/azar.ts';
 import { RADIO_PARED, sobreSaliente, type Tramo } from '../reglas/torre.ts';
-import { COFRE, SEMILLA_ADORNOS_CUEVA, adornosDelSuelo, rinconDe } from '../reglas/adornosCueva.ts';
+import { SEMILLA_ADORNOS_CUEVA, adornosDelSuelo, rinconDe } from '../reglas/adornosCueva.ts';
 
 type Punto2 = [number, number];
 type Piezas = THREE.BufferGeometry[];
@@ -242,7 +242,7 @@ export interface OpcionesAdornos {
   personas: number;
   amonites: number;
   craneos: number;
-  /** Solo en la cueva oscura: cofres en los descansillos, estalagmitas y petróleo en el suelo. */
+  /** Solo en la cueva oscura: estalagmitas y petróleo en el suelo. */
   delSuelo: boolean;
   /** Color de los huesos (los de la grieta, más claros). */
   hueso: THREE.ColorRepresentation;
@@ -263,8 +263,6 @@ export function crearAdornos(tramo: Tramo, op: OpcionesAdornos): THREE.Group {
   const azar = crearAzar(op.semilla);
   const huesos: Piezas = [];
   const fosiles: Piezas = [];
-  const oro: Piezas = [];
-  const madera: Piezas = [];
   const roca: Piezas = [];
   const petroleo: Piezas = [];
   const cuencas: Piezas = [];
@@ -312,39 +310,8 @@ export function crearAdornos(tramo: Tramo, op: OpcionesAdornos): THREE.Group {
   }
 
   if (op.delSuelo) {
-    // Cofres con monedas de oro en algunos descansillos (en un extremo, contra la pared) y
-    // estalagmitas en el suelo: dónde, de las reglas (chocan, decisión 088).
+    // Las estalagmitas del suelo: dónde, de las reglas (chocan, decisión 088). Los cofres, en mundo/cofres.ts.
     const delSuelo = adornosDelSuelo(tramo, SEMILLA_ADORNOS_CUEVA);
-    const K = COFRE;
-    for (const c of delSuelo.cofres) {
-      const caja = new THREE.BoxGeometry(K.largo, K.caja, K.fondo);
-      caja.translate(0, K.caja / 2, 0);
-      const tapa = new THREE.CylinderGeometry(K.fondo / 2, K.fondo / 2, K.largo, 10, 1, false, 0, Math.PI);
-      tapa.rotateZ(Math.PI / 2);
-      tapa.translate(0, K.caja, 0);
-      madera.push(...enElMundo([caja, tapa], c.x, c.y, c.z, c.giro));
-      // Herrajes dorados (dos flejes que abrazan caja y tapa) y la cerradura delante (+z).
-      const dorado: Piezas = [];
-      for (const x of [-0.27, 0.27]) {
-        const fleje = new THREE.BoxGeometry(0.06, 0.46, 0.52);
-        fleje.translate(x, 0.225, 0);
-        const arco = new THREE.CylinderGeometry(0.265, 0.265, 0.06, 10, 1, true, 0, Math.PI);
-        arco.rotateZ(Math.PI / 2);
-        arco.translate(x, 0.45, 0);
-        dorado.push(fleje, arco);
-      }
-      const cerradura = new THREE.BoxGeometry(0.12, 0.14, 0.04);
-      cerradura.translate(0, 0.42, 0.26);
-      dorado.push(cerradura);
-      // Monedas por el suelo, delante del cofre (hacia el centro del pozo).
-      for (let m = 0; m < 10; m++) {
-        const moneda = new THREE.CylinderGeometry(0.06, 0.06, 0.015, 10);
-        moneda.rotateX(entre(azar, -0.3, 0.3));
-        moneda.translate(entre(azar, -0.5, 0.5), 0.01 + m * 0.002, entre(azar, 0.3, 0.75));
-        dorado.push(moneda);
-      }
-      oro.push(...enElMundo(dorado, c.x, c.y, c.z, c.giro));
-    }
     for (const e of delSuelo.estalagmitas) {
       const cono = new THREE.ConeGeometry(e.radio, e.alto, 6);
       cono.translate(e.x, e.alto / 2 - 0.05, e.z);
@@ -368,8 +335,6 @@ export function crearAdornos(tramo: Tramo, op: OpcionesAdornos): THREE.Group {
     // Un pelo de brillo propio: en la cueva oscura, si no, casi no se ven.
     hueso: new THREE.MeshStandardMaterial({ color: op.hueso, roughness: 0.8, emissive: 0x2a241a, side: THREE.DoubleSide }),
     fosil: new THREE.MeshStandardMaterial({ color: 0xb79c78, roughness: 0.9, emissive: 0x1a140c, side: THREE.DoubleSide }),
-    oro: new THREE.MeshStandardMaterial({ color: 0xd4a72c, metalness: 0.8, roughness: 0.3, emissive: 0x6b4d0a }),
-    madera: new THREE.MeshStandardMaterial({ color: 0x5a3a22, roughness: 0.9, flatShading: true }),
     roca: new THREE.MeshStandardMaterial({ color: 0x9a8e7e, roughness: 1, flatShading: true }),
     cuencas: new THREE.MeshStandardMaterial({ color: 0x0d0a07, roughness: 1 }),
     petroleo: new THREE.MeshStandardMaterial({ color: 0x050403, metalness: 0.4, roughness: 0.05 }),
@@ -378,8 +343,6 @@ export function crearAdornos(tramo: Tramo, op: OpcionesAdornos): THREE.Group {
     malla(huesos, materiales.hueso, 'huesos'),
     malla(cuencas, materiales.cuencas, 'cuencas'),
     malla(fosiles, materiales.fosil, 'amonites'),
-    malla(oro, materiales.oro, 'oro'),
-    malla(madera, materiales.madera, 'cofres'),
     malla(roca, materiales.roca, 'estalagmitas'),
     malla(petroleo, materiales.petroleo, 'petroleo'),
   ]) {

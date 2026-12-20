@@ -137,6 +137,7 @@ export const EN: Textos = {
   botonInstalar: '📲 Install',
   tienda: 'Shop',
   monedas: 'Coins',
+  cofre: '💰 A chest! +{n} coins',
   tiendaTienes: 'You have {n} coins',
   tiendaNota: 'Coins are picked up while climbing, in every mode. What you buy only changes how you look (also in the race): it gives no advantage.',
   parteRopa: 'T-shirt',

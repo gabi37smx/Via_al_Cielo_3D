@@ -1,6 +1,6 @@
 # Sesión 12 · La Expedición en grupo
 
-> Empezada el 19-dic-2026 · abierta · etiquetas `v1.5.0`, `v1.6.0` y `v1.7.0` · PR #115 a #123 · decisiones 135 a 141
+> Empezada el 19-dic-2026 · abierta · etiquetas `v1.5.0`, `v1.6.0` y `v1.7.0` · PR #115 a #124 · decisiones 135 a 142
 
 Lo que quedaba del plan de la sesión 11: jugar La Expedición con amigos, no solo en solitario.
 
@@ -18,6 +18,7 @@ Lo que quedaba del plan de la sesión 11: jugar La Expedición con amigos, no so
 - **Sídney** (140), la pantalla 13: la Ópera por el lomo de sus velas, el Harbour Bridge al lado y los canguros, a los que hay que pillarles el ritmo. La Expedición pasa a 13 piezas.
 - **Más difícil desde El Cairo** (141, idea I18): bloques agrietados que se caen al pisarlos y un animal gigante por pantalla (halcón, grulla, tucán y canguro) que te persigue 35 m y quita la mitad de la vida.
 - **Versión 1.7.0** (20-dic): lleva el tráiler, Sídney y la dificultad nueva.
+- **Cofres con monedas** (142, idea I19): uno o dos por pantalla, apartados del camino, con 15-25 monedas. Los de la cueva, que eran de adorno, ya dan monedas.
 
 ## Comprobaciones
 
@@ -31,6 +32,7 @@ Lo que quedaba del plan de la sesión 11: jugar La Expedición con amigos, no so
 - [x] El tráiler (139): se ve, suena y se puede mover la barra en Edge, en el móvil (tumbado y de pie, simulado) y en el programa de Windows; `npm run build` y las 761 pruebas.
 - [x] Sídney: 22 pruebas nuevas (783 en total), 20 de 20 subidas simuladas, el lobo probador sin fallos, el viaje desde Río, el final y La Expedición en el navegador, `medir`, `sonidos`, `npm run build` y capturas.
 - [x] La dificultad: 21 pruebas nuevas (804 en total), 20 de 20 subidas simuladas en las cuatro pantallas, medido a qué ritmo te alcanza el animal, el lobo probador (8079 partidas a lo loco, ningún bloque atravesado), `prueba-movil`, `medir` (Sídney, la que más: 128 llamadas y 237 000 triángulos), `sonidos`, `npm run build` y capturas.
+- [x] Los cofres: 6 pruebas nuevas (810 en total), `npm run build`, `captura`, `sonidos`, `medir`, `prueba-movil`, `prueba-red -- --corta` y el lobo probador en la cueva. Fotos de los cofres de tres torres.
 - [x] La dificultad en red: `prueba-red` (las 13 etapas) y `prueba-grupo`, todo bien. La primera vez se cortaron porque el PC se quedó sin memoria.
 - [ ] Jugarla con personas de verdad.
 
@@ -43,6 +45,7 @@ Lo que quedaba del plan de la sesión 11: jugar La Expedición con amigos, no so
 5. «Prepara la demo: mira las escenas más llamativas y alguna desde arriba, por ejemplo la panorámica de Tokio» y «nombra los tres modos de juego»: el tráiler de 45 segundos, con su botón en el menú.
 6. «Prepara la siguiente pantalla» y, a partir de Perú, más dificultad: bloques que desaparecen, un animal grande que te persigue, cofres, una cuerda y unos piolets. La IA lo concretó y Gabi: «sí a todo, empieza con Sídney», y más difícil ya desde El Cairo, por bloques de 9 (ideas I18 a I20).
 7. «Fusiona tú y borra la rama, y empieza con la dificultad». Al probarla: «te persigue pocos metros» y «que te persiga y ataque durante 30 o 40 metros y luego desista».
+8. «Sí, empieza con los cofres».
 
 ## Qué falló y cómo se arregló
 
@@ -64,6 +67,8 @@ Lo que quedaba del plan de la sesión 11: jugar La Expedición con amigos, no so
 - **El animal gigante te pillaba casi al salir**: parándose 2 segundos en cada bloque, a los 2 segundos de empezar. Se vio en las fotos de una subida; ahora sale de más abajo y avisa más rato, y se ha medido con seis ritmos distintos.
 - **Y, subiendo bien, no se le veía**: va por debajo de la cámara y solo quedaba el cartel. Al avisar, sube primero a tu lado.
 - **La IA entendió mal lo de «te persigue pocos metros»**: alargó el tramo, pero el animal seguía yendo de lejos y se iba al primer golpe. Gabi lo explicó otra vez; ahora va pegado a ti, siempre a la vista, y ataca hasta el final.
+- **El primer cofre de Madrid salió dentro de la rampa del Portal** y tapaba el paso. Se vio en las fotos; ahora se deja libre la salida de cada pantalla.
+- **Otro cortaba un pasillo de la Torre Eiffel, y en otro te metías al trepar por un borde.** Los encontraron las pruebas nuevas.
 
 ## Lo que queda
 

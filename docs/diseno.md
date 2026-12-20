@@ -154,8 +154,8 @@ Cada una en **su propia rama**: se prueba y, si no convence, no se fusiona y `ma
 | I16 | **La tienda como una pantalla** (Gabi, 5-dic, al fusionar la decisión 113): en vez del menú de ahora, **un sitio donde se entra**, con la ropa y los cachivaches **expuestos** (en perchas, estantes y maniquíes; te acercas a uno y ves qué es y lo que cuesta) y un **PNJ tendero** detrás del mostrador, el mismo tipo de personaje que los vendedores de las ciudades (I13). Va bien con I14 (estilos y cosas de eventos: más cosas que exponer) | Junto con los PNJ vendedores (I13): comparten el personaje |
 | I17 | **Dar de comer al lobo** — **hecho, decisión 137** (Gabi, 5-dic, al probar los vendedores de la decisión 114): comprarle también algo al lobo en los puestos (un hueso, una salchicha…). Podría darle experiencia (sube antes de nivel, decisión 113) o recargarle antes los poderes | Para la segunda parte del juego, junto con hablar con el lobo (I15) |
 | I18 | **Más difícil por bloques de 9** (Gabi, 20-dic): las pantallas 1 a 9, como ahora; de la 10 a la 18 (de El Cairo a China), con **bloques que se caen** (uno de cada cinco: tiembla y se agrieta 1 s, cae y vuelve a los 3 s; nunca dos seguidos) y un **animal grande** que te persigue un tramo corto, con aviso, y quita el **50 %** (uno por pantalla; en Perú, un cóndor gigante). Nunca las dos cosas a la vez, y cada pantalla un poco más que la anterior. De la 19 a la 27 (de India al final), algo nuevo por decidir; faltan por elegir 3 ciudades | **Hecha para las pantallas 10 a 13 (decisión 141)**; las que vengan hasta la 18 nacerán así. Falta decidir lo de la 19 a la 27 |
-| I19 | **Cofres con monedas** (Gabi, 20-dic): 1 o 2 abiertos por pantalla, apartados del camino, con 15-25 monedas cada uno | Aprobada: después de la I18 |
-| I20 | **La cuerda y los piolets** (Gabi, 20-dic), caros y **solo en La Expedición** (la ropa y lo demás siguen sin dar ventaja): la cuerda (600 monedas) te engancha si te caes y trepas por ella, 3 veces por ciudad; los piolets (1000), para trepar en recto 10 m y descansar | Aprobada: después de la I19 |
+| I19 | **Cofres con monedas** (Gabi, 20-dic): 1 o 2 abiertos por pantalla, apartados del camino, con 15-25 monedas cada uno | Hecha: decisión 142 |
+| I20 | **La cuerda y los piolets** (Gabi, 20-dic), caros y **solo en La Expedición** (la ropa y lo demás siguen sin dar ventaja): la cuerda (600 monedas) te engancha si te caes y trepas por ella, 3 veces por ciudad; los piolets (1000), para trepar en recto 10 m y descansar | Aprobada: la siguiente |
 
 ## Decisiones
 
@@ -645,6 +645,14 @@ Cada una en **su propia rama**: se prueba y, si no convence, no se fusiona y `ma
   - **Cada jugador, lo suyo** (como los osos, 053): a uno se le cae un bloque y otro puede seguir encima, y entonces se le ve de pie en el aire. Sincronizarlo obligaría a esperar a la red para saber si se pisa suelo. Los rivales del ordenador también tienen sus bloques y su animal (`reglas/dureza.ts` junta las dos cosas).
   - **Nada se atraviesa:** `sueloSinCaidos` envuelve el suelo del mundo y lo usan la física, la sombra, la cámara y el lobo. En un bloque que se cae no se reaparece.
   - **Medido:** `npm run simular`, 20 de 20 en las cuatro. Con el escalador del ordenador parándose siempre lo mismo en cada saliente (6 torres por pantalla): hasta 1,5 s, no le da en ninguna; con 2 s, algunas veces en Río y Sídney; con 3 s, casi siempre y más de una vez, y entonces ya cuesta llegar arriba en Río y Sídney.
+
+- **142 · Cofres con monedas (20-dic, idea I19).** Gabi: «podrían aparecer aleatoriamente algún cofre abierto con más monedas para poder comprar más cosas». Uno o dos por pantalla, abiertos y con un resplandor dorado, con 15-25 monedas cada uno: unas 340 en toda la torre, además de las 260 sueltas. Se cogen al acercarse, en todos los modos, y vuelven en cada partida, como las monedas (109).
+  - **Apartados del camino** (`reglas/cofres.ts`): en los descansos de la subida (terrazas, miradores, plataformas y lo alto), a más de 8 m de por donde se sube y contra la pared si la hay. Dar el rodeo es una decisión: en la carrera cuesta unos segundos.
+  - **Ninguno en la salida:** se cogerían empezando una y otra vez. Donde no hay descansos a media subida con sitio (la grieta, la montaña, Valencia, Madrid, Nueva York y Tokio), está arriba del todo.
+  - **En la cueva son los que ya había** (039, 088), que hasta ahora eran de adorno: dos como mucho, y ya dan monedas.
+  - **No estorban:** ni delante de un Portal o de la avioneta, ni por donde corren los animales, ni cortando un pasillo, ni junto a un borde por el que se trepa.
+  - **Chocan y se pisan** (083): la caja y la tapa levantada. Los rivales del ordenador no los rodean porque su camino no pasa por ahí.
+  - **Medido:** 30 torres y 3042 partidas a lo loco encima de los cofres: nadie se queda dentro. Son tres llamadas de dibujo para todos.
 
 ## Pendiente
 

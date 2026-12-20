@@ -49,6 +49,8 @@ import { crearAdornos } from './mundo/adornos.ts';
 import { crearFragmentos } from './mundo/objetos.ts';
 import { crearMonedas } from './mundo/monedas.ts';
 import { cogerMonedas, generarMonedas } from './reglas/monedas.ts';
+import { crearCofres } from './mundo/cofres.ts';
+import { choquesDeCofres, cogerCofres, generarCofres } from './reglas/cofres.ts';
 import { alCambiarCartera, cambiosDeLook, cartera, colorMochila, comprar, guardarCartera, prendasDeLook, sumarMonedas } from './nucleo/tienda.ts';
 import { encontrarPieza, expedicionGuardada, gruposGuardados, guardarExpedicion, guardarGrupo, llegarACapitulo, nuevaExpedicion, selloCompleto, tienePieza, type Expedicion } from './nucleo/expedicion.ts';
 import { SELLO, sitioDePieza, tocaPieza, type Pieza } from './reglas/sello.ts';
@@ -488,11 +490,13 @@ const { tramos, ladera, palau, limite, peligros } = reglasMundo;
 /** Lo difícil desde El Cairo (decisión 141), lo de este jugador: sus bloques caídos y su animal grande. Nuevo en cada partida. */
 let dureza = crearDureza(reglasMundo);
 let avisoBloque = false;
-/** El suelo, sin los bloques que se le han caído a este jugador. */
-const suelo: Suelo = Object.assign((x: number, z: number, techo: number) => dureza.suelo(x, z, techo), {
+/** Lo que chocan los cofres con monedas (decisión 142): se ponen con las monedas, más abajo. */
+let choqueCofres: ReturnType<typeof choquesDeCofres> | null = null;
+/** El suelo, sin los bloques que se le han caído a este jugador y con los cofres. */
+const suelo: Suelo = Object.assign((x: number, z: number, techo: number) => Math.max(dureza.suelo(x, z, techo), choqueCofres?.suelo(x, z, techo) ?? -Infinity), {
   ...(reglasMundo.suelo.resbala && { resbala: reglasMundo.suelo.resbala }),
   ...(reglasMundo.suelo.techo && { techo: reglasMundo.suelo.techo }),
-  ...(reglasMundo.suelo.grosor && { grosor: reglasMundo.suelo.grosor }),
+  grosor: (x: number, z: number, arriba: number) => choqueCofres?.grosor(x, z, arriba) || (reglasMundo.suelo.grosor?.(x, z, arriba) ?? 0),
   tiembla: (x: number, z: number, y: number) => dureza.suelo.tiembla?.(x, z, y) ?? false,
   falta: (x: number, z: number, y: number) => dureza.suelo.falta?.(x, z, y) ?? false,
 });
@@ -534,6 +538,11 @@ const monedasTorre = generarMonedas(semilla, pantallas, peligros.fragmentos);
 const monedas = crearMonedas(monedasTorre);
 /** Las monedas cogidas en esta partida (al volver a empezar, vuelven todas). */
 let monedasCogidas = new Set<number>();
+// Los cofres (decisión 142): uno o dos por pantalla, apartados del camino. También vuelven en cada partida.
+const cofresTorre = generarCofres(reglasMundo, pantallas);
+choqueCofres = choquesDeCofres(cofresTorre);
+const cofres = crearCofres(cofresTorre);
+let cofresCogidos = new Set<number>();
 // El acecho (decisión 112): las ratas, los gatos, los camellos y los canguros que te ven salen de su recta a por ti (de uno en uno).
 // Como los osos, cada jugador el suyo: a los rivales del ordenador les siguen pasando por su recta.
 const acecho = crearAcecho();
@@ -873,7 +882,7 @@ const avioneta = crearAvioneta();
 // El tren (decisión 047): uno solo, que espera en Valencia y se queda en Madrid.
 const tren = crearTren();
 // Los fragmentos y los murciélagos, siempre (hay en la montaña y en el Palau: los rat penats).
-mundo.escena.add(...deLaMontana, valencia.grupo, madrid.grupo, paris.grupo, gallos.grupo, londres.grupo, cuervos.grupo, lluvia.objeto, nuevaYork.grupo, ratas.grupo, roma.grupo, gatos.grupo, elCairo.grupo, camellos.grupo, tokio.grupo, grullas.grupo, petalos.objeto, rio.grupo, tucanes.grupo, confetiRio.objeto, sidney.grupo, canguros.grupo, floresSidney.objeto, avioneta.grupo, tren.grupo, fragmentos.grupo, monedas.grupo, piezaVista.grupo, murcielagos.grupo, banderines.grupo, estrellasCima.grupo);
+mundo.escena.add(...deLaMontana, valencia.grupo, madrid.grupo, paris.grupo, gallos.grupo, londres.grupo, cuervos.grupo, lluvia.objeto, nuevaYork.grupo, ratas.grupo, roma.grupo, gatos.grupo, elCairo.grupo, camellos.grupo, tokio.grupo, grullas.grupo, petalos.objeto, rio.grupo, tucanes.grupo, confetiRio.objeto, sidney.grupo, canguros.grupo, floresSidney.objeto, avioneta.grupo, tren.grupo, fragmentos.grupo, monedas.grupo, cofres.grupo, piezaVista.grupo, murcielagos.grupo, banderines.grupo, estrellasCima.grupo);
 
 // Aplica un nivel de calidad gráfica a todo lo que dibuja (decisión 106): la escena (resolución y sombras),
 // las partículas, la nieve, la lluvia, los murciélagos (niveles de detalle) y las vistas lejanas de las ciudades.
@@ -1133,6 +1142,7 @@ const limiteConPortales: Limite = (p, y) => {
   // El puesto del vendedor (La Expedición, decisión 114) choca: no se atraviesa. Y lo demás también,
   // en el mismo paso: antes, mientras chocaba con el puesto, el resto del mundo no se miraba (decisión 126).
   const puesto = vendedor ? chocaPuesto(vendedor, p, y) : null;
+  const cofre = choqueCofres?.limite(p, y) ?? null;
   const mundo = limite(p, y, {
     madrid: faseApertura(tPortal).abierto,
     paris: faseApertura(tPortalLondres).abierto,
@@ -1144,7 +1154,7 @@ const limiteConPortales: Limite = (p, y) => {
     rio: faseApertura(tPortalSidney).abierto,
     sidney: faseApertura(tPortalMarrakech).abierto,
   });
-  return mundo ?? puesto;
+  return mundo ?? puesto ?? cofre;
 };
 
 /** El Portal hacia Río (decisión 128), en la terraza de la pagoda de Tokio: como el de Madrid. */
@@ -1599,6 +1609,8 @@ function reiniciar(puestoCarrera?: number) {
   fragmentos.mostrarTodos();
   empezarCapitulo();
   monedasCogidas = new Set();
+  cofresCogidos = new Set();
+  cofres.pintar(cofresCogidos);
   reiniciarAcecho(acecho);
   espantadas.clear();
   monedas.mostrarTodas();
@@ -2905,6 +2917,14 @@ const bucle = crearBucle({
         }
         audio.sonar('moneda');
       }
+      // Y los cofres (decisión 142): todas sus monedas de golpe.
+      for (const k of cogerCofres(cofresTorre, cofresCogidos, e)) {
+        guardarCartera(sumarMonedas(cartera(), k.monedas));
+        cofres.pintar(cofresCogidos);
+        particulas.soltar('estrella', k.x, k.y + 0.8, k.z, 40);
+        hud.avisar(t('cofre', { n: k.monedas }), 'bueno');
+        audio.sonar('cofre');
+      }
     }
     pasoExpedicion(paso);
     const toques = sonidosDelPaso(oido, r, jugador.escalador, paso);
@@ -3229,6 +3249,7 @@ const bucle = crearBucle({
     const segundos = partida.tiempo + alfa * (1 / 60);
     fragmentos.animar(segundos);
     monedas.animar(segundos);
+    cofres.animar(segundos);
     if (pieza) piezaVista.animar(segundos, Math.hypot(pieza.x - jugador.escalador.x, pieza.z - jugador.escalador.z, pieza.y - jugador.escalador.y));
     murcielagos.actualizar(segundos, mundo.camara.position, espantadas);
     // Las águilas, solo por fuera (en la cueva no se ven y no gastan; en Valencia no hay).
@@ -3510,6 +3531,20 @@ if (import.meta.env.DEV) Object.assign(window, {
       Object.assign(yo, { x: s.x, y: s.y, z: s.z, vx: 0, vy: 0, vz: 0, enSuelo: true, agarre: null });
       Object.assign(anterior, { x: s.x, y: s.y, z: s.z });
       return g;
+    },
+    /** Los cofres de la torre (decisión 142) y los cogidos. */
+    get cofres() {
+      return { torre: cofresTorre, cogidos: [...cofresCogidos] };
+    },
+    /** A `lejos` m del cofre número `k` de la pantalla `indice` (0 = la cueva), mirándolo; con menos de 1,5 se coge. */
+    irAlCofre(indice: number, k = 0, lejos = 3) {
+      const cofre = cofresTorre.filter((x) => x.pantalla === indice)[k];
+      if (!cofre) return null;
+      const s = { x: cofre.x + Math.sin(cofre.giro) * lejos, y: cofre.y, z: cofre.z + Math.cos(cofre.giro) * lejos };
+      s.y = suelo(s.x, s.z, cofre.y + 0.5);
+      Object.assign(jugador.escalador, { ...s, vx: 0, vy: 0, vz: 0, enSuelo: true, agarre: null, orientacion: cofre.giro + Math.PI });
+      Object.assign(anterior, s);
+      return cofre;
     },
     /** El lobo aúlla ya y espanta a las aves que tengas cerca (decisión 118; sin esperar a que se te echen encima): cuántas huyen. */
     aullar() {
