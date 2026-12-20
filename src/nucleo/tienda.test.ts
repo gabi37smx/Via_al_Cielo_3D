@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { recolocarEnPaleta } from '../jugador/paleta.ts';
 import { ES } from '../idiomas/es.ts';
-import { CARTERA_VACIA, CATALOGO, MAX_MONEDAS, PARTES, PRECIOS, aLaVista, cambiosDeLook, colorMochila, comprar, conPrenda, eventoAbierto, leerCartera, leerLook, ponerse, prendasDeLook, sumarMonedas } from './tienda.ts';
+import { CARTERA_VACIA, CATALOGO, DE_ESCALAR, MAX_MONEDAS, PARTES, PRECIOS, aLaVista, cambiosDeLook, colorMochila, comprar, conPrenda, eventoAbierto, leerCartera, leerLook, ponerse, prendasDeLook, sumarMonedas } from './tienda.ts';
 
 describe('la tienda de aspectos (decisión 109)', () => {
   it('cada artículo tiene id único y su parte; los colores, el precio de su parte; los estilos, de 60 a 150 y su nombre', () => {
@@ -12,8 +12,10 @@ describe('la tienda de aspectos (decisión 109)', () => {
         expect(a.id).toBe(`${a.parte}-${a.color}`);
         expect(a.precio).toBe(PRECIOS[a.parte as keyof typeof PRECIOS]);
       } else {
-        expect(a.precio).toBeGreaterThanOrEqual(60);
-        expect(a.precio).toBeLessThanOrEqual(150);
+        // La cuerda y los piolets, lo caro (decisión 143): que cueste comprarlos.
+        const caro = DE_ESCALAR.includes(a.parte);
+        expect(a.precio).toBeGreaterThanOrEqual(caro ? 600 : 60);
+        expect(a.precio).toBeLessThanOrEqual(caro ? 1000 : 150);
         expect(ES, a.id).toHaveProperty(`estilo_${a.id.replace('-', '_')}`);
       }
     }
@@ -41,6 +43,17 @@ describe('la tienda de aspectos (decisión 109)', () => {
     expect(c.puesto.cabeza).toBe('cabeza-verde');
     c = ponerse(c, 'ropa', 'cabeza-verde'); // de otra parte: no
     expect(c.puesto.ropa).toBeUndefined();
+  });
+
+  it('la cuerda y los piolets (decisión 143) se llevan a la vez, se ven y se pueden quitar', () => {
+    let c = comprar(comprar({ ...CARTERA_VACIA, monedas: 1700 }, 'cuerda-escalada').cartera, 'piolets-acero').cartera;
+    expect(c.monedas).toBe(100);
+    expect(c.puesto).toEqual({ cuerda: 'cuerda-escalada', piolets: 'piolets-acero' });
+    expect(prendasDeLook(c.puesto)).toEqual(['cuerda-escalada', 'piolets-acero']);
+    expect(leerLook(c.puesto)).toEqual(c.puesto);
+    c = ponerse(c, 'cuerda', null);
+    expect(c.puesto.cuerda).toBeUndefined();
+    expect(c.compradas).toContain('cuerda-escalada');
   });
 
   it('los eventos (decisión 138): Navidad, del 1 de diciembre al 6 de enero, los dos incluidos', () => {

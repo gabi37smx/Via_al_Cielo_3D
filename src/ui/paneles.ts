@@ -91,6 +91,7 @@ export function panelAyuda(tactil: boolean, alVolver: () => void): HTMLElement {
     [t('teclaSaltar'), t('hacerSaltar')],
     [t('teclaCorrer'), t('hacerCorrer')],
     [t('teclaCamara'), t('hacerCamara')],
+    [t('teclaPiolets'), t('hacerPiolets')],
     ['P', t('hacerPausa')],
     ['F · M', t('hacerPantallaSonido')],
     ['C · 1 2 3 4', t('hacerCarrera')],
@@ -98,6 +99,7 @@ export function panelAyuda(tactil: boolean, alVolver: () => void): HTMLElement {
   const movil = lista([
     [t('dedoJoystick'), t('hacerMoverte')],
     [t('dedoSaltar'), t('hacerSaltar')],
+    [t('dedoPiolets'), t('hacerPiolets')],
     [t('dedoArriba'), t('hacerSonidoPantalla')],
     [t('dedoArrastrar'), t('hacerArrastrar')],
     ['⏸ · 👁 · 👏 😂 😱 🔥', t('hacerBotones')],
@@ -113,6 +115,7 @@ export function panelAyuda(tactil: boolean, alVolver: () => void): HTMLElement {
       seccion(t('controles'), ...(tactil ? [movil, crear('h3', '', t('conTeclado')), teclado] : [teclado, crear('h3', '', t('enElMovil')), movil]), crear('h3', '', t('conMando')), mando),
       seccion(t('lasPantallas'), lista(ESCENARIOS.map((_, i) => [`${i + 1} · ${nombreEscenario(i)}`, descripcionPantalla(i)]))),
       seccion(t('laCarrera'), t('carreraTexto')),
+      seccion(t('laCuerdaYLosPiolets'), t('cuerdaYPioletsTexto'), `🪢 ${t('tiendaUsoCuerda')}`, `⛏️ ${t('tiendaUsoPiolets')}`),
       seccion(t('elRanking'), t('rankingTexto')),
     ],
     alVolver,
@@ -261,6 +264,8 @@ export const PARTE_TIENDA: Readonly<Record<Parte, { titulo: Clave; nada: Clave }
   cuello: { titulo: 'parteCuello', nada: 'tiendaNada' },
   mochila: { titulo: 'parteMochila', nada: 'sinMochila' },
   lobo: { titulo: 'parteLobo', nada: 'deSerie' },
+  cuerda: { titulo: 'parteCuerda', nada: 'tiendaNada' },
+  piolets: { titulo: 'partePiolets', nada: 'tiendaNada' },
 };
 
 /** Cómo se llama: su color o, si tiene forma o dibujo (decisión 138), su nombre (con un 🎄 lo de Navidad). */
@@ -328,7 +333,8 @@ export function panelTienda(alVolver: () => void): HTMLElement {
       });
       fila.append(b);
     }
-    cuerpo.append(seccion(t(PARTE_TIENDA[parte].titulo), fila));
+    const uso = parte === 'cuerda' ? t('tiendaUsoCuerda') : parte === 'piolets' ? t('tiendaUsoPiolets') : null;
+    cuerpo.append(seccion(t(PARTE_TIENDA[parte].titulo), fila, ...(uso ? [crear('p', 'panel-ajuste-nota', uso)] : [])));
   }
   cuerpo.append(mensaje);
   pintar.push(() => (saldo.textContent = `🪙 ${t('tiendaTienes', { n: cartera().monedas })}`));

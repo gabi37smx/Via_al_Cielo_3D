@@ -101,6 +101,8 @@ export async function jugarTienda(op: OpcionesTienda): Promise<void> {
     cuello: t('tiendaCartelCuello'),
     mochila: t('tiendaCartelMochila'),
     lobo: t('tiendaCartelLobo'),
+    cuerda: t('tiendaCartelCuerda'),
+    piolets: t('tiendaCartelPiolets'),
   };
   const sala = crearSala3D(modelos, { nombreTienda: t('tiendaNombre'), carteles }, lista, { navidad: enNavidad, tactil: op.tactil });
   escena.add(sala.grupo);
@@ -183,7 +185,9 @@ export async function jugarTienda(op: OpcionesTienda): Promise<void> {
     const puesto = c.puesto[a.parte] === a.id;
     $('h2').textContent = `${t(PARTE_TIENDA[a.parte].titulo)} · ${nombreArticulo(a)}`;
     const faltan = a.precio - c.monedas;
-    $('p').textContent =
+    // La cuerda y los piolets (decisión 143): para qué sirven y cómo se usan, siempre.
+    const uso = a.parte === 'cuerda' ? t('tiendaUsoCuerda') : a.parte === 'piolets' ? t('tiendaUsoPiolets') : null;
+    $('p').textContent = uso ? [mensaje || (!tuyo && faltan > 0 ? `${t('tiendaFaltan', { n: faltan })}.` : ''), uso].filter(Boolean).join(' ') :
       mensaje || (a.parte === 'lobo' && !tuyo ? `${t('tiendaLoPruebaElLobo', { n: a.precio })}${faltan > 0 ? ` ${t('tiendaFaltan', { n: faltan })}.` : ''}` : puesto ? t('tiendaLlevasPuesto') : tuyo ? t('tiendaYaEsTuyo') : `${t('tiendaTeLoPruebas', { n: a.precio })}${faltan > 0 ? ` ${t('tiendaFaltan', { n: faltan })}.` : ''}`);
     boton.textContent = puesto ? t('tiendaBotonQuitar') : tuyo ? t('tiendaBotonPoner') : t('tiendaBotonComprar', { n: a.precio });
     boton.disabled = !tuyo && c.monedas < a.precio;
@@ -271,7 +275,7 @@ export async function jugarTienda(op: OpcionesTienda): Promise<void> {
       pasoEscalador(e, { moverX: m.moverX, moverY: m.moverY, saltar: m.saltar, giroCamara: camaraTP.giro, correrSolo: false }, sueloSala, paso, limiteSala);
       // Parado y probándose algo que se ve por delante (no del lobo, ni la capa, ni una mochila): se gira hacia la cámara.
       const a = delante?.tipo === 'cosa' ? delante.e.articulo : null;
-      const deFrente = a !== null && a.parte !== 'lobo' && a.parte !== 'mochila' && a.id !== 'cuello-capa';
+      const deFrente = a !== null && a.parte !== 'lobo' && a.parte !== 'mochila' && a.parte !== 'piolets' && a.id !== 'cuello-capa';
       posando = deFrente && m.moverX === 0 && m.moverY === 0 && e.enSuelo ? posando + paso : 0;
       if (posando > 0.6) {
         const falta = Math.atan2(camara.position.x - e.x, camara.position.z - e.z) - e.orientacion;

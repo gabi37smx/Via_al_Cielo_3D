@@ -58,6 +58,16 @@ describe('qué suena en cada paso', () => {
     expect(sonidosDelPaso(oido, resultado(), escalador({ postura: 'trepando', enSuelo: false }), PASO)).toEqual([]);
   });
 
+  it('la cuerda al tensarse, y un golpe de piolet en cada brazada (decisión 143)', () => {
+    expect(nombres(sonidosDelPaso(crearOido(), resultado({}, [], { equipo: { cuerda: 'engancha' } }), escalador({ enSuelo: false }), PASO))).toEqual(['cuerda']);
+    const oido = crearOido();
+    let golpes = 0;
+    for (let y = 0; y < 5.5; y += 3.5 * PASO) golpes += nombres(sonidosDelPaso(oido, resultado(), escalador({ postura: 'piolets', enSuelo: false, y, vy: 3.5 }), PASO)).filter((s) => s === 'piolet').length;
+    // Una brazada entera son 1,1 m: dos golpes.
+    expect(golpes).toBeGreaterThanOrEqual(9);
+    expect(golpes).toBeLessThanOrEqual(11);
+  });
+
   it('al abrirse el paracaídas suena (decisión 046)', () => {
     expect(nombres(sonidosDelPaso(crearOido(), resultado({ paracaidas: true }), escalador(), PASO))).toEqual(['paracaidas']);
   });

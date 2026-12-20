@@ -1,6 +1,6 @@
 # Sesión 12 · La Expedición en grupo
 
-> Empezada el 19-dic-2026 · abierta · etiquetas `v1.5.0`, `v1.6.0` y `v1.7.0` · PR #115 a #124 · decisiones 135 a 142
+> Empezada el 19-dic-2026 · abierta · etiquetas `v1.5.0`, `v1.6.0` y `v1.7.0` · PR #115 a #125 · decisiones 135 a 143
 
 Lo que quedaba del plan de la sesión 11: jugar La Expedición con amigos, no solo en solitario.
 
@@ -19,6 +19,7 @@ Lo que quedaba del plan de la sesión 11: jugar La Expedición con amigos, no so
 - **Más difícil desde El Cairo** (141, idea I18): bloques agrietados que se caen al pisarlos y un animal gigante por pantalla (halcón, grulla, tucán y canguro) que te persigue 35 m y quita la mitad de la vida.
 - **Versión 1.7.0** (20-dic): lleva el tráiler, Sídney y la dificultad nueva.
 - **Cofres con monedas** (142, idea I19): uno o dos por pantalla, apartados del camino, con 15-25 monedas. Los de la cueva, que eran de adorno, ya dan monedas.
+- **La cuerda y los piolets** (143, idea I20), lo más caro de la tienda y solo para La Expedición: la cuerda te engancha si te caes (3 veces por ciudad) y con los piolets se trepan unos 50 m por la pared, hasta la repisa más cercana, donde se descansan 4 segundos.
 
 ## Comprobaciones
 
@@ -34,6 +35,7 @@ Lo que quedaba del plan de la sesión 11: jugar La Expedición con amigos, no so
 - [x] La dificultad: 21 pruebas nuevas (804 en total), 20 de 20 subidas simuladas en las cuatro pantallas, medido a qué ritmo te alcanza el animal, el lobo probador (8079 partidas a lo loco, ningún bloque atravesado), `prueba-movil`, `medir` (Sídney, la que más: 128 llamadas y 237 000 triángulos), `sonidos`, `npm run build` y capturas.
 - [x] Los cofres: 6 pruebas nuevas (810 en total), `npm run build`, `captura`, `sonidos`, `medir`, `prueba-movil`, `prueba-red -- --corta` y el lobo probador en la cueva. Fotos de los cofres de tres torres.
 - [x] La dificultad en red: `prueba-red` (las 13 etapas) y `prueba-grupo`, todo bien. La primera vez se cortaron porque el PC se quedó sin memoria.
+- [x] La cuerda y los piolets: 23 pruebas nuevas (833 en total), probados desde uno de cada tres salientes de las 13 pantallas, en el navegador (Roma y la cueva) y con el dedo en el móvil simulado; `prueba-movil`, `prueba-grupo`, el lobo probador, `sonidos`, `npm run build` y `captura`, todo bien.
 - [ ] Jugarla con personas de verdad.
 
 ## Qué se le pidió a la IA
@@ -46,6 +48,7 @@ Lo que quedaba del plan de la sesión 11: jugar La Expedición con amigos, no so
 6. «Prepara la siguiente pantalla» y, a partir de Perú, más dificultad: bloques que desaparecen, un animal grande que te persigue, cofres, una cuerda y unos piolets. La IA lo concretó y Gabi: «sí a todo, empieza con Sídney», y más difícil ya desde El Cairo, por bloques de 9 (ideas I18 a I20).
 7. «Fusiona tú y borra la rama, y empieza con la dificultad». Al probarla: «te persigue pocos metros» y «que te persiga y ataque durante 30 o 40 metros y luego desista».
 8. «Sí, empieza con los cofres».
+9. «Empieza con la cuerda y los piolets tal como te los propongo, pero que con los piolets puedas trepar 50 m más o menos, hasta la repisa que te pille más cerca, y descansas en ella unos 5 segundos o menos». Quedó en 4.
 
 ## Qué falló y cómo se arregló
 
@@ -69,6 +72,9 @@ Lo que quedaba del plan de la sesión 11: jugar La Expedición con amigos, no so
 - **La IA entendió mal lo de «te persigue pocos metros»**: alargó el tramo, pero el animal seguía yendo de lejos y se iba al primer golpe. Gabi lo explicó otra vez; ahora va pegado a ti, siempre a la vista, y ataca hasta el final.
 - **El primer cofre de Madrid salió dentro de la rampa del Portal** y tapaba el paso. Se vio en las fotos; ahora se deja libre la salida de cada pantalla.
 - **Otro cortaba un pasillo de la Torre Eiffel, y en otro te metías al trepar por un borde.** Los encontraron las pruebas nuevas.
+- **Los piolets se metían en callejones sin salida**: la pared de la montaña se inclina, la subida de la cueva da vueltas y las paradas ocupan toda la pared. Se vio probándolos desde uno de cada tres salientes de las 13 pantallas; ahora siguen la línea de los salientes y rodean lo que les tapa.
+- **En la cueva solo subían 25 m**: ir de lado cansaba igual que subir. Se vio al jugarlo en el navegador.
+- **En la tienda, la cuerda quedó en un rincón detrás del perchero** y, al acercarse, salía una camiseta. Se vio en la foto; se movieron las mochilas para hacerles sitio.
 
 ## Lo que queda
 

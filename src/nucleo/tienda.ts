@@ -10,6 +10,9 @@
  * el lobo (cómo son: jugador/prendas.ts y mundo/prendasLobo.ts). Y cosas de
  * EVENTOS, que solo se venden en sus fechas; lo comprado es para siempre.
  *
+ * Y lo único que ayuda, y solo en La Expedición: la CUERDA y los PIOLETS
+ * (decisión 143, reglas/equipo.ts), lo más caro. Quitándoselos, no se usan.
+ *
  * Los colores de la ropa se cambian como la ropa rosa de la escaladora
  * (jugador/paleta.ts): los vértices de esa parte apuntan a otra casilla de la
  * paleta de Kenney. Cada prenda dice, para cada modelo, qué casilla tiene de
@@ -22,8 +25,10 @@ import type { Aspecto } from '../red/protocolo.ts';
 import type { Casilla, CambioColor } from '../jugador/paleta.ts';
 
 /** Lo que se lleva de cada cosa, una. De colores: ropa, pantalones, cabeza y mochila. Con su forma (decisión 138): lo demás. */
-export type Parte = 'ropa' | 'dibujo' | 'pantalones' | 'cabeza' | 'gorro' | 'cara' | 'cuello' | 'mochila' | 'lobo';
-export const PARTES: readonly Parte[] = ['ropa', 'dibujo', 'pantalones', 'cabeza', 'gorro', 'cara', 'cuello', 'mochila', 'lobo'];
+export type Parte = 'ropa' | 'dibujo' | 'pantalones' | 'cabeza' | 'gorro' | 'cara' | 'cuello' | 'mochila' | 'lobo' | 'cuerda' | 'piolets';
+export const PARTES: readonly Parte[] = ['ropa', 'dibujo', 'pantalones', 'cabeza', 'gorro', 'cara', 'cuello', 'mochila', 'lobo', 'cuerda', 'piolets'];
+/** Lo que además ayuda (en La Expedición). */
+export const DE_ESCALAR: readonly Parte[] = ['cuerda', 'piolets'];
 type ParteDeColor = 'ropa' | 'pantalones' | 'cabeza' | 'mochila';
 const DE_COLOR: readonly ParteDeColor[] = ['ropa', 'pantalones', 'cabeza', 'mochila'];
 
@@ -123,6 +128,9 @@ const ESTILOS: readonly (Omit<Articulo, 'id'> & { nombre: string })[] = [
   { parte: 'lobo', nombre: 'bufanda', muestra: '#cf3a3a', precio: 80 },
   { parte: 'lobo', nombre: 'gafas', muestra: '#1a1a1e', precio: 100 },
   { parte: 'lobo', nombre: 'reno', muestra: '#8a5a32', precio: 90, evento: 'navidad' },
+  // Lo caro (Gabi): subiendo la torre entera y abriendo los cofres se cogen unas 600 monedas.
+  { parte: 'cuerda', nombre: 'escalada', muestra: '#e8703a', precio: 600 },
+  { parte: 'piolets', nombre: 'acero', muestra: '#3fa0d8', precio: 1000 },
 ];
 
 export const CATALOGO: readonly Articulo[] = PARTES.flatMap((parte): Articulo[] => {
@@ -183,7 +191,7 @@ export function colorMochila(look: Look): string | null {
 
 /** Lo puesto que tiene forma o dibujo (decisión 138), para el muñeco (sus id); lo del lobo va en el lobo. */
 export function prendasDeLook(look: Look): string[] {
-  return (['dibujo', 'gorro', 'cara', 'cuello'] as const).flatMap((parte) => look[parte] ?? []);
+  return (['dibujo', 'gorro', 'cara', 'cuello', 'cuerda', 'piolets'] as const).flatMap((parte) => look[parte] ?? []);
 }
 
 /** Lee un look que llega de fuera (la red, lo guardado): solo artículos que existen y en su parte. */

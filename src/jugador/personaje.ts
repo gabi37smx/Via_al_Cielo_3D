@@ -22,7 +22,7 @@ import { CONFIG } from '../config.ts';
 import type { Aspecto } from '../red/protocolo.ts';
 import type { Postura } from './control.ts';
 import { ROPA_ESCALADORA, casillaDe, recolocarEnPaleta, type CambioColor } from './paleta.ts';
-import { materialPrenda, pegarDibujo, prenda, texturaDibujo } from './prendas.ts';
+import { materialPrenda, pegarDibujo, piolet, prenda, texturaDibujo } from './prendas.ts';
 
 export interface Personaje {
   raiz: THREE.Group;
@@ -71,6 +71,8 @@ const ANIMACION: Record<Postura, string> = {
   dobleSalto: 'jump',
   colgado: 'fall',
   trepando: 'crouch',
+  cuerda: 'fall',
+  piolets: 'fall',
 };
 
 /** Giro de los brazos para tenerlos estirados hacia arriba (rad). */
@@ -359,7 +361,7 @@ export function crearPersonaje(gltf: GLTF): Personaje {
   raiz.updateMatrixWorld(true);
   const enReposo = modelo.getObjectByName('body-mesh')?.parent ?? modelo;
   const colgadores = new Map<string, THREE.Object3D>();
-  for (const nombre of ['head', 'torso']) {
+  for (const nombre of ['head', 'torso', 'arm-left', 'arm-right']) {
     const hueso = modelo.getObjectByName(nombre);
     if (!hueso) continue;
     const colgador = new THREE.Group();
@@ -367,8 +369,21 @@ export function crearPersonaje(gltf: GLTF): Personaje {
     hueso.add(colgador);
     colgadores.set(nombre, colgador);
   }
-  /** Los vértices de las caras del torso (en reposo), para pegarles el dibujo de la camiseta. */
   const aReposo = enReposo.matrixWorld.clone().invert();
+  // Dónde tiene la mano en reposo: lo más lejos del brazo izquierdo (y a qué altura).
+  let mano = 0;
+  let alturaMano = 0;
+  for (const m of mallas) {
+    m.huesos.forEach((hueso, i) => {
+      if (hueso !== 'arm-left') return;
+      const v = m.malla.getVertexPosition(i, new THREE.Vector3()).applyMatrix4(m.malla.matrixWorld).applyMatrix4(aReposo);
+      if (Math.abs(v.x) > mano) {
+        mano = Math.abs(v.x);
+        alturaMano = v.y;
+      }
+    });
+  }
+  /** Los vértices de las caras del torso (en reposo), para pegarles el dibujo de la camiseta. */
   const carasTorso: THREE.Vector3[] = [];
   for (const m of mallas) {
     const indice = m.malla.geometry.index;
@@ -381,6 +396,9 @@ export function crearPersonaje(gltf: GLTF): Personaje {
   let prendasPuestas: { objeto: THREE.Object3D; material: THREE.Material; propia: THREE.BufferGeometry | null }[] = [];
   let quePrendas = '';
   let capa: THREE.Object3D | null = null;
+  /** Los piolets (decisión 143): cruzados a la espalda o, trepando con ellos, uno en cada mano. */
+  let enLaEspalda: THREE.Object3D | null = null;
+  const enLasManos: THREE.Mesh[] = [];
   let vuelo = 0;
   function ponerPrendas(ids: readonly string[]) {
     const clave = `${ids.join()}|${conMochila}`;
@@ -392,7 +410,11 @@ export function crearPersonaje(gltf: GLTF): Personaje {
       p.propia?.dispose();
     }
     prendasPuestas = [];
-    capa = null;
+    capa = enLaEspalda = null;
+    for (const m of enLasManos.splice(0)) {
+      m.removeFromParent();
+      m.geometry.dispose();
+    }
     for (const id of ids) {
       const p = prenda(id);
       const dibujo = p ? undefined : texturaDibujo(id);
@@ -403,9 +425,22 @@ export function crearPersonaje(gltf: GLTF): Personaje {
       else continue;
       malla.castShadow = p !== undefined;
       let objeto: THREE.Object3D = malla;
+      // Por detrás de lo que haya en la espalda (la escaladora trae una mochilita).
+      const bulto = -0.163 - Math.min(...carasTorso.map((q) => q.z)) + (conMochila ? 0.15 : 0);
+      if (p?.espalda) {
+        malla.position.z = -bulto - (ids.includes('cuello-capa') ? 0.06 : 0);
+        enLaEspalda = malla;
+        for (const [nombre, lado] of [['arm-left', 1], ['arm-right', -1]] as const) {
+          // En reposo, el brazo apunta hacia su lado: el mango sale de la mano hacia fuera y, con el brazo en alto, hacia arriba.
+          const enMano = new THREE.Mesh(piolet(0.2).rotateZ((-lado * Math.PI) / 2).translate(lado * (mano - 0.035), alturaMano, 0.02), malla.material);
+          enMano.castShadow = true;
+          enMano.visible = false;
+          colgadores.get(nombre)?.add(enMano);
+          enLasManos.push(enMano);
+        }
+      }
       if (p?.cuelgaDe) {
-        // La capa gira alrededor de donde cuelga y va por detrás de lo que haya en la espalda (la escaladora trae una mochilita).
-        const bulto = -0.163 - Math.min(...carasTorso.map((q) => q.z)) + (conMochila ? 0.15 : 0);
+        // La capa gira alrededor de donde cuelga.
         const [x, y, z] = p.cuelgaDe;
         objeto = capa = new THREE.Group();
         objeto.position.set(x, y, z);
@@ -498,6 +533,11 @@ export function crearPersonaje(gltf: GLTF): Personaje {
       const arriba = postura === 'colgado' ? 1 : postura === 'trepando' ? Math.max(1 - progreso / 0.6, 0) : 0;
       // Se funde la pose de la animación con «brazos arriba».
       if (arriba > 0) for (const b of brazos) b.hueso.quaternion.slerp(b.arriba, arriba);
+      // Por la cuerda y con los piolets (decisión 143): un brazo arriba mientras el otro tira, por turnos.
+      const aTurnos = postura === 'cuerda' || postura === 'piolets';
+      if (aTurnos) brazos.forEach((b, i) => b.hueso.quaternion.slerp(b.arriba, 0.72 + 0.28 * Math.sin((progreso + i / 2) * Math.PI * 2)));
+      if (enLaEspalda) enLaEspalda.visible = postura !== 'piolets' && !tapada;
+      for (const m of enLasManos) m.visible = postura === 'piolets';
       const inclinado = postura === 'trepando' ? Math.sin(Math.PI * Math.min(Math.max((progreso - 0.4) / 0.6, 0), 1)) * 0.5 : 0;
 
       // Voltereta del doble salto y aplastamiento al aterrizar, encima de la animación.

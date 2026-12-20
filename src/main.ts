@@ -26,7 +26,7 @@ import { ventajaGrande } from './reglas/animalGrande.ts';
 import { crearDureza } from './reglas/dureza.ts';
 import { crearAnimalGrande } from './mundo/animalGrande.ts';
 import { crearBloquesQueCaen } from './mundo/bloques.ts';
-import { crearCorredor, pasoCorredor, ponerEnEtapa, type Corredor } from './reglas/carrera.ts';
+import { crearCorredor, pasoCorredor, ponerEnEtapa, type Corredor, type PasoCorredor } from './reglas/carrera.ts';
 import { crearMundo } from './reglas/mundo.ts';
 import type { Rodaje } from './nucleo/rodaje.ts';
 import { crearPantallas, tiposDePartida, type Pantalla, type Transicion } from './reglas/pantallas.ts';
@@ -51,6 +51,8 @@ import { crearMonedas } from './mundo/monedas.ts';
 import { cogerMonedas, generarMonedas } from './reglas/monedas.ts';
 import { crearCofres } from './mundo/cofres.ts';
 import { choquesDeCofres, cogerCofres, generarCofres } from './reglas/cofres.ts';
+import { CUERDA, PIOLETS, ciudadNueva, crearEquipo, puedeTrepar } from './reglas/equipo.ts';
+import { crearCuerdaVista } from './mundo/cuerda.ts';
 import { alCambiarCartera, cambiosDeLook, cartera, colorMochila, comprar, guardarCartera, prendasDeLook, sumarMonedas } from './nucleo/tienda.ts';
 import { encontrarPieza, expedicionGuardada, gruposGuardados, guardarExpedicion, guardarGrupo, llegarACapitulo, nuevaExpedicion, selloCompleto, tienePieza, type Expedicion } from './nucleo/expedicion.ts';
 import { SELLO, sitioDePieza, tocaPieza, type Pieza } from './reglas/sello.ts';
@@ -510,6 +512,13 @@ if (import.meta.env.DEV) {
 const tramo = tramos[0]!;
 /** Las pantallas de la carrera (decisión 048): cada una, una etapa. */
 const pantallas = crearPantallas(reglasMundo);
+/** La cuerda y los piolets (decisión 143): solo ayudan en La Expedición, y si se llevan puestos. Nuevos en cada partida. */
+const apoyosDeLaTorre = pantallas.flatMap((p) => p.apoyos);
+let equipo = crearEquipo(apoyosDeLaTorre);
+/** Si hay pared para trepar delante (se mira cada pocos pasos) y si ya se ha dicho cómo en esta partida. */
+let paredParaTrepar = false;
+let pistaPiolets = false;
+let pasosPared = 0;
 /** Los banderines de los puntos de control (solo en la carrera, los de la etapa en curso). */
 const banderines = crearBanderines(pantallas);
 /** Las estrellas de cima (solo en la carrera, las de la etapa en curso que aún no has cogido). */
@@ -687,6 +696,8 @@ function empezarCapitulo() {
   // Los rescates del lobo (nivel 3), en cada ciudad de nuevo.
   jugador.partida.rescatesCaida = poderes()?.rescates ?? 0;
   recargaLobo = 0;
+  // Y la cuerda, otra vez entera (decisión 143).
+  ciudadNueva(equipo);
   // En grupo (decisión 135), lo primero, el código de la sala: hay que decírselo a los demás.
   if (!introContada && grupo && sala) {
     const nombres = grupo.nombres();
@@ -1006,6 +1017,9 @@ mundo.escena.add(personaje.raiz, sombra.mancha);
 const paracaidas = crearParacaidas();
 personaje.raiz.add(paracaidas.mochila);
 mundo.escena.add(paracaidas.vela);
+// La cuerda, tensa, cuando te aguanta (decisión 143).
+const cuerdaVista = crearCuerdaVista();
+mundo.escena.add(cuerdaVista.grupo);
 // El lobo compañero (decisión 094): va contigo jugando solo (se apaga en Ajustes); en la carrera, no.
 let companero = crearCompanero(0, 0, 0);
 const loboVista = crearLoboVista();
@@ -1569,9 +1583,44 @@ const anterior = { x: 0, y: 0, z: 0 };
 /** El aviso de la caída lenta (decisión 127), la primera vez de cada partida. */
 let caidaLentaAvisada = false;
 
+/** Lo que pasa con la cuerda y los piolets (decisión 143): los avisos, las chispas y cuándo se puede trepar. */
+function avisosDelEquipo(r: PasoCorredor) {
+  const e = jugador.escalador;
+  if (r.equipo?.cuerda === 'engancha') {
+    hud.avisar(t('cuerdaEngancha'), 'bueno', true);
+    hud.avisar(equipo.usos > 0 ? t('cuerdaQuedan', { n: equipo.usos }) : t('cuerdaUltima'), 'info', true);
+    const c = equipo.cuerda;
+    if (c) particulas.soltar('chispa', c.nudo.x, c.nudo.y + 0.1, c.nudo.z, 14);
+  }
+  if (r.equipo?.piolets === 'agotado') hud.avisar(t('pioletsSinFuerza'), 'malo');
+  if (r.equipo?.piolets === 'repisa' && equipo.agotado) hud.avisar(t('pioletsDescansa'), 'info');
+  if (r.equipo?.piolets === 'listos') hud.avisar(t('pioletsListos'), 'bueno');
+  // Polvo de roca en cada golpe de piolet.
+  if (equipo.piolets && Math.floor(progresoPostura(e) * 2) !== golpePiolet) {
+    golpePiolet = Math.floor(progresoPostura(e) * 2);
+    const lado = golpePiolet === 0 ? 0.25 : -0.25;
+    particulas.soltar('polvo', e.x + Math.sin(e.orientacion) * 0.4 + Math.cos(e.orientacion) * lado, e.y + 1.7, e.z + Math.cos(e.orientacion) * 0.4 - Math.sin(e.orientacion) * lado, 4, colorPolvo(e.x, e.y, e.z));
+  }
+  // ¿Hay por dónde trepar? Enciende el botón del móvil y, la primera vez, dice cómo.
+  if (!equipo.tienePiolets) paredParaTrepar = false;
+  else if (++pasosPared >= 12) {
+    pasosPared = 0;
+    paredParaTrepar = equipo.piolets !== null || (e.enSuelo && puedeTrepar(equipo, e, limiteConPortales));
+    if (paredParaTrepar && !pistaPiolets) {
+      pistaPiolets = true;
+      hud.avisar(t(tactil ? 'pioletsPistaTactil' : 'pioletsPista'), 'info', true);
+    }
+  }
+  controlesTactiles?.conPiolets(equipo.tienePiolets, paredParaTrepar && !equipo.agotado);
+}
+/** La última brazada con los piolets (para el polvo de cada golpe). */
+let golpePiolet = 0;
+
 /** Al principio, al «volver a jugar» (solo) y en cada salida de carrera (con su puesto). */
 function reiniciar(puestoCarrera?: number) {
   dureza = crearDureza(reglasMundo);
+  equipo = crearEquipo(apoyosDeLaTorre);
+  pistaPiolets = false;
   avisoBloque = false;
   caidaLentaAvisada = false;
   // La Expedición no va al ranking (decisión 110): sin token.
@@ -2866,9 +2915,14 @@ const bucle = crearBucle({
     const mover = m.correrSolo && !corre ? { moverX: 0, moverY: 0 } : { moverX: m.moverX, moverY: m.moverY };
     if (corre && !corriendoAntes && !quieto) hud.avisar(t('corriendo'), 'info');
     corriendoAntes = corre && !quieto;
+    // La cuerda y los piolets (decisión 143), los que se lleven puestos y solo en La Expedición.
+    equipo.tieneCuerda = expedicion !== null && cartera().puesto.cuerda !== undefined;
+    equipo.tienePiolets = expedicion !== null && cartera().puesto.piolets !== undefined;
+    entrada.conPiolets(equipo.tienePiolets);
     const ordenes = quieto
-      ? { ...QUIETO, giroCamara: camara.giro }
-      : (rodaje?.manos?.(jugador.escalador, paso) ?? { ...mover, saltar: m.saltar, giroCamara: camara.giro, correrSolo: corre, caidaLenta: conCaidaLenta() });
+      ? // En la pausa del grupo, sigue agarrado a los piolets.
+        { ...QUIETO, giroCamara: camara.giro, escalar: equipo.piolets !== null }
+      : (rodaje?.manos?.(jugador.escalador, paso) ?? { ...mover, saltar: m.saltar, escalar: m.escalar, giroCamara: camara.giro, correrSolo: corre, caidaLenta: conCaidaLenta() });
     const tiempo = carrera ? carrera.estado.tiempo : jugador.partida.tiempo;
     // En Valencia no hay viento de montaña ni crampones (sin la ladera).
     // En la carrera, con las reglas de la etapa (su meta y sus puntos de control, con rescate).
@@ -2877,7 +2931,8 @@ const bucle = crearBucle({
     pasoAcecho(acecho, animalesAcecho(tiempo), jugador.escalador, paso, puedeIrAnimal);
     olvidarHuidas(espantadas, jugador.partida.tiempo);
     const peligrosJugador = acecho.desvios.size > 0 || espantadas.size > 0 ? { ...peligros, desvios: acecho.desvios, espantadas } : peligros;
-    const r = pasoCorredor(jugador, ordenes, pantallaJugador, suelo, peligrosJugador, tiempo, paso, { limite: limiteConPortales, ladera: enCiudad ? undefined : ladera, rescate: carrera !== null, osos: manada, dureza });
+    const r = pasoCorredor(jugador, ordenes, pantallaJugador, suelo, peligrosJugador, tiempo, paso, { limite: limiteConPortales, ladera: enCiudad ? undefined : ladera, rescate: carrera !== null, osos: manada, dureza, equipo: expedicion ? equipo : undefined });
+    avisosDelEquipo(r);
     // Los bloques que se caen y el animal grande (decisión 141).
     for (const b of r.bloques?.tiemblan ?? []) {
       particulas.soltar('polvo', (b.x0 + b.x1) / 2, b.y - b.grosor, b.z0 + 0.4, 8, colorPolvo(b.x0, b.y, b.z0));
@@ -3217,6 +3272,7 @@ const bucle = crearBucle({
     // Colgando del paracaídas, con los brazos arriba (en las cuerdas): como colgado de un borde.
     personaje.animar(e.paracaidas === 'abierto' ? 'colgado' : e.postura, Math.hypot(e.vx, e.vz), progresoPostura(e), conCaidaLenta() && enCaidaGrande(e) ? dtReal * 0.4 : dtReal);
     personaje.ponerCrampones(e.crampones);
+    cuerdaVista.actualizar(pose ? null : equipo.cuerda, pintado.x, pintado.y, pintado.z, dtReal);
     paracaidas.actualizar(pose ? 'sin' : e.paracaidas, pintado.x, pintado.y, pintado.z, e.orientacion, dtReal);
     personaje.taparMochila(!pose && e.paracaidas === 'puesto');
     // Parpadea mientras es invulnerable; esperando a reaparecer, no se ve.
@@ -3330,6 +3386,8 @@ const bucle = crearBucle({
       monedas: cartera().monedas,
       // Con el nivel del lobo (decisión 113).
       sello: expedicion ? `${expedicion.piezas.length}/${SELLO.piezas} · 🐺 ${nivelLobo(expedicion.piezas.length)}${loboComido() ? ' 🍖' : ''}` : undefined,
+      cuerda: equipo.tieneCuerda ? { quedan: equipo.usos, de: CUERDA.usos } : undefined,
+      piolets: equipo.tienePiolets ? { fuerza: equipo.fuerza / PIOLETS.metros, cansado: equipo.agotado, trepando: equipo.piolets !== null } : undefined,
     });
 
     // Aviso para herramientas/captura.mjs: la escena ya se ha pintado varias veces.
@@ -3545,6 +3603,29 @@ if (import.meta.env.DEV) Object.assign(window, {
       Object.assign(jugador.escalador, { ...s, vx: 0, vy: 0, vz: 0, enSuelo: true, agarre: null, orientacion: cofre.giro + Math.PI });
       Object.assign(anterior, s);
       return cofre;
+    },
+    /** Da la cuerda y los piolets (decisión 143), puestos, sin gastar monedas. */
+    darEquipo() {
+      const c = cartera();
+      const ids = ['cuerda-escalada', 'piolets-acero'];
+      guardarCartera({ ...c, compradas: [...new Set([...c.compradas, ...ids])], puesto: { ...c.puesto, cuerda: ids[0], piolets: ids[1] } });
+    },
+    /** Cómo van la cuerda y los piolets: las veces que quedan, la fuerza y si cuelga o trepa. */
+    get equipo() {
+      return equipo;
+    },
+    /** De pie en el saliente número `k` de la pantalla, mirando a la pared más cercana (para probar los piolets). */
+    irASaliente(indice: number, k: number) {
+      const a = pantallas[indice]!.apoyos[k];
+      if (!a) return null;
+      let mejor = { d: Infinity, orientacion: 0 };
+      for (let g = 0; g < 16; g++) {
+        const orientacion = (g * Math.PI) / 8;
+        for (let d = 0.2; d < mejor.d && d < 5; d += 0.2) if (limiteConPortales({ x: a.x + Math.sin(orientacion) * d, z: a.z + Math.cos(orientacion) * d }, a.y + 0.1)) mejor = { d, orientacion };
+      }
+      Object.assign(jugador.escalador, { ...a, vx: 0, vy: 0, vz: 0, enSuelo: true, agarre: null, alturaMaxima: a.y, orientacion: mejor.orientacion });
+      Object.assign(anterior, { x: a.x, y: a.y, z: a.z });
+      return a;
     },
     /** El lobo aúlla ya y espanta a las aves que tengas cerca (decisión 118; sin esperar a que se te echen encima): cuántas huyen. */
     aullar() {
