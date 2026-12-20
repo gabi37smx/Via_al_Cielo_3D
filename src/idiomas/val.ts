@@ -137,6 +137,7 @@ export const VAL: Textos = {
   botonInstalar: '📲 Instal·lar',
   tienda: 'Botiga',
   monedas: 'Monedes',
+  cofre: '💰 Un cofre! +{n} monedes',
   tiendaTienes: 'Tens {n} monedes',
   tiendaNota: 'Les monedes s’agafen pujant, en tots els modes. El que compres només canvia com et veuen (també en la carrera): no dona cap avantatge.',
   parteRopa: 'Samarreta',

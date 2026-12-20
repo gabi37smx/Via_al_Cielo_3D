@@ -137,6 +137,7 @@ export const ES = {
   botonInstalar: '📲 Instalar',
   tienda: 'Tienda',
   monedas: 'Monedas',
+  cofre: '💰 ¡Un cofre! +{n} monedas',
   tiendaTienes: 'Tienes {n} monedas',
   tiendaNota: 'Las monedas se cogen subiendo, en todos los modos. Lo que compras solo cambia cómo te ven (también en la carrera): no da ninguna ventaja.',
   parteRopa: 'Camiseta',

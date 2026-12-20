@@ -397,6 +397,7 @@ export const DURACION: Record<Sonido, number> = {
   trepar: 0.4,
   fragmento: 0.75,
   moneda: 0.45,
+  cofre: 1.3,
   vidaExtra: 0.6,
   golpe: 0.3,
   caida: 0.45,
@@ -482,6 +483,11 @@ export function tocar(ctx: Contexto, destino: AudioNode, sonido: Sonido, t0: num
       // El «cling» de una moneda (decisión 109): dos campanitas agudas muy seguidas, más flojo que un fragmento.
       campana(ctx, destino, MI6 * v, t0, 0.25, 0.08);
       campana(ctx, destino, MI6 * 1.5 * v, t0 + 0.06, 0.35, 0.08);
+      break;
+    case 'cofre':
+      // Un cofre (decisión 142): una cascada de monedas, cada una de una altura, y un acorde que sube al final.
+      for (let i = 0; i < 11; i++) campana(ctx, destino, MI6 * [1, 1.5, 1.2, 1.8, 1.35][i % 5]! * v, t0 + i * 0.05 + (i % 3) * 0.012, 0.3, 0.06);
+      melodia(ctx, destino, t0 + 0.3, [DO5, MI5, SOL5, DO6], 0.07, 0.4, 0.11);
       break;
     case 'vidaExtra':
       melodia(ctx, destino, t0, [DO5, MI5, SOL5, DO6], 0.08, 0.3, 0.13);

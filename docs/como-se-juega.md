@@ -77,6 +77,7 @@ Las pantallas se agrupan en **bloques de 3**: el bloque 1 es la naturaleza (cuev
   - **⚠️ El animal gigante.** En cada pantalla, durante unos 35 metros (casi todo un trecho entre dos descansos), va a por ti uno enorme, con un halo rojo: el **halcón** en El Cairo, la **grulla** en Tokio, el **tucán** en Río y el **canguro** en Sídney. Aparece a tu lado, ruge y **ya no te suelta**: mientras subes lo mantienes a raya, y en cuanto te paras se te echa encima. El cartel de arriba dice **a cuántos metros está**. Si te alcanza, **−50**, y vuelve a por ti (las siguientes veces, −15). **Sube sin pararte hasta el próximo descanso** (la terraza o el mirador): ahí estás a salvo y se rinde. Sale una vez por pantalla, y en su tramo no hay bloques que se caigan. El lobo no puede con él.
   - En la carrera, cada uno tiene sus bloques y su animal: puedes ver a un rival de pie donde a ti se te ha caído el bloque.
 - **🪙 Monedas** (decisión 109): unas 20 en cada pantalla, doradas, girando sobre algunos salientes (todos los de la misma torre las ven en el mismo sitio). Se cogen al pasar, en **todos los modos** (solo y carrera), suenan con un «cling» y van a tu **cartera** (el marcador dice cuántas tienes; se guardan en el navegador). Al volver a empezar, vuelven a estar todas. Se gastan en la **🪙 Tienda**.
+- **💰 Cofres** (decisión 142): uno o dos en cada pantalla, abiertos y con un **resplandor dorado**, con **15 a 25 monedas** cada uno. Están **apartados del camino**: en un extremo de las terrazas y los miradores, o arriba del todo (en la cueva, en los descansillos). Acércate y se cogen todas de golpe. En la carrera, tú decides si el rodeo merece la pena. Vuelven en cada partida.
 - **Fragmentos de código:** hay 3 en cada pantalla, flotando sobre un saliente. Al coger los 3 recuperas el 25 % de vida. Los 3 de Madrid, además, son **la llave del Portal**.
 - **La sombra** redonda bajo tus pies te dice dónde vas a caer.
 - **Caída lenta** (jugando solo y en La Expedición): si caes más de 6 m, la caída **se frena** y la cámara mira desde arriba: busca un saliente, ve hacia él y **agárrate** (o cae encima). En la carrera no, que ya te recogen los puntos de control. Se quita en **Ajustes**.
@@ -115,7 +116,7 @@ La Expedición, juntos (decisión 135). En el menú, uno pulsa **🧭 Crear Expe
 - **Reacciones** con 1-4 (👏 😂 😱 🔥), como en la carrera.
 - **Se puede entrar más tarde** (apareces en la ciudad del grupo, con sus piezas) y volver si recargas la página.
 - **El progreso se guarda** en el navegador de cada uno, aparte del de tu Expedición en solitario. Otro día, cualquiera del grupo la sigue desde **🧭 Crear Expedición**, por la última ciudad o por otra ya abierta.
-- Las monedas, los fragmentos, la vida y los animales son de cada uno.
+- Las monedas, los cofres, los fragmentos, la vida y los animales son de cada uno.
 
 ### En red: la carrera (2-8 jugadores)
 
@@ -189,6 +190,7 @@ Cada escena se puede abrir directamente añadiendo esto a la dirección del jueg
 | La tienda «La Cordada» | `?tienda` (al entrar); en la consola, `tienda.irA('ropa-rojo')` (delante de esa cosa: te la pruebas), `tienda.darMonedas(100)`, `tienda.accion()` (como pulsar B) y `tienda.irAlMostrador()` |
 | La tienda en Navidad, o sin ella | `?tienda` del 1-dic al 6-ene; para verla en otra fecha, `?tienda&fecha=2026-12-19` o `?tienda&fecha=2027-02-10` (solo con `npm run dev`) |
 | El escalador vestido de la tienda | consola: `juego.darMonedas(500)` y luego `juego.comprar('ropa-rojo')`, `juego.comprar('cabeza-verde')`, `juego.comprar('mochila-amarillo')`… (los nombres son *parte-color*: `ropa`, `pantalones`, `cabeza`, `mochila`); los estilos, `gorro-vaquero`, `gorro-corona`, `dibujo-lobo`, `cara-sol`, `cuello-capa`, `lobo-bufanda`… |
+| Un cofre (decisión 142) | en cualquier ciudad (`?semilla=1&sidney=1`), en la consola `juego.irAlCofre(12)` (a 3 m del primero de la pantalla 13; la 0 es la cueva) y andar hacia él |
 | Una moneda de cerca | `?semilla=1&altura=14` (la de encima del siguiente saliente) |
 | La cámara temblando por un golpe | consola: `juego.temblar(40)` (el número es el daño: más daño, más temblor) |
 | La cueva oscura, empezando | `?semilla=1` |
