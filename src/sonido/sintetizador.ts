@@ -432,6 +432,8 @@ export const DURACION: Record<Sonido, number> = {
   camello: 1.3,
   canguro: 0.85,
   mono: 0.8,
+  llama: 1.05,
+  escupitajo: 0.4,
   grulla: 1.05,
   tucan: 0.8,
   aullido: 2.4,
@@ -680,6 +682,24 @@ export function tocar(ctx: Contexto, destino: AudioNode, sonido: Sonido, t0: num
         soplo(ctx, destino, { filtro: 'bandpass', desde: desde * 2.4 * v, hasta: hasta * 2.4 * v, q: 2.5, t0: t0 + d, dur, vol: 0.2 * fuerza, ataque: 0.01 });
       }
       for (const d of [0.58, 0.65]) soplo(ctx, destino, { filtro: 'highpass', desde: 3200, hasta: 2400, q: 0.8, t0: t0 + d, dur: 0.04, vol: 0.22 * fuerza, ataque: 0.002 });
+      break;
+    case 'llama':
+      // Una llama (decisión 145): el zumbido nasal con la boca cerrada («mmmh», que sube y baja) y un balido corto y tembloroso.
+      tono(ctx, destino, { forma: 'sawtooth', desde: 190 * v, hasta: 240 * v, t0, dur: 0.3, vol: 0.09 * fuerza, ataque: 0.06 });
+      tono(ctx, destino, { forma: 'sawtooth', desde: 240 * v, hasta: 200 * v, t0: t0 + 0.3, dur: 0.25, vol: 0.09 * fuerza, ataque: 0.02 });
+      tono(ctx, destino, { forma: 'triangle', desde: 190 * v, hasta: 200 * v, t0, dur: 0.55, vol: 0.22 * fuerza, ataque: 0.06 });
+      for (let i = 0; i < 4; i++) {
+        const d = 0.62 + i * 0.09;
+        tono(ctx, destino, { forma: 'sawtooth', desde: (420 - i * 25) * v, hasta: (380 - i * 25) * v, t0: t0 + d, dur: 0.09, vol: 0.1 * fuerza, ataque: 0.01 });
+        tono(ctx, destino, { forma: 'triangle', desde: (420 - i * 25) * v, hasta: (380 - i * 25) * v, t0: t0 + d, dur: 0.09, vol: 0.2 * fuerza, ataque: 0.01 });
+      }
+      soplo(ctx, destino, { filtro: 'bandpass', desde: 1100 * v, hasta: 900 * v, q: 3, t0: t0 + 0.62, dur: 0.36, vol: 0.12 * fuerza, ataque: 0.02 });
+      break;
+    case 'escupitajo':
+      // El escupitajo de la llama (decisión 145): un «¡ptú!» (los labios y el soplo) y, al rato, el «chof» al caer.
+      tono(ctx, destino, { forma: 'square', desde: 180 * v, hasta: 90 * v, t0, dur: 0.03, vol: 0.2 * fuerza, ataque: 0.002 });
+      soplo(ctx, destino, { filtro: 'highpass', desde: 2600 * v, hasta: 1500 * v, q: 0.9, t0: t0 + 0.02, dur: 0.12, vol: 0.4 * fuerza, ataque: 0.004 });
+      soplo(ctx, destino, { filtro: 'bandpass', desde: 900 * v, hasta: 260 * v, q: 1.4, t0: t0 + 0.24, dur: 0.13, vol: 0.35 * fuerza, ataque: 0.005 });
       break;
     case 'canguro':
       // Un canguro (decisión 140): el golpe sordo de las patas contra el suelo, dos veces, y un «¡chj, chj!» ronco, como una tos seca.

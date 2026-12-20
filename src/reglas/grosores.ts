@@ -26,6 +26,7 @@ import { PARADAS_PIRAMIDE, aLocalElCairo, enElCairo, sobreSalientePiramide, type
 import { aLocalTokio, enTokio, grosorParadaTokio, sobreSalientePagoda, type Pagoda } from './tokio.ts';
 import { aLocalRio, enRio, grosorParadaRio, sobreSalienteCorcovado, type Corcovado } from './rio.ts';
 import { aLocalMarrakech, enMarrakech, grosorParadaMarrakech, sobreSalienteKoutoubia, type Koutoubia } from './marrakech.ts';
+import { aLocalMachuPicchu, enMachuPicchu, grosorParadaMachuPicchu, sobreSalienteHuayna, type Huayna } from './machuPicchu.ts';
 import { aLocalSidney, enSidney, grosorParadaSidney, sobreSalienteOpera, type Opera } from './sidney.ts';
 import { grosorEnParadas } from './techos.ts';
 
@@ -113,4 +114,10 @@ export function grosorKoutoubia(t: Koutoubia, x: number, z: number, arriba: numb
   if (!enMarrakech(x, z)) return 0;
   const l = aLocalMarrakech(x, z);
   return grosorEnSalientes(t.salientes, arriba, (s) => sobreSalienteKoutoubia(s, l.x, l.z)) || grosorParadaMarrakech(l.x, l.z, arriba);
+}
+
+export function grosorHuayna(t: Huayna, x: number, z: number, arriba: number): number {
+  if (!enMachuPicchu(x, z)) return 0;
+  const l = aLocalMachuPicchu(x, z);
+  return grosorEnSalientes(t.salientes, arriba, (s) => sobreSalienteHuayna(s, l.x, l.z)) || grosorParadaMachuPicchu(l.x, l.z, arriba);
 }

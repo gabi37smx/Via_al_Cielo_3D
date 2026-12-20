@@ -6,12 +6,12 @@ import { crearPantallas } from './pantallas.ts';
 const SEMILLAS = [1, 42, 2026];
 
 describe('las monedas (decisión 109)', () => {
-  it('hay unas 20 en cada una de las 14 pantallas, con id único', () => {
+  it('hay unas 20 en cada una de las 15 pantallas, con id único', () => {
     for (const s of SEMILLAS) {
       const m = crearMundo(s);
       const monedas = generarMonedas(s, crearPantallas(m), m.peligros.fragmentos);
       expect(new Set(monedas.map((x) => x.id)).size).toBe(monedas.length);
-      for (let p = 0; p < 14; p++) {
+      for (let p = 0; p < 15; p++) {
         const n = monedas.filter((x) => Math.floor(x.id / 1000) === p).length;
         expect(n, `pantalla ${p}`).toBeGreaterThanOrEqual(8);
         expect(n, `pantalla ${p}`).toBeLessThanOrEqual(40);

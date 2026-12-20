@@ -17,6 +17,7 @@ import { llegadaValencia } from './valencia.ts';
 import { aMundoTokio, llegadaPortalTokio } from './tokio.ts';
 import { aMundoRio, llegadaPortalRio } from './rio.ts';
 import { aMundoMarrakech, llegadaPortalMarrakech } from './marrakech.ts';
+import { aMundoMachuPicchu, llegadaPortalMachuPicchu } from './machuPicchu.ts';
 import { aMundoSidney, llegadaPortalSidney } from './sidney.ts';
 
 const SEMILLAS = [1, 42, 2026];
@@ -36,11 +37,12 @@ function llegadas(): Record<number, { x: number; z: number }> {
     11: w(aMundoRio, llegadaPortalRio()),
     12: w(aMundoSidney, llegadaPortalSidney()),
     13: w(aMundoMarrakech, llegadaPortalMarrakech()),
+    14: w(aMundoMachuPicchu, llegadaPortalMachuPicchu()),
   };
 }
 
 describe('las piezas del Sello (decisiones 110 y 111)', () => {
-  it('hay una en cada una de las 14 pantallas: en su suelo de abajo, fuera de todo, con su pista', () => {
+  it('hay una en cada una de las 15 pantallas: en su suelo de abajo, fuera de todo, con su pista', () => {
     for (const s of SEMILLAS) {
       const m = crearMundo(s);
       const pantallas = crearPantallas(m);

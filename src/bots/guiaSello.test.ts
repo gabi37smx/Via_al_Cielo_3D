@@ -18,6 +18,7 @@ import { llegadaValencia } from '../reglas/valencia.ts';
 import { aMundoTokio, llegadaPortalTokio } from '../reglas/tokio.ts';
 import { aMundoRio, llegadaPortalRio } from '../reglas/rio.ts';
 import { aMundoMarrakech, llegadaPortalMarrakech } from '../reglas/marrakech.ts';
+import { aMundoMachuPicchu, llegadaPortalMachuPicchu } from '../reglas/machuPicchu.ts';
 import { aMundoSidney, llegadaPortalSidney } from '../reglas/sidney.ts';
 import { crearCompanero, guiarA, pasoCompanero } from './companero.ts';
 
@@ -36,6 +37,7 @@ function llegadas(): Record<number, { x: number; y: number; z: number }> {
     11: w(aMundoRio, llegadaPortalRio()),
     12: w(aMundoSidney, llegadaPortalSidney()),
     13: w(aMundoMarrakech, llegadaPortalMarrakech()),
+    14: w(aMundoMachuPicchu, llegadaPortalMachuPicchu()),
   };
 }
 

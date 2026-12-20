@@ -1,5 +1,5 @@
 /*
- * Las SUBIDAS de las 14 pantallas vistas desde arriba (decisión 085): los
+ * Las SUBIDAS de las 15 pantallas vistas desde arriba (decisión 085): los
  * salientes de cada trozo (de una parada a la siguiente) como losas en planta,
  * para revisar con `techosQueTapan` que ninguno tapa el salto de otro. Lo usan
  * las pruebas y el lobo probador. LÓGICA PURA.
@@ -16,6 +16,7 @@ import { INDICE_ROMA, PARADAS_EN_PLANTA_ROMA, PARADAS_ROMA, generarColiseo, zCar
 import { INDICE_EL_CAIRO, PARADAS_EL_CAIRO, PARADAS_PIRAMIDE, generarPiramide, zCaraSalientePiramide } from './elCairo.ts';
 import { INDICE_TOKIO, PARADAS_PAGODA, PARADAS_TOKIO, generarPagoda, zCaraSalientePagoda } from './tokio.ts';
 import { INDICE_RIO, PARADAS_CORCOVADO, PARADAS_RIO, generarCorcovado, zCaraSalienteCorcovado } from './rio.ts';
+import { INDICE_MACHU_PICCHU, PARADAS_HUAYNA, PARADAS_MACHU_PICCHU, generarHuayna, zCaraSalienteHuayna } from './machuPicchu.ts';
 import { INDICE_MARRAKECH, PARADAS_KOUTOUBIA, PARADAS_MARRAKECH, generarKoutoubia, zCaraSalienteKoutoubia } from './marrakech.ts';
 import { INDICE_SIDNEY, PARADAS_OPERA, PARADAS_SIDNEY, generarOpera, zCaraSalienteOpera } from './sidney.ts';
 import type { SalienteCara } from './subidaCara.ts';
@@ -61,7 +62,7 @@ function losaPozo(s: Saliente): Losa {
   return { u0: u - s.ancho / 2, u1: u + s.ancho / 2, z0: RADIO_PARED - fondoCaja(s), z1: RADIO_PARED, y: s.y, grosor: s.grosor };
 }
 
-/** La subida de la pantalla `indice` (0-13) para una semilla, en planta. */
+/** La subida de la pantalla `indice` (0-14) para una semilla, en planta. */
 export function subidaEnPlanta(indice: number, semilla: number): SubidaEnPlanta {
   if (indice === INDICE_LADERA) {
     const l = generarLadera(semilla);
@@ -92,6 +93,7 @@ export function subidaEnPlanta(indice: number, semilla: number): SubidaEnPlanta 
   if (indice === INDICE_RIO) return { trozos: enTrozos(generarCorcovado(semilla).salientes, PARADAS_RIO, losaCara(zCaraSalienteCorcovado), PARADAS_CORCOVADO) };
   if (indice === INDICE_SIDNEY) return { trozos: enTrozos(generarOpera(semilla).salientes, PARADAS_SIDNEY, losaCara(zCaraSalienteOpera), PARADAS_OPERA) };
   if (indice === INDICE_MARRAKECH) return { trozos: enTrozos(generarKoutoubia(semilla).salientes, PARADAS_MARRAKECH, losaCara(zCaraSalienteKoutoubia), PARADAS_KOUTOUBIA) };
+  if (indice === INDICE_MACHU_PICCHU) return { trozos: enTrozos(generarHuayna(semilla).salientes, PARADAS_MACHU_PICCHU, losaCara(zCaraSalienteHuayna), PARADAS_HUAYNA) };
   // El pozo (la cueva y la grieta): la pared da la vuelta. Al final, el rellano (con su grosor, decisión 088), entero alrededor.
   const t = generarTramo(semilla, indice);
   const vuelta = 2 * Math.PI * RADIO_PARED;

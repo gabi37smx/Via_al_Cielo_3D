@@ -13,6 +13,7 @@ import { CIMA_NUEVA_YORK, TERRAZAS, aLocalNuevaYork, aMundoNuevaYork, caraEmpire
 import { CIMA_ROMA, PARADAS_ROMA, aLocalRoma, aMundoRoma, caraRoma, puntoEnParada, zCaraSalienteRoma, type Coliseo } from '../reglas/roma.ts';
 import { CIMA_TOKIO, PARADAS_TOKIO, aLocalTokio, aMundoTokio, alturaEnParada as alturaEnParadaTokio, puntoEnParada as puntoEnParadaTokio, zCaraSalientePagoda, type Pagoda } from '../reglas/tokio.ts';
 import { CIMA_RIO, PARADAS_RIO, aLocalRio, aMundoRio, puntoEnParada as puntoEnParadaRio, zCaraSalienteCorcovado, type Corcovado } from '../reglas/rio.ts';
+import { CIMA_MACHU_PICCHU, PARADAS_MACHU_PICCHU, aLocalMachuPicchu, aMundoMachuPicchu, puntoEnParada as puntoEnParadaMachuPicchu, zCaraSalienteHuayna, type Huayna } from '../reglas/machuPicchu.ts';
 import { CIMA_MARRAKECH, PARADAS_MARRAKECH, aLocalMarrakech, aMundoMarrakech, puntoEnParada as puntoEnParadaMarrakech, zCaraSalienteKoutoubia, type Koutoubia } from '../reglas/marrakech.ts';
 import { CIMA_SIDNEY, PARADAS_SIDNEY, aLocalSidney, aMundoSidney, puntoEnParada as puntoEnParadaSidney, zCaraSalienteOpera, type Opera } from '../reglas/sidney.ts';
 import { CIMA_EL_CAIRO, PARADAS_EL_CAIRO, aLocalElCairo, aMundoElCairo, puntoEnParada as puntoEnParadaElCairo, zCaraSalientePiramide, type Piramide } from '../reglas/elCairo.ts';
@@ -329,6 +330,21 @@ export function siguienteObjetivoKoutoubia(e: Escalador, t: Koutoubia, apoyo: nu
     return { ...aMundoMarrakech(u, z), y: s.y };
   }
   return { ...aMundoMarrakech(Math.min(Math.max(yo.x, -12), 12), puntoEnParadaMarrakech(parada)), y: parada };
+}
+
+/** En el Huayna Picchu (decisión 145): igual, y al acabar cada trozo, su andén o la cumbre. */
+export function siguienteObjetivoHuayna(e: Escalador, t: Huayna, apoyo: number): Objetivo {
+  const yo = aLocalMachuPicchu(e.x, e.z);
+  const s = t.salientes.find((x) => x.y > apoyo + 0.3);
+  const parada = PARADAS_MACHU_PICCHU.find((y) => y > apoyo + 0.3) ?? CIMA_MACHU_PICCHU;
+  if (s && s.y < parada) {
+    const zc = zCaraSalienteHuayna(s);
+    const margen = Math.min(0.6, s.ancho / 2 - 0.1);
+    const u = Math.min(Math.max(yo.x, s.u - s.ancho / 2 + margen), s.u + s.ancho / 2 - margen);
+    const z = Math.min(Math.max(yo.z, zc - s.fondo + Math.min(0.6, s.fondo / 2 - 0.1)), zc - 0.4);
+    return { ...aMundoMachuPicchu(u, z), y: s.y };
+  }
+  return { ...aMundoMachuPicchu(Math.min(Math.max(yo.x, -12), 12), puntoEnParadaMachuPicchu(parada)), y: parada };
 }
 
 /**

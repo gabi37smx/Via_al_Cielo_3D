@@ -16,6 +16,7 @@ const COMO: Readonly<Record<number, { cuerpo: number; chapa: number; canto: numb
   9: { cuerpo: 0x7e5c38, chapa: 0xf4e6c4, canto: 0xffd257, dentro: 0.6 },
   10: { cuerpo: 0x6a4a52, chapa: 0xf6e2c0, canto: 0xffd25c, dentro: 0.1 },
   11: { cuerpo: 0x80747a, chapa: 0x7cc250, canto: 0xffe9b8, dentro: 0.35 },
+  14: { cuerpo: 0x6e6a62, chapa: 0x7aa04a, canto: 0xffe2a0, dentro: 0.3 },
   13: { cuerpo: 0x7e3226, chapa: 0xd65a42, canto: 0xffd27a, dentro: 0.3 },
   12: { cuerpo: 0xa4685e, chapa: 0xe29a80, canto: 0xffd87a, dentro: 0.3 },
 };

@@ -23,7 +23,7 @@
  */
 import { crearAzar, type Azar } from '../reglas/azar.ts';
 
-export const ESTILOS = ['cueva', 'grieta', 'montana', 'valencia', 'madrid', 'paris', 'londres', 'nuevayork', 'roma', 'elcairo', 'tokio', 'rio', 'sidney', 'marrakech'] as const;
+export const ESTILOS = ['cueva', 'grieta', 'montana', 'valencia', 'madrid', 'paris', 'londres', 'nuevayork', 'roma', 'elcairo', 'tokio', 'rio', 'sidney', 'marrakech', 'machupicchu'] as const;
 export type Estilo = (typeof ESTILOS)[number];
 
 export type Instrumento =
@@ -423,6 +423,31 @@ export const RECETAS: Record<Estilo, Receta> = {
     swing: 0,
     volumenMelodia: 0.45,
   },
+  // Machu Picchu (decisión 145), de reserva: un huayno andino (la pentatónica menor, la flauta como una quena, con la guitarra rasgueada como un charango y el bajo saltado, con el bombo a negras, a buen paso); en mi.
+  machupicchu: {
+    bpm: [104, 112],
+    pulsosPorCompas: 4,
+    tonica: 52, // mi
+    escala: [0, 3, 5, 7, 10],
+    progresiones: [
+      [[0, 'm'], [3, 'M'], [10, 'M'], [0, 'm'], [3, 'M'], [10, 'M'], [7, 'm'], [0, 'm']],
+      [[0, 'm'], [0, 'm'], [3, 'M'], [3, 'M'], [10, 'M'], [10, 'M'], [7, 'm'], [0, 'm']],
+    ],
+    melodia: 'flauta',
+    registro: 69,
+    motivos: [
+      [0.5, 0.25, 0.25, 0.5, 0.5, 1, 1, 0.5, 0.25, 0.25, 0.5, 0.5, 2],
+      [0.25, 0.25, 0.5, 0.25, 0.25, 0.5, 2, 1, 1, 2],
+      [0.75, 0.25, 0.5, 0.5, 0.5, 0.5, 1, 0.75, 0.25, 1, 2],
+    ],
+    bateria: 'baile',
+    bajo: 'saltado',
+    instrumentoBajo: 'bajo',
+    relleno: 'rasgueo',
+    instrumentoRelleno: 'guitarra',
+    swing: 0,
+    volumenMelodia: 0.5,
+  },
   // Tokio (decisión 128), de reserva: la escala japonesa hirajoshi (cinco notas), el koto (punteado) despacio y con aire, sobre un arpa; en la.
   tokio: {
     bpm: [78, 86],
@@ -761,6 +786,8 @@ export const ARCHIVO_MUSICA: Record<Estilo, string | null> = {
   sidney: 'musica/rio-sidney.mp3',
   // Marrakech (decisión 144): la canción que Gabi generó para Marruecos y Perú, que será la siguiente.
   marrakech: 'musica/marrakech-machupicchu.mp3',
+  // Machu Picchu (decisión 145): la misma, la que Gabi generó para las dos.
+  machupicchu: 'musica/marrakech-machupicchu.mp3',
 };
 
 /** La escena de cada tramo (0 = la cueva…). */

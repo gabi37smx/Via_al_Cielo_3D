@@ -1,6 +1,6 @@
 # Sesión 12 · La Expedición en grupo
 
-> Empezada el 19-dic-2026 · abierta · etiquetas `v1.5.0`, `v1.6.0`, `v1.7.0` y `v1.8.0` · PR #115 a #126 · decisiones 135 a 144
+> Empezada el 19-dic-2026 · abierta · etiquetas `v1.5.0`, `v1.6.0`, `v1.7.0` y `v1.8.0` · PR #115 a #127 · decisiones 135 a 145
 
 Lo que quedaba del plan de la sesión 11: jugar La Expedición con amigos, no solo en solitario.
 
@@ -23,6 +23,8 @@ Lo que quedaba del plan de la sesión 11: jugar La Expedición con amigos, no so
 - **Versión 1.8.0** (20-dic): lleva los cofres, la cuerda y los piolets.
 - **Marrakech** (144), la pantalla 14: la Koutoubia al anochecer, la plaza con sus puestos y farolillos y los monos, que van a carreritas. El mono gigante trepa a tu lado. La Expedición pasa a 14 piezas. Y los piolets pasan a la C, para que la E vuelva a girar la cámara.
 
+- **Machu Picchu** (145), la pantalla 15: el Huayna Picchu por la mañana entre nubes, el camino inca, la plaza sagrada y las llamas, que escupen (hay que apartarse a tiempo). El cóndor gigante planea a tu lado. La Expedición pasa a 15 piezas, y el «¡Lo más alto!», a la cumbre, con el Portal hacia Rusia.
+
 ## Comprobaciones
 
 - [x] **751 pruebas** (19 nuevas: las reglas del grupo, el lobo por la red, lo guardado y las llamadas de los enlaces).
@@ -39,6 +41,7 @@ Lo que quedaba del plan de la sesión 11: jugar La Expedición con amigos, no so
 - [x] La dificultad en red: `prueba-red` (las 13 etapas) y `prueba-grupo`, todo bien. La primera vez se cortaron porque el PC se quedó sin memoria.
 - [x] La cuerda y los piolets: 23 pruebas nuevas (833 en total), probados desde uno de cada tres salientes de las 13 pantallas, en el navegador (Roma y la cueva) y con el dedo en el móvil simulado; `prueba-movil`, `prueba-grupo`, el lobo probador, `sonidos`, `npm run build` y `captura`, todo bien. Con la 1.8.0, también `prueba-instalable -- --exe`, `prueba-red -- --corta` y `medir`.
 - [x] Marrakech: 18 pruebas nuevas (851 en total), 20 de 20 subidas simuladas, el lobo probador sin fallos, `medir` (128 llamadas y 282 000 triángulos), `prueba-red` (las 14 etapas, con el viaje de Sídney a Marrakech), `prueba-grupo`, `prueba-movil`, `sonidos`, `npm run build`, `captura` y fotos de la plaza, la subida, las vistas, los monos, el gigante y la vendedora.
+- [x] Machu Picchu: 22 pruebas nuevas (873 en total), 20 de 20 subidas simuladas, el lobo probador sin fallos en 564 partidas a lo loco, `medir` (127 llamadas y 163 000 triángulos), `sonidos`, `prueba-red` (las 15 etapas, con el viaje de Marrakech a Machu Picchu; Beto gana con 101), `prueba-movil`, `prueba-grupo` (a la segunda: la primera vez volvió a fallar el corte de Beto, esta vez porque a Ana también le constaba sin conexión), `npm run build`, `captura` y fotos de la llegada, la plaza, las llamas, el cóndor, la vendedora, el viaje y el final.
 - [ ] Jugarla con personas de verdad.
 
 ## Qué se le pidió a la IA
@@ -53,6 +56,7 @@ Lo que quedaba del plan de la sesión 11: jugar La Expedición con amigos, no so
 8. «Sí, empieza con los cofres».
 9. «Empieza con la cuerda y los piolets tal como te los propongo, pero que con los piolets puedas trepar 50 m más o menos, hasta la repisa que te pille más cerca, y descansas en ella unos 5 segundos o menos». Quedó en 4.
 10. «Sí, empieza con Marrakech»: la pantalla 14, con sus bloques que se caen y su animal gigante, un poco más difícil que Sídney. Al probarla: «¿por qué no pones la escalada en la C de *climb*, así la E sigue siendo para la cámara?».
+11. «Sí, fusiona la 127, borra la rama y empieza con Machu Picchu»: la pantalla 15, con su animal (las llamas), su comida, sus bloques que se caen y el cóndor gigante, un poco más difícil que Marrakech, y una mañana entre nubes, que no estaba en ninguna ciudad. Al probarla: «la montaña que se sube es muy cuadrada y plana, no se parece mucho al Machu Picchu».
 
 ## Qué falló y cómo se arregló
 
@@ -84,6 +88,13 @@ Lo que quedaba del plan de la sesión 11: jugar La Expedición con amigos, no so
 - **El mono gigante parecía de barro**, todo del mismo marrón. Lleva la cara, las orejas y la barriga más claras.
 - **Con los piolets puestos, la cámara solo giraba hacia un lado**: la E era para trepar. Lo vio Gabi; ahora se trepa con la C.
 - **Una prueba del animal gigante tardaba más de lo permitido** con cinco pantallas difíciles: se le dio más tiempo.
+- **El Huayna Picchu parecía una torre de camuflaje**: un bloque verde que salía de un llano. Se vio en las fotos desde el aire. Ahora es de roca gris con el musgo en franjas, y detrás asoma el monte verde (solo se ve), que llega casi a la cumbre: la roca se lee como su pared. Las laderas, que salían grises como cartón, son de selva.
+- **El Huayna Picchu era un bloque recto**, y ni con el monte verde detrás se parecía al de las fotos. Lo vio Gabi al probarlo. Ahora es un pico que se estrecha en curva (60 m de ancho abajo y 22 arriba), con la roca irregular: cambió lo que choca, y el dibujo va por dentro.
+- **Y luego no se veía la cara de delante del pico**: los triángulos de la roca miraban hacia dentro, y el navegador solo pinta los que miran a la cámara; por el hueco se veía, por dentro, la cara de detrás, y en las fotos de la IA pasó por la de delante. Lo vio Gabi jugando. Se les dio la vuelta.
+- **La prueba de los cofres jugando a lo loco tardaba más de 30 s** con todas las pruebas a la vez: con 15 pantallas hay más cofres. Sola pasaba; se le dio más tiempo.
+- **Las nubes costaban 47 llamadas de dibujo** (175 en la llegada, cerca de las 200). Lo dijo el panel de la captura; ahora van todas en una.
+- **La vendedora se llamaba Rosa, como la tendera de la tienda.** Lo vio la IA al escribir los documentos; ahora es Killa.
+- **Una clave de texto repetida** (`expPista_templo`, que ya usaba Tokio): la pista del Templo del Sol habría pisado la de Tokio. La vio la comprobación de tipos.
 
 ## Lo que queda
 

@@ -7,6 +7,8 @@ import { CUERPO_CANGURO, entornoSidney, generarCanguros } from './canguros.ts';
 import { generarOpera } from './sidney.ts';
 import { generarKoutoubia } from './marrakech.ts';
 import { MONOS, entornoMarrakech, generarMonos } from './monos.ts';
+import { generarHuayna } from './machuPicchu.ts';
+import { LLAMAS, entornoMachuPicchu, generarLlamas } from './llamas.ts';
 import { generarEmpire, TAXIS_NUEVA_YORK } from './nuevaYork.ts';
 import { generarColiseo, VESPAS_ROMA } from './roma.ts';
 import { generarPiramide, PALMERAS_EL_CAIRO } from './elCairo.ts';
@@ -27,7 +29,7 @@ describe('por dónde pueden ir los animales que andan (decisión 086)', () => {
   });
 
   for (const semilla of [1, 2, 3, 4, 5]) {
-    it(`semilla ${semilla}: las ratas, los gatos, los camellos, los canguros y los monos van y vienen sin cruzar nada`, () => {
+    it(`semilla ${semilla}: las ratas, los gatos, los camellos, los canguros, los monos y las llamas van y vienen sin cruzar nada`, () => {
       const empire = generarEmpire(semilla);
       const coliseo = generarColiseo(semilla);
       const piramide = generarPiramide(semilla);
@@ -44,6 +46,9 @@ describe('por dónde pueden ir los animales que andan (decisión 086)', () => {
       const koutoubia = generarKoutoubia(semilla);
       const marrakech = entornoMarrakech(koutoubia);
       for (const c of generarMonos(semilla, koutoubia)) expect(rectaLibre(marrakech, c.desde, c.hasta, c.y, MONOS.cuerpo), `mono ${c.id}`).toBe(true);
+      const huayna = generarHuayna(semilla);
+      const machuPicchu = entornoMachuPicchu(huayna);
+      for (const c of generarLlamas(semilla, huayna)) expect(rectaLibre(machuPicchu, c.desde, c.hasta, c.y, LLAMAS.cuerpo), `llama ${c.id}`).toBe(true);
       expect(generarRatas(semilla, empire).length).toBe(16);
     });
   }
