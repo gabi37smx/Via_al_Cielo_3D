@@ -1,6 +1,6 @@
 # Sesión 12 · La Expedición en grupo
 
-> Empezada el 19-dic-2026 · abierta · etiquetas `v1.5.0` y `v1.6.0` · PR #115 a #122 · decisiones 135 a 141
+> Empezada el 19-dic-2026 · abierta · etiquetas `v1.5.0`, `v1.6.0` y `v1.7.0` · PR #115 a #123 · decisiones 135 a 141
 
 Lo que quedaba del plan de la sesión 11: jugar La Expedición con amigos, no solo en solitario.
 
@@ -17,6 +17,7 @@ Lo que quedaba del plan de la sesión 11: jugar La Expedición con amigos, no so
 - **El tráiler** (139): 45 segundos grabados del propio juego, con su botón en el menú.
 - **Sídney** (140), la pantalla 13: la Ópera por el lomo de sus velas, el Harbour Bridge al lado y los canguros, a los que hay que pillarles el ritmo. La Expedición pasa a 13 piezas.
 - **Más difícil desde El Cairo** (141, idea I18): bloques agrietados que se caen al pisarlos y un animal gigante por pantalla (halcón, grulla, tucán y canguro) que te persigue 35 m y quita la mitad de la vida.
+- **Versión 1.7.0** (20-dic): lleva el tráiler, Sídney y la dificultad nueva.
 
 ## Comprobaciones
 
