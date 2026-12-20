@@ -28,7 +28,7 @@ export const VELOCIDAD_SALTO = Math.sqrt(2 * C.gravedad * C.alturaSalto);
 export const VELOCIDAD_DOBLE_SALTO = Math.sqrt(2 * C.gravedad * C.alturaDobleSalto);
 
 /** Lo que decide la animación (la animación sigue al estado, no a las teclas). */
-export type Postura = 'quieto' | 'corriendo' | 'subiendo' | 'cayendo' | 'dobleSalto' | 'colgado' | 'trepando';
+export type Postura = 'quieto' | 'corriendo' | 'subiendo' | 'cayendo' | 'dobleSalto' | 'colgado' | 'trepando' | 'cuerda' | 'piolets';
 
 /**
  * Dónde está el suelo bajo (x, z) sin pasar de `techo` (ver reglas/torre.ts).
@@ -70,6 +70,8 @@ export interface Ordenes {
   correrSolo?: boolean;
   /** Con la ayuda de la caída lenta (jugando solo, decisión 127): las caídas grandes se frenan. */
   caidaLenta?: boolean;
+  /** Manteniendo la tecla de los piolets (reglas/equipo.ts, decisión 143). */
+  escalar?: boolean;
 }
 
 /** Dónde está agarrado: el borde de un saliente. */
@@ -858,9 +860,14 @@ function pasoAgarrado(e: Escalador, a: Agarre, saltar: boolean, dx: number, dz: 
   }
 }
 
-/** Lo que lleva hecho de la voltereta o de trepar (0-1): lo usa la animación. */
+/** Lo que lleva hecho de la voltereta, de trepar o de una brazada (0-1): lo usa la animación. */
 export function progresoPostura(e: Escalador): number {
   if (e.postura === 'dobleSalto') return 1 - e.voltereta / C.voltereta;
   if (e.postura === 'trepando') return 1 - e.trepar / C.trepar;
+  // Por la cuerda o con los piolets: un brazo y luego el otro, según lo que se avanza.
+  if (e.postura === 'cuerda' || e.postura === 'piolets') {
+    const p = (e.y + (e.x + e.z) * 0.7) / 1.1;
+    return p - Math.floor(p);
+  }
   return 0;
 }

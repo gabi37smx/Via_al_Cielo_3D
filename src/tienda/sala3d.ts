@@ -17,7 +17,7 @@ import * as THREE from 'three';
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { Reflector } from 'three/addons/objects/Reflector.js';
 import { crearPersonaje, type Personaje } from '../jugador/personaje.ts';
-import { materialPrenda, prenda, texturaDibujo } from '../jugador/prendas.ts';
+import { materialPrenda, piolet, prenda, rolloDeCuerda, texturaDibujo } from '../jugador/prendas.ts';
 import { crearCompanero } from '../bots/companero.ts';
 import { cabeza as cabezaDeLobo, crearLoboVista } from '../mundo/loboCompanero.ts';
 import { prendaLobo } from '../mundo/prendasLobo.ts';
@@ -58,7 +58,7 @@ function tablilla(ancho: number, alto: number, fondo: string, color: string): { 
 
 /** Dónde va cada parte: colgada en un perchero, en la pared, o (lo demás) en una estantería. */
 const EN_PERCHERO: readonly Parte[] = ['ropa', 'dibujo'];
-const EN_LA_PARED: readonly Parte[] = ['mochila', 'pantalones'];
+const EN_LA_PARED: readonly Parte[] = ['mochila', 'pantalones', 'cuerda', 'piolets'];
 
 /** Lo que se vende, como es (en metros, con el centro en el origen y mirando a +z). */
 function cosa({ id, parte, muestra: color }: Articulo): THREE.Group {
@@ -115,6 +115,14 @@ function cosa({ id, parte, muestra: color }: Articulo): THREE.Group {
       }
       break;
     }
+    case 'cuerda':
+      // El rollo, colgado de su gancho.
+      poner(rolloDeCuerda(0.17, 0.03), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 }), 0, 0, -0.1);
+      break;
+    case 'piolets':
+      // Los dos, cruzados.
+      for (const s of [1, -1]) poner(piolet(0.6).scale(1.5, 1, 1.5).translate(0, -0.3, 0).rotateY((-s * Math.PI) / 2), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.4, metalness: 0.35 }), 0, 0, -0.12 - s * 0.03, s * 0.6);
+      break;
     case 'pantalones':
       // Unos pantalones colgados de una pinza.
       poner(new THREE.BoxGeometry(0.36, 0.12, 0.08), tela, 0, 0.22, 0);

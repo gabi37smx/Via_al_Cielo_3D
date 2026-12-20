@@ -37,6 +37,8 @@ export interface Prenda {
   metal?: boolean;
   /** Se mueve al correr, colgando de aquí (la capa). */
   cuelgaDe?: readonly [number, number, number];
+  /** Va en la espalda: por detrás de la mochila, si se lleva. */
+  espalda?: boolean;
 }
 
 const BLANCO = 0xf6f4ee;
@@ -67,6 +69,27 @@ function bufanda(colores: readonly number[]): THREE.BufferGeometry {
     pintada(caja(0.066, 0.016, 0.018).translate(0, -largo - 0.007, 0).rotateZ(giro).translate(x, 0.35, 0.142), colores[0]!),
   ];
   return mergeGeometries([pintada(vuelta, raya), ...punta(0.055, 0.17, 0.12), ...punta(-0.02, 0.12, -0.1)]);
+}
+
+/** Un piolet: el mango a lo largo de +y (la punta de abajo, en el origen) y la hoja, curvada, hacia +z. */
+export function piolet(largo = 0.26): THREE.BufferGeometry {
+  const ACERO = 0xc4ccd4;
+  const hoja: THREE.BufferGeometry[] = [];
+  for (let i = 0; i < 4; i++) hoja.push(pintada(caja(0.014 - i * 0.002, 0.026 - i * 0.005, 0.04).rotateX(0.12 + i * 0.2).translate(0, largo - 0.002 - i * i * 0.0042, 0.02 + i * 0.033), ACERO));
+  return mergeGeometries([
+    pintada(new THREE.CylinderGeometry(0.0105, 0.0105, largo, 8).translate(0, largo / 2, 0), 0x3fa0d8),
+    pintada(new THREE.CylinderGeometry(0.014, 0.014, largo * 0.42, 8).translate(0, largo * 0.24, 0), NEGRO),
+    pintada(new THREE.ConeGeometry(0.009, 0.03, 6).rotateX(Math.PI).translate(0, -0.012, 0), ACERO),
+    // La pala, por detrás.
+    pintada(caja(0.03, 0.012, 0.045).translate(0, largo - 0.004, -0.03), ACERO),
+    ...hoja,
+  ]);
+}
+
+/** La cuerda enrollada (los ejes del rollo, en z), a vueltas de dos tonos. */
+export function rolloDeCuerda(radio: number, grueso: number): THREE.BufferGeometry {
+  const vueltas = [-1.1, 0, 1.1].map((k, i) => pintada(new THREE.TorusGeometry(radio * (1 - Math.abs(k) * 0.05), grueso, 6, 22).translate(0, 0, k * grueso * 1.5), (x, y) => (Math.floor(Math.atan2(y, x) * 5 + i) % 2 ? 0xe8703a : 0xf4c46a)));
+  return mergeGeometries([...vueltas, pintada(caja(grueso * 3.2, radio * 0.75, grueso * 6).translate(0, radio * 0.92, 0), 0xf4f0e6)]);
 }
 
 const MODELOS: Record<string, () => Prenda> = {
@@ -189,6 +212,21 @@ const MODELOS: Record<string, () => Prenda> = {
       ]),
     };
   },
+  // La cuerda (decisión 143): el arnés a la cintura, con su mosquetón, y el rollo colgando de la cadera.
+  'cuerda-escalada': () => ({
+    hueso: 'torso',
+    geometria: mergeGeometries([
+      pintada(new THREE.TorusGeometry(0.142, 0.016, 6, 26).rotateX(Math.PI / 2).scale(1, 1.5, 0.86).translate(0, 0.205, -0.004), 0x2b2f36),
+      pintada(new THREE.TorusGeometry(0.018, 0.005, 6, 12).translate(0, 0.2, 0.134), 0xc4ccd4),
+      rolloDeCuerda(0.062, 0.0125).rotateY(Math.PI / 2).translate(-0.172, 0.165, 0),
+    ]),
+  }),
+  // Los piolets: cruzados a la espalda, con las hojas arriba.
+  'piolets-acero': () => ({
+    hueso: 'torso',
+    espalda: true,
+    geometria: mergeGeometries([piolet().translate(0, -0.13, 0).rotateY(Math.PI / 2).rotateZ(0.62).translate(0, 0.285, -0.185), piolet().translate(0, -0.13, 0).rotateY(-Math.PI / 2).rotateZ(-0.62).translate(0, 0.285, -0.2)]),
+  }),
 };
 
 const hechas = new Map<string, Prenda>();

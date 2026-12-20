@@ -102,7 +102,7 @@ export function sinSenal(ultimaVez: ReadonlyMap<string, number>, ahora: number):
 
 /* ---------- Estado de un escalador ---------- */
 
-export const POSTURAS: readonly Postura[] = ['quieto', 'corriendo', 'subiendo', 'cayendo', 'dobleSalto', 'colgado', 'trepando'];
+export const POSTURAS: readonly Postura[] = ['quieto', 'corriendo', 'subiendo', 'cayendo', 'dobleSalto', 'colgado', 'trepando', 'cuerda', 'piolets'];
 
 export interface EstadoRed {
   /** Reloj del que lo envía (ms). Solo sirve para espaciar los estados. */

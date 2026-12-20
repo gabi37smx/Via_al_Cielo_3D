@@ -75,12 +75,31 @@ body {
   gap: 8px;
 }
 
-.hud-vida .barra {
+.hud-vida .barra,
+.hud-piolets .barra {
   flex: 1;
   height: 10px;
   border-radius: 5px;
   background: rgb(255 255 255 / 0.15);
   overflow: hidden;
+}
+
+.hud-piolets .relleno {
+  height: 100%;
+  background: #6cc4f5;
+}
+
+.hud-piolets.cansado .relleno {
+  background: #ffb02e;
+}
+
+.hud-piolets.trepando {
+  color: #bfe6ff;
+}
+
+.hud-linea .cuerda {
+  letter-spacing: 2px;
+  color: #ffb070;
 }
 
 .hud-vida .relleno {
@@ -1218,6 +1237,21 @@ body,
   font-size: 40px;
 }
 
+.tactil-piolets {
+  right: calc(40px + env(safe-area-inset-right));
+  bottom: calc(132px + env(safe-area-inset-bottom)); /* encima del de saltar */
+  width: 68px;
+  height: 68px;
+  font-size: 30px;
+  opacity: 0.55;
+}
+
+.tactil-piolets.listo {
+  opacity: 1;
+  border-color: #ffd27a;
+  box-shadow: 0 0 14px rgb(255 210 122 / 0.6);
+}
+
 .tactil-arriba {
   position: absolute;
   top: calc(86px + env(safe-area-inset-top));
@@ -1389,6 +1423,12 @@ body,
     bottom: calc(20px + env(safe-area-inset-bottom));
     width: 84px;
     height: 84px;
+  }
+
+  .tactil-piolets {
+    bottom: calc(114px + env(safe-area-inset-bottom));
+    width: 62px;
+    height: 62px;
   }
 }
 

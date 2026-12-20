@@ -9,7 +9,7 @@
  * los fps.
  */
 import { CONFIG } from '../config.ts';
-import type { Escalador, Postura } from '../jugador/control.ts';
+import { progresoPostura, type Escalador, type Postura } from '../jugador/control.ts';
 import type { EspecieGrande } from '../reglas/animalGrande.ts';
 import type { PasoCorredor } from '../reglas/carrera.ts';
 
@@ -63,6 +63,8 @@ export const SONIDOS = [
   'crujido',
   'derrumbe',
   'bestia',
+  'cuerda',
+  'piolet',
 ] as const;
 
 export type Sonido = (typeof SONIDOS)[number];
@@ -78,6 +80,8 @@ export interface Oido {
   posturaAnterior: Postura;
   /** Metros corridos desde el último paso que sonó. */
   recorrido: number;
+  /** Por la cuerda o con los piolets: qué brazada iba (decisión 143). */
+  brazada: number;
 }
 
 const S = CONFIG.sonido;
@@ -85,7 +89,7 @@ const S = CONFIG.sonido;
 const ARRANQUE = S.zancada * 0.6;
 
 export function crearOido(): Oido {
-  return { posturaAnterior: 'quieto', recorrido: ARRANQUE };
+  return { posturaAnterior: 'quieto', recorrido: ARRANQUE, brazada: -1 };
 }
 
 /** La voz de cada animal grande (decisión 141): la de los suyos, con el rugido grave de «bestia». */
@@ -110,6 +114,14 @@ export function sonidosDelPaso(o: Oido, r: PasoCorredor, e: Escalador, paso: num
   if (s.agarre) tocar('agarre');
   if (s.paracaidas) tocar('paracaidas');
   if (e.postura === 'trepando' && o.posturaAnterior !== 'trepando') tocar('trepar');
+
+  // La cuerda al tensarse; y cada brazada: los piolets al clavarse, o las manos en la cuerda (decisión 143).
+  if (r.equipo?.cuerda === 'engancha') tocar('cuerda');
+  if (e.postura === 'piolets' || e.postura === 'cuerda') {
+    const brazada = Math.floor(progresoPostura(e) * 2);
+    if (brazada !== o.brazada && Math.hypot(e.vx, e.vy, e.vz) + (e.postura === 'piolets' ? 1 : 0) > 0.1) tocar(e.postura === 'piolets' ? 'piolet' : 'agarre', e.postura === 'piolets' ? 0.8 : 0.5);
+    o.brazada = brazada;
+  } else o.brazada = -1;
 
   // Una caída que hace daño ya suena como «caida» (más fuerte): no se repite.
   const caidaConDanio = r.jugadas.some((j) => j.tipo === 'caida');

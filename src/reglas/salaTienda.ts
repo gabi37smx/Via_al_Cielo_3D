@@ -3,8 +3,8 @@
  * sea como otra pantalla, con la ropa y los cachivaches expuestos, como una
  * tienda, y un PNJ como tendero, igual que los vendedores de las ciudades»).
  *
- * «La Cordada»: una sala de 18 × 15 m donde se entra por la puerta del sur
- * (era de 16 × 12: creció con los estilos de la decisión 138).
+ * «La Cordada»: una sala de 21 × 15 m donde se entra por la puerta del sur
+ * (era de 16 × 12: creció con los estilos de la decisión 138; y a lo ancho, 3 m más con la cuerda y los piolets, decisión 143).
  * Lo que se vende (nucleo/tienda.ts) está EXPUESTO:
  * - las camisetas y las de dibujo, en dos percheros en la pared oeste;
  * - los cascos y los gorros, en dos estanterías en la pared este;
@@ -12,6 +12,7 @@
  *   lobo sentado al lado, que se prueba lo suyo);
  * - las mochilas, colgadas en la pared del fondo, a la izquierda del mostrador;
  * - los pantalones, colgados en la pared del fondo, a la derecha;
+ * - la cuerda y los piolets, cada uno en su panel, en el rincón del fondo;
  * - en medio del fondo, el mostrador con la tendera.
  * Te acercas a una cosa y te la pruebas al momento; se compra (o se pone y
  * se quita, si ya es tuya) con B o con el botón. Por la puerta se sale.
@@ -26,8 +27,8 @@ const R = CONFIG.escalador.radio;
 
 export const SALA = {
   /** Las paredes (m): el oeste es −x; el fondo (con el mostrador), +z; la puerta, en −z. */
-  x0: -9,
-  x1: 9,
+  x0: -10.5,
+  x1: 10.5,
   z0: -7.5,
   z1: 7.5,
   alto: 3.6,
@@ -77,11 +78,13 @@ const FILAS: Record<Parte, { x: number; z: number; dx: number; dz: number; paso:
   ropa: { ...OESTE, z: -1.1, y: 1.25 },
   gorro: { ...ESTE, z: -5.7, y: 1.15 },
   cabeza: { ...ESTE, z: -0.2, y: 1.15 },
-  mochila: { ...NORTE, x: -7.2, y: 1.2 },
+  mochila: { ...NORTE, x: -6.1, y: 1.2 },
   pantalones: { ...NORTE, x: 3.4, y: 1.05 },
   cuello: { ...SUR, x: -7.2, y: 1.15 },
   cara: { ...SUR, x: -4.2, y: 1.15 },
   lobo: { ...SUR, x: 2.2, y: 1.05 },
+  cuerda: { ...NORTE, x: -8.4, y: 1.2 },
+  piolets: { ...NORTE, x: -7.3, y: 1.2 },
 };
 
 /** Lo que se vende (`articulos`: todo, o lo de la fecha), expuesto en el orden del catálogo. */

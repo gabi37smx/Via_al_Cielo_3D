@@ -16,6 +16,10 @@ export interface DatosHud {
   monedas: number;
   /** En La Expedición, las piezas del Sello («3/10», decisión 110); fuera de ella, no se enseña. */
   sello?: string;
+  /** En La Expedición, con la cuerda puesta (decisión 143): las veces que le quedan, de cuántas. */
+  cuerda?: { quedan: number; de: number };
+  /** Y con los piolets: la fuerza (0-1), si está cansado (hasta llenarla no se trepa) y si está trepando. */
+  piolets?: { fuerza: number; cansado: boolean; trepando: boolean };
 }
 
 export function crearHud(raiz: HTMLElement) {
@@ -26,9 +30,11 @@ export function crearHud(raiz: HTMLElement) {
     <div class="hud-linea"><span>${t('fragmentos')}</span><b class="fragmentos"></b></div>
     <div class="hud-linea"><span>${t('monedas')}</span><b class="monedas"></b></div>
     <div class="hud-linea hud-sello" hidden><span>${t('sello')}</span><b class="sello"></b></div>
+    <div class="hud-linea hud-cuerda" hidden><span>🪢 ${t('parteCuerda')}</span><b class="cuerda"></b></div>
+    <div class="hud-linea hud-piolets" hidden><span>⛏️ ${t('partePiolets')}</span><div class="barra"><div class="relleno"></div></div></div>
     <div class="hud-tramo"></div>`;
   const $ = <T extends HTMLElement>(sel: string) => raiz.querySelector<T>(sel)!;
-  const relleno = $('.relleno');
+  const relleno = $('.hud-vida .relleno');
   const valor = $('.valor');
   const altura = $('.altura');
   const record = $('.record');
@@ -37,6 +43,10 @@ export function crearHud(raiz: HTMLElement) {
   const monedas = $('.monedas');
   const lineaSello = $('.hud-sello');
   const sello = $('.sello');
+  const lineaCuerda = $('.hud-cuerda');
+  const cuerda = $('.cuerda');
+  const lineaPiolets = $('.hud-piolets');
+  const fuerza = $('.hud-piolets .relleno');
   const avisos = document.querySelector<HTMLElement>('#avisos')!;
   const destello = document.querySelector<HTMLElement>('#destello')!;
   let ultimo = '';
@@ -48,7 +58,7 @@ export function crearHud(raiz: HTMLElement) {
 
   return {
     actualizar(d: DatosHud) {
-      const clave = `${d.vida}|${Math.floor(d.altura)}|${Math.floor(d.record)}|${d.fragmentos}|${d.tramo}|${d.monedas}|${d.sello ?? ''}`;
+      const clave = `${d.vida}|${Math.floor(d.altura)}|${Math.floor(d.record)}|${d.fragmentos}|${d.tramo}|${d.monedas}|${d.sello ?? ''}|${d.cuerda?.quedan ?? ''}|${d.piolets ? `${Math.round(d.piolets.fuerza * 100)}${d.piolets.cansado}${d.piolets.trepando}` : ''}`;
       if (clave === ultimo) return;
       ultimo = clave;
       relleno.style.width = `${d.vida}%`;
@@ -62,6 +72,14 @@ export function crearHud(raiz: HTMLElement) {
       monedas.textContent = `🪙 ${d.monedas}`;
       lineaSello.hidden = d.sello === undefined;
       sello.textContent = `✦ ${d.sello ?? ''}`;
+      lineaCuerda.hidden = !d.cuerda;
+      if (d.cuerda) cuerda.textContent = '●'.repeat(d.cuerda.quedan) + '○'.repeat(Math.max(d.cuerda.de - d.cuerda.quedan, 0));
+      lineaPiolets.hidden = !d.piolets;
+      if (d.piolets) {
+        fuerza.style.width = `${d.piolets.fuerza * 100}%`;
+        lineaPiolets.classList.toggle('cansado', d.piolets.cansado);
+        lineaPiolets.classList.toggle('trepando', d.piolets.trepando);
+      }
     },
     /** Aviso en el centro que sube y desaparece (`largo`: el doble de tiempo, para lo que hay que leer). */
     avisar(texto: string, tipo: 'bueno' | 'malo' | 'info' = 'info', largo = false) {

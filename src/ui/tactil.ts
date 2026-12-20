@@ -10,6 +10,8 @@
  *   el ratón). Con dos dedos a la vez: uno anda y el otro mira.
  * - El botón SALTAR abajo a la derecha, en la esquina (dos toques en el aire:
  *   doble salto).
+ * - Con los piolets puestos, en La Expedición, el botón ⛏️ encima del de saltar:
+ *   mientras se mantiene, se trepa (la E; decisión 143).
  * - Arriba, en fila: el SONIDO (🔊) y la pantalla completa (si el móvil la
  *   tiene), la PAUSA (⏸) y, en la carrera, MIRAR A LOS DEMÁS (👁, la C); y
  *   abajo las cuatro REACCIONES (👏 😂 😱 🔥, del 1 al 4). El sonido y la
@@ -110,6 +112,17 @@ export function crearControlesTactiles(raiz: HTMLElement, op: OpcionesTactil) {
   base.append(pomo);
   const saltar = crear('button', 'tactil-boton tactil-saltar', '⤒');
   saltar.setAttribute('aria-label', t('botonSaltar'));
+  const piolets = crear('button', 'tactil-boton tactil-piolets', '⛏️');
+  piolets.setAttribute('aria-label', t('botonPiolets'));
+  piolets.hidden = true;
+  // Mantenido: la tecla baja al poner el dedo y sube al quitarlo (o al perderlo).
+  const teclaE = (tipo: 'keydown' | 'keyup') => window.dispatchEvent(new KeyboardEvent(tipo, { code: 'KeyE', key: 'KeyE', bubbles: true }));
+  piolets.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    piolets.setPointerCapture(e.pointerId);
+    teclaE('keydown');
+  });
+  for (const tipo of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) piolets.addEventListener(tipo, () => teclaE('keyup'));
   const arriba = crear('div', 'tactil-arriba');
   const pausa = crear('button', 'tactil-boton tactil-pequeno', '⏸');
   pausa.setAttribute('aria-label', t('pausa'));
@@ -126,7 +139,7 @@ export function crearControlesTactiles(raiz: HTMLElement, op: OpcionesTactil) {
     reacciones.append(b);
   });
   arriba.append(pausa, ojo);
-  raiz.append(mirar, base, saltar, arriba, reacciones);
+  raiz.append(mirar, base, saltar, piolets, arriba, reacciones);
   subirBotonesDePagina(true);
   ojo.hidden = true;
   reacciones.hidden = true;
@@ -220,12 +233,18 @@ export function crearControlesTactiles(raiz: HTMLElement, op: OpcionesTactil) {
       ojo.hidden = !si || !conOjo;
       reacciones.hidden = !si;
     },
+    /** El botón de los piolets (decisión 143): si se llevan puestos; `pared`, encendido: hay por dónde trepar. */
+    conPiolets(si: boolean, pared: boolean) {
+      if (piolets.hidden === si) piolets.hidden = !si;
+      piolets.classList.toggle('listo', pared);
+    },
     /** Se esconden (con un menú encima) o se enseñan. */
     mostrar(si: boolean) {
       raiz.hidden = !si;
       subirBotonesDePagina(si);
       if (!si) {
         soltarJoystick();
+        teclaE('keyup');
         dedos.clear();
       }
     },

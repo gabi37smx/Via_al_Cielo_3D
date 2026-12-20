@@ -11,6 +11,8 @@ export interface Mando {
   moverX: number;
   /** −1 (atrás) a 1 (adelante). */
   moverY: number;
+  /** Manteniendo la E (o el botón ⛏️, o la X del mando): trepar con los piolets (decisión 143). */
+  escalar: boolean;
   /** Giro de cámara analógico (Q/E, stick derecho), de −1 a 1. */
   girarX: number;
   girarY: number;
@@ -30,6 +32,8 @@ export interface Entrada {
   permitirCorrer(si: boolean): void;
   /** Llama a `accion` una vez cada vez que se pulsa la tecla (p. ej. F3). */
   alPulsar(codigo: string, accion: () => void): void;
+  /** Con los piolets puestos, la E es para trepar y no gira la cámara. */
+  conPiolets(si: boolean): void;
   /** El joystick táctil (decisión 069): x de lado, y adelante (de −1 a 1). */
   ponerJoystick(x: number, y: number): void;
   /** El dedo que arrastra para mirar: como el ratón (px). */
@@ -52,6 +56,7 @@ export function crearEntrada(lienzo: HTMLCanvasElement): Entrada {
   const correr = crearCorrerSolo();
   let correrPermitido = true;
   let joystick = { x: 0, y: 0 };
+  let conPiolets = false;
 
   window.addEventListener('keydown', (e) => {
     if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
@@ -91,7 +96,8 @@ export function crearEntrada(lienzo: HTMLCanvasElement): Entrada {
     leer() {
       let moverX = tecla('KeyD', 'ArrowRight') - tecla('KeyA', 'ArrowLeft') + joystick.x;
       let moverY = tecla('KeyW', 'ArrowUp') - tecla('KeyS', 'ArrowDown') + joystick.y;
-      let girarX = tecla('KeyE') - tecla('KeyQ');
+      let girarX = (conPiolets ? 0 : tecla('KeyE')) - tecla('KeyQ');
+      let escalar = tecla('KeyE') === 1;
       let girarY = 0;
       let saltar = saltoPendiente;
 
@@ -105,6 +111,7 @@ export function crearEntrada(lienzo: HTMLCanvasElement): Entrada {
         const boton = m.buttons[0]?.pressed ?? false;
         if (boton && !botonSaltoAntes) saltar = true;
         botonSaltoAntes = boton;
+        if (m.buttons[2]?.pressed) escalar = true;
       }
 
       // Manteniendo una tecla de moverse por el suelo, sale corriendo; y
@@ -119,6 +126,7 @@ export function crearEntrada(lienzo: HTMLCanvasElement): Entrada {
         ratonX,
         ratonY,
         saltar,
+        escalar,
         correrSolo: correr.activo !== null,
       };
       saltoPendiente = false;
@@ -127,6 +135,7 @@ export function crearEntrada(lienzo: HTMLCanvasElement): Entrada {
     },
     alPulsar: (codigo, accion) => acciones.set(codigo, accion),
     pararCorrer: () => pararCorrer(correr),
+    conPiolets: (si) => (conPiolets = si),
     ponerJoystick: (x, y) => {
       joystick = { x, y };
       // Con el joystick también se para de correr solo (como con cualquier tecla).

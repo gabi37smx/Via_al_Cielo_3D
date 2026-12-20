@@ -398,6 +398,8 @@ export const DURACION: Record<Sonido, number> = {
   fragmento: 0.75,
   moneda: 0.45,
   cofre: 1.3,
+  cuerda: 0.5,
+  piolet: 0.22,
   vidaExtra: 0.6,
   golpe: 0.3,
   caida: 0.45,
@@ -488,6 +490,19 @@ export function tocar(ctx: Contexto, destino: AudioNode, sonido: Sonido, t0: num
       // Un cofre (decisión 142): una cascada de monedas, cada una de una altura, y un acorde que sube al final.
       for (let i = 0; i < 11; i++) campana(ctx, destino, MI6 * [1, 1.5, 1.2, 1.8, 1.35][i % 5]! * v, t0 + i * 0.05 + (i % 3) * 0.012, 0.3, 0.06);
       melodia(ctx, destino, t0 + 0.3, [DO5, MI5, SOL5, DO6], 0.07, 0.4, 0.11);
+      break;
+    case 'cuerda':
+      // La cuerda al tensarse (decisión 143): el silbido al correr, el tirón seco y el mosquetón.
+      soplo(ctx, destino, { filtro: 'bandpass', desde: 900, hasta: 2600, q: 2, t0, dur: 0.14, vol: 0.22, ataque: 0.04 });
+      soplo(ctx, destino, { filtro: 'lowpass', desde: 420, hasta: 120, t0: t0 + 0.12, dur: 0.16, vol: 0.5 });
+      campana(ctx, destino, 2350 * v, t0 + 0.13, 0.16, 0.06);
+      campana(ctx, destino, 3100 * v, t0 + 0.2, 0.12, 0.04);
+      break;
+    case 'piolet':
+      // El piolet al clavarse: el «toc» en la roca y el acero, que canta un poco.
+      soplo(ctx, destino, { filtro: 'bandpass', desde: 1500 * v, q: 2.5, t0, dur: 0.04, vol: 0.3 * fuerza });
+      soplo(ctx, destino, { filtro: 'lowpass', desde: 380, t0, dur: 0.05, vol: 0.25 * fuerza });
+      campana(ctx, destino, 2900 * v, t0, 0.14, 0.035 * fuerza);
       break;
     case 'vidaExtra':
       melodia(ctx, destino, t0, [DO5, MI5, SOL5, DO6], 0.08, 0.3, 0.13);

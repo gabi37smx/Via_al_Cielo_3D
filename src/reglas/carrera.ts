@@ -24,7 +24,8 @@ import { crearEscalador, pasoEscalador, type Escalador, type Ordenes, type Suelo
 import { REGLAS, crearPartida, golpeDeAnimal, pasoPartida, type Jugada, type Partida, type Peligros } from './partida.ts';
 import { aLocalMadrid, enMadrid } from './madrid.ts';
 import { OSOS, golpeOso, pasoOsos, type Manada } from './osos.ts';
-import { conCrampones, type Ladera, type Limite } from './ladera.ts';
+import { limitePozo, conCrampones, type Ladera, type Limite } from './ladera.ts';
+import { pasoConEquipo, soltarEquipo, type Equipo, type PasoEquipo } from './equipo.ts';
 import { alAireLibre, empiezaRafaga, viento } from './aire.ts';
 import { ALTO_PANTALLA, debeRescatar, haLlegado, sitioDeReaparicion, type Pantalla } from './pantallas.ts';
 
@@ -161,6 +162,8 @@ export interface PasoCorredor {
   /** Sus bloques que tiemblan, se caen o vuelven, y lo que hace su animal grande (decisión 141); sin `dureza`, nada. */
   bloques?: PasoBloques;
   grande?: PasoGrande;
+  /** Lo que ha pasado con la cuerda y los piolets (decisión 143). */
+  equipo?: PasoEquipo;
 }
 
 const QUIETO: Ordenes = { moverX: 0, moverY: 0, saltar: false, giroCamara: 0 };
@@ -180,6 +183,8 @@ export interface OpcionesPasoCorredor {
   osos?: Manada;
   /** Lo difícil desde El Cairo, lo de ESTE corredor (reglas/dureza.ts): sus bloques caídos y su animal grande. Su suelo (`dureza.suelo`) se pasa en `suelo`. */
   dureza?: Dureza;
+  /** La cuerda y los piolets de este corredor (reglas/equipo.ts, decisión 143): solo en La Expedición. */
+  equipo?: Equipo;
 }
 
 /** Pone al corredor en `sitio`, de pie, mirando a donde miraba. */
@@ -212,6 +217,7 @@ export function pasoCorredor(
   // Mientras no está (le recogen, sin vida), el animal grande se va.
   const noEsta = () => {
     if (dureza) r.grande = despuesDeMoverse(dureza, c.escalador, false, true, paso);
+    if (op.equipo) soltarEquipo(op.equipo);
   };
 
   if (c.rescateEn > 0) {
@@ -243,7 +249,11 @@ export function pasoCorredor(
   // El viento de la montaña, con el tiempo de la partida (el de las águilas).
   const antes = c.escalador;
   const aire = ladera ? viento(ladera, antes.x, antes.y, antes.z, c.partida.tiempo) : undefined;
-  r.sucesos = pasoEscalador(c.escalador, ordenes, suelo, paso, limite, aire);
+  if (op.equipo) {
+    const p = pasoConEquipo(op.equipo, c.escalador, ordenes, suelo, paso, limite ?? limitePozo, aire);
+    r.sucesos = p.sucesos;
+    r.equipo = p.equipo;
+  } else r.sucesos = pasoEscalador(c.escalador, ordenes, suelo, paso, limite, aire);
   const e = c.escalador;
   // Cayendo muy por debajo del último punto de control: se le recoge antes de
   // que toque el suelo (así esa caída no quita vida).
