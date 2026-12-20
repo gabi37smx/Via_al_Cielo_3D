@@ -59,6 +59,31 @@ function seccion(titulo: string, ...cosas: (HTMLElement | string)[]): HTMLElemen
 }
 
 
+/**
+ * El TRÁILER (decisión 139): el vídeo de 45 s, que empieza solo al abrirlo. Se para al volver (la caja
+ * sale de la página). Sin red y sin haberlo visto antes no se puede bajar: lo dice.
+ */
+export function panelTrailer(alVolver: () => void): HTMLElement {
+  const video = crear('video', 'panel-video');
+  video.src = 'trailer/trailer.mp4';
+  video.poster = 'trailer/portada.jpg';
+  video.controls = true;
+  video.autoplay = true;
+  video.playsInline = true; // en el iPhone, dentro del panel (no a pantalla completa él solo)
+  const aviso = crear('p', '', t('trailerNo'));
+  aviso.hidden = true;
+  video.addEventListener('error', () => {
+    video.hidden = true;
+    aviso.hidden = false;
+  });
+  const caja = panel(t('trailer'), [video, aviso], () => {
+    video.pause();
+    alVolver();
+  });
+  caja.classList.add('panel-trailer');
+  return caja;
+}
+
 /** CÓMO SE JUEGA: el objetivo, los controles (los del móvil primero si se juega con los dedos), las pantallas y la carrera. */
 export function panelAyuda(tactil: boolean, alVolver: () => void): HTMLElement {
   const teclado = lista([

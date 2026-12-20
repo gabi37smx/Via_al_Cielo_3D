@@ -24,6 +24,7 @@ import { REGLAS, avesCerca, murcielagoCerca, type Jugada } from './reglas/partid
 import { BASE_LADERA, CIMA, TUNEL, aLocal, aMundo, alturaEnSaliente, centroSaliente, conCrampones, dCara, ejes, salidaLadera, type Limite } from './reglas/ladera.ts';
 import { crearCorredor, pasoCorredor, ponerEnEtapa, type Corredor } from './reglas/carrera.ts';
 import { crearMundo } from './reglas/mundo.ts';
+import type { Rodaje } from './nucleo/rodaje.ts';
 import { crearPantallas, tiposDePartida, type Pantalla, type Transicion } from './reglas/pantallas.ts';
 import { DURACION_TREN } from './reglas/tren.ts';
 import { crearCarreraEnSala } from './modos/carrera.ts';
@@ -2506,6 +2507,11 @@ const QUIETO: Ordenes = { moverX: 0, moverY: 0, saltar: false, giroCamara: 0 };
 const CC = CONFIG.camara;
 let fotogramasPintados = 0;
 const pintado = { x: 0, y: 0, z: 0 };
+/**
+ * El rodaje del tráiler (decisión 139): una cámara libre y unas manos para el escalador. Los pone
+ * `herramientas/trailer.mjs` con `juego.rodar(…)`, solo con `npm run dev`; en el juego publicado, siempre null.
+ */
+let rodaje: Rodaje | null = null;
 
 /** La caída lenta (decisión 127): solo jugando solo o en La Expedición (en la carrera recogen los puntos de control). */
 const conCaidaLenta = () => carrera === null && ajustes().caidaLenta;
@@ -2653,7 +2659,7 @@ const bucle = crearBucle({
     corriendoAntes = corre && !quieto;
     const ordenes = quieto
       ? { ...QUIETO, giroCamara: camara.giro }
-      : { ...mover, saltar: m.saltar, giroCamara: camara.giro, correrSolo: corre, caidaLenta: conCaidaLenta() };
+      : (rodaje?.manos?.(jugador.escalador, paso) ?? { ...mover, saltar: m.saltar, giroCamara: camara.giro, correrSolo: corre, caidaLenta: conCaidaLenta() });
     const tiempo = carrera ? carrera.estado.tiempo : jugador.partida.tiempo;
     // En Valencia no hay viento de montaña ni crampones (sin la ladera).
     // En la carrera, con las reglas de la etapa (su meta y sus puntos de control, con rescate).
@@ -2998,6 +3004,7 @@ const bucle = crearBucle({
     else if (!pose) camara.seguir(pintado.x, pintado.y, pintado.z, dtReal, acortar, e.paracaidas === 'abierto', !sueloParaCorrer && trepandoParaCamara(pintado.x, pintado.y, pintado.z));
     // Con la cámara pegada a él (girada contra una pared), no se le dibuja: solo se vería el casco (decisión 132).
     if (!pose && camara.distancia < CONFIG.camara.sinEscalador) personaje.raiz.visible = false;
+    rodaje?.camara?.(mundo.camara, pintado, dtReal);
     verChoques.actualizar(pintado.x, pintado.y, pintado.z, dtReal);
     bocadillos.actualizar(dtReal);
     if (carrera) carrera.pintarMirando(jugador);
@@ -3093,6 +3100,14 @@ audio.empezarAmbiente();
 // Solo con `npm run dev`: en el juego publicado no hay `juego` (serían trampas; decisión 062).
 if (import.meta.env.DEV) Object.assign(window, {
   juego: {
+    /** El rodaje del tráiler (decisión 139): `camara(camara, escalador, dt)` la coloca después de la del juego y `manos(escalador, paso)` da las órdenes en vez del teclado. `null`: como siempre. */
+    rodar(r: Rodaje | null) {
+      rodaje = r;
+    },
+    /** Las pantallas y el mundo (suelo y límites): para que el escalador del ordenador suba en el tráiler. */
+    get sitio() {
+      return { pantallas, suelo, limite: limiteConPortales };
+    },
     /** La tienda (decisión 109): `juego.darMonedas(500)`, `juego.comprar('ropa-rojo')` (la compra y se la pone) y `juego.monedas` (las de la torre y cuántas cogidas). */
     darMonedas(n: number) {
       guardarCartera(sumarMonedas(cartera(), n));

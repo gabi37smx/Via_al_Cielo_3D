@@ -9,6 +9,7 @@ const PUBLICADOS = [
   'modelos\\escaladora.glb',
   'musica/cueva.mp3',
   'musica/paris.mp3',
+  'trailer/trailer.mp4',
   'iconos/icono-192.png',
   'manifest.webmanifest',
   'sw.js',
@@ -16,7 +17,7 @@ const PUBLICADOS = [
 ];
 
 describe('archivosParaGuardar', () => {
-  it('guarda la página, el código, los modelos y los iconos, pero no la música ni el propio trabajador', () => {
+  it('guarda la página, el código, los modelos y los iconos, pero no la música, el tráiler ni el propio trabajador', () => {
     const g = archivosParaGuardar(PUBLICADOS);
     expect(g[0]).toBe('./');
     expect(g).toContain('index.html');
@@ -24,7 +25,7 @@ describe('archivosParaGuardar', () => {
     expect(g).toContain('assets/jugarTienda-Ef56.js');
     expect(g).toContain('modelos/escaladora.glb'); // con la barra de Windows, también
     expect(g).toContain('manifest.webmanifest');
-    expect(g.some((a) => a.startsWith('musica/'))).toBe(false);
+    expect(g.some((a) => a.startsWith('musica/') || a.startsWith('trailer/'))).toBe(false);
     expect(g).not.toContain('sw.js');
   });
 

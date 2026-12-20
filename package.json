@@ -24,6 +24,7 @@
     "prueba-corte": "node herramientas/prueba-corte.mjs",
     "prueba-recarga": "node herramientas/prueba-recarga.mjs",
     "prueba-grupo": "node herramientas/prueba-grupo.mjs",
+    "trailer": "node herramientas/trailer.mjs",
     "iconos": "node herramientas/iconos.mjs",
     "escritorio": "npm run build && electron .",
     "exe": "npm run build && electron-builder --win portable",

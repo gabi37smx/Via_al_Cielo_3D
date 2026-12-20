@@ -8,6 +8,7 @@
  *   ordenador no tenga red (jugando solo; la carrera necesita internet igual).
  * - La música (~20 MB) no se guarda de golpe: cada canción, la primera vez que
  *   suena. Con 30 ordenadores instalándolo a la vez en clase, son 600 MB menos.
+ *   El tráiler (decisión 139), tampoco: se ve con red.
  * - La página va primero por la red (para ver la versión nueva en cuanto se
  *   publica) y, sin red, la guardada. Lo demás, primero lo guardado (los
  *   archivos de `assets/` llevan su huella en el nombre: no cambian nunca).
@@ -23,10 +24,10 @@
 
 export const PREFIJO_ALMACEN = 'via-al-cielo-3d-';
 
-/** De todos los archivos publicados, los que se guardan al instalar (sin la música ni el propio trabajador). */
+/** De todos los archivos publicados, los que se guardan al instalar (sin la música, el tráiler ni el propio trabajador). */
 export function archivosParaGuardar(archivos: readonly string[]): string[] {
   const limpios = archivos.map((a) => a.replace(/\\/g, '/').replace(/^\.?\//, ''));
-  const elegidos = limpios.filter((a) => !a.startsWith('musica/') && a !== 'sw.js' && !a.endsWith('.map'));
+  const elegidos = limpios.filter((a) => !a.startsWith('musica/') && !a.startsWith('trailer/') && a !== 'sw.js' && !a.endsWith('.map'));
   // La página siempre, con sus dos nombres («./» es como la pide el navegador al abrir la app).
   return [...new Set(['./', 'index.html', ...elegidos])].sort((a, b) => (a === './' ? -1 : b === './' ? 1 : a.localeCompare(b)));
 }

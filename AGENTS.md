@@ -33,8 +33,9 @@ src/
 public/modelos/ escalador.glb y escaladora.glb (Kenney, CC0) y su textura
 public/iconos/  el icono (icono.svg, el original) y sus PNG (`npm run iconos`; decisión 120)
 escritorio/     el programa de Windows con Electron (principal.cjs: sirve dist/ por app://via-al-cielo/; icono.png) (decisión 120)
+public/trailer/ el tráiler del menú (trailer.mp4) y su portada (decisión 139)
 public/musica/  la música de cada zona (generada por Gabi con Gemini; ver CREDITOS.md)
-herramientas/  captura.mjs, medir.mjs, simular.ts, lobo.ts, prueba-red.mjs, prueba-ocho.mjs, prueba-tarde.mjs, prueba-corte.mjs, prueba-recarga.mjs, prueba-grupo.mjs, prueba-movil.mjs, prueba-instalable.mjs, sonidos.mjs, iconos.mjs
+herramientas/  captura.mjs, medir.mjs, simular.ts, lobo.ts, prueba-red.mjs, prueba-ocho.mjs, prueba-tarde.mjs, prueba-corte.mjs, prueba-recarga.mjs, prueba-grupo.mjs, prueba-movil.mjs, prueba-instalable.mjs, sonidos.mjs, iconos.mjs, trailer.mjs
 docs/          diseno.md, como-se-juega.md, sesiones/ (los créditos, en CREDITOS.md)
 ```
 
@@ -65,6 +66,7 @@ docs/          diseno.md, como-se-juega.md, sesiones/ (los créditos, en CREDITO
 | `npm run sonidos` | Graba cada sonido del juego (y 14 s de la música de cada escena) en `capturas/sonidos/*.wav` (con el mismo código del juego) y enseña su duración, pico y volumen. Falla si alguno sale mudo, saturado o cortado. **Después de tocar `src/sonido/sintetizador.ts`, pásalo** (la IA no puede oír: lo mide) |
 | `npm run exe` | **El programa de Windows** (decisión 120): compila y deja `instalables/Via-al-Cielo-3D-<versión>.exe` (portable, ~131 MB; `instalables/` no se sube a git). La primera vez, `npx install-electron` (Electron ya no se baja con `npm install`). `npm run escritorio`: lo abre en su ventana sin empaquetar |
 | `npm run prueba-instalable` | **Lo instalable** (decisión 120), con `dist/` ya compilado: la app del navegador (manifiesto e iconos, Chrome la da por instalable, el trabajador guarda el juego y la música al sonar, y **sin red** vuelve a abrir y se juega solo) y el programa de Windows (abre en `app://`, lee modelos y música, no sale de `dist/`, guarda en el navegador, se juega solo y, con el `.env`, entra en una sala con un navegador y se ven). `-- --exe`: el .exe empaquetado. Abre una ventana unos segundos. Deja `capturas/instalable-sin-red.png` y `capturas/escritorio.png`. **Después de tocar `vite.config.ts`, `src/nucleo/trabajador.ts`, `instalar.ts` o `escritorio/`, pásala** |
+| `npm run trailer` | **El tráiler** (decisión 139): graba sus 14 planos del propio juego, fotograma a fotograma, y los monta con la música en `public/trailer/trailer.mp4` (720p, el del menú) y `capturas/trailer/trailer-1080p.mp4` (para mandar). ~5 minutos. Necesita la tarjeta gráfica, `ffmpeg` con libx264 (en el PATH o en la variable `FFMPEG`), los sonidos (`npm run sonidos`) y el `.env` (la carrera). `-- --fotos`: 3 fotos de cada plano en `capturas/trailer/fotos/`, para mirarlos antes; `-- --planos tokio,paris`: solo esos, y monta; `-- --montar`: solo monta. **Si cambia mucho una ciudad que sale, vuelve a grabar su plano** |
 | `npm run iconos` | Saca los PNG de `public/iconos/icono.svg` (192, 512, maskable, el del iPhone y el del .exe). **Después de cambiar el SVG** |
 | `npm run desplegar` | *Pendiente*: subir `dist/` al servidor del centro (falta saber cómo) |
 

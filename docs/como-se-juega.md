@@ -156,6 +156,10 @@ La Expedición, juntos (decisión 135). En el menú, uno pulsa **🧭 Crear Expe
 - **Desde el navegador** (Chrome o Edge): en el menú, **📲 Instalar**. Sale solo cuando el navegador lo deja. El juego queda con su icono en el escritorio y en el menú Inicio, se abre en su propia ventana y **abre también sin conexión** para jugar solo (la carrera necesita internet). En el móvil: «Añadir a pantalla de inicio».
 - **El programa de Windows** (`Via-al-Cielo-3D-<versión>.exe`): sin instalar nada, doble clic y a jugar, en cualquier ordenador. La primera vez Windows avisa porque el programa no está firmado: «Más información» → «Ejecutar de todas formas». **F11** pone la ventana a pantalla completa. Se puede jugar en una sala con quien juega en el navegador.
 
+## El tráiler
+
+En el menú, **🎬 Tráiler**: 45 segundos con lo mejor del juego (decisión 139). Se vuelve a grabar con `npm run trailer`; los planos están al principio de `herramientas/trailer.mjs`.
+
 ## Escenas para el vídeo
 
 Cada escena se puede abrir directamente añadiendo esto a la dirección del juego (o escribiéndolo en la consola del navegador, F12). **Solo con `npm run dev`** (para grabar): en el juego publicado estos atajos no funcionan, para que nadie haga trampa. Con `&panel=1` se ve el panel de datos; sin él, la imagen queda limpia.

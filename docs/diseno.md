@@ -606,6 +606,13 @@ Cada una en **su propia rama**: se prueba y, si no convence, no se fusiona y `ma
   - **Sigue sin dar ninguna ventaja.** Los demás te lo ven, también lo del lobo en La Expedición en grupo: el lobo lleva lo de quien va con él. La versión 1.5.0 ignora lo que no conoce: se puede jugar mezclando versiones.
   - **La sala crece** de 16 × 12 a 18 × 15 m. Al lado de lo suyo hay un **lobo que se lo prueba**. El **espejo refleja de verdad** (antes era una placa oscura) y, si te paras delante de algo, tu escalador **se gira hacia la cámara** para que veas cómo te queda.
 
+- **139 · El tráiler (20-dic).** Gabi pidió un vídeo de **45 segundos** que dé ganas de jugar, para jugadores, compañeros y el profesor, con su botón en el menú (**🎬 Tráiler**). Quiso las escenas más llamativas, alguna desde arriba (la panorámica de Tokio) y que se nombren los tres modos de juego.
+  - **Es un vídeo, no una escena en directo**: se ve igual en cualquier ordenador o móvil y también se puede mandar. Lo graba `npm run trailer` del propio juego, fotograma a fotograma, parando el reloj del navegador: sale a 60 por segundo aunque dibujar cada uno tarde más. Sube el escalador del ordenador, con las reglas de siempre.
+  - **El guion** va con la música («París y Londres», a 120 pulsos por minuto justos: los cortes caen en el pulso): la cueva y la grieta en la calma; con el golpe, la montaña, la avioneta, Valencia, París, Londres y Nueva York; los tres modos (**Juega solo, La Expedición, Carrera**); el Portal que se abre; y, con el golpe más fuerte, Tokio desde el aire y el título.
+  - **Sin destripar nada**: no salen Río (la última ciudad), el final de La Expedición ni dónde están las piezas del Sello.
+  - **En el juego**, 720p y unos 11 MB (`public/trailer/`). Como la música, no se guarda al instalar la app: se ve con red. El .exe lo lleva dentro. Los textos del vídeo están en castellano; el botón y el panel, en los tres idiomas.
+  - **`juego.rodar(…)`**, la cámara libre y las manos del escalador que usa la grabación, solo existe con `npm run dev` (`nucleo/rodaje.ts`).
+
 ## Pendiente
 
 - **Rúbrica de la sesión 8** (release y defensa): aún no está publicada. La semana que viene el profesor publicará una guía y la rúbrica irá saliendo poco a poco, como en los otros proyectos. El 13-dic, las sesiones 5 a 8 de la página del curso siguen «próximamente»: ni rúbrica ni fechas.
