@@ -68,6 +68,7 @@ console.table(
     golpes: r.golpes,
     fragmentos: r.fragmentos,
     vida: r.vida,
+    ...(tramo >= INDICE_EL_CAIRO && { bloques: r.bloques, alcanzado: r.alcanzado ? 'sí' : '' }),
   })),
 );
 const peligro =
@@ -95,3 +96,5 @@ const peligro =
 console.log(`Tramo ${tramo + 1} (${ESCENARIOS[tramo]}): ${torres} subidas ${peligro}, simuladas en ${Math.round(ms)} ms`);
 console.log(`Llegan arriba: ${resultados.filter((r) => r.llego).length}/${torres} · mueren: ${resultados.filter((r) => r.murio).length}`);
 console.log(`Media: ${media((r) => r.segundos).toFixed(0)} s, ${media((r) => r.golpes).toFixed(1)} golpes, vida final ${media((r) => r.vida).toFixed(0)}, ${media((r) => r.tropiezos).toFixed(1)} tropiezos, ${media((r) => r.agarres).toFixed(1)} agarres`);
+// Desde El Cairo (decisión 141): los bloques que se caen y el animal grande.
+if (tramo >= INDICE_EL_CAIRO && murcielagos !== 0) console.log(`Bloques caídos: ${media((r) => r.bloques).toFixed(1)} por subida · alcanzados por el animal grande: ${resultados.filter((r) => r.alcanzado).length}/${torres}`);

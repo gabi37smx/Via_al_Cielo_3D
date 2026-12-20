@@ -49,6 +49,9 @@ export type Suelo = ((x: number, z: number, techo: number) => number) & {
    * (decisión 132): con el doble salto se atravesaba.
    */
   techo?: (x: number, z: number) => number;
+  /** ¿Es de los bloques que se caen (decisión 141) el que tiene la cara de arriba en `y` bajo (x, z)? ¿Se ha caído ya? */
+  tiembla?: (x: number, z: number, y: number) => boolean;
+  falta?: (x: number, z: number, y: number) => boolean;
 };
 
 /** El paracaídas (decisión 046): sin él, puesto (plegado a la espalda) o abierto. */

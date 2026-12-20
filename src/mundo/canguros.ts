@@ -12,7 +12,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { conDesvio, type Desvios } from '../reglas/acecho.ts';
-import { posicionCanguro, type Canguro } from '../reglas/canguros.ts';
+import { posicionCanguro, type Canguro, type PosicionCanguro } from '../reglas/canguros.ts';
 
 const PELAJES = [0xa87656, 0x94867a, 0xb88a66, 0x86786e];
 
@@ -54,7 +54,8 @@ function enElAire(b: number): Postura {
   return { inclina: 1.12 - 0.3 * s, cadera: 0.66 + 0.1 * Math.sin(Math.PI * b), pieZ: -0.62 + 1.02 * s, pieY: 0.26 * Math.sin(Math.PI * b), puntera: 1.15 - 1.4 * s, cola: 0.28 - 0.55 * Math.sin(Math.PI * b), colaPunta: -0.3 + 0.5 * s };
 }
 
-export function crearCanguros(canguros: Canguro[]) {
+/** `grande`: cómo va el canguro gigante (decisión 141); con él, se dibuja ahí y a su tamaño. */
+export function crearCanguros(canguros: Canguro[], grande?: PosicionCanguro & { tamano: number }) {
   const n = canguros.length;
   const pelo = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 });
   const CLARO = 0xfff0dc;
@@ -116,7 +117,7 @@ export function crearCanguros(canguros: Canguro[]) {
   const giro = new THREE.Quaternion();
   const ejeY = new THREE.Vector3(0, 1, 0);
   const pos = new THREE.Vector3();
-  const uno = new THREE.Vector3(1, 1, 1);
+  const uno = new THREE.Vector3(1, 1, 1).multiplyScalar(grande?.tamano ?? 1);
   const posturas: Postura[] = canguros.map(() => ({ ...AGAZAPADO }));
   let antes = -1;
 
@@ -127,7 +128,7 @@ export function crearCanguros(canguros: Canguro[]) {
       const dt = Math.min(Math.max(tiempo - antes, 0), 0.1);
       antes = tiempo;
       canguros.forEach((c, i) => {
-        const p = conDesvio(posicionCanguro(c, tiempo), desvios?.get(c.id));
+        const p = grande ?? conDesvio(posicionCanguro(c, tiempo), desvios?.get(c.id));
         const volando = p.brinco >= 0;
         // De una postura a la otra, deprisa pero sin saltar de golpe (al caer se encoge; al final de la pausa se estira).
         const va = volando ? enElAire(p.brinco) : AGAZAPADO;

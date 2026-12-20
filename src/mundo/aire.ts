@@ -7,6 +7,7 @@
  */
 import * as THREE from 'three';
 import { posicionAguila, type Aguila } from '../reglas/aire.ts';
+import { fundir, mate } from './formas.ts';
 import { claveAve, desvioHuida, rumboHuida, type Espantadas } from '../reglas/espanto.ts';
 
 /* ---------- Las águilas ---------- */
@@ -30,13 +31,18 @@ function geometriaAla(): THREE.BufferGeometry {
   return g;
 }
 
-export function crearAguilas(aguilas: Aguila[]) {
-  const n = aguilas.length;
-  const plumas = new THREE.MeshStandardMaterial({ color: 0x5a3a1f, roughness: 0.85, side: THREE.DoubleSide });
+/**
+ * Las águilas de la montaña o, con un número en vez de la lista, el halcón
+ * gigante de El Cairo (decisión 141): se dibuja en `grande` y con los colores de
+ * un halcón (el lomo gris azulado, la cabeza oscura y la cola clara).
+ */
+export function crearAguilas(aguilas: Aguila[] | 1, grande?: THREE.Matrix4) {
+  const n = aguilas === 1 ? 1 : aguilas.length;
+  const plumas = new THREE.MeshStandardMaterial({ color: grande ? 0x5c6a86 : 0x5a3a1f, roughness: 0.85, side: THREE.DoubleSide });
   const blanco = new THREE.MeshStandardMaterial({ color: 0xf2efe6, roughness: 0.8 });
   const amarillo = new THREE.MeshStandardMaterial({ color: 0xf2b21b, roughness: 0.6 });
   const cuerpos = new THREE.InstancedMesh(new THREE.SphereGeometry(0.2, 10, 8), plumas, n);
-  const cabezas = new THREE.InstancedMesh(new THREE.SphereGeometry(0.12, 8, 6), blanco, n);
+  const cabezas = new THREE.InstancedMesh(new THREE.SphereGeometry(0.12, 8, 6), grande ? new THREE.MeshStandardMaterial({ color: 0x2c3244, roughness: 0.8 }) : blanco, n);
   const picos = new THREE.InstancedMesh(new THREE.ConeGeometry(0.045, 0.14, 6).rotateX(Math.PI / 2), amarillo, n);
   const colas = new THREE.InstancedMesh(new THREE.BoxGeometry(0.28, 0.025, 0.3), blanco, n);
   const alas = new THREE.InstancedMesh(geometriaAla(), plumas, n * 2);
@@ -48,6 +54,23 @@ export function crearAguilas(aguilas: Aguila[]) {
   const grupo = new THREE.Group();
   grupo.name = 'aguilas';
   grupo.add(...partes);
+  if (grande) {
+    // Lo del halcón: el pecho y las mejillas crema, los bigotes, los ojos, y el collar y la cinta de oro de Horus.
+    const de = (color: number, ...piezas: THREE.BufferGeometry[]) => piezas.map((g) => new THREE.Mesh(g, mate(color)));
+    const bola = (rx: number, ry: number, rz: number, x: number, y: number, z: number) => new THREE.SphereGeometry(1, 10, 8).scale(rx, ry, rz).translate(x, y, z);
+    const dos = (f: (s: number) => THREE.BufferGeometry) => [f(-1), f(1)];
+    const halcon = fundir([
+      ...de(0xf0e2c4, bola(0.165, 0.15, 0.34, 0, -0.045, 0.06), bola(0.1, 0.075, 0.1, 0, 0.025, 0.515)),
+      ...de(0x2c3244, ...dos((s) => bola(0.02, 0.06, 0.028, s * 0.098, 0.035, 0.53))),
+      ...de(0xffc928, ...dos((s) => bola(0.03, 0.034, 0.034, s * 0.092, 0.105, 0.545)), new THREE.TorusGeometry(0.135, 0.032, 6, 16).rotateX(0.35).translate(0, 0.035, 0.36), new THREE.TorusGeometry(0.122, 0.012, 5, 16).rotateX(Math.PI / 2 + 0.2).translate(0, 0.14, 0.48)),
+      ...de(0x2a7fd0, bola(0.04, 0.04, 0.03, 0, -0.09, 0.4)),
+      ...de(0x101014, ...dos((s) => bola(0.016, 0.02, 0.02, s * 0.112, 0.105, 0.556))),
+    ]);
+    halcon.matrixAutoUpdate = false;
+    halcon.matrix = grande; // va donde él
+    halcon.frustumCulled = false;
+    grupo.add(halcon);
+  }
 
   const base = new THREE.Matrix4();
   const local = new THREE.Matrix4();
@@ -67,7 +90,24 @@ export function crearAguilas(aguilas: Aguila[]) {
     grupo,
     /** `espantadas`: las que huyen del lobo (decisión 118). */
     actualizar(tiempo: number, espantadas?: Espantadas) {
-      aguilas.forEach((a, i) => {
+      const colocar = (i: number, fase: number) => {
+        cuerpos.setMatrixAt(i, tmp.multiplyMatrices(base, cuerpoForma));
+        cabezas.setMatrixAt(i, tmp.multiplyMatrices(base, cabeza));
+        picos.setMatrixAt(i, tmp.multiplyMatrices(base, pico));
+        colas.setMatrixAt(i, tmp.multiplyMatrices(base, cola));
+
+        // Aletea despacio y a ratos planea (las alas casi quietas, un poco hacia arriba); el gigante, sin parar.
+        const ganas = grande ? 1 : 0.5 + 0.5 * Math.sin(tiempo * 0.7 + fase * 9);
+        const aleteo = 0.12 + Math.sin(tiempo * 6 + fase * 20) * 0.55 * ganas;
+        local.makeRotationZ(aleteo).setPosition(0.12, 0.04, 0);
+        alas.setMatrixAt(i * 2, tmp.multiplyMatrices(base, local));
+        alas.setMatrixAt(i * 2 + 1, tmp.multiplyMatrices(base, espejo).multiply(local));
+      };
+      if (grande) {
+        base.copy(grande);
+        colocar(0, 0);
+      }
+      if (aguilas !== 1) aguilas.forEach((a, i) => {
         const p = { ...posicionAguila(a, tiempo) };
         const clave = claveAve('aguila', i);
         const huye = desvioHuida(espantadas, clave, tiempo);
@@ -81,18 +121,7 @@ export function crearAguilas(aguilas: Aguila[]) {
         const dz = Math.cos(a.angulo) * p.sentido;
         giro.setFromAxisAngle(ejeY, rumboHuida(espantadas, clave, tiempo) ?? Math.atan2(dx, dz));
         base.compose(pos.set(p.x, p.y, p.z), giro, tamano);
-
-        cuerpos.setMatrixAt(i, tmp.multiplyMatrices(base, cuerpoForma));
-        cabezas.setMatrixAt(i, tmp.multiplyMatrices(base, cabeza));
-        picos.setMatrixAt(i, tmp.multiplyMatrices(base, pico));
-        colas.setMatrixAt(i, tmp.multiplyMatrices(base, cola));
-
-        // Aletea despacio y a ratos planea (las alas casi quietas, un poco hacia arriba).
-        const ganas = 0.5 + 0.5 * Math.sin(tiempo * 0.7 + a.fase * 9);
-        const aleteo = 0.12 + Math.sin(tiempo * 6 + a.fase * 20) * 0.55 * ganas;
-        local.makeRotationZ(aleteo).setPosition(0.12, 0.04, 0);
-        alas.setMatrixAt(i * 2, tmp.multiplyMatrices(base, local));
-        alas.setMatrixAt(i * 2 + 1, tmp.multiplyMatrices(base, espejo).multiply(local));
+        colocar(i, a.fase);
       });
       for (const m of partes) m.instanceMatrix.needsUpdate = true;
     },

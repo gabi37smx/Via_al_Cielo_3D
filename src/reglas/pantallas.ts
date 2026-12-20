@@ -81,6 +81,8 @@ export interface Pantalla {
   estrellas: readonly Sitio[];
   /** Dónde se puede uno poner de pie, de abajo arriba: para reaparecer en los puntos de control. */
   apoyos: readonly Sitio[];
+  /** Los apoyos donde no se reaparece: los bloques que se caen (decisión 141). Sin ellos, ninguno. */
+  sinReaparecer?: ReadonlySet<Sitio>;
   /** Hacia dónde va el escalador del ordenador (el siguiente sitio donde subir). */
   objetivo(e: Escalador, apoyo: number): Objetivo;
   /** Cómo se pasa a la siguiente. */
@@ -126,7 +128,7 @@ export function crearPantallas(m: Mundo): Pantalla[] {
   const p = m.palau;
   const e = ejes(l);
   const primero = p.salientes[0]!;
-  return [
+  const pantallas: Pantalla[] = [
     delPozo(m.tramos[0]!, 'ninguna'),
     delPozo(m.tramos[1]!, 'ninguna'),
     {
@@ -342,6 +344,9 @@ export function crearPantallas(m: Mundo): Pantalla[] {
       transicion: 'ninguna',
     },
   ];
+  // En los bloques que se caen no se reaparece (decisión 141).
+  const seCae = (a: Sitio) => m.dificil.bloques.some((b) => Math.abs(b.y - a.y) < 1e-6 && a.x > b.x0 && a.x < b.x1);
+  return pantallas.map((q) => ({ ...q, sinReaparecer: new Set(q.apoyos.filter(seCae)) }));
 }
 
 /** ¿Coge la estrella? (el centro del cuerpo, a menos de `radio` de ella) */
@@ -429,7 +434,7 @@ export function alturasDeControl(p: Pick<Pantalla, 'base' | 'meta'>): number[] {
 /** El apoyo de un punto de control: el más alto que no pasa de su altura (donde se reaparece y está el banderín). */
 export function apoyoDeControl(p: Pantalla, altura: number): Sitio | undefined {
   let mejor: Sitio | undefined;
-  for (const a of p.apoyos) if (a.y <= altura + 1e-9 && (!mejor || a.y >= mejor.y)) mejor = a;
+  for (const a of p.apoyos) if (!p.sinReaparecer?.has(a) && a.y <= altura + 1e-9 && (!mejor || a.y >= mejor.y)) mejor = a;
   return mejor && mejor.y > p.base + 1e-9 ? mejor : undefined;
 }
 

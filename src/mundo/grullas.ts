@@ -30,7 +30,8 @@ function palo(a: readonly [number, number], b: readonly [number, number], r0: nu
     .translate(x, a[0], a[1]);
 }
 
-export function crearGrullas(grullas: Grulla[]) {
+/** `grande`: el sitio de la grulla gigante (decisión 141); con él, se dibuja ahí. */
+export function crearGrullas(grullas: Grulla[], grande?: THREE.Matrix4) {
   const n = grullas.length;
   const blanco = new THREE.MeshStandardMaterial({ color: 0xfbf7f0, roughness: 0.85, side: THREE.DoubleSide });
   const negro = new THREE.MeshStandardMaterial({ color: 0x1c1a20, roughness: 0.8, side: THREE.DoubleSide });
@@ -89,10 +90,11 @@ export function crearGrullas(grullas: Grulla[]) {
         }
         giro.setFromAxisAngle(ejeY, rumboHuida(espantadas, clave, tiempo) ?? (p.sentido > 0 ? Math.PI / 2 : -Math.PI / 2));
         base.compose(pos.set(p.x, p.y, p.z), giro, tamano);
+        if (grande) base.copy(grande);
         for (const m of enteras) m.setMatrixAt(i, base);
         // Planea con las alas en alto y, de vez en cuando, da un par de aletazos lentos (huyendo, sin parar).
         const ciclo = (tiempo * 0.22 + g.fase * 7) % 1;
-        const aletea = huye ? 1 : ciclo < 0.35 ? Math.sin((ciclo / 0.35) * Math.PI) : 0;
+        const aletea = huye || grande ? 1 : ciclo < 0.35 ? Math.sin((ciclo / 0.35) * Math.PI) : 0;
         const angulo = 0.72 + Math.sin(tiempo * (huye ? 9 : 5.2) + g.fase * 20) * 0.55 * aletea;
         local.makeRotationZ(angulo).setPosition(0.1, 0.08, 0.04);
         tmp.multiplyMatrices(base, local);

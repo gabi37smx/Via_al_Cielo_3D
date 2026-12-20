@@ -284,12 +284,13 @@ function crearPagoda(): THREE.Group {
 }
 
 /** Los salientes de la subida: vigas lacadas oscuras, la cara de arriba clara y el canto dorado. */
-function crearSalientes(t: Pagoda): THREE.Group {
+function crearSalientes(t: Pagoda, seCaen: ReadonlySet<number>): THREE.Group {
   const grupo = new THREE.Group();
   const cuerpos: THREE.BufferGeometry[] = [];
   const chapas: THREE.BufferGeometry[] = [];
   const cantos: THREE.BufferGeometry[] = [];
-  for (const v of t.salientes) {
+  for (const [i, v] of t.salientes.entries()) {
+    if (seCaen.has(i)) continue; // los que se caen los dibuja bloques.ts (decisión 141)
     const h = v.y - SUELO_TOKIO;
     const zc = zCaraSalientePagoda(v);
     const x0 = v.u - v.ancho / 2;
@@ -595,7 +596,8 @@ export interface EscenarioTokio {
   actualizar(camara: THREE.Vector3, t: number, llegada: FaseApertura, rio: FaseApertura): void;
 }
 
-export function crearTokio(t: Pagoda): EscenarioTokio {
+/** `seCaen`: los puestos de los salientes que se caen (no se dibujan aquí, decisión 141). */
+export function crearTokio(t: Pagoda, seCaen: ReadonlySet<number>): EscenarioTokio {
   const grupo = new THREE.Group();
   grupo.name = 'tokio';
   // En su sitio del mundo: lejos de todo y con el suelo a 1710 m.
@@ -622,7 +624,7 @@ export function crearTokio(t: Pagoda): EscenarioTokio {
   const vistas = crearVistasTokio();
   const rio = crearPortal(8);
   rio.grupo.position.set(PORTAL_RIO.x - PORTAL.x, PAGODA.alto - TORRES.alto, PORTAL_RIO.z - PORTAL.z);
-  grupo.add(cielo, crearSuelo(), crearPagoda(), crearSalientes(t), crearTemplo(), crearJardin(), vistas.grupo, ciudad, giro, rio.grupo);
+  grupo.add(cielo, crearSuelo(), crearPagoda(), crearSalientes(t, seCaen), crearTemplo(), crearJardin(), vistas.grupo, ciudad, giro, rio.grupo);
   return {
     grupo,
     actualizar(camara, tiempo, faseLlegada, faseRio) {

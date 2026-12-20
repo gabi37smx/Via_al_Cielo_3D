@@ -245,12 +245,13 @@ function crearCascada(): { grupo: THREE.Group; mapa: THREE.Texture } {
 }
 
 /** Las repisas de la subida: la roca, la hierba encima y el canto claro de delante (para que se distingan de la pared). */
-function crearSalientes(t: Corcovado): THREE.Group {
+function crearSalientes(t: Corcovado, seCaen: ReadonlySet<number>): THREE.Group {
   const grupo = new THREE.Group();
   const cuerpos: THREE.BufferGeometry[] = [];
   const hierba: THREE.BufferGeometry[] = [];
   const cantos: THREE.BufferGeometry[] = [];
-  for (const v of t.salientes) {
+  for (const [i, v] of t.salientes.entries()) {
+    if (seCaen.has(i)) continue; // los que se caen los dibuja bloques.ts (decisión 141)
     const h = v.y - SUELO_RIO;
     const zc = zCaraSalienteCorcovado(v);
     const x0 = v.u - v.ancho / 2;
@@ -815,7 +816,8 @@ export interface EscenarioRio {
   actualizar(camara: THREE.Vector3, t: number, llegada: FaseApertura, sidney: FaseApertura): void;
 }
 
-export function crearRio(t: Corcovado): EscenarioRio {
+/** `seCaen`: los puestos de los salientes que se caen (no se dibujan aquí, decisión 141). */
+export function crearRio(t: Corcovado, seCaen: ReadonlySet<number>): EscenarioRio {
   const grupo = new THREE.Group();
   grupo.name = 'rio';
   // En su sitio del mundo: lejos de todo y con el suelo a 1860 m.
@@ -848,7 +850,7 @@ export function crearRio(t: Corcovado): EscenarioRio {
   // El Portal hacia Sídney, en la terraza: con la tanda siguiente de marcas (de Sídney en adelante), apagadas.
   const sidney = crearPortal(9);
   sidney.grupo.position.set(PORTAL_SIDNEY.x - PORTAL.x, CORCOVADO.alto - TORRES.alto, PORTAL_SIDNEY.z - PORTAL.z);
-  grupo.add(cielo, crearSuelo(olas), crearMontana(), cascada.grupo, crearSalientes(t), crearArriba(olas), crearCristo(), arcos.grupo, crearCasas(), fiesta, ...crearGuirnaldas(), crearSelva(), vistas.grupo, ciudad, giro, sidney.grupo);
+  grupo.add(cielo, crearSuelo(olas), crearMontana(), cascada.grupo, crearSalientes(t, seCaen), crearArriba(olas), crearCristo(), arcos.grupo, crearCasas(), fiesta, ...crearGuirnaldas(), crearSelva(), vistas.grupo, ciudad, giro, sidney.grupo);
   const medioViaje = PILARES_LAPA[PILARES_LAPA.length - 1]! - 5;
   return {
     grupo,

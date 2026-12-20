@@ -433,6 +433,9 @@ export const DURACION: Record<Sonido, number> = {
   aullido: 2.4,
   ladrido: 0.45,
   roer: 1.5,
+  crujido: 0.7,
+  derrumbe: 1.1,
+  bestia: 1.3,
   au: 0.55,
 };
 
@@ -693,6 +696,22 @@ export function tocar(ctx: Contexto, destino: AudioNode, sonido: Sonido, t0: num
         tono(ctx, destino, { forma: 'triangle', desde: 210 * v, hasta: 140 * v, t0: t0 + d, dur: 0.13, vol: 0.14 * fuerza, ataque: 0.006 });
         soplo(ctx, destino, { filtro: 'bandpass', desde: 1200, hasta: 700, q: 2, t0: t0 + d, dur: 0.12, vol: 0.14 * fuerza, ataque: 0.004 });
       }
+      break;
+    case 'crujido':
+      // Un bloque que se agrieta al pisarlo (decisión 141): chasquidos secos de piedra, cada vez más seguidos, y un temblor grave.
+      for (const [i, d] of [0, 0.15, 0.27, 0.37, 0.45, 0.51].entries()) soplo(ctx, destino, { filtro: 'bandpass', desde: 1500 + (i % 3) * 420, hasta: 600, q: 2.2, t0: t0 + d, dur: 0.06, vol: (0.95 + i * 0.1) * fuerza, ataque: 0.002 });
+      soplo(ctx, destino, { filtro: 'lowpass', desde: 220, hasta: 130, q: 1, t0, dur: 0.62, vol: 0.8 * fuerza, ataque: 0.08 });
+      break;
+    case 'derrumbe':
+      // El bloque que se cae (decisión 141): el golpe hondo al soltarse y los trozos, rodando hacia abajo.
+      tono(ctx, destino, { forma: 'sine', desde: 110 * v, hasta: 42, t0, dur: 0.32, vol: 0.34 * fuerza, ataque: 0.004 });
+      soplo(ctx, destino, { filtro: 'lowpass', desde: 900, hasta: 140, q: 0.8, t0, dur: 0.8, vol: 0.5 * fuerza, ataque: 0.01 });
+      for (const [i, d] of [0.14, 0.3, 0.43, 0.62, 0.8].entries()) soplo(ctx, destino, { filtro: 'bandpass', desde: 900 - i * 110, hasta: 320, q: 1.6, t0: t0 + d, dur: 0.1, vol: (0.36 - i * 0.05) * fuerza, ataque: 0.003 });
+      break;
+    case 'bestia':
+      // El animal grande (decisión 141): un rugido muy grave que crece y tiembla, con su soplido.
+      for (const f of [62, 93]) tono(ctx, destino, { forma: 'sawtooth', desde: f * v, hasta: f * v * 0.72, t0, dur: 1.1, vol: 0.24 * fuerza, ataque: 0.18 });
+      for (let k = 0; k < 9; k++) soplo(ctx, destino, { filtro: 'bandpass', desde: 420 - k * 18, hasta: 260, q: 1.4, t0: t0 + 0.08 + k * 0.105, dur: 0.1, vol: (0.4 + 0.36 * Math.sin((k / 8) * Math.PI)) * fuerza, ataque: 0.02 });
       break;
     case 'roer':
       // El lobo se come el hueso (decisión 137): «ñac, ñac», mordiscos secos con su crujido.

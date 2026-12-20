@@ -31,6 +31,7 @@ import { generarTucanes, type Tucan } from './tucanes.ts';
 import { alturaSueloSidney, aMundoSidney, enSidney, generarFragmentosOpera, generarOpera, limiteSidney, type Opera } from './sidney.ts';
 import { generarCanguros, type Canguro } from './canguros.ts';
 import { alturaSueloTorre, generarTramo, type Tramo } from './torre.ts';
+import { generarLoDificil, type LoDificil } from './dureza.ts';
 import { aMundoValencia, alturaSueloValencia, enValencia, grosorAvionetaValencia, limiteValencia } from './valencia.ts';
 import { obstaculosCima } from './vuelo.ts';
 import { fueraDeObstaculos, grosorObstaculos, sueloObstaculos } from './obstaculos.ts';
@@ -69,6 +70,8 @@ export interface Mundo {
   limite: Limite;
   /** Fragmentos, murciélagos (en el pozo y el Palau), águilas (en la montaña), gallos (en la Torre Eiffel), cuervos (en The Shard), ratas (en Nueva York), gatos (en Roma), camellos (en El Cairo), grullas (en Tokio), tucanes (en Río) y canguros (en Sídney). */
   peligros: Peligros & { aguilas: Aguila[]; gallos: Gallo[]; cuervos: Cuervo[]; ratas: Rata[]; gatos: Gato[]; camellos: Camello[]; grullas: Grulla[]; tucanes: Tucan[]; canguros: Canguro[] };
+  /** Desde El Cairo: los bloques que se caen y el tramo de cada animal grande (decisión 141). */
+  dificil: LoDificil;
 }
 
 export function crearMundo(semilla: number): Mundo {
@@ -105,7 +108,7 @@ export function crearMundo(semilla: number): Mundo {
     Math.max(techo >= CIMA ? CIMA + sueloObstaculos(avioneta, x, z, techo - CIMA) : -Infinity, baseCueva + sueloObstaculos(cueva, x, z, techo - baseCueva));
   const grosorAvioneta = (x: number, z: number, arriba: number) =>
     cercaDeLaCima(arriba) ? grosorObstaculos(avioneta, x, z, arriba - CIMA) : enLaCueva(arriba) ? grosorObstaculos(cueva, x, z, arriba - baseCueva) : 0;
-  return {
+  const mundo: Omit<Mundo, 'dificil'> = {
     semilla,
     tramos,
     ladera,
@@ -211,4 +214,5 @@ export function crearMundo(semilla: number): Mundo {
       canguros: generarCanguros(semilla, opera),
     },
   };
+  return { ...mundo, dificil: generarLoDificil(semilla, mundo, mundo.peligros.fragmentos) };
 }

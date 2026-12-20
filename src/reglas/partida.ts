@@ -9,6 +9,7 @@
  * (90 fotogramas) tras un golpe.
  */
 import type { Desvios } from './acecho.ts';
+import type { EspecieGrande } from './animalGrande.ts';
 import { crearAzar, derivarSemilla, entre } from './azar.ts';
 import { RADIO_PARED, puntoEnAngulo, type Tramo } from './torre.ts';
 import { perfilEsquiva, zEsquiva, type Estorbo, type Perfil } from './esquivar.ts';
@@ -230,7 +231,7 @@ export interface Partida {
 export type Jugada =
   | { tipo: 'fragmento'; id: number; enTramo: number }
   | { tipo: 'vidaExtra'; cantidad: number }
-  | { tipo: 'golpe'; danio: number; animal: 'murcielago' | 'aguila' | 'oso' | 'gallo' | 'cuervo' | 'rata' | 'gato' | 'camello' | 'canguro' | 'grulla' | 'tucan' }
+  | { tipo: 'golpe'; danio: number; animal: 'murcielago' | 'aguila' | 'oso' | 'gallo' | 'cuervo' | 'rata' | 'gato' | 'camello' | 'canguro' | 'grulla' | 'tucan' | EspecieGrande }
   | { tipo: 'caida'; metros: number; danio: number }
   | { tipo: 'rescateCaida'; metros: number }
   | { tipo: 'fin' };
@@ -324,11 +325,12 @@ function danar(p: Partida, danio: number) {
 
 /**
  * Un golpe de un animal que no sale de los peligros de la semilla (los osos
- * de Madrid, que persiguen: reglas/osos.ts). Como los demás: quita vida, da
+ * de Madrid, que persiguen: reglas/osos.ts; el animal grande de cada pantalla
+ * desde El Cairo: reglas/animalGrande.ts). Como los demás: quita vida, da
  * 1,5 s de invulnerabilidad y, si deja la vida a 0, se acaba. Con la
  * invulnerabilidad aún puesta, no hace nada.
  */
-export function golpeDeAnimal(p: Partida, danio: number, animal: 'oso'): Jugada[] {
+export function golpeDeAnimal(p: Partida, danio: number, animal: 'oso' | EspecieGrande): Jugada[] {
   if (p.terminada || p.invulnerable > 0) return [];
   danar(p, danio);
   p.invulnerable = REGLAS.invulnerabilidad;
