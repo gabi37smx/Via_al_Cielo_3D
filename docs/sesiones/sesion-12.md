@@ -1,6 +1,6 @@
 # Sesión 12 · La Expedición en grupo
 
-> Empezada el 19-dic-2026 · abierta · etiquetas `v1.5.0`, `v1.6.0`, `v1.7.0` y `v1.8.0` · PR #115 a #127 · decisiones 135 a 145
+> Empezada el 19-dic-2026 · abierta · etiquetas `v1.5.0`, `v1.6.0`, `v1.7.0`, `v1.8.0` y `v1.9.0` · PR #115 a #129 · decisiones 135 a 145
 
 Lo que quedaba del plan de la sesión 11: jugar La Expedición con amigos, no solo en solitario.
 
@@ -24,6 +24,7 @@ Lo que quedaba del plan de la sesión 11: jugar La Expedición con amigos, no so
 - **Marrakech** (144), la pantalla 14: la Koutoubia al anochecer, la plaza con sus puestos y farolillos y los monos, que van a carreritas. El mono gigante trepa a tu lado. La Expedición pasa a 14 piezas. Y los piolets pasan a la C, para que la E vuelva a girar la cámara.
 
 - **Machu Picchu** (145), la pantalla 15: el Huayna Picchu por la mañana entre nubes, el camino inca, la plaza sagrada y las llamas, que escupen (hay que apartarse a tiempo). El cóndor gigante planea a tu lado. La Expedición pasa a 15 piezas, y el «¡Lo más alto!», a la cumbre, con el Portal hacia Rusia.
+- **Versión 1.9.0** (21-dic): lleva Marrakech, Machu Picchu y los piolets en la C.
 
 ## Comprobaciones
 
@@ -41,7 +42,7 @@ Lo que quedaba del plan de la sesión 11: jugar La Expedición con amigos, no so
 - [x] La dificultad en red: `prueba-red` (las 13 etapas) y `prueba-grupo`, todo bien. La primera vez se cortaron porque el PC se quedó sin memoria.
 - [x] La cuerda y los piolets: 23 pruebas nuevas (833 en total), probados desde uno de cada tres salientes de las 13 pantallas, en el navegador (Roma y la cueva) y con el dedo en el móvil simulado; `prueba-movil`, `prueba-grupo`, el lobo probador, `sonidos`, `npm run build` y `captura`, todo bien. Con la 1.8.0, también `prueba-instalable -- --exe`, `prueba-red -- --corta` y `medir`.
 - [x] Marrakech: 18 pruebas nuevas (851 en total), 20 de 20 subidas simuladas, el lobo probador sin fallos, `medir` (128 llamadas y 282 000 triángulos), `prueba-red` (las 14 etapas, con el viaje de Sídney a Marrakech), `prueba-grupo`, `prueba-movil`, `sonidos`, `npm run build`, `captura` y fotos de la plaza, la subida, las vistas, los monos, el gigante y la vendedora.
-- [x] Machu Picchu: 22 pruebas nuevas (873 en total), 20 de 20 subidas simuladas, el lobo probador sin fallos en 564 partidas a lo loco, `medir` (127 llamadas y 163 000 triángulos), `sonidos`, `prueba-red` (las 15 etapas, con el viaje de Marrakech a Machu Picchu; Beto gana con 101), `prueba-movil`, `prueba-grupo` (a la segunda: la primera vez volvió a fallar el corte de Beto, esta vez porque a Ana también le constaba sin conexión), `npm run build`, `captura` y fotos de la llegada, la plaza, las llamas, el cóndor, la vendedora, el viaje y el final.
+- [x] Machu Picchu: 22 pruebas nuevas (873 en total), 20 de 20 subidas simuladas, el lobo probador sin fallos en 564 partidas a lo loco, `medir` (127 llamadas y 163 000 triángulos), `sonidos`, `prueba-red` (las 15 etapas, con el viaje de Marrakech a Machu Picchu; Beto gana con 101), `prueba-movil`, `prueba-grupo` (a la segunda: la primera vez volvió a fallar el corte de Beto, esta vez porque a Ana también le constaba sin conexión), `npm run build`, `captura` y fotos de la llegada, la plaza, las llamas, el cóndor, la vendedora, el viaje y el final. Con la 1.9.0, también `prueba-instalable -- --exe` y `prueba-red -- --corta`.
 - [ ] Jugarla con personas de verdad.
 
 ## Qué se le pidió a la IA
