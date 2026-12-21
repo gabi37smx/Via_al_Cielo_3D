@@ -1,7 +1,7 @@
 /*
  * El ANIMAL GRANDE que se ve (decisión 141): el halcón, la grulla, el tucán,
- * el canguro o el mono de su ciudad, enorme y con un halo rojo detrás (como el mini-jefe
- * del 2D). Los dibujos son los de siempre (aire, grullas, tucanes, canguros, monos),
+ * el canguro, el mono o el cóndor de su ciudad, enorme y con un halo rojo detrás (como el mini-jefe
+ * del 2D). Los dibujos son los de siempre (aire, grullas, tucanes, canguros, monos; el cóndor, condor.ts),
  * con uno solo puesto aquí. Mientras te persigue va a tu lado, por delante de la
  * pared y siempre a la vista: cuanto menos le falta para alcanzarte, más encima
  * de ti está. Lo que le falta lo dice reglas/animalGrande.ts.
@@ -12,16 +12,17 @@ import type { PosicionCanguro } from '../reglas/canguros.ts';
 import type { PosicionMono } from '../reglas/monos.ts';
 import { crearAguilas } from './aire.ts';
 import { crearCanguros } from './canguros.ts';
+import { crearCondor } from './condor.ts';
 import { crearMonos } from './monos.ts';
 import { crearGrullas } from './grullas.ts';
 import { crearTucanes } from './tucanes.ts';
 
-const TAMANO: Readonly<Record<EspecieGrande, number>> = { halconGigante: 2.6, grullaGigante: 2.3, tucanGigante: 4.2, canguroGigante: 1.6, monoGigante: 2.5 };
+const TAMANO: Readonly<Record<EspecieGrande, number>> = { halconGigante: 2.6, grullaGigante: 2.3, tucanGigante: 4.2, canguroGigante: 1.6, monoGigante: 2.5, condorGigante: 2.5 };
 /** Lo que las aves se separan de la pared (m) y lo alto que va su cuerpo sobre los pies de quien persiguen. */
 const FUERA = 2.1;
 const ALTO = 1.1;
 /** Lo que se pone a un lado de ti (m): los de pico o cuello largo, más lejos. */
-const LADO: Readonly<Record<EspecieGrande, number>> = { halconGigante: 3.8, grullaGigante: 4.4, tucanGigante: 5, canguroGigante: 3.8, monoGigante: 3.6 };
+const LADO: Readonly<Record<EspecieGrande, number>> = { halconGigante: 3.8, grullaGigante: 4.4, tucanGigante: 5, canguroGigante: 3.8, monoGigante: 3.6, condorGigante: 4.8 };
 
 const suavizar = (v: number) => {
   const q = Math.min(Math.max(v, 0), 1);
@@ -60,6 +61,7 @@ export function crearAnimalGrande() {
     grullaGigante: crearGrullas([vuelo], matriz),
     tucanGigante: crearTucanes([{ ...vuelo, grupo: 0, puesto: 0 }], matriz),
     canguroGigante: crearCanguros([{ id: 0, y: 0, desde: { x: 0, z: 0 }, hasta: { x: 1, z: 0 }, fase: 0 }], brinca),
+    condorGigante: crearCondor(matriz),
     monoGigante: crearMonos([{ id: 1, y: 0, desde: { x: 0, z: 0 }, hasta: { x: 1, z: 0 }, fase: 0 }], mono),
   } as const;
   const grupo = new THREE.Group();

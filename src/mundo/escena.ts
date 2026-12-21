@@ -43,6 +43,8 @@ export const AMBIENTES = {
   sidney: { fondo: 0xf6c3b0, niebla: 0.0008, cielo: 0xf4ecf6, sueloLuz: 0xa69ab0, relleno: 1.7, sol: 0xffdcaa, intensidadSol: 3, linterna: 0 },
   /** Marrakech al anochecer (decisión 144): el último sol, rojizo, por un lado; el cielo ya violeta y la bruma del horizonte, naranja. */
   marrakech: { fondo: 0xf2a47c, niebla: 0.0008, cielo: 0xd8ccff, sueloLuz: 0xb88a78, relleno: 1.75, sol: 0xffb47a, intensidadSol: 2.1, linterna: 0 },
+  /** Machu Picchu por la mañana entre nubes (decisión 145): el sol aún bajo y blanco por el este, la bruma azulada de los valles y la luz verde que rebota de los andenes. */
+  machupicchu: { fondo: 0xc4d4e0, niebla: 0.0011, cielo: 0xeef4fa, sueloLuz: 0x7e8e6a, relleno: 1.8, sol: 0xfff0d6, intensidadSol: 2.7, linterna: 0 },
 } as const satisfies Record<string, Ambiente>;
 
 /** Metros por debajo y por encima del rellano de los 220 m en los que la cueva se convierte en grieta. */
@@ -81,7 +83,7 @@ export interface Escena {
    * Mezcla la cueva (0) con la grieta (1), encima con el aire libre
    * (`exterior`, 0-1) y encima con Valencia (`ciudad`, 0-1): fondo, niebla y luces.
    */
-  ambientar(mezcla: number, exterior?: number, ciudad?: number, atardecer?: number, lluvia?: number, dorado?: number, mediodia?: number, calima?: number, amanecer?: number, carnaval?: number, rosado?: number, anochecer?: number): void;
+  ambientar(mezcla: number, exterior?: number, ciudad?: number, atardecer?: number, lluvia?: number, dorado?: number, mediodia?: number, calima?: number, amanecer?: number, carnaval?: number, rosado?: number, anochecer?: number, manana?: number): void;
   /** Fuera, el sol viene desde detrás de quien mira a la montaña: (nx, nz) = hacia la montaña. */
   /** `alto`: lo alto que viene el sol (m sobre el foco, a unos 17 m de lado): bajo, al atardecer. */
   orientarSol(nx: number, nz: number, alto?: number): void;
@@ -184,8 +186,8 @@ export function crearEscena(lienzo: HTMLCanvasElement, perfil: Perfil): Escena {
   const b = new THREE.Color();
   const mezclar = (desde: number, hasta: number, t: number) => desde + (hasta - desde) * t;
   let ultima = '';
-  /** Mezcla los ambientes en fila: cueva → grieta → exterior → Valencia (las ciudades) → París (el atardecer) → Londres (la lluvia) → Nueva York (el atardecer dorado) → Roma (el mediodía) → El Cairo (la calima) → Tokio (el amanecer) → Río (el atardecer de carnaval) → Sídney (el atardecer dorado y rosa) → Marrakech (el anochecer). */
-  function ambientar(mezcla: number, exterior = 0, ciudad = 0, atardecer = 0, lluvia = 0, dorado = 0, mediodia = 0, calima = 0, amanecer = 0, carnaval = 0, rosado = 0, anochecer = 0) {
+  /** Mezcla los ambientes en fila: cueva → grieta → exterior → Valencia (las ciudades) → París (el atardecer) → Londres (la lluvia) → Nueva York (el atardecer dorado) → Roma (el mediodía) → El Cairo (la calima) → Tokio (el amanecer) → Río (el atardecer de carnaval) → Sídney (el atardecer dorado y rosa) → Marrakech (el anochecer) → Machu Picchu (la mañana entre nubes). */
+  function ambientar(mezcla: number, exterior = 0, ciudad = 0, atardecer = 0, lluvia = 0, dorado = 0, mediodia = 0, calima = 0, amanecer = 0, carnaval = 0, rosado = 0, anochecer = 0, manana = 0) {
     const t = Math.min(Math.max(mezcla, 0), 1);
     const x = Math.min(Math.max(exterior, 0), 1);
     const v = Math.min(Math.max(ciudad, 0), 1);
@@ -198,15 +200,16 @@ export function crearEscena(lienzo: HTMLCanvasElement, perfil: Perfil): Escena {
     const cv = Math.min(Math.max(carnaval, 0), 1);
     const rs = Math.min(Math.max(rosado, 0), 1);
     const an = Math.min(Math.max(anochecer, 0), 1);
-    const clave = `${t}|${x}|${v}|${p}|${l}|${d}|${md}|${ca}|${am}|${cv}|${rs}|${an}`;
+    const mn = Math.min(Math.max(manana, 0), 1);
+    const clave = `${t}|${x}|${v}|${p}|${l}|${d}|${md}|${ca}|${am}|${cv}|${rs}|${an}|${mn}`;
     if (clave === ultima) return;
     ultima = clave;
-    exteriorAhora = Math.max(x, v, p, l, d, md, ca, am, cv, rs, an);
-    const [c, g, f, val, par, lon, ny, rom, cai, tok, rio, sid, mar] = [AMBIENTES.cueva, AMBIENTES.grieta, AMBIENTES.exterior, AMBIENTES.valencia, AMBIENTES.paris, AMBIENTES.londres, AMBIENTES.nuevayork, AMBIENTES.roma, AMBIENTES.elcairo, AMBIENTES.tokio, AMBIENTES.rio, AMBIENTES.sidney, AMBIENTES.marrakech];
+    exteriorAhora = Math.max(x, v, p, l, d, md, ca, am, cv, rs, an, mn);
+    const [c, g, f, val, par, lon, ny, rom, cai, tok, rio, sid, mar, mac] = [AMBIENTES.cueva, AMBIENTES.grieta, AMBIENTES.exterior, AMBIENTES.valencia, AMBIENTES.paris, AMBIENTES.londres, AMBIENTES.nuevayork, AMBIENTES.roma, AMBIENTES.elcairo, AMBIENTES.tokio, AMBIENTES.rio, AMBIENTES.sidney, AMBIENTES.marrakech, AMBIENTES.machupicchu];
     const color = (prop: 'fondo' | 'cielo' | 'sueloLuz' | 'sol', destino: THREE.Color) =>
-      destino.lerpColors(a.setHex(c[prop]), b.setHex(g[prop]), t).lerp(b.setHex(f[prop]), x).lerp(b.setHex(val[prop]), v).lerp(b.setHex(par[prop]), p).lerp(b.setHex(lon[prop]), l).lerp(b.setHex(ny[prop]), d).lerp(b.setHex(rom[prop]), md).lerp(b.setHex(cai[prop]), ca).lerp(b.setHex(tok[prop]), am).lerp(b.setHex(rio[prop]), cv).lerp(b.setHex(sid[prop]), rs).lerp(b.setHex(mar[prop]), an);
+      destino.lerpColors(a.setHex(c[prop]), b.setHex(g[prop]), t).lerp(b.setHex(f[prop]), x).lerp(b.setHex(val[prop]), v).lerp(b.setHex(par[prop]), p).lerp(b.setHex(lon[prop]), l).lerp(b.setHex(ny[prop]), d).lerp(b.setHex(rom[prop]), md).lerp(b.setHex(cai[prop]), ca).lerp(b.setHex(tok[prop]), am).lerp(b.setHex(rio[prop]), cv).lerp(b.setHex(sid[prop]), rs).lerp(b.setHex(mar[prop]), an).lerp(b.setHex(mac[prop]), mn);
     const numero = (prop: 'niebla' | 'relleno' | 'intensidadSol' | 'linterna') =>
-      mezclar(mezclar(mezclar(mezclar(mezclar(mezclar(mezclar(mezclar(mezclar(mezclar(mezclar(mezclar(c[prop], g[prop], t), f[prop], x), val[prop], v), par[prop], p), lon[prop], l), ny[prop], d), rom[prop], md), cai[prop], ca), tok[prop], am), rio[prop], cv), sid[prop], rs), mar[prop], an);
+      mezclar(mezclar(mezclar(mezclar(mezclar(mezclar(mezclar(mezclar(mezclar(mezclar(mezclar(mezclar(mezclar(c[prop], g[prop], t), f[prop], x), val[prop], v), par[prop], p), lon[prop], l), ny[prop], d), rom[prop], md), cai[prop], ca), tok[prop], am), rio[prop], cv), sid[prop], rs), mar[prop], an), mac[prop], mn);
     color('fondo', fondo);
     niebla.color.copy(fondo);
     niebla.density = numero('niebla');

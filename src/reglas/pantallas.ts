@@ -21,9 +21,10 @@ import { CIMA_ROMA, DESCANSOS_ROMA, INDICE_ROMA, aMundoRoma, puntoEnParada as pu
 import { CIMA_EL_CAIRO, INDICE_EL_CAIRO, PARADAS_EL_CAIRO, aMundoElCairo, puntoEnParada as puntoEnParadaElCairo, zCaraSalientePiramide } from './elCairo.ts';
 import { CIMA_TOKIO, INDICE_TOKIO, PARADAS_TOKIO, aMundoTokio, alturaEnParada as alturaEnParadaTokio, puntoEnParada as puntoEnParadaTokio, zCaraSalientePagoda } from './tokio.ts';
 import { CIMA_RIO, INDICE_RIO, PARADAS_RIO, aMundoRio, puntoEnParada as puntoEnParadaRio, zCaraSalienteCorcovado } from './rio.ts';
+import { CIMA_MACHU_PICCHU, INDICE_MACHU_PICCHU, PARADAS_MACHU_PICCHU, aMundoMachuPicchu, puntoEnParada as puntoEnParadaMachuPicchu, zCaraSalienteHuayna } from './machuPicchu.ts';
 import { CIMA_MARRAKECH, INDICE_MARRAKECH, PARADAS_MARRAKECH, aMundoMarrakech, puntoEnParada as puntoEnParadaMarrakech, zCaraSalienteKoutoubia } from './marrakech.ts';
 import { CIMA_SIDNEY, INDICE_SIDNEY, PARADAS_SIDNEY, aMundoSidney, puntoEnParada as puntoEnParadaSidney, zCaraSalienteOpera } from './sidney.ts';
-import { siguienteObjetivo, siguienteObjetivoColiseo, siguienteObjetivoCorcovado, siguienteObjetivoKoutoubia, siguienteObjetivoOpera, siguienteObjetivoPagoda, siguienteObjetivoPiramide, siguienteObjetivoEiffel, siguienteObjetivoEmpire, siguienteObjetivoShard, siguienteObjetivoLadera, siguienteObjetivoPalau, siguienteObjetivoPuerta, type Objetivo } from '../bots/cerebro.ts';
+import { siguienteObjetivo, siguienteObjetivoColiseo, siguienteObjetivoCorcovado, siguienteObjetivoKoutoubia, siguienteObjetivoOpera, siguienteObjetivoPagoda, siguienteObjetivoPiramide, siguienteObjetivoEiffel, siguienteObjetivoEmpire, siguienteObjetivoHuayna, siguienteObjetivoShard, siguienteObjetivoLadera, siguienteObjetivoPalau, siguienteObjetivoPuerta, type Objetivo } from '../bots/cerebro.ts';
 import { PLATAFORMAS, SOBRE_LA_CARA, caraEiffel, zCaraSaliente } from './eiffel.ts';
 import { aMundoParis } from './paris.ts';
 import { aMundo, alturaEnSaliente, centroSaliente, dCara, ejes, type Ladera, RADIO_COLINA } from './ladera.ts';
@@ -49,7 +50,7 @@ export const NOMBRES_BLOQUES = ['Naturaleza', 'España y París', 'De Londres a 
 export const ESTRELLAS = { alturas: [3.2, 4.6, 6], radio: REGLAS.radioRecoger } as const;
 
 /** Cómo se pasa de una pantalla a la siguiente. */
-export type Transicion = 'ninguna' | 'avioneta' | 'tren' | 'portal' | 'portalLondres' | 'portalNuevaYork' | 'portalRoma' | 'portalElCairo' | 'portalTokio' | 'portalRio' | 'portalSidney' | 'portalMarrakech';
+export type Transicion = 'ninguna' | 'avioneta' | 'tren' | 'portal' | 'portalLondres' | 'portalNuevaYork' | 'portalRoma' | 'portalElCairo' | 'portalTokio' | 'portalRio' | 'portalSidney' | 'portalMarrakech' | 'portalMachuPicchu';
 
 export const PUNTOS_DE_CONTROL = {
   /** Cuántos tramos iguales hace cada pantalla: 4 (3 puntos y la meta), cada 55 m en la montaña y cada 37,5 m en las ciudades (decisión 097). */
@@ -361,7 +362,27 @@ export function crearPantallas(m: Mundo): Pantalla[] {
         ...PARADAS_MARRAKECH.slice(0, -1).map((y) => ({ ...aMundoMarrakech(0, puntoEnParadaMarrakech(y)), y })),
       ].sort((a, b) => a.y - b.y),
       objetivo: (es, apoyo) => siguienteObjetivoKoutoubia(es, m.koutoubia, apoyo),
-      // De momento la última (Machu Picchu llegará por el Portal de la terraza).
+      // A Machu Picchu, por el Portal de la terraza (decisión 145).
+      transicion: 'portalMachuPicchu',
+    },
+    {
+      indice: INDICE_MACHU_PICCHU,
+      nombre: ESCENARIOS[INDICE_MACHU_PICCHU],
+      lugar: 'machupicchu',
+      base: m.huayna.base,
+      meta: m.huayna.rellano,
+      // Al pie del Huayna Picchu, delante de su primer saliente, mirando a él (+z).
+      salida: (puesto) => ({ ...aMundoMachuPicchu(m.huayna.salientes[0]!.u + lado(puesto), zCaraSalienteHuayna(m.huayna.salientes[0]!) - 9 - atras(puesto)), y: m.huayna.base, orientacion: 0 }),
+      // En la cumbre, justo detrás del borde.
+      puntoDeMeta: { ...aMundoMachuPicchu(-6, puntoEnParadaMachuPicchu(CIMA_MACHU_PICCHU)), y: CIMA_MACHU_PICCHU },
+      estrellas: [-12, -6, 0].map((x, i) => ({ ...aMundoMachuPicchu(x, puntoEnParadaMachuPicchu(CIMA_MACHU_PICCHU) + 1), y: CIMA_MACHU_PICCHU + ESTRELLAS.alturas[i]! })),
+      // Los salientes y los tres andenes.
+      apoyos: [
+        ...m.huayna.salientes.map((s) => ({ ...aMundoMachuPicchu(s.u, zCaraSalienteHuayna(s) - s.fondo / 2), y: s.y })),
+        ...PARADAS_MACHU_PICCHU.slice(0, -1).map((y) => ({ ...aMundoMachuPicchu(0, puntoEnParadaMachuPicchu(y)), y })),
+      ].sort((a, b) => a.y - b.y),
+      objetivo: (es, apoyo) => siguienteObjetivoHuayna(es, m.huayna, apoyo),
+      // De momento la última (Rusia llegará por el Portal de la cumbre).
       transicion: 'ninguna',
     },
   ];

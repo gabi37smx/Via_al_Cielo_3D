@@ -95,7 +95,8 @@ describe('los cofres con monedas (decisión 142)', () => {
         }
       }
     }
-  });
+    // Con 15 pantallas son muchos cofres: con todas las pruebas a la vez pasa de los 30 s.
+  }, 90_000);
 
   it('uno cogido no se vuelve a coger, ni desde otro piso', () => {
     const c = torres[0]!.cofres[0]!;
