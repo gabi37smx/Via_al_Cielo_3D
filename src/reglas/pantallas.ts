@@ -22,9 +22,10 @@ import { CIMA_EL_CAIRO, INDICE_EL_CAIRO, PARADAS_EL_CAIRO, aMundoElCairo, puntoE
 import { CIMA_TOKIO, INDICE_TOKIO, PARADAS_TOKIO, aMundoTokio, alturaEnParada as alturaEnParadaTokio, puntoEnParada as puntoEnParadaTokio, zCaraSalientePagoda } from './tokio.ts';
 import { CIMA_RIO, INDICE_RIO, PARADAS_RIO, aMundoRio, puntoEnParada as puntoEnParadaRio, zCaraSalienteCorcovado } from './rio.ts';
 import { CIMA_MACHU_PICCHU, INDICE_MACHU_PICCHU, PARADAS_MACHU_PICCHU, aMundoMachuPicchu, puntoEnParada as puntoEnParadaMachuPicchu, zCaraSalienteHuayna } from './machuPicchu.ts';
+import { CIMA_RUSIA, INDICE_RUSIA, PARADAS_RUSIA, aMundoRusia, puntoEnParada as puntoEnParadaRusia, zCaraSalienteSanBasilio } from './rusia.ts';
 import { CIMA_MARRAKECH, INDICE_MARRAKECH, PARADAS_MARRAKECH, aMundoMarrakech, puntoEnParada as puntoEnParadaMarrakech, zCaraSalienteKoutoubia } from './marrakech.ts';
 import { CIMA_SIDNEY, INDICE_SIDNEY, PARADAS_SIDNEY, aMundoSidney, puntoEnParada as puntoEnParadaSidney, zCaraSalienteOpera } from './sidney.ts';
-import { siguienteObjetivo, siguienteObjetivoColiseo, siguienteObjetivoCorcovado, siguienteObjetivoKoutoubia, siguienteObjetivoOpera, siguienteObjetivoPagoda, siguienteObjetivoPiramide, siguienteObjetivoEiffel, siguienteObjetivoEmpire, siguienteObjetivoHuayna, siguienteObjetivoShard, siguienteObjetivoLadera, siguienteObjetivoPalau, siguienteObjetivoPuerta, type Objetivo } from '../bots/cerebro.ts';
+import { siguienteObjetivo, siguienteObjetivoColiseo, siguienteObjetivoCorcovado, siguienteObjetivoKoutoubia, siguienteObjetivoOpera, siguienteObjetivoPagoda, siguienteObjetivoPiramide, siguienteObjetivoEiffel, siguienteObjetivoEmpire, siguienteObjetivoHuayna, siguienteObjetivoShard, siguienteObjetivoLadera, siguienteObjetivoPalau, siguienteObjetivoPuerta, siguienteObjetivoSanBasilio, type Objetivo } from '../bots/cerebro.ts';
 import { PLATAFORMAS, SOBRE_LA_CARA, caraEiffel, zCaraSaliente } from './eiffel.ts';
 import { aMundoParis } from './paris.ts';
 import { aMundo, alturaEnSaliente, centroSaliente, dCara, ejes, type Ladera, RADIO_COLINA } from './ladera.ts';
@@ -50,7 +51,7 @@ export const NOMBRES_BLOQUES = ['Naturaleza', 'España y París', 'De Londres a 
 export const ESTRELLAS = { alturas: [3.2, 4.6, 6], radio: REGLAS.radioRecoger } as const;
 
 /** Cómo se pasa de una pantalla a la siguiente. */
-export type Transicion = 'ninguna' | 'avioneta' | 'tren' | 'portal' | 'portalLondres' | 'portalNuevaYork' | 'portalRoma' | 'portalElCairo' | 'portalTokio' | 'portalRio' | 'portalSidney' | 'portalMarrakech' | 'portalMachuPicchu';
+export type Transicion = 'ninguna' | 'avioneta' | 'tren' | 'portal' | 'portalLondres' | 'portalNuevaYork' | 'portalRoma' | 'portalElCairo' | 'portalTokio' | 'portalRio' | 'portalSidney' | 'portalMarrakech' | 'portalMachuPicchu' | 'portalRusia';
 
 export const PUNTOS_DE_CONTROL = {
   /** Cuántos tramos iguales hace cada pantalla: 4 (3 puntos y la meta), cada 55 m en la montaña y cada 37,5 m en las ciudades (decisión 097). */
@@ -382,7 +383,27 @@ export function crearPantallas(m: Mundo): Pantalla[] {
         ...PARADAS_MACHU_PICCHU.slice(0, -1).map((y) => ({ ...aMundoMachuPicchu(0, puntoEnParadaMachuPicchu(y)), y })),
       ].sort((a, b) => a.y - b.y),
       objetivo: (es, apoyo) => siguienteObjetivoHuayna(es, m.huayna, apoyo),
-      // De momento la última (Rusia llegará por el Portal de la cumbre).
+      // A Rusia, por el Portal de la cumbre (decisión 146).
+      transicion: 'portalRusia',
+    },
+    {
+      indice: INDICE_RUSIA,
+      nombre: ESCENARIOS[INDICE_RUSIA],
+      lugar: 'rusia',
+      base: m.sanBasilio.base,
+      meta: m.sanBasilio.rellano,
+      // Al pie de San Basilio, delante de su primer saliente, mirando a él (+z).
+      salida: (puesto) => ({ ...aMundoRusia(m.sanBasilio.salientes[0]!.u + lado(puesto), zCaraSalienteSanBasilio(m.sanBasilio.salientes[0]!) - 9 - atras(puesto)), y: m.sanBasilio.base, orientacion: 0 }),
+      // En la cumbre, justo detrás del borde.
+      puntoDeMeta: { ...aMundoRusia(-6, puntoEnParadaRusia(CIMA_RUSIA)), y: CIMA_RUSIA },
+      estrellas: [-10, -4.5, 1].map((x, i) => ({ ...aMundoRusia(x, puntoEnParadaRusia(CIMA_RUSIA) + 1), y: CIMA_RUSIA + ESTRELLAS.alturas[i]! })),
+      // Los salientes y las tres galerías.
+      apoyos: [
+        ...m.sanBasilio.salientes.map((s) => ({ ...aMundoRusia(s.u, zCaraSalienteSanBasilio(s) - s.fondo / 2), y: s.y })),
+        ...PARADAS_RUSIA.slice(0, -1).map((y) => ({ ...aMundoRusia(0, puntoEnParadaRusia(y)), y })),
+      ].sort((a, b) => a.y - b.y),
+      objetivo: (es, apoyo) => siguienteObjetivoSanBasilio(es, m.sanBasilio, apoyo),
+      // De momento la última (Grecia llegará por el Portal de la cumbre).
       transicion: 'ninguna',
     },
   ];

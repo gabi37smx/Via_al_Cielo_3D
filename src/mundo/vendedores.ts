@@ -37,6 +37,7 @@ const ESTILO: Record<Comida, { aspecto: Aspecto; look: Look; toldo: [string, str
   acai: { aspecto: 'escaladora', look: { ropa: 'ropa-amarillo', pantalones: 'pantalones-verde', cabeza: 'cabeza-negro' }, toldo: ['#ffd23a', '#2f9a4a'], frente: 0x6a2f86, traje: 'carnaval' },
   tajin: { aspecto: 'escaladora', look: { ropa: 'ropa-naranja', pantalones: 'pantalones-marron', cabeza: 'cabeza-negro' }, toldo: ['#c84838', '#f4dca4'], frente: 0x1f7a6a },
   picarones: { aspecto: 'escaladora', look: { ropa: 'ropa-rojo', pantalones: 'pantalones-negro', cabeza: 'cabeza-negro' }, toldo: ['#d0242c', '#ffffff'], frente: 0x8a4a2a },
+  blinis: { aspecto: 'escaladora', look: { ropa: 'ropa-rojo', pantalones: 'pantalones-negro', cabeza: 'cabeza-blanco' }, toldo: ['#c8202c', '#f4e4b0'], frente: 0x1c3a7a },
   meatpie: { aspecto: 'escalador', look: { ropa: 'ropa-verde', pantalones: 'pantalones-marron', cabeza: 'cabeza-blanco' }, toldo: ['#f4c83a', '#1f7a4a'], frente: 0x1f6a44 },
 };
 
@@ -177,6 +178,17 @@ function comida(c: Comida): THREE.Group {
           poner(new THREE.TorusGeometry(0.06, 0.026, 8, 16).rotateX(Math.PI / 2), i % 2 ? 0xc87a2c : 0xd8902e, x + dx!, 0.04 + i * 0.012, dz!);
           poner(new THREE.TorusGeometry(0.06, 0.008, 5, 16, Math.PI * 1.2).rotateX(Math.PI / 2), 0x5a2a12, x + dx!, 0.068 + i * 0.012, dz!);
         });
+      }
+      break;
+    case 'blinis':
+      // Los blinis: tortitas finas y doradas, dobladas en triángulo de dos en dos, con su cucharada de nata agria y un poco de mermelada roja.
+      for (const x of [-0.35, 0.3]) {
+        plato(x);
+        [-0.05, 0.05].forEach((dz, i) => {
+          poner(new THREE.CylinderGeometry(0.11, 0.11, 0.018, 3).rotateY(i * 0.4), i ? 0xe2a650 : 0xd8983e, x, 0.04 + i * 0.02, dz);
+        });
+        poner(new THREE.SphereGeometry(0.04, 10, 6).scale(1, 0.55, 1), 0xfaf6ec, x - 0.02, 0.085, 0);
+        poner(new THREE.SphereGeometry(0.025, 8, 5).scale(1, 0.5, 1), 0xb0102a, x + 0.04, 0.08, 0.03);
       }
       break;
     case 'meatpie':

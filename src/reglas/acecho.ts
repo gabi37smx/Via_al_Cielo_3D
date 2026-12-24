@@ -4,7 +4,7 @@
  * tú no te quitan vida. Deberían ir todos a por ti cuando pasas cerca, no en
  * plan horda: las ratas, pasas al lado y como si nada; los gatos, igual»).
  *
- * Las ratas, los gatos, los camellos, los canguros, los monos y las llamas siguen yendo y viniendo por su recta
+ * Las ratas, los gatos, los camellos, los canguros, los monos, las llamas y los zorros siguen yendo y viniendo por su recta
  * (salen de la semilla y del tiempo: en una sala todos los ven igual). Encima
  * de eso, cada jugador lleva su ACECHO: un desvío de cada animal respecto a
  * su recta.
@@ -45,6 +45,8 @@ export const ACECHO = {
   mono: { vista: 9, pierde: 13, rapidez: 6.5, alcance: 10, dura: 5, espera: 4.5 },
   /** (decisión 145) Al paso, despacio; pastando o escupiendo no avanza (`maneraLlama`): de cerca, escupe (reglas/llamas.ts). */
   llama: { vista: 10, pierde: 14, rapidez: 2.6, alcance: 9, dura: 7, espera: 5 },
+  /** (decisión 146) Al trote, a trechos; escuchando, agachado o en el aire no avanza (`maneraZorro`): de cerca, salta (reglas/zorros.ts). */
+  zorro: { vista: 9, pierde: 13, rapidez: 4.5, alcance: 10, dura: 6, espera: 5 },
   /** Hasta qué desnivel (m) te ve: en otra terraza u otra cornisa, no. */
   desnivel: 0.6,
 } as const satisfies Record<string, ManeraDeAcechar | number>;

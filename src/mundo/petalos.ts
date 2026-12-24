@@ -1,7 +1,7 @@
 /*
  * Lo que CAE del cielo alrededor de la cámara: los PÉTALOS DE CEREZO de Tokio
  * (decisión 128), el CONFETI de carnaval de Río (decisión 130) las flores de
- * JACARANDA de Sídney (decisión 140) y el AZAHAR de Marrakech (decisión 144). Motas que
+ * JACARANDA de Sídney (decisión 140), el AZAHAR de Marrakech (decisión 144) y la NIEVE de Moscú (decisión 146). Motas que
  * bajan despacio, meciéndose de lado a lado, en una caja que va con la cámara
  * (como la lluvia de Londres: las que salen por un lado vuelven a entrar por
  * el otro). Una sola llamada de dibujo. Solo se ven.
@@ -162,5 +162,28 @@ export function crearAzahar() {
     abajo: 0.7,
     lado: 1.1,
     vaiven: 0.9,
+  });
+}
+
+/** La nieve de Moscú (decisión 146): copos redondos y blandos, blancos y algo azulados, que caen rectos y despacio. */
+export function crearNieveMoscu() {
+  return crearCaida({
+    nombre: 'nieve-moscu',
+    cuantos: 220,
+    colores: [0xffffff, 0xf0f6ff, 0xe4eefc],
+    tam: 0.12,
+    forma(ctx) {
+      const g = ctx.createRadialGradient(16, 16, 0, 16, 16, 14);
+      g.addColorStop(0, 'rgba(255,255,255,1)');
+      g.addColorStop(0.6, 'rgba(255,255,255,0.9)');
+      g.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(16, 16, 14, 0, Math.PI * 2);
+      ctx.fill();
+    },
+    abajo: 1.1,
+    lado: 0.35,
+    vaiven: 0.45,
   });
 }

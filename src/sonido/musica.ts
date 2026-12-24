@@ -23,7 +23,7 @@
  */
 import { crearAzar, type Azar } from '../reglas/azar.ts';
 
-export const ESTILOS = ['cueva', 'grieta', 'montana', 'valencia', 'madrid', 'paris', 'londres', 'nuevayork', 'roma', 'elcairo', 'tokio', 'rio', 'sidney', 'marrakech', 'machupicchu'] as const;
+export const ESTILOS = ['cueva', 'grieta', 'montana', 'valencia', 'madrid', 'paris', 'londres', 'nuevayork', 'roma', 'elcairo', 'tokio', 'rio', 'sidney', 'marrakech', 'machupicchu', 'rusia'] as const;
 export type Estilo = (typeof ESTILOS)[number];
 
 export type Instrumento =
@@ -447,7 +447,32 @@ export const RECETAS: Record<Estilo, Receta> = {
     instrumentoRelleno: 'guitarra',
     swing: 0,
     volumenMelodia: 0.5,
+  },  // Rusia (decisión 146), de reserva: una canción popular rusa que empieza despacio y se anima (la menor natural, la balalaica punteada con el trémolo del pluck y el acordeón llevando la melodía, el bajo de polca); en la.
+  rusia: {
+    bpm: [126, 134],
+    pulsosPorCompas: 4,
+    tonica: 57, // la menor
+    escala: [0, 2, 3, 5, 7, 8, 10],
+    progresiones: [
+      [[0, 'm'], [5, 'm'], [0, 'm'], [7, '7'], [0, 'm'], [5, 'm'], [7, '7'], [0, 'm']],
+      [[0, 'm'], [3, 'M'], [8, 'M'], [7, '7'], [0, 'm'], [3, 'M'], [7, '7'], [0, 'm']],
+    ],
+    melodia: 'acordeon',
+    registro: 69,
+    motivos: [
+      [0.5, 0.5, 0.5, 0.5, 1, 1, 0.5, 0.5, 0.5, 0.5, 2],
+      [0.25, 0.25, 0.25, 0.25, 0.5, 0.5, 1, 1, 0.25, 0.25, 0.25, 0.25, 0.5, 0.5, 2],
+      [1, 0.5, 0.5, 1, 1, 1, 0.5, 0.5, 2],
+    ],
+    bateria: 'baile',
+    bajo: 'saltado',
+    instrumentoBajo: 'bajo',
+    relleno: 'contratiempo',
+    instrumentoRelleno: 'pluck',
+    swing: 0,
+    volumenMelodia: 0.45,
   },
+
   // Tokio (decisión 128), de reserva: la escala japonesa hirajoshi (cinco notas), el koto (punteado) despacio y con aire, sobre un arpa; en la.
   tokio: {
     bpm: [78, 86],
@@ -788,6 +813,8 @@ export const ARCHIVO_MUSICA: Record<Estilo, string | null> = {
   marrakech: 'musica/marrakech-machupicchu.mp3',
   // Machu Picchu (decisión 145): la misma, la que Gabi generó para las dos.
   machupicchu: 'musica/marrakech-machupicchu.mp3',
+  // Rusia (decisión 146): de momento, la de Machu Picchu (Gabi: «usa la de Machu Picchu de momento»); luego, rusia-grecia.mp3.
+  rusia: 'musica/marrakech-machupicchu.mp3',
 };
 
 /** La escena de cada tramo (0 = la cueva…). */

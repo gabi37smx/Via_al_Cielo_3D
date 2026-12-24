@@ -223,7 +223,7 @@ describe('generarTramo', () => {
     expect(alturaSueloTorre(tramos, 0, 0, 100)).toBe(alturaSuelo(cueva!, 0, 0, 100));
   });
 
-  it('tramoEnAltura: 0 en la cueva, 1 en la grieta, 2 en la ladera (también en la cima), 3 en Valencia, 4 en Madrid, 5 en París, 6 en Londres, 7 en Nueva York, 8 en Roma, 9 en El Cairo, 10 en Tokio, 11 en Río, 12 en Sídney, 13 en Marrakech y 14 en Machu Picchu', () => {
+  it('tramoEnAltura: 0 en la cueva, 1 en la grieta, 2 en la ladera (también en la cima), 3 en Valencia, 4 en Madrid, 5 en París, 6 en Londres, 7 en Nueva York, 8 en Roma, 9 en El Cairo, 10 en Tokio, 11 en Río, 12 en Sídney, 13 en Marrakech, 14 en Machu Picchu y 15 en Rusia', () => {
     expect(tramoEnAltura(0)).toBe(0);
     expect(tramoEnAltura(219.9)).toBe(0);
     expect(tramoEnAltura(220)).toBe(1);
@@ -280,7 +280,11 @@ describe('generarTramo', () => {
     expect(tramoEnAltura(5000, 'marrakech')).toBe(13);
     expect(tramoEnAltura(2310, 'machupicchu')).toBe(14);
     expect(ESCENARIOS[14]).toBe('Machu Picchu');
-    expect(tramoEnAltura(5000, 'machupicchu')).toBe(ESCENARIOS.length - 1);
+    // En la cumbre del Huayna Picchu aún es Machu Picchu: a Rusia se va por el Portal (decisión 146).
+    expect(tramoEnAltura(5000, 'machupicchu')).toBe(14);
+    expect(tramoEnAltura(2460, 'rusia')).toBe(15);
+    expect(ESCENARIOS[15]).toBe('Rusia');
+    expect(tramoEnAltura(5000, 'rusia')).toBe(ESCENARIOS.length - 1);
   });
 
   it('un tramo tiene entre 73 y 110 salientes: ni un paseo ni eterno', () => {

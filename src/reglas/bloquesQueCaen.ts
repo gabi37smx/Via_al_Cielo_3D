@@ -39,6 +39,7 @@ export const DUREZA_BLOQUES: Readonly<Record<number, DurezaBloques>> = {
   12: { parte: 0.2, tiembla: 1 }, // Sídney
   13: { parte: 0.22, tiembla: 0.85 }, // Marrakech
   14: { parte: 0.24, tiembla: 0.7 }, // Machu Picchu
+  15: { parte: 0.26, tiembla: 0.6 }, // Rusia
 };
 
 /** Un bloque que se cae: su caja en el mundo. */
@@ -55,6 +56,9 @@ export interface Bloque {
   grosor: number;
   tiembla: number;
 }
+
+/** Desde qué pantalla se rellenan los que no caben en su franja (Rusia, decisión 146): las de antes, como estaban. */
+const DESDE_RELLENO = 15;
 
 /** Un saliente de la subida, visto desde aquí: su caja (en el mundo) y si puede caerse. */
 export interface Candidato {
@@ -94,6 +98,13 @@ export function generarBloques(semilla: number, indice: number, salientes: reado
     const n = azar();
     if (franja.length > 0) elegidos.add(franja[Math.floor(n * franja.length)]!.i);
   }
+  // Desde Rusia (decisión 146), los que no cupieron en su franja se buscan entre los demás que pueden (sin dos seguidos).
+  if (indice >= DESDE_RELLENO)
+    while (elegidos.size < cuantos) {
+      const libres = posibles.filter(({ i }) => !elegidos.has(i) && !elegidos.has(i - 1) && !elegidos.has(i + 1));
+      if (libres.length === 0) break;
+      elegidos.add(libres[Math.floor(azar() * libres.length)]!.i);
+    }
   return [...elegidos].map((i) => {
     const s = salientes[i]!;
     return { id: indice * 1000 + i, indice, x0: s.x0, x1: s.x1, z0: s.z0, z1: s.z1, y: s.y, grosor: s.grosor, tiembla: dureza.tiembla };

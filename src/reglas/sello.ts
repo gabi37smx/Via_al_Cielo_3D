@@ -36,6 +36,8 @@ import { ALFOMBRAS, CALESA, FUENTE_MARRAKECH } from './marrakech.ts';
 import { aMundoMarrakech } from './marrakechMarco.ts';
 import { CHOZA, CHOZAS, INTIHUATANA, TEMPLO_SOL } from './machuPicchu.ts';
 import { aMundoMachuPicchu } from './machuPicchuMarco.ts';
+import { ABETO, CASETA, CASETAS, MONUMENTO } from './rusia.ts';
+import { aMundoRusia } from './rusiaMarco.ts';
 import { FARO, FURGONETA, SOCORRISTA } from './sidney.ts';
 import { aMundoSidney } from './sidneyMarco.ts';
 import type { Limite } from './ladera.ts';
@@ -53,7 +55,7 @@ import { aMundoValencia, HEMISFERIC, PISTA_VALENCIA } from './valencia.ts';
 
 export const SELLO = {
   /** Cuántas piezas tiene el Sello (una por pantalla). */
-  piezas: 15,
+  piezas: 16,
   /** A qué altura sobre el suelo flota (m) y a qué distancia del centro del cuerpo se coge. */
   altura: 1,
   radio: 1.2,
@@ -106,10 +108,13 @@ export type PistaSello =
   | 'calesa'
   | 'choza'
   | 'templosol'
-  | 'intihuatana';
+  | 'intihuatana'
+  | 'caseta'
+  | 'abeto'
+  | 'monumento';
 
 export interface Pieza {
-  /** La pantalla (0-14): también es el número de la pieza. */
+  /** La pantalla (0-15): también es el número de la pieza. */
   pantalla: number;
   x: number;
   y: number;
@@ -239,6 +244,15 @@ const ESCONDITES_CIUDAD: Readonly<Record<number, { aMundo: (x: number, z: number
       ['choza', CHOZAS[0]![0], CHOZAS[0]![1] + CHOZA.mz + 1.4],
       ['templosol', TEMPLO_SOL.x, TEMPLO_SOL.z + TEMPLO_SOL.r + 1.4],
       ['intihuatana', INTIHUATANA.x, INTIHUATANA.z + INTIHUATANA.m + 1.4],
+    ],
+  },
+  // Rusia: detrás de una caseta del mercado de Navidad, del gran abeto y del monumento a Minin y Pozharski.
+  15: {
+    aMundo: aMundoRusia,
+    sitios: [
+      ['caseta', CASETAS[0]![0], CASETAS[0]![1] + CASETA.mz + 1.4],
+      ['abeto', ABETO.x, ABETO.z + ABETO.r + 1.4],
+      ['monumento', MONUMENTO.x, MONUMENTO.z + MONUMENTO.mz + 1.4],
     ],
   },
 };
