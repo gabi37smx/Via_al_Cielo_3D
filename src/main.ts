@@ -554,6 +554,7 @@ let choqueCofres: ReturnType<typeof choquesDeCofres> | null = null;
 /** El suelo, sin los bloques que se le han caído a este jugador y con los cofres. */
 const suelo: Suelo = Object.assign((x: number, z: number, techo: number) => Math.max(dureza.suelo(x, z, techo), choqueCofres?.suelo(x, z, techo) ?? -Infinity), {
   ...(reglasMundo.suelo.resbala && { resbala: reglasMundo.suelo.resbala }),
+  ...(reglasMundo.suelo.patina && { patina: reglasMundo.suelo.patina }),
   ...(reglasMundo.suelo.techo && { techo: reglasMundo.suelo.techo }),
   grosor: (x: number, z: number, arriba: number) => choqueCofres?.grosor(x, z, arriba) || (reglasMundo.suelo.grosor?.(x, z, arriba) ?? 0),
   tiembla: (x: number, z: number, y: number) => dureza.suelo.tiembla?.(x, z, y) ?? false,

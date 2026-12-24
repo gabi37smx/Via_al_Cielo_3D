@@ -7,16 +7,20 @@ import { crearMundo } from './mundo.ts';
 import { ALTURA_PASARELA, CIMA_PUERTA, PORTAL } from './puerta.ts';
 import {
   ABETO,
+  CAPILLAS_SAN_BASILIO,
   CASETA,
   CASETAS,
   CIMA_RUSIA,
   CUMBRE_RUSIA,
   CUPULA_RUSIA,
   GALERIAS_RUSIA,
+  KAZAN,
   LOBNOYE,
+  MAUSOLEO,
   MONUMENTO,
   OBSTACULOS_RUSIA,
   PARADAS_RUSIA,
+  PISTA_RUSIA,
   PORTAL_GRECIA,
   SAN_BASILIO,
   SPASSKAYA,
@@ -31,6 +35,7 @@ import {
   generarFragmentosSanBasilio,
   generarSanBasilio,
   limiteRusiaLocal,
+  patinaRusia,
   llegadaPortalRusia,
   medioLadoSanBasilio,
   puntoEnParada,
@@ -108,8 +113,9 @@ describe('Rusia y la subida de San Basilio (decisión 146)', () => {
     // Se estrecha al subir: a 100 m, donde abajo era ladrillo, ya hay aire (fuera de las galerías).
     expect(lim(0, -SAN_BASILIO.abajo + 1, SUELO_RUSIA + 100)).toBeNull();
     expect(lim(0, -medioLadoSanBasilio(100) + 1, SUELO_RUSIA + 100)).not.toBeNull();
-    // Las esquinas, achaflanadas: justo en la esquina del cuadrado, fuera.
-    expect(lim(SAN_BASILIO.abajo - 1, -SAN_BASILIO.abajo + 1, SUELO_RUSIA)).toBeNull();
+    // Las esquinas, achaflanadas: justo en la esquina del cuadrado, fuera (por encima de las capillas, que están en las esquinas).
+    const m = medioLadoSanBasilio(20);
+    expect(lim(m - 1, -m + 1, SUELO_RUSIA + 20)).toBeNull();
     for (const g of GALERIAS_RUSIA) {
       expect(lim(g.rect.x1 - 0.1, (g.rect.z0 + g.rect.z1) / 2, g.y)).not.toBeNull();
       expect(lim(0, g.rect.z0 + 0.2, g.y)).toBeNull();
@@ -213,9 +219,64 @@ describe('lo de la Plaza Roja choca (decisión 083)', () => {
     const { cajas, postes } = OBSTACULOS_RUSIA;
     for (const p of postes) {
       expect(Math.abs(p.x) < SAN_BASILIO.abajo + p.r && Math.abs(p.z) < SAN_BASILIO.abajo + p.r, `(${p.x}, ${p.z})`).toBe(false);
-      for (const c of cajas) expect(Math.abs(p.x - c.x) < c.mx + p.r && Math.abs(p.z - c.z) < c.mz + p.r, `(${p.x}, ${p.z})`).toBe(false);
+      // Un poste puede ir encima de una caja (la cúpula de Kazán, sobre la catedral), pero no metido en ella.
+      for (const c of cajas) if ((p.y0 ?? 0) < c.y1) expect(Math.abs(p.x - c.x) < c.mx + p.r && Math.abs(p.z - c.z) < c.mz + p.r, `(${p.x}, ${p.z})`).toBe(false);
       for (const q of postes) if (q !== p) expect(Math.hypot(p.x - q.x, p.z - q.z), `(${p.x}, ${p.z})`).toBeGreaterThan(p.r + q.r);
     }
     for (const c of cajas) expect(Math.abs(c.x) < SAN_BASILIO.abajo + c.mx && Math.abs(c.z) < SAN_BASILIO.abajo + c.mz).toBe(false);
   });
+
+  it('las capillas de San Basilio no se atraviesan ni tapan la subida: la cara de −z queda libre', () => {
+    for (const c of CAPILLAS_SAN_BASILIO) {
+      const lado = Math.atan2(c.x, c.z); // hacia dónde está, desde la torre
+      const desde = { x: c.x + Math.sin(lado) * (c.r + 6), z: c.z + Math.cos(lado) * (c.r + 6) };
+      const giro = Math.atan2(-Math.sin(lado), -Math.cos(lado)) + Math.PI; // hacia la capilla
+      const p = andar(desde.x, desde.z, giro, 300);
+      expect(Math.hypot(p.x - c.x, p.z - c.z), `capilla (${c.x}, ${c.z})`).toBeGreaterThan(c.r * 0.84);
+      // Ninguna delante de la cara de la subida.
+      expect(c.z - c.r > -SAN_BASILIO.abajo || Math.abs(c.x) - c.r > 12, `capilla (${c.x}, ${c.z})`).toBe(true);
+    }
+  });
+
+  it('el Mausoleo se sube escalón a escalón (no se atraviesa) y la catedral de Kazán no se atraviesa', () => {
+    const L = MAUSOLEO;
+    const zm = (L.z0 + L.z1) / 2;
+    // Andando contra él desde la plaza, se para en su cara.
+    expect(andar(L.x0 - 6, zm, A_LA_IZQUIERDA, 200).x).toBeLessThan(L.x0);
+    // Cada escalón se pisa a su altura, y no más de lo que se sube de un salto.
+    let antes = 0;
+    for (const e of L.escalones) {
+      const w = aMundoRusia(L.x0 + e.mete + 0.3, zm);
+      expect(suelo(w.x, w.z, SUELO_RUSIA + e.alto + 0.05)).toBeCloseTo(SUELO_RUSIA + e.alto, 6);
+      expect(e.alto - antes).toBeLessThan(2.5);
+      antes = e.alto;
+    }
+    const K = KAZAN;
+    expect(andar((K.x0 + K.x1) / 2, K.z1 + 6, 0, 250).z).toBeGreaterThan(K.z1);
+  });
+
+  it('la pista de patinaje: resbala solo en el hielo, la valla choca y se entra por su hueco', () => {
+    const P = PISTA_RUSIA;
+    const medio = aMundoRusia((P.x0 + P.x1) / 2, (P.z0 + P.z1) / 2);
+    expect(patinaRusia(medio.x, medio.z)).toBe(true);
+    const fuera = aMundoRusia(P.x1 + 2, (P.z0 + P.z1) / 2);
+    expect(patinaRusia(fuera.x, fuera.z)).toBe(false);
+    // La valla, de lado: no se pasa andando (está más abajo de la entrada).
+    expect(andar(P.x1 + 5, P.z0 + 6, Math.PI / 2, 250).x).toBeGreaterThan(P.x1);
+    // Por la entrada, sí.
+    expect(andar(P.x1 + 5, (P.z0 + P.z1) / 2, Math.PI / 2, 250).x).toBeLessThan(P.x1 - 2);
+    // En el hielo cuesta pararse: tras soltar, sigue resbalando bastante más que en el suelo.
+    const m = crearMundo(1);
+    const resbalar = (x: number, z: number) => {
+      const w = aMundoRusia(x, z);
+      const e = crearEscalador(w.x, SUELO_RUSIA, w.z);
+      e.enSuelo = true;
+      for (let i = 0; i < 90; i++) pasoEscalador(e, { moverX: 0, moverY: 1, saltar: false, giroCamara: Math.PI / 2 }, m.suelo, PASO, m.limite);
+      const desde = aLocalRusia(e.x, e.z).x;
+      for (let i = 0; i < 60; i++) pasoEscalador(e, { moverX: 0, moverY: 0, saltar: false, giroCamara: Math.PI / 2 }, m.suelo, PASO, m.limite);
+      return Math.abs(aLocalRusia(e.x, e.z).x - desde);
+    };
+    expect(resbalar(P.x1 - 3, (P.z0 + P.z1) / 2)).toBeGreaterThan(3 * resbalar(16, -60));
+  });
 });
+

@@ -48,6 +48,8 @@ export const CONFIG = {
     deslizarHielo: 22,
     /** Con crampones se desliza solo esta parte. */
     deslizarConCrampones: 0.4,
+    /** En la pista de patinaje de la Plaza Roja (decisión 146): la parte de la aceleración y del frenado que queda (se resbala). */
+    patinar: 0.12,
     /** Bajando una cuesta se queda pegado al suelo si está a menos de esto por debajo (m). */
     pegarseAlSuelo: 0.12,
     /** Andando, se sube solo a lo que esté hasta esto por encima de los pies (m): los peldaños de una escalera (decisión 047). */

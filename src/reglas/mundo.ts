@@ -34,7 +34,7 @@ import { alturaSueloMarrakech, aMundoMarrakech, enMarrakech, generarFragmentosKo
 import { generarMonos, type Mono } from './monos.ts';
 import { alturaSueloMachuPicchu, aMundoMachuPicchu, enMachuPicchu, generarFragmentosHuayna, generarHuayna, limiteMachuPicchu, type Huayna } from './machuPicchu.ts';
 import { generarLlamas, type Llama } from './llamas.ts';
-import { alturaSueloRusia, aMundoRusia, crearLimiteRusia, enRusia, generarFragmentosSanBasilio, generarSanBasilio, type SanBasilio } from './rusia.ts';
+import { alturaSueloRusia, aMundoRusia, crearLimiteRusia, enRusia, generarFragmentosSanBasilio, generarSanBasilio, patinaRusia, type SanBasilio } from './rusia.ts';
 import { generarZorros, type Zorro } from './zorros.ts';
 import { alturaSueloTorre, generarTramo, type Tramo } from './torre.ts';
 import { generarLoDificil, type LoDificil } from './dureza.ts';
@@ -173,6 +173,8 @@ export function crearMundo(semilla: number): Mundo {
       // Solo hay hielo en la montaña: en las ciudades, las cuestas (la rampa del Portal) no resbalan.
       {
         resbala: (x: number, z: number) => !enMadrid(x, z) && !enValencia(x, z) && !enParis(x, z) && !enLondres(x, z) && !enNuevaYork(x, z) && !enRoma(x, z) && !enElCairo(x, z) && !enTokio(x, z) && !enRio(x, z) && !enSidney(x, z) && !enMarrakech(x, z) && !enMachuPicchu(x, z) && !enRusia(x, z),
+        // La pista de patinaje de la Plaza Roja (decisión 146): llana, pero resbala.
+        patina: patinaRusia,
         // El techo del pasillo que sale a la montaña (decisión 132): está en el centro del mundo, lejos de las ciudades.
         techo: (x: number, z: number) => alturaTechoLadera(ladera, x, z),
         // Lo grueso de cada saliente (decisión 084): su canto choca y, saltando por debajo, la cabeza.

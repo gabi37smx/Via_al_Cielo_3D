@@ -213,6 +213,7 @@ export function sueloSinCaidos(suelo: Suelo, st: EstadoBloques): Suelo {
     },
     {
       ...(suelo.resbala && { resbala: suelo.resbala }),
+      ...(suelo.patina && { patina: suelo.patina }),
       ...(suelo.grosor && { grosor: suelo.grosor }),
       ...(suelo.techo && { techo: suelo.techo }),
       tiembla: (x: number, z: number, y: number) => bloqueEn(st, x, z, y) !== undefined,

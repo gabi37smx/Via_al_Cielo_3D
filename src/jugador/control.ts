@@ -38,6 +38,11 @@ export type Postura = 'quieto' | 'corriendo' | 'subiendo' | 'cayendo' | 'dobleSa
 export type Suelo = ((x: number, z: number, techo: number) => number) & {
   resbala?: (x: number, z: number) => boolean;
   /**
+   * Dónde el suelo es una pista de hielo llana (la de la Plaza Roja, decisión
+   * 146): se acelera y se frena mucho más despacio, como patinando.
+   */
+  patina?: (x: number, z: number) => boolean;
+  /**
    * Lo grueso (m) de lo que tiene la cara de arriba en `arriba` bajo (x, z):
    * el de su saliente, o 0 si no se sabe (decisión 084, reglas/grosores.ts).
    * Sin él, todo se trata solo por su cara de arriba (como antes).
@@ -209,7 +214,8 @@ export function pasoEscalador(
   const conParacaidas = e.paracaidas === 'abierto';
   const quiere = largo > 0.01;
   const control = e.enSuelo ? 1 : conParacaidas ? C.paracaidasControl : C.controlAire;
-  const cambio = (quiere || conParacaidas ? C.aceleracion : C.frenado) * control * paso;
+  const patinando = e.enSuelo && suelo.patina?.(e.x, e.z) === true;
+  const cambio = (quiere || conParacaidas ? C.aceleracion : C.frenado) * control * paso * (patinando ? C.patinar : 1);
   const deriva = e.enSuelo ? deslizamiento(e, suelo) : viento;
   const deslizando = e.enSuelo && !quiere && Math.hypot(deriva.x, deriva.z) > 0.01;
   // Corriendo solo, más rápido, pero solo por el suelo (en el aire, como siempre: no se pasa los saltos).

@@ -46,6 +46,7 @@ Lo que quedaba del plan de la sesión 11: jugar La Expedición con amigos, no so
 - [x] Marrakech: 18 pruebas nuevas (851 en total), 20 de 20 subidas simuladas, el lobo probador sin fallos, `medir` (128 llamadas y 282 000 triángulos), `prueba-red` (las 14 etapas, con el viaje de Sídney a Marrakech), `prueba-grupo`, `prueba-movil`, `sonidos`, `npm run build`, `captura` y fotos de la plaza, la subida, las vistas, los monos, el gigante y la vendedora.
 - [x] Machu Picchu: 22 pruebas nuevas (873 en total), 20 de 20 subidas simuladas, el lobo probador sin fallos en 564 partidas a lo loco, `medir` (127 llamadas y 163 000 triángulos), `sonidos`, `prueba-red` (las 15 etapas, con el viaje de Marrakech a Machu Picchu; Beto gana con 101), `prueba-movil`, `prueba-grupo` (a la segunda: la primera vez volvió a fallar el corte de Beto, esta vez porque a Ana también le constaba sin conexión), `npm run build`, `captura` y fotos de la llegada, la plaza, las llamas, el cóndor, la vendedora, el viaje y el final. Con la 1.9.0, también `prueba-instalable -- --exe` y `prueba-red -- --corta`.
 - [x] Rusia: 24 pruebas nuevas (897 en total: las de San Basilio, su plaza, los zorros y su salto), 20 de 20 subidas simuladas, el lobo probador sin fallos en 558 partidas a lo loco, `medir` (160 llamadas y 166 000 triángulos), `sonidos`, `prueba-red` (las 16 etapas, con el viaje de Machu Picchu a Rusia; Beto gana con 109), `npm run build`, `captura` y fotos de la llegada, la subida con el tigre y la cumbre con el Portal hacia Grecia.
+- [x] La Plaza Roja rehecha: 3 pruebas nuevas (900 en total: las capillas, el Mausoleo y Kazán, y la pista que resbala), `medir` (139 llamadas y 172 000 triángulos), `npm run build`, `captura` y fotos de la plaza desde nueve sitios.
 - [ ] Jugarla con personas de verdad.
 
 ## Qué se le pidió a la IA
@@ -63,6 +64,7 @@ Lo que quedaba del plan de la sesión 11: jugar La Expedición con amigos, no so
 11. «Sí, fusiona la 127, borra la rama y empieza con Machu Picchu»: la pantalla 15, con su animal (las llamas), su comida, sus bloques que se caen y el cóndor gigante, un poco más difícil que Marrakech, y una mañana entre nubes, que no estaba en ninguna ciudad. Al probarla: «la montaña que se sube es muy cuadrada y plana, no se parece mucho al Machu Picchu».
 
 12. «El final con oxígeno en el Everest y viento hasta Hawái… vamos aplicando cada opción cada dos pantallas, y al final lo tendrán todas» y «sí a todo, que sigan los bloques, empieza con Rusia»: la dificultad de la 19 a la 30 y la pantalla 16, con San Basilio, los zorros que saltan, el tigre siberiano, los blinis y las vistas de Moscú sin repetir las de otras ciudades. Con la música, «usa la de Machu Picchu de momento».
+13. Al probarla: «tiene poco parecido la Plaza Roja y alrededores, ¿algún monumento más?». La IA propuso seis mejoras (San Basilio con sus capillas, el suelo de adoquines con nieve a trozos, el Mausoleo y la Nikólskaya, el GUM con su pista de patinaje, el museo con la Puerta de la Resurrección y Kazán, y el monumento con sus figuras) y Gabi: «sí a todo, hazlo en la misma PR».
 
 ## Qué falló y cómo se arregló
 
@@ -106,6 +108,10 @@ Lo que quedaba del plan de la sesión 11: jugar La Expedición con amigos, no so
 - **En algunas torres se caían menos bloques de los que tocan** (el 19 % en vez del 26 %): cuando en un trozo no cabía ninguno sin poner dos seguidos, se perdía. Lo vio la prueba de los bloques. Desde Rusia se buscan en otro sitio; las pantallas de antes, igual.
 - **Las estrellas de cima de la cumbre estaban a 5 m** y la prueba pide más. Se separaron.
 - **La canción de reserva de Rusia duraba 30 s** (la prueba pide al menos 50): iba a dos tiempos. Ahora va a cuatro.
+- **La Plaza Roja no se parecía**: San Basilio era una chimenea a rayas, el suelo todo blanco, el GUM un bloque beis y el museo una pared plana. Lo vio Gabi al probarla. Se rehízo (ver la decisión 146).
+- **Con las capillas, dos pruebas dejaron de valer**: la de las esquinas achaflanadas (ahora hay una capilla en cada esquina: se mira más arriba) y la de que nada de la plaza se pisa (la cúpula de Kazán va encima de la catedral, a propósito). Y las cúpulas de la cumbre, más grandes, tocaban el Portal: se llevaron hacia las esquinas.
+- **La nieve del suelo salía en círculos perfectos**, como focos. Se vio en la captura; ahora cada mancha son varias elipses.
+- **Los cristales del GUM salían negros** y la fachada, naranja. Se vio en la captura; se aclararon.
 - **Una vendedora con una ropa que no existe** (`ropa-azul`): la comprobación de tipos lo vio; lleva la roja.
 - **Las tildes salían rotas** en dos archivos al cambiarlos con un programa de la IA, que leía el texto en otra codificación. Se vio al revisarlos y se arreglaron.
 

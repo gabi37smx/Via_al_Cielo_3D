@@ -132,7 +132,7 @@ export function puntoEnParada(y: number): number {
 export const TIENDA_RUSIA = { x: -6.5, z: 6, r: 3.2, alto: 16 } as const;
 
 /** Las cúpulas de cebolla: su radio y lo alto que llegan (tambor y bulbo, m desde lo que pisan). */
-export const CUPULA_RUSIA = { r: 1.05, alto: 4.6 } as const;
+export const CUPULA_RUSIA = { r: 1.4, alto: 6 } as const;
 
 /** Una cúpula de cebolla puesta (marco de Rusia, `y` en m del juego: donde se apoya). `color`: qué dibujo lleva (0-4). */
 export interface CupulaRusia {
@@ -144,8 +144,8 @@ export interface CupulaRusia {
 
 /** Las dos de la cumbre, en las esquinas de atrás (lejos del Portal y de la tienda). */
 export const CUPULAS_CUMBRE: readonly CupulaRusia[] = [
-  { x: CUMBRE_RUSIA.x0 + 1.9, z: CUMBRE_RUSIA.z1 - 1.9, y: CIMA_RUSIA, color: 3 },
-  { x: CUMBRE_RUSIA.x1 - 1.9, z: CUMBRE_RUSIA.z1 - 1.9, y: CIMA_RUSIA, color: 4 },
+  { x: CUMBRE_RUSIA.x0 + 1.6, z: CUMBRE_RUSIA.z1 - 1.6, y: CIMA_RUSIA, color: 3 },
+  { x: CUMBRE_RUSIA.x1 - 1.6, z: CUMBRE_RUSIA.z1 - 1.6, y: CIMA_RUSIA, color: 4 },
 ];
 
 /**
@@ -207,44 +207,151 @@ export const BORDES_RUSIA: Rectangulo = { x0: -46, x1: 46, z0: -232, z1: 36 };
 
 /** La torre SPÁSSKAYA, pegada a la muralla del Kremlin, junto a la catedral: su caja (hasta el reloj) y lo alto del chapitel. */
 export const SPASSKAYA = { x0: 36, x1: 46, z0: -52, z1: -42, alto: 22, chapitel: 34 } as const;
-/** Las CASETAS del mercado de Navidad (su centro y su giro: 0, el mostrador hacia −x… ±π/2), con su tejado a dos aguas. */
+/** Las CASETAS del mercado de Navidad (su centro; el mostrador, hacia el medio de la plaza), con su tejado a dos aguas: una fila del lado del GUM y, del lado del Kremlin, una a cada lado del Mausoleo. */
 export const CASETA = { mx: 1.5, mz: 1.2, alto: 3.2 } as const;
 export const CASETAS: readonly (readonly [number, number])[] = [
-  [-30, -150], [-30, -140], [-30, -130], [-30, -110], [-30, -100], [-30, -90],
-  [30, -150], [30, -140], [30, -130], [30, -110], [30, -100], [30, -90],
+  [-30, -140], [-30, -130], [-30, -120], [-30, -110], [-30, -100], [-30, -90],
+  [26, -170], [26, -160], [26, -150], [26, -100], [26, -90], [26, -80],
 ];
 /** El ABETO de Navidad (la «yolka»): su centro, el radio de abajo y lo alto. */
 export const ABETO = { x: -14, z: -120, r: 3.4, alto: 13 } as const;
-/** El MONUMENTO a Minin y Pozharski: el pedestal de granito y, encima, las dos figuras de bronce. */
-export const MONUMENTO = { x: 14, z: -62, mx: 1.6, mz: 2.4, pedestal: 3.2, figuras: { mx: 1.1, mz: 1.6, alto: 3.8 } } as const;
+/**
+ * El MONUMENTO a Minin y Pozharski, de cara al Kremlin (+x): el pedestal de
+ * granito (con su zócalo, más ancho) y, encima, las dos figuras de bronce
+ * (Minin de pie, señalando al Kremlin; Pozharski sentado, con su escudo).
+ */
+export const MONUMENTO = { x: 14, z: -62, mx: 2, mz: 3, pedestal: 4.2, figuras: { mx: 1.5, mz: 2.4, alto: 4.6 } } as const;
 /** El LOBNOYE MESTO: la tribuna redonda de piedra blanca, con su pretil. */
 export const LOBNOYE = { x: -16, z: -58, r: 4.2, alto: 1.4 } as const;
+/**
+ * El MAUSOLEO DE LENIN, pegado a la muralla del Kremlin, delante de la torre
+ * del Senado: una pirámide de escalones de granito rojo y negro (cada uno,
+ * más metido y más alto; se pueden subir) y, arriba, el templete de columnas.
+ */
+export const MAUSOLEO = {
+  x0: 33,
+  x1: 46,
+  z0: -128,
+  z1: -110,
+  /** Los escalones: lo que se mete cada uno desde el borde (m) y hasta dónde llega (m). */
+  escalones: [
+    { mete: 0, alto: 2.2 },
+    { mete: 1.4, alto: 3.8 },
+    { mete: 2.6, alto: 5.2 },
+    { mete: 3.6, alto: 6.4 },
+  ],
+  /** El templete de arriba: lo que se mete y hasta dónde llega su tejado. */
+  templete: { mete: 4.3, alto: 8.2 },
+} as const;
+/** Los abetos azules de junto a la muralla, a los dos lados del Mausoleo: su centro (radio y alto, `ABETO_AZUL`). */
+export const ABETOS_KREMLIN: readonly (readonly [number, number])[] = [[42.6, -148], [42.6, -141], [42.6, -134], [42.6, -104], [42.6, -97], [42.6, -90]];
+export const ABETO_AZUL = { r: 1.7, alto: 8.5 } as const;
+/**
+ * La CATEDRAL DE KAZÁN, en la esquina del GUM y del Museo: la iglesia de
+ * ladrillo rojo con sus remates blancos y sus tejados en escalones (lo que
+ * choca, una caja hasta lo alto de los tejados) y, encima, el tambor con su cúpula verde de estrellas doradas.
+ */
+export const KAZAN = { x0: -44, x1: -32, z0: -206, z1: -192, alto: 12, cupula: { r: 2.7, alto: 21 } } as const;
+/**
+ * La PISTA DE PATINAJE del GUM (la de cada invierno en la Plaza Roja): el
+ * hielo, que resbala (se acelera y se frena despacio, como patinando), y su
+ * valla (1 m: se salta), abierta por el lado del medio de la plaza.
+ */
+export const PISTA_RUSIA = { x0: -42, x1: -18, z0: -180, z1: -150, valla: 1, grueso: 0.2, entrada: 3 } as const;
 /** Las farolas (su pie) y los muñecos de nieve (su centro). */
 export const FAROLAS_RUSIA: readonly (readonly [number, number])[] = [[-8, -170], [8, -170], [-8, -140], [8, -140], [-8, -110], [8, -110], [-8, -80], [8, -80], [-20, -36], [20, -36]];
-export const MUNECOS_NIEVE: readonly (readonly [number, number])[] = [[-38, -165], [38, -70], [-38, -50]];
+export const MUNECOS_NIEVE: readonly (readonly [number, number])[] = [[-38, -60], [38, -66], [-12, -200]];
 export const MUNECO = { r: 0.7, alto: 1.9 } as const;
+
+/** ¿(x, z) está sobre el hielo de la pista? (marco de Rusia) */
+export function enPistaRusia(x: number, z: number): boolean {
+  const P = PISTA_RUSIA;
+  return x > P.x0 + P.grueso && x < P.x1 - P.grueso && z > P.z0 + P.grueso && z < P.z1 - P.grueso;
+}
 
 /** Todo lo que choca por la plaza (en el marco de Rusia, con las alturas sobre el suelo). */
 export const OBSTACULOS_RUSIA: Obstaculos = (() => {
   const S = SPASSKAYA;
   const C = CASETA;
   const M = MONUMENTO;
+  const L = MAUSOLEO;
+  const K = KAZAN;
+  const P = PISTA_RUSIA;
+  const medioZ = (P.z0 + P.z1) / 2;
   const cajas: Caja[] = [
     cajaDeEsquinas(S.x0, S.x1, S.z0, S.z1, S.alto),
     ...CASETAS.map(([x, z]) => cajaDeEsquinas(x - C.mx, x + C.mx, z - C.mz, z + C.mz, C.alto, { pisable: true })),
     cajaDeEsquinas(M.x - M.mx, M.x + M.mx, M.z - M.mz, M.z + M.mz, M.pedestal, { pisable: true }),
     cajaDeEsquinas(M.x - M.figuras.mx, M.x + M.figuras.mx, M.z - M.figuras.mz, M.z + M.figuras.mz, M.pedestal + M.figuras.alto, { y0: M.pedestal }),
+    ...L.escalones.map((e) => cajaDeEsquinas(L.x0 + e.mete, L.x1 - Math.min(e.mete, 0.4), L.z0 + e.mete, L.z1 - e.mete, e.alto, { pisable: true })),
+    cajaDeEsquinas(L.x0 + L.templete.mete, L.x1 - 0.4, L.z0 + L.templete.mete, L.z1 - L.templete.mete, L.templete.alto, { pisable: true }),
+    cajaDeEsquinas(K.x0, K.x1, K.z0, K.z1, K.alto),
+    // La valla de la pista: los cuatro lados, con la entrada en el medio del de +x.
+    cajaDeEsquinas(P.x0, P.x1, P.z0, P.z0 + P.grueso, P.valla),
+    cajaDeEsquinas(P.x0, P.x1, P.z1 - P.grueso, P.z1, P.valla),
+    cajaDeEsquinas(P.x0, P.x0 + P.grueso, P.z0, P.z1, P.valla),
+    cajaDeEsquinas(P.x1 - P.grueso, P.x1, P.z0, medioZ - P.entrada / 2, P.valla),
+    cajaDeEsquinas(P.x1 - P.grueso, P.x1, medioZ + P.entrada / 2, P.z1, P.valla),
   ];
   const postes: Poste[] = [
     { x: ABETO.x, z: ABETO.z, r: ABETO.r, y1: ABETO.alto },
     { x: LOBNOYE.x, z: LOBNOYE.z, r: LOBNOYE.r, y1: LOBNOYE.alto },
+    { x: (K.x0 + K.x1) / 2, z: (K.z0 + K.z1) / 2, r: K.cupula.r, y0: K.alto, y1: K.cupula.alto },
+    ...ABETOS_KREMLIN.map(([x, z]) => ({ x, z, r: ABETO_AZUL.r, y1: ABETO_AZUL.alto })),
     ...FAROLAS_RUSIA.map(([x, z]) => ({ x, z, r: 0.18, y1: 5 })),
     ...MUNECOS_NIEVE.map(([x, z]) => ({ x, z, r: MUNECO.r, y1: MUNECO.alto })),
   ];
   return { cajas, postes };
 })();
+
+/* ---------- Las capillas de San Basilio ---------- */
+
+/**
+ * Las CAPILLAS de la catedral, alrededor del pie de la torre (lo que hace que
+ * San Basilio sea San Basilio): cada una, una torre octogonal de ladrillo y,
+ * encima, su gran cúpula de cebolla de colores, retorcida en espiral. Tres
+ * grandes (a los lados y detrás) y cuatro pequeñas en las esquinas; por la
+ * cara de la subida, ninguna (las de delante quedan a sus lados, fuera de lo
+ * llano). Se meten un poco en la torre: no queda hueco entre las dos.
+ * `alto`: hasta dónde llega la torre (m); `dibujo`: el de su cúpula (0-4).
+ */
+export interface CapillaRusia {
+  x: number;
+  z: number;
+  r: number;
+  alto: number;
+  dibujo: number;
+}
+export const CAPILLAS_SAN_BASILIO: readonly CapillaRusia[] = [
+  { x: -30, z: 0, r: 6, alto: 15, dibujo: 0 },
+  { x: 30, z: 0, r: 6, alto: 15, dibujo: 1 },
+  { x: 0, z: 29.5, r: 6, alto: 15, dibujo: 4 },
+  { x: -23, z: -23, r: 4.2, alto: 10, dibujo: 2 },
+  { x: 23, z: -23, r: 4.2, alto: 10, dibujo: 4 },
+  { x: -23, z: 23, r: 4.2, alto: 10, dibujo: 1 },
+  { x: 23, z: 23, r: 4.2, alto: 10, dibujo: 0 },
+];
+/**
+ * Lo que mide la cúpula de una capilla, por cada metro de su radio: lo ancho
+ * del cuerpo (el octógono y el tambor, por dentro del bulbo), lo alto del
+ * tambor y lo alto del bulbo. Sale de la misma forma que las de las galerías.
+ */
+export const CUPULA_CAPILLA = { cuerpo: 0.84, tambor: 0.6, bulbo: 1.5 } as const;
+/** Lo que chocan las capillas: el cuerpo hasta el tambor y, encima, el bulbo (más ancho). */
+export const POSTES_CAPILLAS: readonly Poste[] = CAPILLAS_SAN_BASILIO.flatMap((c) => {
+  const arriba = c.alto + c.r * CUPULA_CAPILLA.tambor;
+  return [
+    { x: c.x, z: c.z, r: c.r * CUPULA_CAPILLA.cuerpo, y1: arriba },
+    { x: c.x, z: c.z, r: c.r, y0: arriba, y1: arriba + c.r * CUPULA_CAPILLA.bulbo },
+  ];
+});
+/** Por encima de esto (m) ya no hay ninguna capilla. */
+const ALTO_CAPILLAS = Math.max(...POSTES_CAPILLAS.map((p) => p.y1));
 /** Por encima de esto (m) ya no hay nada de la plaza. */
 const ALTO_PLAZA = SPASSKAYA.alto + 1;
+/** Lo que choca abajo, la plaza y las capillas: con sus alturas sobre el suelo. */
+const ABAJO_RUSIA: Obstaculos = { cajas: OBSTACULOS_RUSIA.cajas, postes: [...OBSTACULOS_RUSIA.postes, ...POSTES_CAPILLAS] };
+const ALTO_ABAJO = Math.max(ALTO_PLAZA, ALTO_CAPILLAS);
 
 /* ---------- La subida ---------- */
 
@@ -286,6 +393,21 @@ function cupulasDeGalerias(salientes: readonly SalienteSanBasilio[]): CupulaRusi
     }
   });
   return cupulas;
+}
+
+/**
+ * Lo que choca de una cúpula: una caja que la contiene y que llega hasta más
+ * allá del pretil de su lado y de la pared de detrás. Así no queda un hueco estrecho
+ * entre la cúpula y el pretil donde el cuerpo se quedaría apretado (un poste
+ * empujaría hacia el pretil y el pretil hacia la cúpula: lo vio el lobo).
+ */
+export function cajaDeCupula(c: CupulaRusia): Caja {
+  const r = CUPULA_RUSIA.r;
+  const rect = c.y === CIMA_RUSIA ? CUMBRE_RUSIA : GALERIAS_RUSIA.find((g) => g.y === c.y)!.rect;
+  // Pasa 1 m del pretil: así, quien se le mete de lado (saltando) sale por
+  // delante o hacia dentro, nunca por la cara del pretil, que lo tiraría fuera.
+  const [x0, x1] = c.x < 0 ? [rect.x0 - 1, c.x + r] : [c.x - r, rect.x1 + 1];
+  return cajaDeEsquinas(x0, x1, c.z - r, rect.z1, c.y - SUELO_RUSIA + CUPULA_RUSIA.alto, { y0: c.y - SUELO_RUSIA });
 }
 
 /** La subida para una semilla (la misma para todos los de una sala): un trozo hasta cada galería y el de la cumbre. */
@@ -333,9 +455,10 @@ export function alturaSueloRusiaLocal(t: SanBasilio, x: number, z: number, techo
 }
 
 /**
- * Por dónde no se pasa (marco de Rusia): la torre, lo de la plaza (la
- * Spásskaya, las casetas, el abeto, el monumento, el Lobnoye Mesto, las
- * farolas, los muñecos), el pretil de las galerías (por los lados), el de la
+ * Por dónde no se pasa (marco de Rusia): la torre y sus capillas, lo de la
+ * plaza (la Spásskaya, las casetas, el abeto, el monumento, el Lobnoye Mesto,
+ * el Mausoleo, los abetos azules, la catedral de Kazán, la valla de la pista,
+ * las farolas, los muñecos), el pretil de las galerías (por los lados), el de la
  * cumbre (por los lados y por detrás: el lado de la subida queda abierto), la
  * tienda de lo alto, las cúpulas, las barandillas de los dos Portales y los bordes.
  */
@@ -346,12 +469,25 @@ export function limiteRusiaLocal(t: SanBasilio, p: { x: number; z: number }, y: 
     const w = medioLadoSanBasilio(h);
     choque = fueraDeRedondeado(p, w, w * SAN_BASILIO.redondo) ?? choque;
   }
-  if (h < ALTO_PLAZA) choque = fueraDeObstaculos(OBSTACULOS_RUSIA, p, h) ?? choque;
+  if (h < ALTO_ABAJO) choque = fueraDeObstaculos(ABAJO_RUSIA, p, h) ?? choque;
+  // El pretil es una pared fina en el borde: aparta el cuerpo hacia el lado en el que
+  // está su centro (de dentro, hacia dentro; de fuera, hacia fuera). Si apartara siempre
+  // hacia dentro, a quien cae por fuera, pegado, lo metería de golpe (lo vio el lobo).
   const pretil = (r: Rectangulo, alto: number, mide: number, porDetras: boolean) => {
-    if (y < alto - 0.3 || y > alto + mide || !dentro(r, p.x, p.z, 1)) return;
-    if (p.x < r.x0 + RADIO_CUERPO) [p.x, choque] = [r.x0 + RADIO_CUERPO, { nx: -1, nz: 0 }];
-    if (p.x > r.x1 - RADIO_CUERPO) [p.x, choque] = [r.x1 - RADIO_CUERPO, { nx: 1, nz: 0 }];
-    if (porDetras && p.z > r.z1 - RADIO_CUERPO) [p.z, choque] = [r.z1 - RADIO_CUERPO, { nx: 0, nz: 1 }];
+    if (y < alto - 0.3 || y > alto + mide) return;
+    const R = RADIO_CUERPO;
+    const pared = (eje: 'x' | 'z', en: number, normal: number) => {
+      const d = p[eje] - en;
+      if (Math.abs(d) >= R) return;
+      const lado = d * normal > 0 ? 1 : -1; // 1: del lado de fuera
+      p[eje] = en + lado * normal * R;
+      choque = eje === 'x' ? { nx: normal * lado, nz: 0 } : { nx: 0, nz: normal * lado };
+    };
+    if (p.z > r.z0 - R && p.z < r.z1 + R) {
+      pared('x', r.x0, -1);
+      pared('x', r.x1, 1);
+    }
+    if (porDetras && p.x > r.x0 - R && p.x < r.x1 + R) pared('z', r.z1, 1);
   };
   for (const g of GALERIAS_RUSIA) pretil(g.rect, g.y, PRETIL_RUSIA.galeria, false);
   pretil(CUMBRE_RUSIA, CIMA_RUSIA, PRETIL_RUSIA.cumbre, true);
@@ -359,8 +495,7 @@ export function limiteRusiaLocal(t: SanBasilio, p: { x: number; z: number }, y: 
   const T = TIENDA_RUSIA;
   const alto = SAN_BASILIO.alto;
   const redondos: Poste[] = [{ x: T.x, z: T.z, r: T.r, y0: alto, y1: alto + T.alto }];
-  for (const c of t.cupulas) redondos.push({ x: c.x, z: c.z, r: CUPULA_RUSIA.r, y0: c.y - SUELO_RUSIA, y1: c.y - SUELO_RUSIA + CUPULA_RUSIA.alto });
-  if (h > SAN_BASILIO.galerias[0]! - 3) choque = fueraDeObstaculos({ cajas: [], postes: redondos }, p, h) ?? choque;
+  if (h > SAN_BASILIO.galerias[0]! - 3) choque = fueraDeObstaculos({ cajas: t.cupulas.map(cajaDeCupula), postes: redondos }, p, h) ?? choque;
   // Las barandillas y zapatas de los dos Portales.
   const portales: [(x: number, z: number) => { x: number; z: number }, (x: number, z: number) => { x: number; z: number }, number, number][] = [
     [aMarcoDeGrecia, deMarcoDeGrecia, CUMBRE_SOBRE_MADRID, 1],
@@ -385,6 +520,13 @@ export function limiteRusiaLocal(t: SanBasilio, p: { x: number; z: number }, y: 
 }
 
 /* ---------- En el mundo ---------- */
+
+/** ¿Patina en (x, z) del mundo? Solo en el hielo de la pista de la Plaza Roja. */
+export function patinaRusia(x: number, z: number): boolean {
+  if (!enRusia(x, z)) return false;
+  const l = aLocalRusia(x, z);
+  return enPistaRusia(l.x, l.z);
+}
 
 /** Lo que se pisa en Rusia (o −∞ fuera). */
 export function alturaSueloRusia(t: SanBasilio, x: number, z: number, techo: number): number {
