@@ -5,7 +5,7 @@
  * lo típico de allí: horchata con fartons en Valencia, bocadillo de
  * calamares en Madrid, una crêpe en París, fish and chips en Londres, un
  * perrito caliente en Nueva York, una porción de pizza en Roma, falafel en
- * El Cairo, dango en Tokio, açaí en Río, meat pie en Sídney, tajín en Marrakech y picarones en Machu Picchu. Cuesta monedas (las de la cartera, decisión 109) y da vida.
+ * El Cairo, dango en Tokio, açaí en Río, meat pie en Sídney, tajín en Marrakech, picarones en Machu Picchu y blinis en Rusia. Cuesta monedas (las de la cartera, decisión 109) y da vida.
  *
  * Es una AYUDA: solo en La Expedición (Gabi: las ayudas, solo ahí). En la
  * cueva, la grieta y la montaña no hay nadie que venda.
@@ -27,6 +27,8 @@ import { llegadaPortalMarrakech } from './marrakech.ts';
 import { aMundoMarrakech } from './marrakechMarco.ts';
 import { llegadaPortalMachuPicchu } from './machuPicchu.ts';
 import { aMundoMachuPicchu } from './machuPicchuMarco.ts';
+import { llegadaPortalRusia } from './rusia.ts';
+import { aMundoRusia } from './rusiaMarco.ts';
 import { llegadaPortalSidney } from './sidney.ts';
 import { aMundoSidney } from './sidneyMarco.ts';
 import { llegadaPortalLondres } from './londres.ts';
@@ -40,7 +42,7 @@ import { llegadaPortalRoma } from './roma.ts';
 import { aMundoRoma } from './romaMarco.ts';
 import { aMundoValencia, ESTANQUES } from './valencia.ts';
 
-export type Comida = 'horchata' | 'calamares' | 'crepe' | 'fishchips' | 'perrito' | 'pizza' | 'falafel' | 'dango' | 'acai' | 'meatpie' | 'tajin' | 'picarones';
+export type Comida = 'horchata' | 'calamares' | 'crepe' | 'fishchips' | 'perrito' | 'pizza' | 'falafel' | 'dango' | 'acai' | 'meatpie' | 'tajin' | 'picarones' | 'blinis';
 
 export const VENDEDORES = {
   /** Lo que cuesta cada comida (monedas: hay unas 20 por pantalla) y la vida que da. */
@@ -91,6 +93,7 @@ const SITIOS: Record<number, { comida: Comida; aMundo: AMundo; x: number; z: num
   12: { comida: 'meatpie', aMundo: aMundoSidney, x: 5.8, z: -190, mira: llegadaPortalSidney() },
   13: { comida: 'tajin', aMundo: aMundoMarrakech, x: 5.8, z: -155, mira: llegadaPortalMarrakech() },
   14: { comida: 'picarones', aMundo: aMundoMachuPicchu, x: 6, z: -146, mira: llegadaPortalMachuPicchu() },
+  15: { comida: 'blinis', aMundo: aMundoRusia, x: 6, z: -156, mira: llegadaPortalRusia() },
 };
 
 /** El vendedor de una pantalla, con los pies a la altura `base` de su suelo; null si allí no hay (la cueva, la grieta, la montaña). */

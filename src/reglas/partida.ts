@@ -20,6 +20,7 @@ import { CUERVOS, posicionCuervo, type Cuervo } from './cuervos.ts';
 import { GRULLAS, posicionGrulla, type Grulla } from './grullas.ts';
 import { TUCANES, posicionTucan, type Tucan } from './tucanes.ts';
 import { LLAMAS, golpeaLlama, type Llama } from './llamas.ts';
+import { ZORROS, golpeaZorro, type Zorro } from './zorros.ts';
 import { MONOS, golpeaMono, type Mono } from './monos.ts';
 import { CANGUROS, golpeaCanguro, type Canguro } from './canguros.ts';
 import { RATAS, muerdeRata, type Rata } from './ratas.ts';
@@ -233,7 +234,7 @@ export interface Partida {
 export type Jugada =
   | { tipo: 'fragmento'; id: number; enTramo: number }
   | { tipo: 'vidaExtra'; cantidad: number }
-  | { tipo: 'golpe'; danio: number; animal: 'murcielago' | 'aguila' | 'oso' | 'gallo' | 'cuervo' | 'rata' | 'gato' | 'camello' | 'canguro' | 'mono' | 'llama' | 'grulla' | 'tucan' | EspecieGrande }
+  | { tipo: 'golpe'; danio: number; animal: 'murcielago' | 'aguila' | 'oso' | 'gallo' | 'cuervo' | 'rata' | 'gato' | 'camello' | 'canguro' | 'mono' | 'llama' | 'zorro' | 'grulla' | 'tucan' | EspecieGrande }
   | { tipo: 'caida'; metros: number; danio: number }
   | { tipo: 'rescateCaida'; metros: number }
   | { tipo: 'fin' };
@@ -269,7 +270,11 @@ export interface Peligros {
   monos?: Mono[];
   /** Las llamas de Machu Picchu (reglas/llamas.ts); sin ellas, ninguna. */
   llamas?: Llama[];
-  /** Lo que se han desviado de su recta a por este jugador las ratas, los gatos, los camellos, los canguros, los monos y las llamas (su acecho, decisión 112); sin él, ninguno. */
+  /** Los zorros de Rusia (reglas/zorros.ts); sin ellos, ninguno. */
+  zorros?: Zorro[];
+  /** El zorro que está en el aire saltando sobre este jugador (su id): golpea con el salto, no de cerca (decisión 146). */
+  zorroEnElAire?: number | null;
+  /** Lo que se han desviado de su recta a por este jugador las ratas, los gatos, los camellos, los canguros, los monos, las llamas y los zorros (su acecho, decisión 112); sin él, ninguno. */
   desvios?: Desvios;
   /** Las aves que ha espantado el lobo de este jugador (decisión 118): mientras huyen, no golpean. Sin ellas, ninguna. */
   espantadas?: Espantadas;
@@ -333,11 +338,11 @@ function danar(p: Partida, danio: number) {
  * Un golpe de un animal que no sale de los peligros de la semilla (los osos
  * de Madrid, que persiguen: reglas/osos.ts; el animal grande de cada pantalla
  * desde El Cairo: reglas/animalGrande.ts; el escupitajo de las llamas:
- * reglas/llamas.ts). Como los demás: quita vida, da
+ * reglas/llamas.ts; el salto de los zorros: reglas/zorros.ts). Como los demás: quita vida, da
  * 1,5 s de invulnerabilidad y, si deja la vida a 0, se acaba. Con la
  * invulnerabilidad aún puesta, no hace nada.
  */
-export function golpeDeAnimal(p: Partida, danio: number, animal: 'oso' | 'llama' | EspecieGrande): Jugada[] {
+export function golpeDeAnimal(p: Partida, danio: number, animal: 'oso' | 'llama' | 'zorro' | EspecieGrande): Jugada[] {
   if (p.terminada || p.invulnerable > 0) return [];
   danar(p, danio);
   p.invulnerable = REGLAS.invulnerabilidad;
@@ -520,6 +525,14 @@ export function pasoPartida(p: Partida, s: Situacion, mundo: Peligros, paso: num
     p.invulnerable = REGLAS.invulnerabilidad;
     p.golpes++;
     jugadas.push({ tipo: 'golpe', danio: LLAMAS.danio, animal: 'llama' });
+  }
+
+  // Zorros (decisión 146): 20, de cerca (el salto, aparte: golpeDeAnimal).
+  if (p.invulnerable === 0 && mundo.zorros && golpeaZorro(mundo.zorros, p.tiempo, s.x, s.y, s.z, mundo.desvios, mundo.zorroEnElAire)) {
+    danar(p, ZORROS.danio);
+    p.invulnerable = REGLAS.invulnerabilidad;
+    p.golpes++;
+    jugadas.push({ tipo: 'golpe', danio: ZORROS.danio, animal: 'zorro' });
   }
 
   if (p.vida <= 0) {

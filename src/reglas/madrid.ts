@@ -32,6 +32,7 @@ import { enTokio } from './tokioMarco.ts';
 import { enRio } from './rioMarco.ts';
 import { enMarrakech } from './marrakechMarco.ts';
 import { enMachuPicchu } from './machuPicchuMarco.ts';
+import { enRusia } from './rusiaMarco.ts';
 import { enSidney } from './sidneyMarco.ts';
 import { CONFIG } from '../config.ts';
 import type { Limite } from './ladera.ts';
@@ -200,7 +201,7 @@ export function enMadrid(x: number, z: number): boolean {
 
 /** En qué sitio está el punto (x, z) del mundo: Madrid, Valencia o la montaña. */
 export function lugarEn(x: number, z: number): Lugar {
-  return enMadrid(x, z) ? 'madrid' : enParis(x, z) ? 'paris' : enLondres(x, z) ? 'londres' : enNuevaYork(x, z) ? 'nuevayork' : enRoma(x, z) ? 'roma' : enElCairo(x, z) ? 'elcairo' : enTokio(x, z) ? 'tokio' : enRio(x, z) ? 'rio' : enSidney(x, z) ? 'sidney' : enMarrakech(x, z) ? 'marrakech' : enMachuPicchu(x, z) ? 'machupicchu' : enValencia(x, z) ? 'valencia' : 'montana';
+  return enMadrid(x, z) ? 'madrid' : enParis(x, z) ? 'paris' : enLondres(x, z) ? 'londres' : enNuevaYork(x, z) ? 'nuevayork' : enRoma(x, z) ? 'roma' : enElCairo(x, z) ? 'elcairo' : enTokio(x, z) ? 'tokio' : enRio(x, z) ? 'rio' : enSidney(x, z) ? 'sidney' : enMarrakech(x, z) ? 'marrakech' : enMachuPicchu(x, z) ? 'machupicchu' : enRusia(x, z) ? 'rusia' : enValencia(x, z) ? 'valencia' : 'montana';
 }
 
 export function aLocalMadrid(x: number, z: number): { x: number; z: number } {

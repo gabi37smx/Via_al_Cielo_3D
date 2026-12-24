@@ -434,6 +434,8 @@ export const DURACION: Record<Sonido, number> = {
   mono: 0.8,
   llama: 1.05,
   escupitajo: 0.4,
+  zorro: 0.75,
+  brinco: 0.45,
   grulla: 1.05,
   tucan: 0.8,
   aullido: 2.4,
@@ -694,6 +696,19 @@ export function tocar(ctx: Contexto, destino: AudioNode, sonido: Sonido, t0: num
         tono(ctx, destino, { forma: 'triangle', desde: (420 - i * 25) * v, hasta: (380 - i * 25) * v, t0: t0 + d, dur: 0.09, vol: 0.2 * fuerza, ataque: 0.01 });
       }
       soplo(ctx, destino, { filtro: 'bandpass', desde: 1100 * v, hasta: 900 * v, q: 3, t0: t0 + 0.62, dur: 0.36, vol: 0.12 * fuerza, ataque: 0.02 });
+      break;
+    case 'zorro':
+      // Un zorro (decisión 146): tres ladridos cortos y roncos que suben («¡kek, kek, KEK!»), con su soplo de garganta.
+      for (const [d, f, vol] of [[0, 820, 0.18], [0.2, 900, 0.22], [0.42, 1050, 0.28]] as const) {
+        tono(ctx, destino, { forma: 'sawtooth', desde: f * v, hasta: f * 0.62 * v, t0: t0 + d, dur: 0.12, vol: vol * 0.5 * fuerza, ataque: 0.008 });
+        tono(ctx, destino, { forma: 'square', desde: f * 0.5 * v, hasta: f * 0.33 * v, t0: t0 + d, dur: 0.1, vol: vol * 0.3 * fuerza, ataque: 0.008 });
+        soplo(ctx, destino, { filtro: 'bandpass', desde: 2200 * v, hasta: 1400 * v, q: 2, t0: t0 + d, dur: 0.1, vol: 0.22 * fuerza, ataque: 0.005 });
+      }
+      break;
+    case 'brinco':
+      // El salto del zorro (decisión 146): el roce de las patas en la nieve y el silbido del aire al volar.
+      soplo(ctx, destino, { filtro: 'lowpass', desde: 900, hasta: 500, q: 0.7, t0, dur: 0.08, vol: 0.35 * fuerza, ataque: 0.004 });
+      soplo(ctx, destino, { filtro: 'bandpass', desde: 700, hasta: 2600, q: 1.2, t0: t0 + 0.06, dur: 0.34, vol: 0.3 * fuerza, ataque: 0.08 });
       break;
     case 'escupitajo':
       // El escupitajo de la llama (decisión 145): un «¡ptú!» (los labios y el soplo) y, al rato, el «chof» al caer.

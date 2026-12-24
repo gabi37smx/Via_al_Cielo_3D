@@ -349,6 +349,7 @@ export interface PortalesAbiertos {
   sidney?: boolean;
   marrakech?: boolean;
   machupicchu?: boolean;
+  rusia?: boolean;
 }
 
 /** Por dónde no se pasa: saca el punto (con los pies a `y`) de lo que choca y dice hacia dónde quedaba, o null. */

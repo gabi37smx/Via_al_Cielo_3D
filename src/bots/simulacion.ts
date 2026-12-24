@@ -21,7 +21,7 @@ import { grosorLadera, grosorPalau, grosorPuerta, grosorTorre } from '../reglas/
 import { INDICE_LADERA, alturaSueloLadera, alturaTechoLadera, conCrampones, generarLadera, limiteMundo, salidaLadera, type Ladera, type Limite } from '../reglas/ladera.ts';
 import { generarFragmentosLadera } from '../reglas/partida.ts';
 import { alturaSuelo, generarTramo, puntoDeSalida } from '../reglas/torre.ts';
-import { crearCerebro, siguienteObjetivoColiseo, siguienteObjetivoCorcovado, siguienteObjetivoKoutoubia, siguienteObjetivoOpera, siguienteObjetivoPagoda, siguienteObjetivoPiramide, siguienteObjetivoEiffel, siguienteObjetivoEmpire, siguienteObjetivoHuayna, siguienteObjetivoShard, siguienteObjetivoLadera, siguienteObjetivoPalau, siguienteObjetivoPuerta, type Cerebro } from './cerebro.ts';
+import { crearCerebro, siguienteObjetivoColiseo, siguienteObjetivoCorcovado, siguienteObjetivoKoutoubia, siguienteObjetivoOpera, siguienteObjetivoPagoda, siguienteObjetivoPiramide, siguienteObjetivoEiffel, siguienteObjetivoEmpire, siguienteObjetivoHuayna, siguienteObjetivoShard, siguienteObjetivoLadera, siguienteObjetivoPalau, siguienteObjetivoPuerta, siguienteObjetivoSanBasilio, type Cerebro } from './cerebro.ts';
 import { INDICE_PARIS, generarFragmentosEiffel, zCaraSaliente } from '../reglas/eiffel.ts';
 import { generarGallos } from '../reglas/gallos.ts';
 import { INDICE_LONDRES, aMundoLondres, generarFragmentosShard, zCaraSalienteShard } from '../reglas/londres.ts';
@@ -40,6 +40,8 @@ import { INDICE_MARRAKECH, aMundoMarrakech, generarFragmentosKoutoubia, zCaraSal
 import { generarMonos } from '../reglas/monos.ts';
 import { INDICE_MACHU_PICCHU, aMundoMachuPicchu, generarFragmentosHuayna, zCaraSalienteHuayna } from '../reglas/machuPicchu.ts';
 import { generarLlamas } from '../reglas/llamas.ts';
+import { INDICE_RUSIA, aMundoRusia, generarFragmentosSanBasilio, zCaraSalienteSanBasilio } from '../reglas/rusia.ts';
+import { generarZorros } from '../reglas/zorros.ts';
 import { INDICE_EL_CAIRO, aMundoElCairo, generarFragmentosPiramide, zCaraSalientePiramide } from '../reglas/elCairo.ts';
 import { generarCamellos } from '../reglas/camellos.ts';
 import { aMundoParis } from '../reglas/paris.ts';
@@ -108,6 +110,26 @@ interface Escenario {
 }
 
 function escenario(semilla: number, indice: number, murcielagos?: number): Escenario {
+  if (indice === INDICE_RUSIA) {
+    // San Basilio (Rusia): se sale de la plaza, delante de la catedral, con el mundo entero y sus zorros.
+    const m = crearMundo(semilla);
+    const t = m.sanBasilio;
+    const s = t.salientes[0]!;
+    return {
+      base: t.base,
+      rellano: t.rellano,
+      suelo: m.suelo,
+      limite: m.limite,
+      peligros: {
+        fragmentos: generarFragmentosSanBasilio(semilla, t, REGLAS.fragmentosPorTramo).map((f) => ({ ...f, ...aMundoRusia(f.x, f.z) })),
+        murcielagos: [],
+        zorros: murcielagos === 0 ? [] : generarZorros(semilla, t),
+      },
+      salida: aMundoRusia(s.u, zCaraSalienteSanBasilio(s) - 9),
+      cerebro: crearCerebro((es, apoyo) => siguienteObjetivoSanBasilio(es, t, apoyo)),
+      dureza: murcielagos === 0 ? undefined : crearDureza(m),
+    };
+  }
   if (indice === INDICE_MACHU_PICCHU) {
     // El Huayna Picchu (Machu Picchu): se sale de la plaza, delante del pico, con el mundo entero y sus llamas.
     const m = crearMundo(semilla);
