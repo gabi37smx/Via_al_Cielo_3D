@@ -33,6 +33,8 @@ import {
   BORDES_RUSIA,
   CAPILLAS_SAN_BASILIO,
   CASETA,
+  BANCO_RUSIA,
+  BANCOS_RUSIA,
   CASETAS,
   CENTRO_RUSIA,
   CUMBRE_RUSIA,
@@ -715,6 +717,21 @@ function crearArriba(): THREE.Group {
 
 /* ---------- La plaza ---------- */
 
+/** Los bancos (decisión 148): de listones de madera, con las patas de hierro; justo del tamaño de lo que choca. */
+function crearBancos(): THREE.Object3D {
+  const B = BANCO_RUSIA;
+  const madera: THREE.BufferGeometry[] = [];
+  const hierro: THREE.BufferGeometry[] = [];
+  for (const [x, z] of BANCOS_RUSIA) {
+    const s = Math.sign(x); // el respaldo, hacia fuera de la plaza
+    const deX = (a: number, b: number) => [x + Math.min(s * a, s * b), x + Math.max(s * a, s * b)] as const;
+    for (let k = 0; k < 3; k++) madera.push(caja(...deX(-B.mx + k * 0.2, -B.mx + k * 0.2 + 0.17), B.asiento - 0.06, B.asiento, z - B.mz, z + B.mz));
+    for (const y of [0.55, 0.77]) madera.push(caja(...deX(B.mx - B.grueso, B.mx - 0.04), y, y + 0.18, z - B.mz, z + B.mz));
+    for (const p of [-0.8, 0.8]) hierro.push(caja(...deX(-B.mx + 0.04, B.mx), 0, B.asiento - 0.06, z + p - 0.03, z + p + 0.03), caja(...deX(B.mx - 0.05, B.mx), 0, B.respaldo, z + p - 0.03, z + p + 0.03));
+  }
+  return conSombra(fundir([malla(0x8a5a34, ...madera), malla(0x26282c, ...hierro)]));
+}
+
 /** Las casetas del mercado de Navidad: de madera, roja o verde, con el tejado de nieve, el mostrador hacia el pasillo y una tira de lucecitas. */
 function crearCasetas(): THREE.Object3D[] {
   const C = CASETA;
@@ -1227,6 +1244,7 @@ export function crearRusia(t: SanBasilio, seCaen: ReadonlySet<number>): Escenari
     ...crearCapillas(ladrillo),
     ...crearCupulas(t.cupulas),
     ...crearCasetas(),
+    crearBancos(),
     ...crearAbeto(),
     ...crearPlaza(),
     ...crearKazan(),

@@ -262,6 +262,9 @@ export const PISTA_RUSIA = { x0: -42, x1: -18, z0: -180, z1: -150, valla: 1, gru
 export const FAROLAS_RUSIA: readonly (readonly [number, number])[] = [[-8, -170], [8, -170], [-8, -140], [8, -140], [-8, -110], [8, -110], [-8, -80], [8, -80], [-20, -36], [20, -36]];
 export const MUNECOS_NIEVE: readonly (readonly [number, number])[] = [[-38, -60], [38, -66], [-12, -200]];
 export const MUNECO = { r: 0.7, alto: 1.9 } as const;
+/** Los BANCOS (decisión 148), de cara al medio de la plaza: su centro; medio fondo, medio largo, lo alto del asiento y del respaldo (por detrás), y lo grueso de este. */
+export const BANCO_RUSIA = { mx: 0.35, mz: 1, asiento: 0.45, respaldo: 0.95, grueso: 0.12 } as const;
+export const BANCOS_RUSIA: readonly (readonly [number, number])[] = [[30, -72], [-30, -74], [22, -188]];
 
 /** ¿(x, z) está sobre el hielo de la pista? (marco de Rusia) */
 export function enPistaRusia(x: number, z: number): boolean {
@@ -278,6 +281,7 @@ export const OBSTACULOS_RUSIA: Obstaculos = (() => {
   const K = KAZAN;
   const P = PISTA_RUSIA;
   const medioZ = (P.z0 + P.z1) / 2;
+  const B = BANCO_RUSIA;
   const cajas: Caja[] = [
     cajaDeEsquinas(S.x0, S.x1, S.z0, S.z1, S.alto),
     ...CASETAS.map(([x, z]) => cajaDeEsquinas(x - C.mx, x + C.mx, z - C.mz, z + C.mz, C.alto, { pisable: true })),
@@ -292,6 +296,13 @@ export const OBSTACULOS_RUSIA: Obstaculos = (() => {
     cajaDeEsquinas(P.x0, P.x0 + P.grueso, P.z0, P.z1, P.valla),
     cajaDeEsquinas(P.x1 - P.grueso, P.x1, P.z0, medioZ - P.entrada / 2, P.valla),
     cajaDeEsquinas(P.x1 - P.grueso, P.x1, medioZ + P.entrada / 2, P.z1, P.valla),
+    ...BANCOS_RUSIA.flatMap(([x, z]) => {
+      const atras = x + Math.sign(x) * (B.mx - B.grueso / 2);
+      return [
+        cajaDeEsquinas(x - B.mx, x + B.mx, z - B.mz, z + B.mz, B.asiento, { pisable: true }),
+        cajaDeEsquinas(atras - B.grueso / 2, atras + B.grueso / 2, z - B.mz, z + B.mz, B.respaldo),
+      ];
+    }),
   ];
   const postes: Poste[] = [
     { x: ABETO.x, z: ABETO.z, r: ABETO.r, y1: ABETO.alto },
