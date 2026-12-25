@@ -27,6 +27,8 @@ import { aMundoMachuPicchu } from './machuPicchuMarco.ts';
 import { posicionLlama } from './llamas.ts';
 import { PORTAL_GRECIA } from './rusia.ts';
 import { aMundoRusia } from './rusiaMarco.ts';
+import { PORTAL_CHINA } from './grecia.ts';
+import { aMundoGrecia } from './greciaMarco.ts';
 import { posicionZorro } from './zorros.ts';
 import { posicionGato } from './gatos.ts';
 import type { Limite } from './ladera.ts';
@@ -97,6 +99,7 @@ const PORTALES: Readonly<Record<number, readonly [(x: number, z: number) => { x:
   13: [aMundoMarrakech, PORTAL_MACHU_PICCHU],
   14: [aMundoMachuPicchu, PORTAL_RUSIA],
   15: [aMundoRusia, PORTAL_GRECIA],
+  16: [aMundoGrecia, PORTAL_CHINA],
 };
 
 type Punto = { x: number; y: number; z: number };

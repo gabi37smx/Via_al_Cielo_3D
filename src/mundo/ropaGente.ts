@@ -117,4 +117,6 @@ export const ROPA: Readonly<Record<string, RopaGente>> = {
     },
   },
   rusia: ROPA_INVIERNO,
+  // Grecia: el verano de Atenas, de blanco y azul; y sombreros de paja.
+  grecia: deCalor(0.7, [0xf6f4ee, 0x2f6fc0, 0xf6f4ee, 0x7ab8e0, 0xe8dcc0, 0xd87a4a, 0x3f8a8a, 0xe8b84a], [0xe0c488, 0xf0e6cc, 0xc8a060]),
 };

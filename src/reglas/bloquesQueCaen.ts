@@ -40,6 +40,7 @@ export const DUREZA_BLOQUES: Readonly<Record<number, DurezaBloques>> = {
   13: { parte: 0.22, tiembla: 0.85 }, // Marrakech
   14: { parte: 0.24, tiembla: 0.7 }, // Machu Picchu
   15: { parte: 0.26, tiembla: 0.6 }, // Rusia
+  16: { parte: 0.28, tiembla: 0.52 }, // Grecia
 };
 
 /** Un bloque que se cae: su caja en el mundo. */

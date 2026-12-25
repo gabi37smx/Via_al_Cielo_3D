@@ -29,6 +29,7 @@ Lo que quedaba del plan de la sesión 11: jugar La Expedición con amigos, no so
 - **Rusia** (146), la pantalla 16: San Basilio una tarde de invierno nevando, la Plaza Roja con su mercado de Navidad, el Kremlin y los zorros, que saltan en arco (hay que apartarse). El tigre siberiano gigante trepa a saltos a tu lado. La Expedición pasa a 16 piezas, y el «¡Lo más alto!», a la cumbre, con el Portal hacia Grecia.
 - **La gente de las ciudades** (148), primero en Rusia: 52 personas por la Plaza Roja (colas, vendedores, familias, turistas, corrillos, gente sentada y de compras) que no estorban: se apartan de ti.
 - **La gente, en las otras 12 ciudades** (149): de 41 a 46 personas en cada una, vestidas como toca (paraguas en Londres, turbantes en El Cairo, ponchos en Machu Picchu…). Y se dibujan solo las monedas y los cofres de la ciudad en la que se está: 60 000 triángulos menos.
+- **Grecia** (150), la pantalla 17: Atenas una mañana azul, con Plaka y la Acrópolis (la roca, los Propileos, el Erecteión con las Cariátides y el Partenón por su andamio). Los búhos giran la cabeza y se lanzan en picado, y el Minotauro gigante trepa detrás de ti. Con su gente, los gyros de Eleni, la música de Gabi y el Portal hacia China.
 
 ## Comprobaciones
 
@@ -51,6 +52,7 @@ Lo que quedaba del plan de la sesión 11: jugar La Expedición con amigos, no so
 - [x] La Plaza Roja rehecha: 3 pruebas nuevas (900 en total: las capillas, el Mausoleo y Kazán, y la pista que resbala), `medir` (139 llamadas y 172 000 triángulos), `npm run build`, `captura` y fotos de la plaza desde nueve sitios.
 - [x] La gente de Rusia: 9 pruebas nuevas (909 en total: nadie atraviesa nada en 8 semillas, la cola siempre ocupada, se apartan de quien corre a 10 m/s), el lobo probador sin fallos, `medir` (143 llamadas y 205 000 triángulos), WebKit, `prueba-red -- --corta`, `npm run build` y fotos de cada grupo.
 - [x] La gente de las otras 12 ciudades: 53 pruebas nuevas (962 en total: en cada ciudad, con 3 torres, nadie atraviesa nada ni anda por donde se sube, y la cola del vendedor siempre está ocupada), `medir` en las 12, el lobo probador en Marrakech, `prueba-red -- --corta`, `npm run build` y fotos de cada ciudad.
+- [x] Grecia: 25 pruebas nuevas (987 en total: la subida, los pórticos, Plaka, las repisas, los búhos y su picado), 20 de 20 subidas simuladas, el lobo probador sin fallos en 762 partidas a lo loco, `medir` (118 llamadas y 230 000 triángulos), `sonidos`, `prueba-red` (las 17 etapas, con el viaje de Rusia a Grecia; Beto gana con 115), `npm run build` y fotos de la llegada, Plaka, la subida, la cumbre, los búhos, el Minotauro y Eleni.
 - [ ] `prueba-movil`: todo bien menos las texturas, 81,5 MB (el tope es 80). Ya pasaba en `main` antes de la gente; falta aligerarlas.
 - [ ] Jugarla con personas de verdad.
 
@@ -72,6 +74,7 @@ Lo que quedaba del plan de la sesión 11: jugar La Expedición con amigos, no so
 13. Al probarla: «tiene poco parecido la Plaza Roja y alrededores, ¿algún monumento más?». La IA propuso seis mejoras (San Basilio con sus capillas, el suelo de adoquines con nieve a trozos, el Mausoleo y la Nikólskaya, el GUM con su pista de patinaje, el museo con la Puerta de la Resurrección y Kazán, y el monumento con sus figuras) y Gabi: «sí a todo, hazlo en la misma PR».
 14. «Las pantallas se quedan muy vacías de gente, ¿no podríamos poner más gente por ahí que va de compras o de visita?» y «empieza por la gente en Rusia, en su propia PR, y deja Grecia para después».
 15. «Fusiona y borra y empieza con la gente de las otras ciudades»: las 12 que faltaban, sin la cueva, la grieta ni la montaña.
+16. «Vamos con Grecia, la pantalla 17, ¿qué vas a hacer en Grecia?» y «sí a todo, empieza Grecia con Atenas y el Minotauro, me gusta la idea»: la pantalla entera, en su propia rama.
 
 ## Qué falló y cómo se arregló
 
@@ -127,10 +130,16 @@ Lo que quedaba del plan de la sesión 11: jugar La Expedición con amigos, no so
 - **La caseta donde compraban estaba vacía**, y luego al vendedor se le veían los pies a través de la madera. Se vio en las fotos.
 - **Buscar por dónde anda la gente tardaba hasta 5 segundos** en Marrakech y Machu Picchu, y a veces faltaba alguien: probaba esquinas al azar. Se cambió por una búsqueda de caminos de verdad (A*).
 - **Marrakech, Sídney y Río se pasaban de los 300 000 triángulos** con la gente. Al medir por partes se vio que se dibujaban las monedas y los cofres de todas las ciudades a la vez.
+- **Los búhos no daban nunca** a los escaladores del ordenador: bastaba con no pararse. Se midió: se lanzaban unas 5 veces por subida y fallaban todas. Ahora te siguen en la primera parte del vuelo.
+- **El Sello seguía contando 16 piezas** con 17 pantallas: se habría completado sin la de Atenas. Lo vio una prueba.
+- **La Acrópolis parecía una torre de bloques** lisos, como la primera Plaza Roja, y la fachada estaba en sombra (el sol, puesto al revés). Se vio en las primeras fotos. Se pintaron columnas, puertas y ventanas en los muros, y la roca se ensanchó con la meseta de los lados.
+- **Las casas de Plaka enseñaban la espalda**: las fachadas miraban hacia dentro. Se vio en la misma foto.
+- **Dos empujones en Plaka y en la subida**: al caer en la repisa de un búho, o al saltar bajo la copa de un olivo, el juego te apartaba de golpe. Los encontró el lobo probador. Las repisas ahora se pisan, y del olivo choca solo el tronco.
+- **La prueba de los vendedores tardaba más de 2 minutos** con todas las pruebas a la vez: hay una ciudad más. Sola pasaba; se le dio más tiempo.
 
 ## Lo que queda
 
 - **Probarla con personas de verdad**, en casa y en la red de clase.
 - **La Fase 3 sigue**: hablar con el lobo (I15).
 - **Publicarlo en el servidor del centro** (`titan`).
-- **Grecia**, la pantalla 17: Atenas, la Acrópolis y el Minotauro, aprobada el 25-dic (su música, `rusia-grecia.mp3`, ya está puesta en Rusia). La de **China e India** (`china-india.mp3`) también está ya generada: se pondrá con China.
+- **China**, la pantalla 18, con `china-india.mp3`, que ya está generada (en la carpeta MUSICA).

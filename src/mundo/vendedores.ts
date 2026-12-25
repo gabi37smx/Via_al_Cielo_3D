@@ -38,6 +38,7 @@ const ESTILO: Record<Comida, { aspecto: Aspecto; look: Look; toldo: [string, str
   tajin: { aspecto: 'escaladora', look: { ropa: 'ropa-naranja', pantalones: 'pantalones-marron', cabeza: 'cabeza-negro' }, toldo: ['#c84838', '#f4dca4'], frente: 0x1f7a6a },
   picarones: { aspecto: 'escaladora', look: { ropa: 'ropa-rojo', pantalones: 'pantalones-negro', cabeza: 'cabeza-negro' }, toldo: ['#d0242c', '#ffffff'], frente: 0x8a4a2a },
   blinis: { aspecto: 'escaladora', look: { ropa: 'ropa-rojo', pantalones: 'pantalones-negro', cabeza: 'cabeza-blanco' }, toldo: ['#c8202c', '#f4e4b0'], frente: 0x1c3a7a },
+  gyros: { aspecto: 'escaladora', look: { ropa: 'ropa-blanco', pantalones: 'pantalones-azul', cabeza: 'cabeza-negro' }, toldo: ['#1f5fb8', '#ffffff'], frente: 0xf4f1ea },
   meatpie: { aspecto: 'escalador', look: { ropa: 'ropa-verde', pantalones: 'pantalones-marron', cabeza: 'cabeza-blanco' }, toldo: ['#f4c83a', '#1f7a4a'], frente: 0x1f6a44 },
 };
 
@@ -190,6 +191,18 @@ function comida(c: Comida): THREE.Group {
         poner(new THREE.SphereGeometry(0.04, 10, 6).scale(1, 0.55, 1), 0xfaf6ec, x - 0.02, 0.085, 0);
         poner(new THREE.SphereGeometry(0.025, 8, 5).scale(1, 0.5, 1), 0xb0102a, x + 0.04, 0.08, 0.03);
       }
+      break;
+    case 'gyros':
+      // Los gyros: la pita enrollada en su papel azul, con la carne dorada, el tomate, la cebolla y el tzatziki asomando; al lado, el espetón de carne que gira.
+      for (const x of [-0.42, -0.14]) {
+        plato(x);
+        poner(new THREE.CylinderGeometry(0.062, 0.035, 0.2, 12).rotateX(-1.15), 0xeed9a8, x, 0.07, 0.01);
+        poner(new THREE.CylinderGeometry(0.066, 0.038, 0.11, 12).rotateX(-1.15), 0x2f6fc0, x, 0.055, 0.05);
+        for (const [dx, dy, c] of [[-0.03, 0.015, 0x8a4a22], [0.028, 0.02, 0xa85c2a], [0, 0.04, 0xd8342c], [0.01, 0.0, 0xf8f6ee], [-0.02, 0.045, 0xb884b8]] as const) poner(new THREE.SphereGeometry(0.026, 8, 6), c, x + dx, 0.1 + dy, -0.095);
+      }
+      poner(new THREE.CylinderGeometry(0.15, 0.16, 0.03, 18), 0x9aa0a8, 0.36, 0.03, 0);
+      poner(new THREE.CylinderGeometry(0.014, 0.014, 0.52, 8), 0xc8ccd2, 0.36, 0.3, 0);
+      for (let i = 0; i < 6; i++) poner(new THREE.CylinderGeometry(0.075 + i * 0.011, 0.068 + i * 0.011, 0.058, 14), i % 2 ? 0x9a5428 : 0x7e3f1c, 0.36, 0.09 + i * 0.06, 0);
       break;
     case 'meatpie':
       // El pastelito redondo de carne, con su tapa dorada de borde rizado y un buen chorro de kétchup encima.

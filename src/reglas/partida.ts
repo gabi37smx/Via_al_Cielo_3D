@@ -234,7 +234,7 @@ export interface Partida {
 export type Jugada =
   | { tipo: 'fragmento'; id: number; enTramo: number }
   | { tipo: 'vidaExtra'; cantidad: number }
-  | { tipo: 'golpe'; danio: number; animal: 'murcielago' | 'aguila' | 'oso' | 'gallo' | 'cuervo' | 'rata' | 'gato' | 'camello' | 'canguro' | 'mono' | 'llama' | 'zorro' | 'grulla' | 'tucan' | EspecieGrande }
+  | { tipo: 'golpe'; danio: number; animal: 'murcielago' | 'aguila' | 'oso' | 'gallo' | 'cuervo' | 'rata' | 'gato' | 'camello' | 'canguro' | 'mono' | 'llama' | 'zorro' | 'buho' | 'grulla' | 'tucan' | EspecieGrande }
   | { tipo: 'caida'; metros: number; danio: number }
   | { tipo: 'rescateCaida'; metros: number }
   | { tipo: 'fin' };
@@ -338,11 +338,12 @@ function danar(p: Partida, danio: number) {
  * Un golpe de un animal que no sale de los peligros de la semilla (los osos
  * de Madrid, que persiguen: reglas/osos.ts; el animal grande de cada pantalla
  * desde El Cairo: reglas/animalGrande.ts; el escupitajo de las llamas:
- * reglas/llamas.ts; el salto de los zorros: reglas/zorros.ts). Como los demás: quita vida, da
+ * reglas/llamas.ts; el salto de los zorros: reglas/zorros.ts;
+ * el picado de los búhos: reglas/buhos.ts). Como los demás: quita vida, da
  * 1,5 s de invulnerabilidad y, si deja la vida a 0, se acaba. Con la
  * invulnerabilidad aún puesta, no hace nada.
  */
-export function golpeDeAnimal(p: Partida, danio: number, animal: 'oso' | 'llama' | 'zorro' | EspecieGrande): Jugada[] {
+export function golpeDeAnimal(p: Partida, danio: number, animal: 'oso' | 'llama' | 'zorro' | 'buho' | EspecieGrande): Jugada[] {
   if (p.terminada || p.invulnerable > 0) return [];
   danar(p, danio);
   p.invulnerable = REGLAS.invulnerabilidad;

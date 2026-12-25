@@ -45,6 +45,7 @@ import { ANDENES_MACHU_PICCHU, INDICE_MACHU_PICCHU } from '../src/reglas/machuPi
 import { LLAMAS } from '../src/reglas/llamas.ts';
 import { GALERIAS_RUSIA, INDICE_RUSIA } from '../src/reglas/rusia.ts';
 import { ZORROS } from '../src/reglas/zorros.ts';
+import { CUANTAS_REPISAS, INDICE_GRECIA } from '../src/reglas/grecia.ts';
 import { simularSubida } from '../src/bots/simulacion.ts';
 
 const torres = Number(process.argv[2]) || 20;
@@ -52,7 +53,7 @@ const tramo = Math.min(Math.max((Number(process.argv[4]) || 1) - 1, 0), ESCENARI
 const argMurcielagos = process.argv[3];
 // En la ladera, el número es de águilas (allí no hay murciélagos).
 const enLadera = tramo === INDICE_LADERA;
-const porDefecto = tramo === INDICE_RUSIA ? ZORROS.enLaPlaza + GALERIAS_RUSIA.length : tramo === INDICE_MACHU_PICCHU ? LLAMAS.enElCamino + LLAMAS.enLaPlaza + ANDENES_MACHU_PICCHU.length : tramo === INDICE_MARRAKECH ? MONOS.enLaPlaza + BALCONES_MARRAKECH.length : tramo === INDICE_SIDNEY ? CANGUROS.enElMuelle + MIRADORES_SIDNEY.length : enLadera ? AIRE.aguilas : tramo === INDICE_PALAU ? RAT_PENAT.cantidad : tramo === INDICE_PARIS ? GALLOS.cantidad : tramo === INDICE_LONDRES ? CUERVOS.cantidad : tramo === INDICE_NUEVA_YORK ? RATAS.enLaAvenida + 5 * RATAS.porTerraza : tramo === INDICE_ROMA ? GATOS.enLaPlaza + DESCANSOS_ROMA.length : tramo === INDICE_EL_CAIRO ? CAMELLOS.enElDesierto + TERRAZAS_EL_CAIRO.length : tramo === INDICE_TOKIO ? GRULLAS.cantidad : tramo === INDICE_RIO ? TUCANES.grupos : murcielagosDelTramo(tramo);
+const porDefecto = tramo === INDICE_GRECIA ? CUANTAS_REPISAS : tramo === INDICE_RUSIA ? ZORROS.enLaPlaza + GALERIAS_RUSIA.length : tramo === INDICE_MACHU_PICCHU ? LLAMAS.enElCamino + LLAMAS.enLaPlaza + ANDENES_MACHU_PICCHU.length : tramo === INDICE_MARRAKECH ? MONOS.enLaPlaza + BALCONES_MARRAKECH.length : tramo === INDICE_SIDNEY ? CANGUROS.enElMuelle + MIRADORES_SIDNEY.length : enLadera ? AIRE.aguilas : tramo === INDICE_PALAU ? RAT_PENAT.cantidad : tramo === INDICE_PARIS ? GALLOS.cantidad : tramo === INDICE_LONDRES ? CUERVOS.cantidad : tramo === INDICE_NUEVA_YORK ? RATAS.enLaAvenida + 5 * RATAS.porTerraza : tramo === INDICE_ROMA ? GATOS.enLaPlaza + DESCANSOS_ROMA.length : tramo === INDICE_EL_CAIRO ? CAMELLOS.enElDesierto + TERRAZAS_EL_CAIRO.length : tramo === INDICE_TOKIO ? GRULLAS.cantidad : tramo === INDICE_RIO ? TUCANES.grupos : murcielagosDelTramo(tramo);
 const murcielagos = argMurcielagos === undefined || argMurcielagos === '-' ? porDefecto : Number(argMurcielagos);
 
 const inicio = performance.now();
@@ -86,6 +87,8 @@ const peligro =
       ? `con ${murcielagos} cuervos`
     : tramo === INDICE_NUEVA_YORK
       ? murcielagos === 0 ? 'sin ratas' : `con ${murcielagos} ratas`
+    : tramo === INDICE_GRECIA
+      ? murcielagos === 0 ? 'sin búhos' : 'con sus búhos'
     : tramo === INDICE_RUSIA
       ? murcielagos === 0 ? 'sin zorros' : `con ${murcielagos} zorros`
     : tramo === INDICE_MACHU_PICCHU

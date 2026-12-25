@@ -15,6 +15,7 @@ import { CIMA_TOKIO, PARADAS_TOKIO, aLocalTokio, aMundoTokio, alturaEnParada as 
 import { CIMA_RIO, PARADAS_RIO, aLocalRio, aMundoRio, puntoEnParada as puntoEnParadaRio, zCaraSalienteCorcovado, type Corcovado } from '../reglas/rio.ts';
 import { CIMA_MACHU_PICCHU, PARADAS_MACHU_PICCHU, aLocalMachuPicchu, aMundoMachuPicchu, puntoEnParada as puntoEnParadaMachuPicchu, zCaraSalienteHuayna, type Huayna } from '../reglas/machuPicchu.ts';
 import { CIMA_RUSIA, PARADAS_RUSIA, aLocalRusia, aMundoRusia, puntoEnParada as puntoEnParadaRusia, zCaraSalienteSanBasilio, type SanBasilio } from '../reglas/rusia.ts';
+import { CIMA_GRECIA, PARADAS_GRECIA, aLocalGrecia, aMundoGrecia, puntoEnParada as puntoEnParadaGrecia, zCaraSalienteAcropolis, type Acropolis } from '../reglas/grecia.ts';
 import { CIMA_MARRAKECH, PARADAS_MARRAKECH, aLocalMarrakech, aMundoMarrakech, puntoEnParada as puntoEnParadaMarrakech, zCaraSalienteKoutoubia, type Koutoubia } from '../reglas/marrakech.ts';
 import { CIMA_SIDNEY, PARADAS_SIDNEY, aLocalSidney, aMundoSidney, puntoEnParada as puntoEnParadaSidney, zCaraSalienteOpera, type Opera } from '../reglas/sidney.ts';
 import { CIMA_EL_CAIRO, PARADAS_EL_CAIRO, aLocalElCairo, aMundoElCairo, puntoEnParada as puntoEnParadaElCairo, zCaraSalientePiramide, type Piramide } from '../reglas/elCairo.ts';
@@ -361,6 +362,21 @@ export function siguienteObjetivoSanBasilio(e: Escalador, t: SanBasilio, apoyo: 
     return { ...aMundoRusia(u, z), y: s.y };
   }
   return { ...aMundoRusia(Math.min(Math.max(yo.x, -6), 6), puntoEnParadaRusia(parada)), y: parada };
+}
+
+/** En la Acrópolis (decisión 150): igual, y al acabar cada trozo, su terraza o la cumbre (por el medio, lejos del frontón). */
+export function siguienteObjetivoAcropolis(e: Escalador, t: Acropolis, apoyo: number): Objetivo {
+  const yo = aLocalGrecia(e.x, e.z);
+  const s = t.salientes.find((x) => x.y > apoyo + 0.3);
+  const parada = PARADAS_GRECIA.find((y) => y > apoyo + 0.3) ?? CIMA_GRECIA;
+  if (s && s.y < parada) {
+    const zc = zCaraSalienteAcropolis(s);
+    const margen = Math.min(0.6, s.ancho / 2 - 0.1);
+    const u = Math.min(Math.max(yo.x, s.u - s.ancho / 2 + margen), s.u + s.ancho / 2 - margen);
+    const z = Math.min(Math.max(yo.z, zc - s.fondo + Math.min(0.6, s.fondo / 2 - 0.1)), zc - 0.4);
+    return { ...aMundoGrecia(u, z), y: s.y };
+  }
+  return { ...aMundoGrecia(Math.min(Math.max(yo.x, -9), 9), puntoEnParadaGrecia(parada)), y: parada };
 }
 
 /**
