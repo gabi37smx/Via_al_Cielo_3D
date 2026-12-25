@@ -3,8 +3,9 @@
  * oscuro que giran y flotan. Solo DIBUJA: dónde están y cuándo se cogen lo
  * decide reglas/monedas.ts.
  *
- * Las ~200 de la torre son UNA llamada de dibujo (InstancedMesh) y sin
- * sombra; las cogidas se esconden con escala 0.
+ * Las ~200 de la torre son UN InstancedMesh, sin sombra, y solo se dibujan
+ * las de la ciudad en la que se está (decisión 149): las cogidas y las de las
+ * demás ciudades, a kilómetros, ni se mandan.
  */
 import * as THREE from 'three';
 import type { Moneda } from '../reglas/monedas.ts';
@@ -14,6 +15,8 @@ const RADIO = 0.28;
 const GROSOR = 0.06;
 /** Cuánto suben y bajan flotando (m). */
 const VAIVEN = 0.1;
+/** Más lejos que esto (m, en x) son las de otra ciudad: hay 6 km de una a otra. */
+const DE_AQUI = 3000;
 
 /** El dibujo de la cara: un aro y una estrella en relieve, sobre dorado. */
 function texturaCara(): THREE.CanvasTexture {
@@ -53,38 +56,37 @@ export function crearMonedas(monedas: readonly Moneda[]) {
   malla.name = 'monedas';
   malla.count = monedas.length;
   malla.frustumCulled = false; // repartidas por toda la torre: la caja de la primera no vale
-  const indice = new Map(monedas.map((m, i) => [m.id, i]));
+  const todas = new Set(monedas.map((m) => m.id));
   const ocultas = new Set<number>();
   const m4 = new THREE.Matrix4();
   const giro = new THREE.Quaternion();
   const eje = new THREE.Vector3(0, 1, 0);
   const pos = new THREE.Vector3();
   const escala = new THREE.Vector3(1, 1, 1);
-  const cero = new THREE.Matrix4().makeScale(0, 0, 0);
 
   const grupo = new THREE.Group();
   grupo.name = 'monedas';
   grupo.add(malla);
 
-  function animar(tiempo: number) {
-    monedas.forEach((m, i) => {
-      if (ocultas.has(m.id)) {
-        malla.setMatrixAt(i, cero);
-        return;
-      }
+  /** `x`: dónde está la cámara, para dibujar solo las de esa ciudad. */
+  function animar(tiempo: number, x: number) {
+    let n = 0;
+    for (const m of monedas) {
+      if (Math.abs(m.x - x) > DE_AQUI || ocultas.has(m.id)) continue;
       giro.setFromAxisAngle(eje, tiempo * 2.4 + m.id * 0.7);
       pos.set(m.x, m.y + Math.sin(tiempo * 2 + m.id) * VAIVEN, m.z);
-      malla.setMatrixAt(i, m4.compose(pos, giro, escala));
-    });
+      malla.setMatrixAt(n++, m4.compose(pos, giro, escala));
+    }
+    malla.count = n;
     malla.instanceMatrix.needsUpdate = true;
   }
-  animar(0);
+  animar(0, 0);
 
   return {
     grupo,
     animar,
     ocultar(id: number) {
-      if (indice.has(id)) ocultas.add(id);
+      if (todas.has(id)) ocultas.add(id);
     },
     mostrarTodas() {
       ocultas.clear();

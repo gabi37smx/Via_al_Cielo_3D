@@ -120,10 +120,14 @@ export interface SitioGente {
   bancos: readonly Banco[];
   /** Dónde charlan los corrillos. */
   corrillos: readonly Punto[];
-  /** Donde compran: una cola en cada uno. Y, si la ciudad tiene vendedor, su puesto: en La Expedición, la primera cola va a él. */
+  /**
+   * Donde compran: una cola en cada uno. Y, si la ciudad tiene vendedor, su
+   * puesto: en La Expedición, la primera cola va a él (sin caseta, fuera de La
+   * Expedición, esos pasean).
+   */
   puestos: readonly PuestoGente[];
   vendedor?: PuestoGente;
-  /** Los que venden dentro de las casetas: dónde están, hacia dónde miran y lo subidos que están (m). */
+  /** Los que venden dentro de las casetas: dónde están, hacia dónde miran y lo subidos que están (m). Los de `alza` 0 están de pie en la calle y se apartan, como todos. */
   puesteros: readonly (Punto & { rumbo: number; alza: number })[];
   /** La parte de la gente que lleva gorro (0-1): en el frío, casi toda. */
   gorros: number;
@@ -151,11 +155,22 @@ export function crearLibre(s: Pick<SitioGente, 'entorno' | 'y' | 'zona'>): Libre
     if (visto[n] === 0) visto[n] = cabeAnimal(s.entorno, Z.x0 + (i + 0.5) * CELDA, Z.z0 + (k + 0.5) * CELDA, s.y, GENTE.cuerpo) ? 1 : -1;
     return visto[n] === 1;
   };
+  // ¿Libre con holgura (las 3 casillas de alrededor)? Entonces cabe cualquiera de hasta 1 m, sin mirar una a una.
+  const holgado = new Int8Array(nx * nz);
+  const HOLGURA = 3;
+  const holgada = (i: number, k: number) => {
+    const n = k * nx + i;
+    if (holgado[n] === 0) {
+      holgado[n] = 1;
+      for (let a = i - HOLGURA; a <= i + HOLGURA && holgado[n] === 1; a++) for (let b = k - HOLGURA; b <= k + HOLGURA; b++) if (!celda(a, b)) holgado[n] = -1;
+    }
+    return holgado[n] === 1;
+  };
   return (x, z, radio) => {
     const ci = Math.floor((x - Z.x0) / CELDA);
     const ck = Math.floor((z - Z.z0) / CELDA);
     if (!celda(ci, ck)) return false;
-    if (radio === undefined) return true;
+    if (radio === undefined || (radio <= 1 && holgada(ci, ck))) return true;
     // Todas las casillas que toca el círculo.
     const n = Math.ceil(radio / CELDA) + 1;
     for (let i = ci - n; i <= ci + n; i++) {
@@ -175,23 +190,116 @@ function rectaLibre(libre: Libre, a: Punto, b: Punto, radio: number): boolean {
   return true;
 }
 
-/** Por dónde ir de `a` a `b` sin tocar nada: recto o por un punto (o dos) de en medio; null si no se encuentra. */
-function camino(libre: Libre, azar: Azar, zona: SitioGente['zona'], a: Punto, b: Punto, radio: number): Punto[] | null {
+/** La red para buscar caminos: un punto por metro, mirado una sola vez para cada `libre` y cada radio. */
+const RED = 1;
+interface RedDePaso {
+  /** 0: sin mirar; 1: se pasa; −1: no. */
+  pasa: Int8Array;
+  /** Los trozos cerrados que ya se han encontrado (0: ninguno): de uno no se llega a los demás, y no hay que volver a buscarlo. */
+  trozo: Uint8Array;
+  trozos: number;
+}
+const redes = new WeakMap<Libre, Map<number, RedDePaso>>();
+
+/**
+ * Por dónde ir de `a` a `b` sin tocar nada: recto, si se puede; si no, el
+ * camino más corto por una red de puntos de metro en metro (A*), quitándole
+ * luego las vueltas que sobran. null si no hay paso. (Antes se probaban
+ * esquinas al azar: en una plaza bien, pero por las calles estrechas de
+ * Marrakech o Machu Picchu tardaba segundos y a veces no salía.)
+ */
+function camino(libre: Libre, zona: SitioGente['zona'], a: Punto, b: Punto, radio: number): Punto[] | null {
   if (rectaLibre(libre, a, b, radio)) return [a, b];
-  const alAzar = () => ({ x: entre(azar, zona.x0, zona.x1), z: entre(azar, zona.z0, zona.z1) });
-  let mejor: Punto[] | null = null;
-  let largo = Infinity;
-  for (let i = 0; i < 60; i++) {
-    const m = alAzar();
-    const d = Math.hypot(m.x - a.x, m.z - a.z) + Math.hypot(b.x - m.x, b.z - m.z);
-    if (d < largo && rectaLibre(libre, a, m, radio) && rectaLibre(libre, m, b, radio)) [mejor, largo] = [[a, m, b], d];
+  const nx = Math.floor((zona.x1 - zona.x0) / RED) + 1;
+  const nz = Math.floor((zona.z1 - zona.z0) / RED) + 1;
+  const deEsta = redes.get(libre) ?? new Map<number, RedDePaso>();
+  redes.set(libre, deEsta);
+  const red = deEsta.get(radio) ?? { pasa: new Int8Array(nx * nz), trozo: new Uint8Array(nx * nz), trozos: 0 };
+  deEsta.set(radio, red);
+  const punto = (n: number): Punto => ({ x: zona.x0 + (n % nx) * RED, z: zona.z0 + Math.floor(n / nx) * RED });
+  const pasa = (n: number) => {
+    if (red.pasa[n] === 0) {
+      const p = punto(n);
+      red.pasa[n] = libre(p.x, p.z, radio) ? 1 : -1;
+    }
+    return red.pasa[n] === 1;
+  };
+  /** Los puntos de la red a los que se llega recto desde `p` (los de alrededor). */
+  const cerca = (p: Punto) => {
+    const ci = Math.round((p.x - zona.x0) / RED);
+    const ck = Math.round((p.z - zona.z0) / RED);
+    const lista: number[] = [];
+    for (let k = Math.max(ck - 1, 0); k <= Math.min(ck + 1, nz - 1); k++) {
+      for (let i = Math.max(ci - 1, 0); i <= Math.min(ci + 1, nx - 1); i++) if (pasa(k * nx + i) && rectaLibre(libre, p, punto(k * nx + i), radio)) lista.push(k * nx + i);
+    }
+    return lista;
+  };
+  const salidas = cerca(a);
+  const metas = new Set(cerca(b));
+  // Sin sitio alrededor, o en trozos que ya se sabe que no se tocan.
+  if (![...metas].some((n) => salidas.some((q) => red.trozo[n] === red.trozo[q]))) return null;
+  const falta = (n: number) => {
+    const p = punto(n);
+    return Math.hypot(b.x - p.x, b.z - p.z);
+  };
+  const coste = new Map<number, number>();
+  const de = new Map<number, number>();
+  // Lo pendiente, por lo que promete medir (al metro): el primer montón que no esté vacío, el mejor.
+  const montones: number[][] = [];
+  const apuntar = (n: number, c: number, desde: number) => {
+    if (c >= (coste.get(n) ?? Infinity) - 1e-9) return;
+    coste.set(n, c);
+    de.set(n, desde);
+    (montones[Math.floor(c + falta(n))] ??= []).push(n);
+  };
+  for (const n of salidas) apuntar(n, Math.hypot(punto(n).x - a.x, punto(n).z - a.z), -1);
+  const hechos = new Set<number>();
+  let fin = -1;
+  for (let q = 0; q < montones.length && fin < 0; q++) {
+    for (let n = montones[q]?.pop(); n !== undefined; n = montones[q]!.pop()) {
+      if (hechos.has(n)) continue;
+      if (metas.has(n)) {
+        fin = n;
+        break;
+      }
+      hechos.add(n);
+      const i = n % nx;
+      const k = Math.floor(n / nx);
+      const c = coste.get(n)!;
+      for (let dk = -1; dk <= 1; dk++) {
+        for (let di = -1; di <= 1; di++) {
+          if ((di === 0 && dk === 0) || i + di < 0 || i + di >= nx || k + dk < 0 || k + dk >= nz) continue;
+          const m = n + dk * nx + di;
+          if (hechos.has(m) || !pasa(m)) continue;
+          // En diagonal, sin rozar la esquina.
+          if (di !== 0 && dk !== 0 && (!pasa(n + di) || !pasa(n + dk * nx))) continue;
+          apuntar(m, c + Math.hypot(di, dk) * RED, n);
+        }
+      }
+      // Lo que promete puede bajar un pelo por el redondeo: vuelve al montón que toque.
+      while (q > 0 && montones[q - 1]?.length) q--;
+    }
   }
-  for (let i = 0; !mejor && i < 60; i++) {
-    const m = alAzar();
-    const q = alAzar();
-    if (rectaLibre(libre, a, m, radio) && rectaLibre(libre, m, q, radio) && rectaLibre(libre, q, b, radio)) mejor = [a, m, q, b];
+  if (fin < 0) {
+    if (red.trozos < 255) {
+      red.trozos++;
+      for (const n of hechos) red.trozo[n] = red.trozos;
+    }
+    return null;
   }
-  return mejor;
+  const todos: Punto[] = [b];
+  for (let n = fin; n >= 0; n = de.get(n)!) todos.unshift(punto(n));
+  todos.unshift(a);
+  // De cada punto, al más lejano al que se llega recto.
+  const r: Punto[] = [a];
+  for (let i = 0; i < todos.length - 1; ) {
+    let k = todos.length - 1;
+    while (k > i + 1 && !rectaLibre(libre, todos[i]!, todos[k]!, radio)) k--;
+    if (k === i + 1 && !rectaLibre(libre, todos[i]!, todos[k]!, radio)) return null;
+    r.push(todos[k]!);
+    i = k;
+  }
+  return r;
 }
 
 /* ---------- Las rutas ---------- */
@@ -231,7 +339,7 @@ function rutaDeVisita(s: SitioGente, libre: Libre, azar: Azar, radio: number, v:
       const p = { x: q.x + entre(azar, -2.5, 2.5), z: q.z + entre(azar, -2.5, 2.5) };
       if (!libre(p.x, p.z, radio)) continue;
       const antes = sitios.at(-1);
-      if (antes && !camino(libre, azar, s.zona, antes.p, p, radio)) continue;
+      if (antes && !camino(libre, s.zona, antes.p, p, radio)) continue;
       sitios.push({ p, mira: q.mira });
       break;
     }
@@ -251,7 +359,7 @@ function rutaDeVisita(s: SitioGente, libre: Libre, azar: Azar, radio: number, v:
       if (!rectaLibre(libre, p, f, radio)) g = 'foto';
     }
     r.parar(p, rumbo, g === 'retrato' ? entre(azar, 11, 14) : entre(azar, 6, 11), g);
-    const c = camino(libre, azar, s.zona, p, sitios[(i + 1) % sitios.length]!.p, radio);
+    const c = camino(libre, s.zona, p, sitios[(i + 1) % sitios.length]!.p, radio);
     if (!c) return null;
     for (let k = 1; k < c.length; k++) r.andar(c[k - 1]!, c[k]!, v);
   }
@@ -378,7 +486,17 @@ export function generarGente(semilla: number, s: SitioGente, libre: Libre = crea
   };
   const solo = (gestos: readonly Gesto[], bolsa = false) => visita([persona({ bolsa })], bolsa ? 'paseo' : 'turistas', 0.35, ritmo(), 4, gestos);
 
-  cola(s.puestos[0], s.vendedor);
+  // Sin caseta en la ciudad: los que compran pasean y, en La Expedición, hacen cola en el puesto del vendedor.
+  const compradores = (vendedor: PuestoGente) => {
+    for (let i = 0; i < GENTE.cola.personas; i++) {
+      let ruta: Ruta | null = null;
+      for (let k = 0; !ruta && k < 6; k++) ruta = rutaDeVisita(s, paso, azar, 0.35, ritmo(), k < 5 ? 4 : 2, ['mira', 'senala']);
+      poner('cola', [persona()], ruta, { fase: i * GENTE.cola.turno, rutaPuesto: rutaDeCola(libre, azar, vendedor) });
+    }
+  };
+
+  if (!s.puestos[0] && s.vendedor) compradores(s.vendedor);
+  else cola(s.puestos[0], s.vendedor);
   for (const q of s.puesteros) {
     const r = crearRuta();
     r.parar(q, q.rumbo, 60, 'vende');
@@ -401,6 +519,12 @@ export function generarGente(semilla: number, s: SitioGente, libre: Libre = crea
   solo(['mira', 'mapa'], true);
   pareja();
   corrillo(s.corrillos[2], 3);
+  // Donde no hay segunda caseta, más visitantes: que no se quede vacío.
+  if (!s.puestos[1]) {
+    familia(1);
+    pareja();
+    solo(['mapa', 'foto', 'senala']);
+  }
   return grupos;
 }
 
@@ -499,6 +623,8 @@ export function hayFlash(p: PosePersona): boolean {
 export interface Estorbo extends Punto {
   vx: number;
   vz: number;
+  /** Lo que ocupa de más que una persona (m): de un camello hay que apartarse más. Sin él, 0. */
+  gordo?: number;
 }
 export interface EnLaMultitud {
   grupo: Grupo;
@@ -531,7 +657,8 @@ export function pasoMultitud(m: readonly EnLaMultitud[], tiempo: number, dt: num
       let ax = x - (o.x + o.vx * t);
       let az = z - (o.z + o.vz * t);
       const d = Math.hypot(ax, az);
-      if (d >= A.deTi) continue;
+      const deTi = A.deTi + (o.gordo ?? 0);
+      if (d >= deTi) continue;
       if (d < 0.1) {
         // De frente: a un lado (siempre el mismo para cada uno).
         const v = Math.sqrt(v2) || 1;
@@ -539,7 +666,7 @@ export function pasoMultitud(m: readonly EnLaMultitud[], tiempo: number, dt: num
         [ax, az] = v2 > 0.25 ? [(-o.vz / v) * s, (o.vx / v) * s] : [s, 0];
       }
       const l = Math.hypot(ax, az) || 1;
-      const f = A.rapidez * Math.min((A.deTi - d) / 0.3, 1);
+      const f = A.rapidez * Math.min((deTi - d) / 0.3, 1);
       mx += (ax / l) * f;
       mz += (az / l) * f;
     }
@@ -567,7 +694,7 @@ export function pasoMultitud(m: readonly EnLaMultitud[], tiempo: number, dt: num
       const v = Math.min(A.vuelve, lejos / Math.max(dt, 1e-3));
       const hx = (-e.dx / lejos) * v;
       const hz = (-e.dz / lejos) * v;
-      if (estorbos.every((o) => Math.hypot(x + hx * dt - o.x, z + hz * dt - o.z) > A.deTi + 0.1)) [mx, mz] = [mx + hx, mz + hz];
+      if (estorbos.every((o) => Math.hypot(x + hx * dt - o.x, z + hz * dt - o.z) > A.deTi + (o.gordo ?? 0) + 0.1)) [mx, mz] = [mx + hx, mz + hz];
     }
     const mover = (qx: number, qz: number) => {
       const nx = x + qx * dt;
@@ -587,10 +714,11 @@ export function pasoMultitud(m: readonly EnLaMultitud[], tiempo: number, dt: num
         const ax = base.x + e.dx - o.x;
         const az = base.z + e.dz - o.z;
         const d = Math.hypot(ax, az);
-        if (d >= A.minimo) continue;
+        const minimo = A.minimo + (o.gordo ?? 0);
+        if (d >= minimo) continue;
         const [ux, uz] = d < 0.02 ? [1, 0] : [ax / d, az / d];
-        const nx = o.x + ux * A.minimo;
-        const nz = o.z + uz * A.minimo;
+        const nx = o.x + ux * minimo;
+        const nz = o.z + uz * minimo;
         if (libre(nx, nz)) [e.dx, e.dz] = [nx - base.x, nz - base.z];
       }
     }
