@@ -1,6 +1,6 @@
 # Sesión 12 · La Expedición en grupo
 
-> Empezada el 19-dic-2026 · abierta · etiquetas `v1.5.0`, `v1.6.0`, `v1.7.0`, `v1.8.0` y `v1.9.0` · PR #115 a #129 · decisiones 135 a 145
+> Empezada el 19-dic-2026 · abierta · etiquetas `v1.5.0`, `v1.6.0`, `v1.7.0`, `v1.8.0`, `v1.9.0` y `v1.10.0` · PR #115 a #135 · decisiones 135 a 150
 
 Lo que quedaba del plan de la sesión 11: jugar La Expedición con amigos, no solo en solitario.
 
@@ -30,6 +30,7 @@ Lo que quedaba del plan de la sesión 11: jugar La Expedición con amigos, no so
 - **La gente de las ciudades** (148), primero en Rusia: 52 personas por la Plaza Roja (colas, vendedores, familias, turistas, corrillos, gente sentada y de compras) que no estorban: se apartan de ti.
 - **La gente, en las otras 12 ciudades** (149): de 41 a 46 personas en cada una, vestidas como toca (paraguas en Londres, turbantes en El Cairo, ponchos en Machu Picchu…). Y se dibujan solo las monedas y los cofres de la ciudad en la que se está: 60 000 triángulos menos.
 - **Grecia** (150), la pantalla 17: Atenas una mañana azul, con Plaka y la Acrópolis (la roca, los Propileos, el Erecteión con las Cariátides y el Partenón por su andamio). Los búhos giran la cabeza y se lanzan en picado, y el Minotauro gigante trepa detrás de ti. Con su gente, los gyros de Eleni, la música de Gabi y el Portal hacia China.
+- **Versión 1.10.0** (25-dic): lleva Rusia, la gente de las ciudades y Grecia.
 
 ## Comprobaciones
 
@@ -52,7 +53,8 @@ Lo que quedaba del plan de la sesión 11: jugar La Expedición con amigos, no so
 - [x] La Plaza Roja rehecha: 3 pruebas nuevas (900 en total: las capillas, el Mausoleo y Kazán, y la pista que resbala), `medir` (139 llamadas y 172 000 triángulos), `npm run build`, `captura` y fotos de la plaza desde nueve sitios.
 - [x] La gente de Rusia: 9 pruebas nuevas (909 en total: nadie atraviesa nada en 8 semillas, la cola siempre ocupada, se apartan de quien corre a 10 m/s), el lobo probador sin fallos, `medir` (143 llamadas y 205 000 triángulos), WebKit, `prueba-red -- --corta`, `npm run build` y fotos de cada grupo.
 - [x] La gente de las otras 12 ciudades: 53 pruebas nuevas (962 en total: en cada ciudad, con 3 torres, nadie atraviesa nada ni anda por donde se sube, y la cola del vendedor siempre está ocupada), `medir` en las 12, el lobo probador en Marrakech, `prueba-red -- --corta`, `npm run build` y fotos de cada ciudad.
-- [x] Grecia: 25 pruebas nuevas (987 en total: la subida, los pórticos, Plaka, las repisas, los búhos y su picado), 20 de 20 subidas simuladas, el lobo probador sin fallos en 762 partidas a lo loco, `medir` (118 llamadas y 230 000 triángulos), `sonidos`, `prueba-red` (las 17 etapas, con el viaje de Rusia a Grecia; Beto gana con 115), `npm run build` y fotos de la llegada, Plaka, la subida, la cumbre, los búhos, el Minotauro y Eleni.
+- [x] Grecia: 25 pruebas nuevas (987 en total: la subida, los pórticos, Plaka, las repisas, los búhos y su picado), 20 de 20 subidas simuladas, el lobo probador sin fallos en 762 partidas a lo loco, `medir` (118 llamadas y 230 000 triángulos), `sonidos`, `prueba-red` (las 17 etapas, con el viaje de Rusia a Grecia; Beto gana con 115), `npm run build` y fotos de la llegada, Plaka, la subida, la cumbre, los búhos, el Minotauro y Eleni. Con la 1.10.0, también `prueba-instalable -- --exe`, `prueba-red -- --corta` y `prueba-grupo`.
+- [ ] `prueba-movil` con la 1.10.0: todo bien menos las **texturas**, 91,3 MB (el tope, 80; antes de Grecia ya eran 81,5). Hay que aligerarlas.
 - [ ] `prueba-movil`: todo bien menos las texturas, 81,5 MB (el tope es 80). Ya pasaba en `main` antes de la gente; falta aligerarlas.
 - [ ] Jugarla con personas de verdad.
 
