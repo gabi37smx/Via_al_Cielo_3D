@@ -178,9 +178,9 @@ import {
 } from './reglas/machuPicchu.ts';
 import { crearRusia } from './mundo/rusia.ts';
 import { crearZorros } from './mundo/zorros.ts';
-import { ROPA_INVIERNO, crearGente } from './mundo/gente.ts';
-import { sitioGenteRusia } from './reglas/genteRusia.ts';
-import { CENTRO_RUSIA } from './reglas/rusiaMarco.ts';
+import { crearGente } from './mundo/gente.ts';
+import { ROPA, ROPA_INVIERNO } from './mundo/ropaGente.ts';
+import { centroGente, sitioGente } from './reglas/genteCiudades.ts';
 import type { Estorbo } from './reglas/gente.ts';
 import { ZORROS, crearSalto, maneraZorro, pasoSalto, posicionZorro, reiniciarSalto, zorroCerca } from './reglas/zorros.ts';
 import {
@@ -657,26 +657,41 @@ function animalesAcecho(t: number): AnimalAcecho[] {
   }
   return lista;
 }
-/** Dónde estaba cada uno (los demás, el lobo y los zorros) y cuándo, para saber hacia dónde va. */
+/** Dónde estaba cada uno (los demás, el lobo y los animales) y cuándo, para saber hacia dónde va. */
 const estorbosAntes = new Map<string, { x: number; z: number; t: number }>();
-/** De quién se aparta la gente de la ciudad (decisión 148), en el mundo: de ti, de los demás escaladores, del lobo y de los zorros. */
+/** De quién se aparta la gente de la ciudad (decisión 148), en el mundo: de ti, de los demás escaladores, del lobo y de los animales del suelo. */
 function deQuienSeApartan(segundos: number): (Estorbo & { y: number })[] {
   const e = jugador.escalador;
-  const lista = jugador.reaparecerEn > 0 ? [] : [{ x: pintado.x, y: pintado.y, z: pintado.z, vx: e.vx, vz: e.vz }];
+  const lista: (Estorbo & { y: number })[] = jugador.reaparecerEn > 0 ? [] : [{ x: pintado.x, y: pintado.y, z: pintado.z, vx: e.vx, vz: e.vz }];
   const ahora = performance.now() / 1000;
-  const meter = (id: string, x: number, y: number, z: number) => {
+  const meter = (id: string, x: number, y: number, z: number, gordo = 0) => {
     const antes = estorbosAntes.get(id);
     const dt = antes ? ahora - antes.t : 0;
     const v = antes && dt > 0.001 ? { vx: (x - antes.x) / dt, vz: (z - antes.z) / dt } : { vx: 0, vz: 0 };
     estorbosAntes.set(id, { x, z, t: ahora });
     // Un salto muy grande es que ha aparecido ahí: no viene corriendo.
-    lista.push({ x, y, z, ...(Math.hypot(v.vx, v.vz) < 20 ? v : { vx: 0, vz: 0 }) });
+    lista.push({ x, y, z, gordo, ...(Math.hypot(v.vx, v.vz) < 20 ? v : { vx: 0, vz: 0 }) });
   };
   for (const r of rivales.cuerpos()) meter(r.id, r.donde.x, r.donde.y, r.donde.z);
   if (conLobo()) meter('lobo', companero.cuerpo.x, companero.cuerpo.y, companero.cuerpo.z);
-  for (const c of peligros.zorros) {
-    const p = conDesvio(posicionZorro(c, segundos), acecho.desvios.get(c.id));
-    meter(`zorro${c.id}`, p.x, c.y, p.z);
+  // Los animales que andan por el suelo de esta ciudad (los de las demás están a kilómetros), con su desvío si persiguen a alguien.
+  const animal = (id: number, p: { x: number; y: number; z: number; rumbo: number }, gordo: number) => {
+    if (Math.abs(p.x - e.x) > 1000 || Math.abs(p.y - e.y) > 100) return;
+    const q = conDesvio(p, acecho.desvios.get(id));
+    meter(`animal${id}`, q.x, p.y, q.z, gordo);
+  };
+  for (const c of peligros.ratas) animal(c.id, posicionRata(c, segundos), 0);
+  for (const c of peligros.gatos) animal(c.id, posicionGato(c, segundos), 0);
+  for (const c of peligros.camellos) animal(c.id, posicionCamello(c, segundos), 0.9);
+  for (const c of peligros.canguros) animal(c.id, posicionCanguro(c, segundos), 0.3);
+  for (const c of peligros.monos) animal(c.id, posicionMono(c, segundos), 0);
+  for (const c of peligros.llamas) animal(c.id, posicionLlama(c, segundos), 0.4);
+  for (const c of peligros.zorros) animal(c.id, posicionZorro(c, segundos), 0);
+  if (enMadrid(e.x, e.z)) {
+    for (const o of manada.osos) {
+      const w = aMundoMadrid(o.x, o.z);
+      meter(`oso${o.id}`, w.x, SUELO_MADRID, w.z, 0.4);
+    }
   }
   return lista;
 }
@@ -973,16 +988,22 @@ const llamas = crearLlamas(peligros.llamas);
 const rusia = crearRusia(reglasMundo.sanBasilio, seCaenEn(INDICE_RUSIA));
 const zorros = crearZorros(peligros.zorros);
 const nieveMoscu = crearNieveMoscu();
-// La gente de la Plaza Roja (decisión 148): en todos los modos; no quitan vida ni estorban. Buscar por dónde
-// anda cada uno cuesta un cuarto de segundo: se hace al llegar (mientras se cruza el Portal), no al cargar el juego.
-let genteRusia: ReturnType<typeof crearGente> | null = null;
+// La gente de las ciudades (decisiones 148 y 149): en todos los modos; no quitan vida ni estorban. Buscar por dónde
+// anda cada uno cuesta de una a seis décimas: se hace al llegar (mientras se cruza el Portal), no al cargar el juego.
+const genteDe = new Map<string, ReturnType<typeof crearGente>>();
+/** La que se ve ahora (en la montaña, nadie). */
+let gente: ReturnType<typeof crearGente> | null = null;
 function verGente(lugar: LugarVisible) {
-  if (lugar === 'rusia' && !genteRusia) {
-    genteRusia = crearGente(semilla, sitioGenteRusia(reglasMundo.sanBasilio), CENTRO_RUSIA, ROPA_INVIERNO);
-    genteRusia.cantidad(PERFILES[nivelGrafico].gente);
-    mundo.escena.add(genteRusia.grupo);
+  const donde = lugar === 'palau' ? 'valencia' : lugar;
+  const sitio = genteDe.has(donde) ? null : sitioGente(donde, reglasMundo);
+  if (sitio) {
+    const nueva = crearGente(semilla, sitio, centroGente(donde)!, ROPA[donde] ?? ROPA_INVIERNO);
+    nueva.cantidad(PERFILES[nivelGrafico].gente);
+    mundo.escena.add(nueva.grupo);
+    genteDe.set(donde, nueva);
   }
-  if (genteRusia) genteRusia.grupo.visible = lugar === 'rusia';
+  gente = genteDe.get(donde) ?? null;
+  for (const g of genteDe.values()) g.grupo.visible = g === gente;
 }
 // Los bloques que se caen y el animal grande de esas pantallas (decisión 141).
 const bloquesVista = crearBloquesQueCaen(reglasMundo.dificil.bloques);
@@ -1046,7 +1067,7 @@ function aplicarNivelGrafico(nivel: Nivel) {
   azahar.cantidad(p.particulas);
   nieveMoscu.cantidad(p.particulas);
   murcielagos.calidad(p);
-  genteRusia?.cantidad(p.gente);
+  for (const g of genteDe.values()) g.cantidad(p.gente);
   // En el ordenador, los monumentos se ven también en Baja (decisión 129): son pocas llamadas, y arriba del todo es lo que se mira.
   for (const v of vistasLejanas) v.visible = p.vistasLejanas || !tactil;
 }
@@ -3924,8 +3945,8 @@ const bucle = crearBucle({
 
     const segundos = partida.tiempo + alfa * (1 / 60);
     fragmentos.animar(segundos);
-    monedas.animar(segundos);
-    cofres.animar(segundos);
+    monedas.animar(segundos, mundo.camara.position.x);
+    cofres.animar(segundos, mundo.camara.position.x);
     if (pieza) piezaVista.animar(segundos, Math.hypot(pieza.x - jugador.escalador.x, pieza.z - jugador.escalador.z, pieza.y - jugador.escalador.y));
     murcielagos.actualizar(segundos, mundo.camara.position, espantadas);
     // Las águilas, solo por fuera (en la cueva no se ven y no gastan; en Valencia no hay).
@@ -3942,7 +3963,7 @@ const bucle = crearBucle({
     if (monos.grupo.visible) monos.actualizar(segundos, acecho.desvios);
     if (llamas.grupo.visible) llamas.actualizar(segundos, acecho.desvios, escupitajo);
     if (zorros.grupo.visible) zorros.actualizar(segundos, acecho.desvios, salto);
-    if (genteRusia?.grupo.visible) genteRusia.actualizar(segundos, dtReal, mundo.camara.position.y, deQuienSeApartan(segundos), vendedor !== null);
+    gente?.actualizar(segundos, dtReal, mundo.camara.position.y, deQuienSeApartan(segundos), vendedor !== null);
     bloquesVista.actualizar(dtReal, performance.now() / 1000, pantallaConBloques(lugar), dureza.bloques);
     grandeVista.actualizar(dtReal, performance.now() / 1000, dureza.grande, pintado);
     const ventaja = ventajaGrande(dureza.grande);
@@ -4073,9 +4094,9 @@ if (import.meta.env.DEV) Object.assign(window, {
     get poderesLobo() {
       return { ...poderes(), comido: loboComido(), falta: recargaLobo, quedanRescates: jugador.partida.rescatesCaida ?? 0 };
     },
-    /** La gente de la Plaza Roja (decisión 148): quién es cada uno, dónde está y qué hace. */
+    /** La gente de la ciudad donde se está (decisión 148): quién es cada uno, dónde está y qué hace. */
     get gente() {
-      return genteRusia?.multitud ?? [];
+      return gente?.multitud ?? [];
     },
     /** El vendedor de esta ciudad (decisión 114): dónde está y qué vende. */
     get vendedor() {

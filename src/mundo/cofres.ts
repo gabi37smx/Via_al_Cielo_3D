@@ -5,7 +5,8 @@
  * dice reglas/cofres.ts.
  *
  * Todos los de la torre son tres llamadas de dibujo: los cofres, los montones
- * de monedas (los cogidos, con escala 0) y los resplandores. Nada sobresale de
+ * de monedas (los cogidos, sin él) y los resplandores; y solo se dibujan los de
+ * la ciudad en la que se está (decisión 149). Nada sobresale de
  * lo que choca (cajasDeCofre, decisión 126).
  */
 import * as THREE from 'three';
@@ -29,6 +30,10 @@ function pintar(g: THREE.BufferGeometry, color: number): THREE.BufferGeometry {
   g.setAttribute('color', new THREE.Float32BufferAttribute(Array.from({ length: n }, () => [c.r, c.g, c.b]).flat(), 3));
   return g;
 }
+
+/** De una ciudad a la siguiente hay 6 km (en x): los que están a más de la mitad son de otra. */
+const ENTRE_CIUDADES = 6000;
+const DE_AQUI = ENTRE_CIUDADES / 2;
 
 const MADERA = 0x8a5730;
 const OSCURA = 0x4a2c16;
@@ -109,20 +114,24 @@ export function crearCofres(cofres: readonly CofreDeMonedas[]) {
     m.frustumCulled = false; // repartidos por toda la torre
     grupo.add(m);
   }
-  maderas.count = oro.count = n;
 
   const matrices = cofres.map((c) => new THREE.Matrix4().makeRotationY(c.giro).setPosition(c.x, c.y, c.z));
-  matrices.forEach((m, i) => maderas.setMatrixAt(i, m));
-  const nada = new THREE.Matrix4().makeScale(0, 0, 0);
   const altura = puntos.getAttribute('position') as THREE.BufferAttribute;
 
   /** Los que están en `cogidos`, vacíos y sin luz. */
+  let vacios: ReadonlySet<number> = new Set();
+  let aqui = 0;
   function pintar(cogidos: ReadonlySet<number>) {
+    vacios = cogidos;
+    maderas.count = oro.count = 0;
     cofres.forEach((c, i) => {
       const vacio = cogidos.has(c.id);
-      oro.setMatrixAt(i, vacio ? nada : matrices[i]!);
       altura.setY(i, vacio ? -1e5 : c.y + 0.75);
+      if (Math.abs(c.x - aqui) > DE_AQUI) return;
+      maderas.setMatrixAt(maderas.count++, matrices[i]!);
+      if (!vacio) oro.setMatrixAt(oro.count++, matrices[i]!);
     });
+    maderas.instanceMatrix.needsUpdate = true;
     oro.instanceMatrix.needsUpdate = true;
     altura.needsUpdate = true;
   }
@@ -131,7 +140,12 @@ export function crearCofres(cofres: readonly CofreDeMonedas[]) {
   return {
     grupo,
     pintar,
-    animar(tiempo: number) {
+    /** `x`: dónde está la cámara; al cambiar de ciudad, se dibujan los de la nueva. */
+    animar(tiempo: number, x: number) {
+      if (Math.abs(x - aqui) > DE_AQUI) {
+        aqui = Math.round(x / ENTRE_CIUDADES) * ENTRE_CIUDADES;
+        pintar(vacios);
+      }
       pintaBrillo.opacity = 0.75 + 0.2 * Math.sin(tiempo * 2.6);
     },
   };
