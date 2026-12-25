@@ -27,6 +27,7 @@ Lo que quedaba del plan de la sesión 11: jugar La Expedición con amigos, no so
 - **Versión 1.9.0** (21-dic): lleva Marrakech, Machu Picchu y los piolets en la C.
 - **La dificultad de la 19 a la 30** (147), decidida: una cosa nueva cada dos pantallas, que se queda en las siguientes (viento, rocas que caen, niebla, plataformas que se mueven) y, en el Everest, todo y el oxígeno. Los bloques y el animal gigante siguen.
 - **Rusia** (146), la pantalla 16: San Basilio una tarde de invierno nevando, la Plaza Roja con su mercado de Navidad, el Kremlin y los zorros, que saltan en arco (hay que apartarse). El tigre siberiano gigante trepa a saltos a tu lado. La Expedición pasa a 16 piezas, y el «¡Lo más alto!», a la cumbre, con el Portal hacia Grecia.
+- **La gente de las ciudades** (148), primero en Rusia: 52 personas por la Plaza Roja (colas, vendedores, familias, turistas, corrillos, gente sentada y de compras) que no estorban: se apartan de ti. Si gusta, luego en las demás ciudades.
 
 ## Comprobaciones
 
@@ -47,6 +48,8 @@ Lo que quedaba del plan de la sesión 11: jugar La Expedición con amigos, no so
 - [x] Machu Picchu: 22 pruebas nuevas (873 en total), 20 de 20 subidas simuladas, el lobo probador sin fallos en 564 partidas a lo loco, `medir` (127 llamadas y 163 000 triángulos), `sonidos`, `prueba-red` (las 15 etapas, con el viaje de Marrakech a Machu Picchu; Beto gana con 101), `prueba-movil`, `prueba-grupo` (a la segunda: la primera vez volvió a fallar el corte de Beto, esta vez porque a Ana también le constaba sin conexión), `npm run build`, `captura` y fotos de la llegada, la plaza, las llamas, el cóndor, la vendedora, el viaje y el final. Con la 1.9.0, también `prueba-instalable -- --exe` y `prueba-red -- --corta`.
 - [x] Rusia: 24 pruebas nuevas (897 en total: las de San Basilio, su plaza, los zorros y su salto), 20 de 20 subidas simuladas, el lobo probador sin fallos en 558 partidas a lo loco, `medir` (160 llamadas y 166 000 triángulos), `sonidos`, `prueba-red` (las 16 etapas, con el viaje de Machu Picchu a Rusia; Beto gana con 109), `npm run build`, `captura` y fotos de la llegada, la subida con el tigre y la cumbre con el Portal hacia Grecia.
 - [x] La Plaza Roja rehecha: 3 pruebas nuevas (900 en total: las capillas, el Mausoleo y Kazán, y la pista que resbala), `medir` (139 llamadas y 172 000 triángulos), `npm run build`, `captura` y fotos de la plaza desde nueve sitios.
+- [x] La gente de Rusia: 9 pruebas nuevas (909 en total: nadie atraviesa nada en 8 semillas, la cola siempre ocupada, se apartan de quien corre a 10 m/s), el lobo probador sin fallos, `medir` (143 llamadas y 205 000 triángulos), WebKit, `prueba-red -- --corta`, `npm run build` y fotos de cada grupo.
+- [ ] `prueba-movil`: todo bien menos las texturas, 81,5 MB (el tope es 80). Ya pasaba en `main` antes de la gente; falta aligerarlas.
 - [ ] Jugarla con personas de verdad.
 
 ## Qué se le pidió a la IA
@@ -65,6 +68,7 @@ Lo que quedaba del plan de la sesión 11: jugar La Expedición con amigos, no so
 
 12. «El final con oxígeno en el Everest y viento hasta Hawái… vamos aplicando cada opción cada dos pantallas, y al final lo tendrán todas» y «sí a todo, que sigan los bloques, empieza con Rusia»: la dificultad de la 19 a la 30 y la pantalla 16, con San Basilio, los zorros que saltan, el tigre siberiano, los blinis y las vistas de Moscú sin repetir las de otras ciudades. Con la música, «usa la de Machu Picchu de momento».
 13. Al probarla: «tiene poco parecido la Plaza Roja y alrededores, ¿algún monumento más?». La IA propuso seis mejoras (San Basilio con sus capillas, el suelo de adoquines con nieve a trozos, el Mausoleo y la Nikólskaya, el GUM con su pista de patinaje, el museo con la Puerta de la Resurrección y Kazán, y el monumento con sus figuras) y Gabi: «sí a todo, hazlo en la misma PR».
+14. «Las pantallas se quedan muy vacías de gente, ¿no podríamos poner más gente por ahí que va de compras o de visita?» y «empieza por la gente en Rusia, en su propia PR, y deja Grecia para después».
 
 ## Qué falló y cómo se arregló
 
@@ -114,11 +118,15 @@ Lo que quedaba del plan de la sesión 11: jugar La Expedición con amigos, no so
 - **Los cristales del GUM salían negros** y la fachada, naranja. Se vio en la captura; se aclararon.
 - **Una vendedora con una ropa que no existe** (`ropa-azul`): la comprobación de tipos lo vio; lleva la roja.
 - **Las tildes salían rotas** en dos archivos al cambiarlos con un programa de la IA, que leía el texto en otra codificación. Se vio al revisarlos y se arreglaron.
-- **Rusia sonaba con la música de Machu Picchu** aunque la suya ya estaba en la carpeta desde el 18-dic: la IA no miró y la dio por no hecha. Lo vio Gabi. Ya suena `rusia-grecia.mp3`.
+- **Rusia sonaba con la música de Machu Picchu** aunque la suya ya estaba en la carpeta desde el 18-dic: la IA no miró y la dio por no hecha. Lo vio Gabi. Ya suena `rusia-grecia.mp3`.
+- **La gente se quedaba atascada al volver** a su sitio después de apartarse, si tenía a otro en medio; y algunos de la cola no encontraban adónde ir a comer. Lo vieron las pruebas.
+- **Con la primera versión de las figuras, Rusia pasaba de 172 000 a 279 000 triángulos** (el tope es 300 000). Se simplificaron las piezas y solo se dibuja lo que se ve.
+- **La caseta donde compraban estaba vacía**, y luego al vendedor se le veían los pies a través de la madera. Se vio en las fotos.
 
 ## Lo que queda
 
 - **Probarla con personas de verdad**, en casa y en la red de clase.
 - **La Fase 3 sigue**: hablar con el lobo (I15).
 - **Publicarlo en el servidor del centro** (`titan`).
-- **Grecia**, la pantalla 17 (su música, `rusia-grecia.mp3`, ya está puesta en Rusia). La de **China e India** (`china-india.mp3`) también está ya generada: se pondrá con China.
+- **La gente en las otras 12 ciudades** (148), si en Rusia gusta.
+- **Grecia**, la pantalla 17: Atenas, la Acrópolis y el Minotauro, aprobada el 25-dic (su música, `rusia-grecia.mp3`, ya está puesta en Rusia). La de **China e India** (`china-india.mp3`) también está ya generada: se pondrá con China.

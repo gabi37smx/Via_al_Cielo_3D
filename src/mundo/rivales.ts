@@ -91,6 +91,11 @@ export function crearRivales(escena: THREE.Scene, modelos: Record<Aspecto, GLTF>
   }
 
   return {
+    /** Dónde se ve ahora a cada uno (personas y ordenador), para que la gente de las ciudades se aparte (decisión 148). */
+    *cuerpos(): Iterable<{ id: string; donde: THREE.Vector3 }> {
+      for (const [id, r] of rivales) if (r.personaje.raiz.visible) yield { id, donde: r.personaje.raiz.position };
+      for (const [id, p] of delOrdenador) if (p.raiz.visible) yield { id, donde: p.raiz.position };
+    },
     /** Ajusta los rivales a la lista de la sala (entra alguien, se va alguien). */
     sincronizar(miembros: Miembro[], yo: string) {
       const presentes = new Set(miembros.map((m) => m.id));

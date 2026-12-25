@@ -37,6 +37,8 @@ export interface Perfil {
   particulas: number;
   /** Metros: más lejos, los murciélagos no se dibujan (la niebla de la cueva ya casi los tapa). */
   murcielagosHasta: number;
+  /** Parte de la gente que pasea por las ciudades (0-1; decisión 148). */
+  gente: number;
   /** Metros: hasta aquí, el murciélago con todo su detalle; más lejos, uno más sencillo. */
   detalleHasta: number;
   /** Suavizado de los bordes (antialias): solo cambia al volver a abrir el juego. */
@@ -44,9 +46,9 @@ export interface Perfil {
 }
 
 export const PERFILES: Readonly<Record<Nivel, Readonly<Perfil>>> = {
-  baja: { resolucion: 1.25, escala: 0.8, sombras: false, mapaSombras: 512, sombrasPequenas: false, vistasLejanas: false, particulas: 0.4, murcielagosHasta: 35, detalleHasta: 8, suavizado: false },
-  media: { resolucion: 1.5, escala: 1, sombras: true, mapaSombras: 1024, sombrasPequenas: false, vistasLejanas: true, particulas: 0.7, murcielagosHasta: 50, detalleHasta: 14, suavizado: true },
-  alta: { resolucion: 2, escala: 1, sombras: true, mapaSombras: 2048, sombrasPequenas: true, vistasLejanas: true, particulas: 1, murcielagosHasta: 70, detalleHasta: 20, suavizado: true },
+  baja: { resolucion: 1.25, escala: 0.8, sombras: false, mapaSombras: 512, sombrasPequenas: false, vistasLejanas: false, particulas: 0.4, murcielagosHasta: 35, gente: 0.6, detalleHasta: 8, suavizado: false },
+  media: { resolucion: 1.5, escala: 1, sombras: true, mapaSombras: 1024, sombrasPequenas: false, vistasLejanas: true, particulas: 0.7, murcielagosHasta: 50, gente: 1, detalleHasta: 14, suavizado: true },
+  alta: { resolucion: 2, escala: 1, sombras: true, mapaSombras: 2048, sombrasPequenas: true, vistasLejanas: true, particulas: 1, murcielagosHasta: 70, gente: 1, detalleHasta: 20, suavizado: true },
 };
 
 /** Los píxeles por punto con los que se dibuja: el de la pantalla, con el tope y la escala del perfil. */

@@ -178,6 +178,10 @@ import {
 } from './reglas/machuPicchu.ts';
 import { crearRusia } from './mundo/rusia.ts';
 import { crearZorros } from './mundo/zorros.ts';
+import { ROPA_INVIERNO, crearGente } from './mundo/gente.ts';
+import { sitioGenteRusia } from './reglas/genteRusia.ts';
+import { CENTRO_RUSIA } from './reglas/rusiaMarco.ts';
+import type { Estorbo } from './reglas/gente.ts';
 import { ZORROS, crearSalto, maneraZorro, pasoSalto, posicionZorro, reiniciarSalto, zorroCerca } from './reglas/zorros.ts';
 import {
   CIMA_RUSIA,
@@ -270,7 +274,7 @@ import { VENDEDORES, aLaVenta, chocaPuesto, comprarComida, vendedorDe, type Vend
 import { crearVendedores } from './mundo/vendedores.ts';
 import { PODERES_LOBO, comprarHueso, nivelLobo, poderesLobo, subeDeNivel, tocaAhuyentar, type PoderesLobo } from './reglas/poderesLobo.ts';
 import { ESPANTO, espantar, olvidarHuidas, type Espantadas } from './reglas/espanto.ts';
-import { ACECHO, ahuyentarAcecho, cazadorAcecho, crearAcecho, golpeoAcecho, pasoAcecho, reiniciarAcecho, type AnimalAcecho } from './reglas/acecho.ts';
+import { ACECHO, ahuyentarAcecho, cazadorAcecho, conDesvio, crearAcecho, golpeoAcecho, pasoAcecho, reiniciarAcecho, type AnimalAcecho } from './reglas/acecho.ts';
 import { crearEstrellasDeCima } from './mundo/estrellas.ts';
 import { REACCIONES, crearBocadillos } from './mundo/reacciones.ts';
 import { crearTren } from './mundo/tren.ts';
@@ -653,6 +657,29 @@ function animalesAcecho(t: number): AnimalAcecho[] {
   }
   return lista;
 }
+/** Dónde estaba cada uno (los demás, el lobo y los zorros) y cuándo, para saber hacia dónde va. */
+const estorbosAntes = new Map<string, { x: number; z: number; t: number }>();
+/** De quién se aparta la gente de la ciudad (decisión 148), en el mundo: de ti, de los demás escaladores, del lobo y de los zorros. */
+function deQuienSeApartan(segundos: number): (Estorbo & { y: number })[] {
+  const e = jugador.escalador;
+  const lista = jugador.reaparecerEn > 0 ? [] : [{ x: pintado.x, y: pintado.y, z: pintado.z, vx: e.vx, vz: e.vz }];
+  const ahora = performance.now() / 1000;
+  const meter = (id: string, x: number, y: number, z: number) => {
+    const antes = estorbosAntes.get(id);
+    const dt = antes ? ahora - antes.t : 0;
+    const v = antes && dt > 0.001 ? { vx: (x - antes.x) / dt, vz: (z - antes.z) / dt } : { vx: 0, vz: 0 };
+    estorbosAntes.set(id, { x, z, t: ahora });
+    // Un salto muy grande es que ha aparecido ahí: no viene corriendo.
+    lista.push({ x, y, z, ...(Math.hypot(v.vx, v.vz) < 20 ? v : { vx: 0, vz: 0 }) });
+  };
+  for (const r of rivales.cuerpos()) meter(r.id, r.donde.x, r.donde.y, r.donde.z);
+  if (conLobo()) meter('lobo', companero.cuerpo.x, companero.cuerpo.y, companero.cuerpo.z);
+  for (const c of peligros.zorros) {
+    const p = conDesvio(posicionZorro(c, segundos), acecho.desvios.get(c.id));
+    meter(`zorro${c.id}`, p.x, c.y, p.z);
+  }
+  return lista;
+}
 /** ¿Puede estar un animal en (x, z), a su altura? Su mismo suelo (sin tirarse de una cornisa) y nada que choque. */
 function puedeIrAnimal(x: number, z: number, y: number): boolean {
   const E = CONFIG.escalador;
@@ -946,6 +973,17 @@ const llamas = crearLlamas(peligros.llamas);
 const rusia = crearRusia(reglasMundo.sanBasilio, seCaenEn(INDICE_RUSIA));
 const zorros = crearZorros(peligros.zorros);
 const nieveMoscu = crearNieveMoscu();
+// La gente de la Plaza Roja (decisión 148): en todos los modos; no quitan vida ni estorban. Buscar por dónde
+// anda cada uno cuesta un cuarto de segundo: se hace al llegar (mientras se cruza el Portal), no al cargar el juego.
+let genteRusia: ReturnType<typeof crearGente> | null = null;
+function verGente(lugar: LugarVisible) {
+  if (lugar === 'rusia' && !genteRusia) {
+    genteRusia = crearGente(semilla, sitioGenteRusia(reglasMundo.sanBasilio), CENTRO_RUSIA, ROPA_INVIERNO);
+    genteRusia.cantidad(PERFILES[nivelGrafico].gente);
+    mundo.escena.add(genteRusia.grupo);
+  }
+  if (genteRusia) genteRusia.grupo.visible = lugar === 'rusia';
+}
 // Los bloques que se caen y el animal grande de esas pantallas (decisión 141).
 const bloquesVista = crearBloquesQueCaen(reglasMundo.dificil.bloques);
 const grandeVista = crearAnimalGrande();
@@ -1008,6 +1046,7 @@ function aplicarNivelGrafico(nivel: Nivel) {
   azahar.cantidad(p.particulas);
   nieveMoscu.cantidad(p.particulas);
   murcielagos.calidad(p);
+  genteRusia?.cantidad(p.gente);
   // En el ordenador, los monumentos se ven también en Baja (decisión 129): son pocas llamadas, y arriba del todo es lo que se mira.
   for (const v of vistasLejanas) v.visible = p.vistasLejanas || !tactil;
 }
@@ -1049,6 +1088,7 @@ function verLugar(lugar: LugarVisible) {
   marrakech.grupo.visible = monos.grupo.visible = lugar === 'marrakech';
   machuPicchu.grupo.visible = llamas.grupo.visible = lugar === 'machupicchu';
   rusia.grupo.visible = zorros.grupo.visible = lugar === 'rusia';
+  verGente(lugar);
   // Fuera, el sol viene desde detrás de quien mira: a la montaña, al Palau
   // (+x) o, subiéndolo, a su cáscara (+z); si no, la cáscara queda de canto y gris.
   // En Madrid se mira al norte, a las torres (+z).
@@ -3902,6 +3942,7 @@ const bucle = crearBucle({
     if (monos.grupo.visible) monos.actualizar(segundos, acecho.desvios);
     if (llamas.grupo.visible) llamas.actualizar(segundos, acecho.desvios, escupitajo);
     if (zorros.grupo.visible) zorros.actualizar(segundos, acecho.desvios, salto);
+    if (genteRusia?.grupo.visible) genteRusia.actualizar(segundos, dtReal, mundo.camara.position.y, deQuienSeApartan(segundos), vendedor !== null);
     bloquesVista.actualizar(dtReal, performance.now() / 1000, pantallaConBloques(lugar), dureza.bloques);
     grandeVista.actualizar(dtReal, performance.now() / 1000, dureza.grande, pintado);
     const ventaja = ventajaGrande(dureza.grande);
@@ -4031,6 +4072,10 @@ if (import.meta.env.DEV) Object.assign(window, {
     /** Los poderes del lobo ahora (decisión 113): su nivel, lo que le falta para volver a espantar y los rescates que quedan. */
     get poderesLobo() {
       return { ...poderes(), comido: loboComido(), falta: recargaLobo, quedanRescates: jugador.partida.rescatesCaida ?? 0 };
+    },
+    /** La gente de la Plaza Roja (decisión 148): quién es cada uno, dónde está y qué hace. */
+    get gente() {
+      return genteRusia?.multitud ?? [];
     },
     /** El vendedor de esta ciudad (decisión 114): dónde está y qué vende. */
     get vendedor() {
