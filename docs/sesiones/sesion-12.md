@@ -114,10 +114,11 @@ Lo que quedaba del plan de la sesión 11: jugar La Expedición con amigos, no so
 - **Los cristales del GUM salían negros** y la fachada, naranja. Se vio en la captura; se aclararon.
 - **Una vendedora con una ropa que no existe** (`ropa-azul`): la comprobación de tipos lo vio; lleva la roja.
 - **Las tildes salían rotas** en dos archivos al cambiarlos con un programa de la IA, que leía el texto en otra codificación. Se vio al revisarlos y se arreglaron.
+- **Rusia sonaba con la música de Machu Picchu** aunque la suya ya estaba en la carpeta desde el 18-dic: la IA no miró y la dio por no hecha. Lo vio Gabi. Ya suena `rusia-grecia.mp3`.
 
 ## Lo que queda
 
 - **Probarla con personas de verdad**, en casa y en la red de clase.
 - **La Fase 3 sigue**: hablar con el lobo (I15).
 - **Publicarlo en el servidor del centro** (`titan`).
-- **La música de Rusia y Grecia** (`rusia-grecia.mp3`), cuando Gabi la genere. Y luego **Grecia**.
+- **Grecia**, la pantalla 17 (su música, `rusia-grecia.mp3`, ya está puesta en Rusia). La de **China e India** (`china-india.mp3`) también está ya generada: se pondrá con China.
