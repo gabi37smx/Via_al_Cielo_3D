@@ -813,8 +813,8 @@ export const ARCHIVO_MUSICA: Record<Estilo, string | null> = {
   marrakech: 'musica/marrakech-machupicchu.mp3',
   // Machu Picchu (decisión 145): la misma, la que Gabi generó para las dos.
   machupicchu: 'musica/marrakech-machupicchu.mp3',
-  // Rusia (decisión 146): de momento, la de Machu Picchu (Gabi: «usa la de Machu Picchu de momento»); luego, rusia-grecia.mp3.
-  rusia: 'musica/marrakech-machupicchu.mp3',
+  // Rusia (decisión 146): la canción que Gabi generó para Rusia y Grecia, que será la siguiente.
+  rusia: 'musica/rusia-grecia.mp3',
 };
 
 /** La escena de cada tramo (0 = la cueva…). */
