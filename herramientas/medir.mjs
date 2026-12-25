@@ -52,6 +52,7 @@ const PANTALLAS = [
   ['marrakech', 'marrakech=1'],
   ['machupicchu', 'machupicchu=1'],
   ['rusia', 'rusia=1'],
+  ['grecia', 'grecia=1'],
 ].filter(([nombre]) => !op.solo || nombre === op.solo);
 
 /** Los fotogramas de 3 s en la página: cuánto tarda cada uno de media (ms). */

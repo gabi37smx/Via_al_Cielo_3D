@@ -16,6 +16,8 @@ import { CENTRO_MACHU_PICCHU } from './machuPicchuMarco.ts';
 import { INDICE_MACHU_PICCHU, PARADAS_MACHU_PICCHU, zCaraSalienteHuayna, type Huayna } from './machuPicchu.ts';
 import { CENTRO_RUSIA } from './rusiaMarco.ts';
 import { INDICE_RUSIA, PARADAS_RUSIA, zCaraSalienteSanBasilio, type SanBasilio } from './rusia.ts';
+import { CENTRO_GRECIA } from './greciaMarco.ts';
+import { INDICE_GRECIA, PARADAS_GRECIA, zCaraSalienteAcropolis, type Acropolis } from './grecia.ts';
 import { INDICE_MARRAKECH, PARADAS_MARRAKECH, zCaraSalienteKoutoubia, type Koutoubia } from './marrakech.ts';
 import { CENTRO_RIO } from './rioMarco.ts';
 import { INDICE_RIO, PARADAS_RIO, zCaraSalienteCorcovado, type Corcovado } from './rio.ts';
@@ -31,7 +33,7 @@ export interface LoDificil {
   grandes: TramoGrande[];
 }
 
-export function generarLoDificil(semilla: number, m: { piramide: Piramide; pagoda: Pagoda; corcovado: Corcovado; opera: Opera; koutoubia: Koutoubia; huayna: Huayna; sanBasilio: SanBasilio }, fragmentos: readonly { x: number; y: number; z: number }[]): LoDificil {
+export function generarLoDificil(semilla: number, m: { piramide: Piramide; pagoda: Pagoda; corcovado: Corcovado; opera: Opera; koutoubia: Koutoubia; huayna: Huayna; sanBasilio: SanBasilio; acropolis: Acropolis }, fragmentos: readonly { x: number; y: number; z: number }[]): LoDificil {
   const r: LoDificil = { bloques: [], grandes: [] };
   const poner = (indice: number, centro: { x: number; z: number }, salientes: readonly SalienteCara[], paradas: readonly number[], cara: (s: SalienteCara) => number, detras = cara) => {
     const tramo = tramoGrande(semilla, indice, paradas);
@@ -54,6 +56,7 @@ export function generarLoDificil(semilla: number, m: { piramide: Piramide; pagod
   poner(INDICE_MARRAKECH, CENTRO_MARRAKECH, m.koutoubia.salientes, PARADAS_MARRAKECH, zCaraSalienteKoutoubia);
   poner(INDICE_MACHU_PICCHU, CENTRO_MACHU_PICCHU, m.huayna.salientes, PARADAS_MACHU_PICCHU, zCaraSalienteHuayna);
   poner(INDICE_RUSIA, CENTRO_RUSIA, m.sanBasilio.salientes, PARADAS_RUSIA, zCaraSalienteSanBasilio);
+  poner(INDICE_GRECIA, CENTRO_GRECIA, m.acropolis.salientes, PARADAS_GRECIA, zCaraSalienteAcropolis);
   return r;
 }
 
@@ -69,7 +72,7 @@ export function crearDureza(m: { suelo: Suelo; dificil: LoDificil }): Dureza {
   return { bloques, grande: crearEstadoGrande(m.dificil.grandes), suelo: sueloSinCaidos(m.suelo, bloques) };
 }
 
-const INDICE_DE: Readonly<Record<string, number>> = { elcairo: INDICE_EL_CAIRO, tokio: INDICE_TOKIO, rio: INDICE_RIO, sidney: INDICE_SIDNEY, marrakech: INDICE_MARRAKECH, machupicchu: INDICE_MACHU_PICCHU, rusia: INDICE_RUSIA };
+const INDICE_DE: Readonly<Record<string, number>> = { elcairo: INDICE_EL_CAIRO, tokio: INDICE_TOKIO, rio: INDICE_RIO, sidney: INDICE_SIDNEY, marrakech: INDICE_MARRAKECH, machupicchu: INDICE_MACHU_PICCHU, rusia: INDICE_RUSIA, grecia: INDICE_GRECIA };
 
 /** Antes de mover al escalador: sus bloques tiemblan, se caen o vuelven. */
 export function antesDeMoverse(d: Dureza, e: Escalador, paso: number): PasoBloques {

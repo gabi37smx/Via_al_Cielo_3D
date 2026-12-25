@@ -21,7 +21,7 @@ import { grosorLadera, grosorPalau, grosorPuerta, grosorTorre } from '../reglas/
 import { INDICE_LADERA, alturaSueloLadera, alturaTechoLadera, conCrampones, generarLadera, limiteMundo, salidaLadera, type Ladera, type Limite } from '../reglas/ladera.ts';
 import { generarFragmentosLadera } from '../reglas/partida.ts';
 import { alturaSuelo, generarTramo, puntoDeSalida } from '../reglas/torre.ts';
-import { crearCerebro, siguienteObjetivoColiseo, siguienteObjetivoCorcovado, siguienteObjetivoKoutoubia, siguienteObjetivoOpera, siguienteObjetivoPagoda, siguienteObjetivoPiramide, siguienteObjetivoEiffel, siguienteObjetivoEmpire, siguienteObjetivoHuayna, siguienteObjetivoShard, siguienteObjetivoLadera, siguienteObjetivoPalau, siguienteObjetivoPuerta, siguienteObjetivoSanBasilio, type Cerebro } from './cerebro.ts';
+import { crearCerebro, siguienteObjetivoAcropolis, siguienteObjetivoColiseo, siguienteObjetivoCorcovado, siguienteObjetivoKoutoubia, siguienteObjetivoOpera, siguienteObjetivoPagoda, siguienteObjetivoPiramide, siguienteObjetivoEiffel, siguienteObjetivoEmpire, siguienteObjetivoHuayna, siguienteObjetivoShard, siguienteObjetivoLadera, siguienteObjetivoPalau, siguienteObjetivoPuerta, siguienteObjetivoSanBasilio, type Cerebro } from './cerebro.ts';
 import { INDICE_PARIS, generarFragmentosEiffel, zCaraSaliente } from '../reglas/eiffel.ts';
 import { generarGallos } from '../reglas/gallos.ts';
 import { INDICE_LONDRES, aMundoLondres, generarFragmentosShard, zCaraSalienteShard } from '../reglas/londres.ts';
@@ -42,6 +42,8 @@ import { INDICE_MACHU_PICCHU, aMundoMachuPicchu, generarFragmentosHuayna, zCaraS
 import { generarLlamas } from '../reglas/llamas.ts';
 import { INDICE_RUSIA, aMundoRusia, generarFragmentosSanBasilio, zCaraSalienteSanBasilio } from '../reglas/rusia.ts';
 import { generarZorros } from '../reglas/zorros.ts';
+import { INDICE_GRECIA, aMundoGrecia, generarFragmentosAcropolis, zCaraSalienteAcropolis, type Acropolis } from '../reglas/grecia.ts';
+import { BUHOS, aireDeLaAcropolis, crearPicado, generarBuhos, pasoPicado } from '../reglas/buhos.ts';
 import { INDICE_EL_CAIRO, aMundoElCairo, generarFragmentosPiramide, zCaraSalientePiramide } from '../reglas/elCairo.ts';
 import { generarCamellos } from '../reglas/camellos.ts';
 import { aMundoParis } from '../reglas/paris.ts';
@@ -107,9 +109,28 @@ interface Escenario {
   ladera?: Ladera;
   /** Desde El Cairo: los bloques que se caen y el animal grande (decisión 141); con `murcielagos` = 0, sin ellos. */
   dureza?: Dureza;
+  /** En Grecia: la subida con sus búhos, que se lanzan sobre quien sube (decisión 150). */
+  conBuhos?: Acropolis;
 }
 
 function escenario(semilla: number, indice: number, murcielagos?: number): Escenario {
+  if (indice === INDICE_GRECIA) {
+    // La Acrópolis (Grecia): se sale de Plaka, delante de la roca, con el mundo entero y sus búhos.
+    const m = crearMundo(semilla);
+    const t = m.acropolis;
+    const s = t.salientes[0]!;
+    return {
+      base: t.base,
+      rellano: t.rellano,
+      suelo: m.suelo,
+      limite: m.limite,
+      peligros: { fragmentos: generarFragmentosAcropolis(semilla, t, REGLAS.fragmentosPorTramo).map((f) => ({ ...f, ...aMundoGrecia(f.x, f.z) })), murcielagos: [] },
+      salida: aMundoGrecia(s.u, zCaraSalienteAcropolis(s) - 9),
+      cerebro: crearCerebro((es, apoyo) => siguienteObjetivoAcropolis(es, t, apoyo)),
+      dureza: murcielagos === 0 ? undefined : crearDureza(m),
+      conBuhos: murcielagos === 0 ? undefined : t,
+    };
+  }
   if (indice === INDICE_RUSIA) {
     // San Basilio (Rusia): se sale de la plaza, delante de la catedral, con el mundo entero y sus zorros.
     const m = crearMundo(semilla);
@@ -391,7 +412,8 @@ function escenario(semilla: number, indice: number, murcielagos?: number): Escen
 }
 
 export function simularSubida(semilla: number, op: OpcionesSimulacion = {}): ResultadoSimulacion {
-  const { base, rellano, suelo: sueloEntero, limite, peligros, salida, cerebro, ladera, dureza } = escenario(semilla, op.tramo ?? 0, op.murcielagos);
+  const { base, rellano, suelo: sueloEntero, limite, peligros, salida, cerebro, ladera, dureza, conBuhos } = escenario(semilla, op.tramo ?? 0, op.murcielagos);
+  const vuelo = conBuhos && { picado: crearPicado(), buhos: generarBuhos(conBuhos), aire: aireDeLaAcropolis(conBuhos) };
   const suelo = dureza?.suelo ?? sueloEntero;
   const e = crearEscalador(salida.x, base, salida.z);
   const partida = crearPartida();
@@ -413,6 +435,7 @@ export function simularSubida(semilla: number, op: OpcionesSimulacion = {}): Res
     if (sucesos.agarre) r.agarres++;
     if (sucesos.aterrizaje > 5) r.tropiezos++;
     pasoPartida(partida, { x: e.x, y: e.y, z: e.z, aterrizaje: sucesos.aterrizaje }, peligros, PASO);
+    if (vuelo && pasoPicado(vuelo.picado, vuelo.buhos, vuelo.aire, partida.terminada || dureza?.grande.tramo ? null : e, PASO).acierta) golpeDeAnimal(partida, BUHOS.danio, 'buho');
     const quita = dureza ? despuesDeMoverse(dureza, e, !partida.terminada, partida.invulnerable > 0, PASO).golpea : 0;
     if (dureza && quita > 0) {
       golpeDeAnimal(partida, quita, dureza.grande.tramo!.especie);

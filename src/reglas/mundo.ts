@@ -36,13 +36,15 @@ import { alturaSueloMachuPicchu, aMundoMachuPicchu, enMachuPicchu, generarFragme
 import { generarLlamas, type Llama } from './llamas.ts';
 import { alturaSueloRusia, aMundoRusia, crearLimiteRusia, enRusia, generarFragmentosSanBasilio, generarSanBasilio, patinaRusia, type SanBasilio } from './rusia.ts';
 import { generarZorros, type Zorro } from './zorros.ts';
+import { alturaSueloGrecia, aMundoGrecia, crearLimiteGrecia, enGrecia, generarAcropolis, generarFragmentosAcropolis, type Acropolis } from './grecia.ts';
+import { generarBuhos, type Buho } from './buhos.ts';
 import { alturaSueloTorre, generarTramo, type Tramo } from './torre.ts';
 import { generarLoDificil, type LoDificil } from './dureza.ts';
 import { aMundoValencia, alturaSueloValencia, enValencia, grosorAvionetaValencia, limiteValencia } from './valencia.ts';
 import { obstaculosCima } from './vuelo.ts';
 import { fueraDeObstaculos, grosorObstaculos, sueloObstaculos } from './obstaculos.ts';
 import { adornosDelSuelo, obstaculosCueva } from './adornosCueva.ts';
-import { grosorColiseo, grosorCorcovado, grosorEiffel, grosorEmpire, grosorHuayna, grosorKoutoubia, grosorLadera, grosorOpera, grosorPagoda, grosorPalau, grosorPiramide, grosorPuerta, grosorSanBasilio, grosorShard, grosorTorre } from './grosores.ts';
+import { grosorAcropolis, grosorColiseo, grosorCorcovado, grosorEiffel, grosorEmpire, grosorHuayna, grosorKoutoubia, grosorLadera, grosorOpera, grosorPagoda, grosorPalau, grosorPiramide, grosorPuerta, grosorSanBasilio, grosorShard, grosorTorre } from './grosores.ts';
 
 export interface Mundo {
   semilla: number;
@@ -76,12 +78,14 @@ export interface Mundo {
   huayna: Huayna;
   /** La subida de la Catedral de San Basilio (Rusia, decisión 146). */
   sanBasilio: SanBasilio;
+  /** La subida de la Acrópolis (Grecia, decisión 150). */
+  acropolis: Acropolis;
   /** Dónde se pisa en (x, z) sin pasar de `techo`, en cualquier sitio del mundo (y dónde resbala: solo en el hielo de la montaña). */
   suelo: Suelo;
   /** Por dónde no se puede pasar, en cualquier sitio del mundo. */
   limite: Limite;
-  /** Fragmentos, murciélagos (en el pozo y el Palau), águilas (en la montaña), gallos (en la Torre Eiffel), cuervos (en The Shard), ratas (en Nueva York), gatos (en Roma), camellos (en El Cairo), grullas (en Tokio), tucanes (en Río), canguros (en Sídney), monos (en Marrakech), llamas (en Machu Picchu) y zorros (en Rusia). */
-  peligros: Peligros & { aguilas: Aguila[]; gallos: Gallo[]; cuervos: Cuervo[]; ratas: Rata[]; gatos: Gato[]; camellos: Camello[]; grullas: Grulla[]; tucanes: Tucan[]; canguros: Canguro[]; monos: Mono[]; llamas: Llama[]; zorros: Zorro[] };
+  /** Fragmentos, murciélagos (en el pozo y el Palau), águilas (en la montaña), gallos (en la Torre Eiffel), cuervos (en The Shard), ratas (en Nueva York), gatos (en Roma), camellos (en El Cairo), grullas (en Tokio), tucanes (en Río), canguros (en Sídney), monos (en Marrakech), llamas (en Machu Picchu) zorros (en Rusia) y búhos (en Grecia). */
+  peligros: Peligros & { aguilas: Aguila[]; gallos: Gallo[]; cuervos: Cuervo[]; ratas: Rata[]; gatos: Gato[]; camellos: Camello[]; grullas: Grulla[]; tucanes: Tucan[]; canguros: Canguro[]; monos: Mono[]; llamas: Llama[]; zorros: Zorro[]; buhos: Buho[] };
   /** Desde El Cairo: los bloques que se caen y el tramo de cada animal grande (decisión 141). */
   dificil: LoDificil;
 }
@@ -103,6 +107,8 @@ export function crearMundo(semilla: number): Mundo {
   const huayna = generarHuayna(semilla);
   const sanBasilio = generarSanBasilio(semilla);
   const limiteRusia = crearLimiteRusia(sanBasilio);
+  const acropolis = generarAcropolis(semilla);
+  const limiteGrecia = crearLimiteGrecia(acropolis);
   const limiteLadera = limiteMundo(ladera);
   // La avioneta de la cima, pieza a pieza (decisión 087): sus alas se pisan y no se atraviesan.
   const avioneta = obstaculosCima(ladera);
@@ -141,6 +147,7 @@ export function crearMundo(semilla: number): Mundo {
     koutoubia,
     huayna,
     sanBasilio,
+    acropolis,
     suelo: Object.assign(
       (x: number, z: number, techo: number) =>
         enMadrid(x, z)
@@ -167,12 +174,14 @@ export function crearMundo(semilla: number): Mundo {
             ? alturaSueloMachuPicchu(huayna, x, z, techo)
           : enRusia(x, z)
             ? alturaSueloRusia(sanBasilio, x, z, techo)
+          : enGrecia(x, z)
+            ? alturaSueloGrecia(acropolis, x, z, techo)
           : enValencia(x, z)
             ? alturaSueloValencia(x, z, techo, palau)
             : Math.max(alturaSueloTorre(tramos, x, z, techo), alturaSueloLadera(ladera, x, z, techo), sueloAvioneta(x, z, techo)),
       // Solo hay hielo en la montaña: en las ciudades, las cuestas (la rampa del Portal) no resbalan.
       {
-        resbala: (x: number, z: number) => !enMadrid(x, z) && !enValencia(x, z) && !enParis(x, z) && !enLondres(x, z) && !enNuevaYork(x, z) && !enRoma(x, z) && !enElCairo(x, z) && !enTokio(x, z) && !enRio(x, z) && !enSidney(x, z) && !enMarrakech(x, z) && !enMachuPicchu(x, z) && !enRusia(x, z),
+        resbala: (x: number, z: number) => !enMadrid(x, z) && !enValencia(x, z) && !enParis(x, z) && !enLondres(x, z) && !enNuevaYork(x, z) && !enRoma(x, z) && !enElCairo(x, z) && !enTokio(x, z) && !enRio(x, z) && !enSidney(x, z) && !enMarrakech(x, z) && !enMachuPicchu(x, z) && !enRusia(x, z) && !enGrecia(x, z),
         // La pista de patinaje de la Plaza Roja (decisión 146): llana, pero resbala.
         patina: patinaRusia,
         // El techo del pasillo que sale a la montaña (decisión 132): está en el centro del mundo, lejos de las ciudades.
@@ -203,13 +212,15 @@ export function crearMundo(semilla: number): Mundo {
                         ? grosorHuayna(huayna, x, z, arriba)
                       : enRusia(x, z)
                         ? grosorSanBasilio(sanBasilio, x, z, arriba)
+                      : enGrecia(x, z)
+                        ? grosorAcropolis(acropolis, x, z, arriba)
                       : enValencia(x, z)
                         ? grosorPalau(palau, x, z, arriba) || grosorAvionetaValencia(x, z, arriba)
                         : grosorTorre(tramos, x, z, arriba) || grosorLadera(ladera, x, z, arriba) || grosorAvioneta(x, z, arriba),
       },
     ),
     limite: (p, y, a) =>
-      enMadrid(p.x, p.z) ? limiteMadridConPuerta(p, y, a) : enParis(p.x, p.z) ? limiteEiffelMundo(p, y, a) ?? limiteParisConPortal(p, y) : enLondres(p.x, p.z) ? limiteLondres(p, y, a) : enNuevaYork(p.x, p.z) ? limiteNuevaYork(p, y, a) : enRoma(p.x, p.z) ? limiteRoma(p, y, a) : enElCairo(p.x, p.z) ? limiteElCairo(p, y, a) : enTokio(p.x, p.z) ? limiteTokio(p, y, a) : enRio(p.x, p.z) ? limiteRio(p, y, a) : enSidney(p.x, p.z) ? limiteSidney(p, y, a) : enMarrakech(p.x, p.z) ? limiteMarrakech(p, y, a) : enMachuPicchu(p.x, p.z) ? limiteMachuPicchu(p, y, a) : enRusia(p.x, p.z) ? limiteRusia(p, y, a) : enValencia(p.x, p.z) ? limiteValencia(p, y) : limiteMontana(p, y),
+      enMadrid(p.x, p.z) ? limiteMadridConPuerta(p, y, a) : enParis(p.x, p.z) ? limiteEiffelMundo(p, y, a) ?? limiteParisConPortal(p, y) : enLondres(p.x, p.z) ? limiteLondres(p, y, a) : enNuevaYork(p.x, p.z) ? limiteNuevaYork(p, y, a) : enRoma(p.x, p.z) ? limiteRoma(p, y, a) : enElCairo(p.x, p.z) ? limiteElCairo(p, y, a) : enTokio(p.x, p.z) ? limiteTokio(p, y, a) : enRio(p.x, p.z) ? limiteRio(p, y, a) : enSidney(p.x, p.z) ? limiteSidney(p, y, a) : enMarrakech(p.x, p.z) ? limiteMarrakech(p, y, a) : enMachuPicchu(p.x, p.z) ? limiteMachuPicchu(p, y, a) : enRusia(p.x, p.z) ? limiteRusia(p, y, a) : enGrecia(p.x, p.z) ? limiteGrecia(p, y, a) : enValencia(p.x, p.z) ? limiteValencia(p, y) : limiteMontana(p, y),
     peligros: {
       fragmentos: [
         ...tramos.flatMap((t) => generarFragmentos(semilla, t)),
@@ -227,6 +238,7 @@ export function crearMundo(semilla: number): Mundo {
         ...generarFragmentosKoutoubia(semilla, koutoubia, REGLAS.fragmentosPorTramo).map((f) => ({ ...f, ...aMundoMarrakech(f.x, f.z) })),
         ...generarFragmentosHuayna(semilla, huayna, REGLAS.fragmentosPorTramo).map((f) => ({ ...f, ...aMundoMachuPicchu(f.x, f.z) })),
         ...generarFragmentosSanBasilio(semilla, sanBasilio, REGLAS.fragmentosPorTramo).map((f) => ({ ...f, ...aMundoRusia(f.x, f.z) })),
+        ...generarFragmentosAcropolis(semilla, acropolis, REGLAS.fragmentosPorTramo).map((f) => ({ ...f, ...aMundoGrecia(f.x, f.z) })),
       ],
       // Los de la cueva y la grieta y, en Valencia, los rat penats entre los salientes del Palau.
       murcielagos: [...tramos.flatMap((t) => generarMurcielagos(semilla, t, murcielagosDelTramo(t.indice))), ...generarRatPenats(semilla, palau)],
@@ -254,6 +266,8 @@ export function crearMundo(semilla: number): Mundo {
       llamas: generarLlamas(semilla, huayna),
       // Y en Rusia, los zorros (por la Plaza Roja y las galerías de San Basilio).
       zorros: generarZorros(semilla, sanBasilio),
+      // Y en Grecia, los búhos (en sus repisas, por toda la subida de la Acrópolis).
+      buhos: generarBuhos(acropolis),
     },
   };
   return { ...mundo, dificil: generarLoDificil(semilla, mundo, mundo.peligros.fragmentos) };

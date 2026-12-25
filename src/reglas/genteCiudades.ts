@@ -1,5 +1,5 @@
 /*
- * La gente de cada CIUDAD, de Valencia a Machu Picchu (decisión 149): por
+ * La gente de cada CIUDAD, de Valencia a Grecia (decisiones 149 y 150): por
  * dónde anda, qué mira y dónde compra. La de Rusia, en genteRusia.ts. En la
  * cueva, la grieta y la montaña no hay nadie. LÓGICA PURA.
  *
@@ -25,6 +25,7 @@ import { CENTRO_SIDNEY, FARO, FURGONETA, INDICE_SIDNEY, SENAL_CANGURO, SOCORRIST
 import { ALFOMBRAS, CALESA, CENTRO_MARRAKECH, FUENTE_MARRAKECH, INDICE_MARRAKECH, PUERTA_MEDINA, PUESTOS_MARRAKECH, PUESTO_MARRAKECH, SUELO_MARRAKECH } from './marrakech.ts';
 import { BANDERA_PERU, CENTRO_MACHU_PICCHU, INDICE_MACHU_PICCHU, INTIHUATANA, PORTADA, SUELO_MACHU_PICCHU, TEMPLO_SOL } from './machuPicchu.ts';
 import { CENTRO_RUSIA } from './rusia.ts';
+import { ADRIANO, BANCO_GRECIA, BANCOS_GRECIA, CENTRO_GRECIA, INDICE_GRECIA, KAPNIKAREA, PORTAL_LLEGADA_GRECIA, PUESTO_GRECIA, PUESTOS_GRECIA, SUELO_GRECIA, VIENTOS } from './grecia.ts';
 
 type Punto = { x: number; z: number };
 
@@ -269,6 +270,27 @@ const CIUDADES: Partial<Record<string, Ciudad>> = {
     corrillos: [{ x: -10, z: -152 }, { x: 8, z: -100 }, { x: -12, z: -94 }],
     gorros: 0.6,
   },
+  // Grecia: Plaka, al pie de la Acrópolis.
+  grecia: {
+    indice: INDICE_GRECIA,
+    centro: CENTRO_GRECIA,
+    y: SUELO_GRECIA,
+    zona: { x0: -45, x1: 45, z0: PORTAL_LLEGADA_GRECIA.z - 24, z1: -58 },
+    miradores: [
+      ...mirando(TORRE, [0, -64], [-6, -76], [6, -86], [-4, -104], [4, -120]),
+      ...mirando(VIENTOS, [-16, -112], [-20, -106]),
+      ...mirando(KAPNIKAREA.cupula, [27, -142], [16, -126]),
+      ...mirando(ADRIANO, [-22, -88], [-30, -90]),
+      ...mirando({ x: 0, z: PORTAL_LLEGADA_GRECIA.z }, [13, -184], [-14, -186]),
+    ],
+    corrillos: [{ x: 14, z: -156 }, { x: -20, z: -150 }, { x: 22, z: -64 }],
+    // Sentados en los bancos de mármol, de cara al medio de la calle.
+    bancos: BANCOS_GRECIA.map(([x, z]) => ({ x: x + Math.sign(-x) * 0.06, z, rumbo: x < 0 ? aLaDerecha : aLaIzquierda, medio: BANCO_GRECIA.mz, alto: BANCO_GRECIA.alto })),
+    // Los puestos de recuerdos: el mostrador da al medio de la calle.
+    puestos: [1, 3].map((n) => ({ x: PUESTOS_GRECIA[n]![0], z: PUESTOS_GRECIA[n]![1], orientacion: PUESTOS_GRECIA[n]![0] < 0 ? aLaDerecha : aLaIzquierda, delante: delanteDe(PUESTO_GRECIA.mx) })),
+    puesteros: PUESTOS_GRECIA.map(([x, z]) => ({ x: x + Math.sign(x) * (PUESTO_GRECIA.mx + 0.4), z, rumbo: x < 0 ? aLaDerecha : aLaIzquierda, alza: 0 })),
+    gorros: 0.6,
+  },
 };
 
 /** Dónde está el origen de la ciudad en el mundo; null si en ese lugar no hay gente (la montaña). */
@@ -277,7 +299,7 @@ export function centroGente(lugar: string): Punto | null {
 }
 
 /** Los lugares con gente, en el orden de las pantallas. */
-export const LUGARES_CON_GENTE: readonly string[] = [...Object.keys(CIUDADES), 'rusia'];
+export const LUGARES_CON_GENTE: readonly string[] = Object.keys(CIUDADES).flatMap((c) => (c === 'grecia' ? ['rusia', c] : [c]));
 
 /** Lo que hace falta para poner a la gente de un lugar; null si allí no hay (la cueva, la grieta y la montaña). */
 export function sitioGente(lugar: string, m: Mundo): SitioGente | null {

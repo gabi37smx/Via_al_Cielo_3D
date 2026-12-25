@@ -1,7 +1,7 @@
 /*
  * El ANIMAL GRANDE que se ve (decisión 141): el halcón, la grulla, el tucán,
- * el canguro, el mono, el cóndor o el tigre de su ciudad, enorme y con un halo rojo detrás (como el mini-jefe
- * del 2D). Los dibujos son los de siempre (aire, grullas, tucanes, canguros, monos; el cóndor, condor.ts; el tigre, tigre.ts),
+ * el canguro, el mono, el cóndor, el tigre o el Minotauro de su ciudad, enorme y con un halo rojo detrás (como el mini-jefe
+ * del 2D). Los dibujos son los de siempre (aire, grullas, tucanes, canguros, monos; el cóndor, condor.ts; el tigre, tigre.ts; el Minotauro, minotauro.ts),
  * con uno solo puesto aquí. Mientras te persigue va a tu lado, por delante de la
  * pared y siempre a la vista: cuanto menos le falta para alcanzarte, más encima
  * de ti está. Lo que le falta lo dice reglas/animalGrande.ts.
@@ -17,13 +17,14 @@ import { crearMonos } from './monos.ts';
 import { crearGrullas } from './grullas.ts';
 import { crearTucanes } from './tucanes.ts';
 import { crearTigre, type SitioTigre } from './tigre.ts';
+import { crearMinotauro } from './minotauro.ts';
 
-const TAMANO: Readonly<Record<EspecieGrande, number>> = { halconGigante: 2.6, grullaGigante: 2.3, tucanGigante: 4.2, canguroGigante: 1.6, monoGigante: 2.5, condorGigante: 2.5, tigreGigante: 2 };
+const TAMANO: Readonly<Record<EspecieGrande, number>> = { halconGigante: 2.6, grullaGigante: 2.3, tucanGigante: 4.2, canguroGigante: 1.6, monoGigante: 2.5, condorGigante: 2.5, tigreGigante: 2, minotauroGigante: 1.6 };
 /** Lo que las aves se separan de la pared (m) y lo alto que va su cuerpo sobre los pies de quien persiguen. */
 const FUERA = 2.1;
 const ALTO = 1.1;
 /** Lo que se pone a un lado de ti (m): los de pico o cuello largo, más lejos. */
-const LADO: Readonly<Record<EspecieGrande, number>> = { halconGigante: 3.8, grullaGigante: 4.4, tucanGigante: 5, canguroGigante: 3.8, monoGigante: 3.6, condorGigante: 4.8, tigreGigante: 4.2 };
+const LADO: Readonly<Record<EspecieGrande, number>> = { halconGigante: 3.8, grullaGigante: 4.4, tucanGigante: 5, canguroGigante: 3.8, monoGigante: 3.6, condorGigante: 4.8, tigreGigante: 4.2, minotauroGigante: 4 };
 
 const suavizar = (v: number) => {
   const q = Math.min(Math.max(v, 0), 1);
@@ -56,6 +57,7 @@ export function crearAnimalGrande() {
   const brinca: PosicionCanguro & { tamano: number } = { x: 0, y: 0, z: 0, rumbo: 0, salto: 0, brinco: -1, tamano: TAMANO.canguroGigante };
   const mono: PosicionMono & { tamano: number; salta: number } = { x: 0, y: 0, z: 0, rumbo: 0, carrera: -1, tamano: TAMANO.monoGigante, salta: -1 };
   const tigre: SitioTigre = { x: 0, y: 0, z: 0, rumbo: 0, salta: -1, tamano: TAMANO.tigreGigante };
+  const minotauro: SitioTigre = { x: 0, y: 0, z: 0, rumbo: 0, salta: -1, tamano: TAMANO.minotauroGigante };
   // Cada dibujo pide los datos de los suyos; aquí solo cuenta el sitio, que es `matriz` (o `brinca`, o `mono`).
   const vuelo = { id: 0, y: 0, z: 0, u0: 0, u1: 1, rapidez: 1, fase: 0.3, vaiven: 0 };
   const vistas = {
@@ -66,6 +68,7 @@ export function crearAnimalGrande() {
     condorGigante: crearCondor(matriz),
     monoGigante: crearMonos([{ id: 1, y: 0, desde: { x: 0, z: 0 }, hasta: { x: 1, z: 0 }, fase: 0 }], mono),
     tigreGigante: crearTigre(tigre),
+    minotauroGigante: crearMinotauro(minotauro),
   } as const;
   const grupo = new THREE.Group();
   grupo.name = 'animal-grande';
@@ -100,7 +103,7 @@ export function crearAnimalGrande() {
         return;
       }
       for (const [k, v] of Object.entries(vistas)) v.grupo.visible = k === especie;
-      const ave = especie !== 'canguroGigante' && especie !== 'monoGigante' && especie !== 'tigreGigante';
+      const ave = especie !== 'canguroGigante' && especie !== 'monoGigante' && especie !== 'tigreGigante' && especie !== 'minotauroGigante';
       let rumboVa = Math.atan2(presa.x - pos.x, presa.z - pos.z);
       let cabeceoVa = -0.55;
       let sigue = 9;
@@ -125,7 +128,7 @@ export function crearAnimalGrande() {
         va.set(presa.x + lado * LADO[especie] * lejos + amaga, presa.y + (ave ? ALTO : 0.1) - 1.5 * lejos + Math.sin(tiempo * 3.1) * 0.25 * lejos, presa.z - 0.7 - (FUERA - 0.7) * lejos);
         cabeceoVa = -0.35;
         if (!ave) {
-          // El canguro, el mono y el tigre, a brincos: se agachan y saltan hacia ti una y otra vez.
+          // El canguro, el mono, el tigre y el Minotauro, a brincos: se agachan y saltan hacia ti una y otra vez.
           const b = (tiempo * 1.15) % 1;
           brinca.brinco = b > 0.22 ? (b - 0.22) / 0.78 : -1;
           brinca.salto = b > 0.22 ? 4 * brinca.brinco * (1 - brinca.brinco) * 1.3 : 0;
@@ -153,6 +156,7 @@ export function crearAnimalGrande() {
       if (ave) matriz.compose(pos, giro.setFromEuler(euler.set(cabeceo, rumbo, 0, 'YXZ')), tam.setScalar(TAMANO[especie]));
       else if (especie === 'monoGigante') Object.assign(mono, { x: pos.x, y: pos.y + brinca.salto, z: pos.z, rumbo, salta: brinca.brinco });
       else if (especie === 'tigreGigante') Object.assign(tigre, { x: pos.x, y: pos.y + brinca.salto, z: pos.z, rumbo, salta: brinca.brinco });
+      else if (especie === 'minotauroGigante') Object.assign(minotauro, { x: pos.x, y: pos.y + brinca.salto, z: pos.z, rumbo, salta: brinca.brinco });
       else Object.assign(brinca, { x: pos.x, y: pos.y, z: pos.z, rumbo });
       vistas[especie].actualizar(tiempo);
       halo.position.set(pos.x, pos.y + (ave ? 0 : 1.4 + brinca.salto), pos.z + 1.3); // por detrás, sin teñirlo

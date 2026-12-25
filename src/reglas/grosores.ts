@@ -28,6 +28,7 @@ import { aLocalRio, enRio, grosorParadaRio, sobreSalienteCorcovado, type Corcova
 import { aLocalMarrakech, enMarrakech, grosorParadaMarrakech, sobreSalienteKoutoubia, type Koutoubia } from './marrakech.ts';
 import { aLocalMachuPicchu, enMachuPicchu, grosorParadaMachuPicchu, sobreSalienteHuayna, type Huayna } from './machuPicchu.ts';
 import { aLocalRusia, enRusia, grosorParadaRusia, sobreSalienteSanBasilio, type SanBasilio } from './rusia.ts';
+import { aLocalGrecia, enGrecia, grosorParadaGrecia, REPISA, sobreRepisa, sobreSalienteAcropolis, type Acropolis } from './grecia.ts';
 import { aLocalSidney, enSidney, grosorParadaSidney, sobreSalienteOpera, type Opera } from './sidney.ts';
 import { grosorEnParadas } from './techos.ts';
 
@@ -127,4 +128,11 @@ export function grosorSanBasilio(t: SanBasilio, x: number, z: number, arriba: nu
   if (!enRusia(x, z)) return 0;
   const l = aLocalRusia(x, z);
   return grosorEnSalientes(t.salientes, arriba, (s) => sobreSalienteSanBasilio(s, l.x, l.z)) || grosorParadaRusia(l.x, l.z, arriba);
+}
+
+export function grosorAcropolis(t: Acropolis, x: number, z: number, arriba: number): number {
+  if (!enGrecia(x, z)) return 0;
+  const l = aLocalGrecia(x, z);
+  if (t.repisas.some((r) => Math.abs(r.y - arriba) < 1e-6 && sobreRepisa(r, l.x, l.z))) return REPISA.grosor;
+  return grosorEnSalientes(t.salientes, arriba, (s) => sobreSalienteAcropolis(s, l.x, l.z)) || grosorParadaGrecia(l.x, l.z, arriba);
 }

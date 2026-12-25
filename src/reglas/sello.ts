@@ -38,6 +38,8 @@ import { CHOZA, CHOZAS, INTIHUATANA, TEMPLO_SOL } from './machuPicchu.ts';
 import { aMundoMachuPicchu } from './machuPicchuMarco.ts';
 import { ABETO, CASETA, CASETAS, MONUMENTO } from './rusia.ts';
 import { aMundoRusia } from './rusiaMarco.ts';
+import { ADRIANO, KAPNIKAREA, VIENTOS } from './grecia.ts';
+import { aMundoGrecia } from './greciaMarco.ts';
 import { FARO, FURGONETA, SOCORRISTA } from './sidney.ts';
 import { aMundoSidney } from './sidneyMarco.ts';
 import type { Limite } from './ladera.ts';
@@ -55,7 +57,7 @@ import { aMundoValencia, HEMISFERIC, PISTA_VALENCIA } from './valencia.ts';
 
 export const SELLO = {
   /** Cuántas piezas tiene el Sello (una por pantalla). */
-  piezas: 16,
+  piezas: 17,
   /** A qué altura sobre el suelo flota (m) y a qué distancia del centro del cuerpo se coge. */
   altura: 1,
   radio: 1.2,
@@ -72,6 +74,9 @@ export const SELLO = {
 
 /** De qué va la pista de cada escondite (el texto, `expPista_<pista>` en los idiomas). */
 export type PistaSello =
+  | 'vientos'
+  | 'kapnikarea'
+  | 'adriano'
   | 'estalagmita'
   | 'rellano'
   | 'colina'
@@ -253,6 +258,15 @@ const ESCONDITES_CIUDAD: Readonly<Record<number, { aMundo: (x: number, z: number
       ['caseta', CASETAS[0]![0], CASETAS[0]![1] + CASETA.mz + 1.4],
       ['abeto', ABETO.x, ABETO.z + ABETO.r + 1.4],
       ['monumento', MONUMENTO.x, MONUMENTO.z + MONUMENTO.mz + 1.4],
+    ],
+  },
+  // Grecia: detrás de la Torre de los Vientos, de la iglesia de Kapnikarea y de un pilar del Arco de Adriano.
+  16: {
+    aMundo: aMundoGrecia,
+    sitios: [
+      ['vientos', VIENTOS.x, VIENTOS.z + VIENTOS.r + 1.4],
+      ['kapnikarea', KAPNIKAREA.cupula.x, KAPNIKAREA.z1 + 1.4],
+      ['adriano', ADRIANO.x + (ADRIANO.hueco + ADRIANO.mx) / 2, ADRIANO.z + ADRIANO.mz + 1.4],
     ],
   },
 };

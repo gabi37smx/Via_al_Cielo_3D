@@ -1,5 +1,5 @@
 /*
- * Las SUBIDAS de las 16 pantallas vistas desde arriba (decisión 085): los
+ * Las SUBIDAS de las 17 pantallas vistas desde arriba (decisión 085): los
  * salientes de cada trozo (de una parada a la siguiente) como losas en planta,
  * para revisar con `techosQueTapan` que ninguno tapa el salto de otro. Lo usan
  * las pruebas y el lobo probador. LÓGICA PURA.
@@ -18,6 +18,7 @@ import { INDICE_TOKIO, PARADAS_PAGODA, PARADAS_TOKIO, generarPagoda, zCaraSalien
 import { INDICE_RIO, PARADAS_CORCOVADO, PARADAS_RIO, generarCorcovado, zCaraSalienteCorcovado } from './rio.ts';
 import { INDICE_MACHU_PICCHU, PARADAS_HUAYNA, PARADAS_MACHU_PICCHU, generarHuayna, zCaraSalienteHuayna } from './machuPicchu.ts';
 import { INDICE_RUSIA, PARADAS_RUSIA, PARADAS_SAN_BASILIO, generarSanBasilio, zCaraSalienteSanBasilio } from './rusia.ts';
+import { INDICE_GRECIA, PARADAS_ACROPOLIS, PARADAS_GRECIA, generarAcropolis, zCaraSalienteAcropolis } from './grecia.ts';
 import { INDICE_MARRAKECH, PARADAS_KOUTOUBIA, PARADAS_MARRAKECH, generarKoutoubia, zCaraSalienteKoutoubia } from './marrakech.ts';
 import { INDICE_SIDNEY, PARADAS_OPERA, PARADAS_SIDNEY, generarOpera, zCaraSalienteOpera } from './sidney.ts';
 import type { SalienteCara } from './subidaCara.ts';
@@ -96,6 +97,7 @@ export function subidaEnPlanta(indice: number, semilla: number): SubidaEnPlanta 
   if (indice === INDICE_MARRAKECH) return { trozos: enTrozos(generarKoutoubia(semilla).salientes, PARADAS_MARRAKECH, losaCara(zCaraSalienteKoutoubia), PARADAS_KOUTOUBIA) };
   if (indice === INDICE_MACHU_PICCHU) return { trozos: enTrozos(generarHuayna(semilla).salientes, PARADAS_MACHU_PICCHU, losaCara(zCaraSalienteHuayna), PARADAS_HUAYNA) };
   if (indice === INDICE_RUSIA) return { trozos: enTrozos(generarSanBasilio(semilla).salientes, PARADAS_RUSIA, losaCara(zCaraSalienteSanBasilio), PARADAS_SAN_BASILIO) };
+  if (indice === INDICE_GRECIA) return { trozos: enTrozos(generarAcropolis(semilla).salientes, PARADAS_GRECIA, losaCara(zCaraSalienteAcropolis), PARADAS_ACROPOLIS) };
   // El pozo (la cueva y la grieta): la pared da la vuelta. Al final, el rellano (con su grosor, decisión 088), entero alrededor.
   const t = generarTramo(semilla, indice);
   const vuelta = 2 * Math.PI * RADIO_PARED;

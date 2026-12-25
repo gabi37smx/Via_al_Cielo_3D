@@ -18,14 +18,14 @@ describe('los vendedores de La Expedición (decisión 114)', () => {
   const m = crearMundo(1);
   const pantallas = crearPantallas(m);
 
-  it('hay uno en cada ciudad (de Valencia a Rusia), cada uno con su comida; en la montaña, ninguno', () => {
+  it('hay uno en cada ciudad (de Valencia a Grecia), cada uno con su comida; en la montaña, ninguno', () => {
     expect([0, 1, 2].map((i) => vendedorDe(i, 0))).toEqual([null, null, null]);
     const comidas = pantallas.slice(3).map((p) => vendedorDe(p.indice, p.base)!.comida);
-    expect(comidas).toEqual(['horchata', 'calamares', 'crepe', 'fishchips', 'perrito', 'pizza', 'falafel', 'dango', 'acai', 'meatpie', 'tajin', 'picarones', 'blinis']);
+    expect(comidas).toEqual(['horchata', 'calamares', 'crepe', 'fishchips', 'perrito', 'pizza', 'falafel', 'dango', 'acai', 'meatpie', 'tajin', 'picarones', 'blinis', 'gyros']);
   });
 
   // Lenta (busca andando en cada ciudad: ~20 s sola); con todas las pruebas a la vez, el ordenador cargado pasaba de 60 s.
-  it('su puesto está en sitio libre, se llega andando delante del mostrador y no tapa ningún escondite', { timeout: 120_000 }, () => {
+  it('su puesto está en sitio libre, se llega andando delante del mostrador y no tapa ningún escondite', { timeout: 240_000 }, () => {
     for (const p of pantallas.slice(3)) {
       const v = vendedorDe(p.indice, p.base)!;
       // Libre: en todo el sitio del puesto se podría estar de pie (no se mete en ningún edificio).
