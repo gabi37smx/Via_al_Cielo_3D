@@ -42,6 +42,7 @@ export const DUREZA_BLOQUES: Readonly<Record<number, DurezaBloques>> = {
   15: { parte: 0.26, tiembla: 0.6 }, // Rusia
   16: { parte: 0.28, tiembla: 0.52 }, // Grecia
   17: { parte: 0.3, tiembla: 0.45 }, // China
+  18: { parte: 0.2, tiembla: 0.4 }, // la India: de toda la subida (en dos de sus cuatro trozos no hay: el viento y la cobra); en los otros dos, más de un tercio, los que caben sin dos seguidos
 };
 
 /** Un bloque que se cae: su caja en el mundo. */
@@ -75,11 +76,11 @@ export interface Candidato {
 
 /**
  * Los bloques que se caen de una pantalla. `paradas`: las alturas donde se
- * descansa (parten la subida en trozos); `tranquilo`: el tramo del animal
- * grande, donde no hay ninguno; `apartadoDe`: los fragmentos (en su saliente
+ * descansa (parten la subida en trozos); `tranquilos`: el tramo del animal
+ * grande y el del viento, donde no hay ninguno; `apartadoDe`: los fragmentos (en su saliente
  * hay que poder pararse).
  */
-export function generarBloques(semilla: number, indice: number, salientes: readonly Candidato[], paradas: readonly number[], tranquilo: { y0: number; y1: number } | null, apartadoDe: readonly { x: number; y: number; z: number }[] = []): Bloque[] {
+export function generarBloques(semilla: number, indice: number, salientes: readonly Candidato[], paradas: readonly number[], tranquilos: readonly { y0: number; y1: number }[], apartadoDe: readonly { x: number; y: number; z: number }[] = []): Bloque[] {
   const dureza = DUREZA_BLOQUES[indice];
   if (!dureza) return [];
   const azar = crearAzar(derivarSemilla(semilla, 7000 + indice));
@@ -88,7 +89,7 @@ export function generarBloques(semilla: number, indice: number, salientes: reado
     const antes = salientes[i - 1];
     const despues = salientes[i + 1];
     if (s.descansillo || !antes || !despues || trozo(antes.y) !== trozo(s.y) || trozo(despues.y) !== trozo(s.y)) return false;
-    if (tranquilo && s.y > tranquilo.y0 - 3 && s.y < tranquilo.y1 + 0.1) return false;
+    if (tranquilos.some((t) => s.y > t.y0 - 3 && s.y < t.y1 + 0.1)) return false;
     return !apartadoDe.some((f) => f.x > s.x0 && f.x < s.x1 && f.z > s.z0 && f.z < s.z1 && f.y > s.y && f.y < s.y + 2.5);
   };
   const posibles = salientes.map((s, i) => ({ s, i })).filter(({ s, i }) => puede(s, i));

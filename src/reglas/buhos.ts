@@ -50,6 +50,18 @@ export interface Buho {
 
 type Punto3 = { x: number; y: number; z: number };
 
+/** Los números de un ave que se lanza en picado: los de los búhos o los de los pavos reales (pavos.ts). */
+export type ComoPica = Readonly<Record<'vista' | 'desnivel' | 'aviso' | 'rapidez' | 'vuelta' | 'sigue' | 'radio' | 'golpea' | 'espera' | 'descansa' | 'alto', number>>;
+/** La subida por la que se lanzan: su suelo, sus terrazas, dónde está la pared (z del mundo) a cada altura y en qué parte se está. */
+export interface SitioPicado {
+  como: ComoPica;
+  suelo: number;
+  paradas: readonly number[];
+  pared(y: number): number;
+  parte(y: number): unknown;
+}
+const EN_GRECIA: SitioPicado = { como: BUHOS, suelo: SUELO_GRECIA, paradas: PARADAS_GRECIA, pared: (y) => aMundoGrecia(0, caraAcropolis(y).z).z, parte: (y) => parteEn(y - SUELO_GRECIA) };
+
 /** Los búhos: uno en cada repisa. */
 export function generarBuhos(t: Acropolis): Buho[] {
   return t.repisas.map((r, i) => {
@@ -118,8 +130,8 @@ const ARCOS = [[5, 1], [6.5, 2], [6.5, 0], [8, 3], [8, -1], [10, 1]] as const;
 const MIRAS = 28;
 
 /** A dónde apunta: al pecho de quien tiene los pies en `j`, sin meterse en la pared. */
-function alPecho(j: Punto3): Punto3 {
-  return { x: j.x, y: j.y + 1, z: aMundoGrecia(0, Math.min(aLocalGrecia(j.x, j.z).z, caraAcropolis(j.y).z - BUHOS.radio - 0.05)).z };
+function alPecho(j: Punto3, s: SitioPicado): Punto3 {
+  return { x: j.x, y: j.y + 1, z: Math.min(j.z, s.pared(j.y) - s.como.radio - 0.05) };
 }
 
 /** Lo largo que es un arco (m); null si toca algo. (El principio, saliendo de su repisa, no se mira.) */
@@ -136,9 +148,9 @@ function largoLibre(a: Punto3, m: Punto3, c: Punto3, aire: Aire): number | null 
 }
 
 /** Un arco libre de la repisa de `b` al cuerpo de quien está en `j` (los pies); null si no hay ninguno. */
-export function arcoLibre(b: Buho, j: Punto3, aire: Aire): { a: Punto3; b: Punto3; c: Punto3; largo: number } | null {
-  const a = { x: b.x, y: b.y + BUHOS.alto, z: b.z };
-  const c = alPecho(j);
+export function arcoLibre(b: Buho, j: Punto3, aire: Aire, s: SitioPicado = EN_GRECIA): { a: Punto3; b: Punto3; c: Punto3; largo: number } | null {
+  const a = { x: b.x, y: b.y + s.como.alto, z: b.z };
+  const c = alPecho(j, s);
   for (const [fuera, sube] of ARCOS) {
     const m = { x: (a.x + c.x) / 2, y: Math.max(a.y, c.y) + sube, z: Math.min(a.z, c.z) - fuera };
     const largo = largoLibre(a, m, c, aire);
@@ -148,8 +160,8 @@ export function arcoLibre(b: Buho, j: Punto3, aire: Aire): { a: Punto3; b: Punto
 }
 
 /** ¿Está descansando en una terraza (o en la cumbre), o abajo, en Plaka? Ahí no se le lanzan. */
-function aSalvo(j: Punto3): boolean {
-  return j.y < SUELO_GRECIA + 0.5 || PARADAS_GRECIA.some((p) => Math.abs(j.y - p) < 0.6);
+function aSalvo(j: Punto3, s: SitioPicado): boolean {
+  return j.y < s.suelo + 0.5 || s.paradas.some((p) => Math.abs(j.y - p) < 0.6);
 }
 
 export interface PasoPicado {
@@ -165,7 +177,8 @@ export interface PasoPicado {
  * Un paso. `jugador`: dónde tiene los pies (null si no se le puede lanzar
  * ninguno: sin vida, en un viaje, con el Minotauro detrás…).
  */
-export function pasoPicado(e: Picado, buhos: readonly Buho[], aire: Aire, jugador: Punto3 | null, paso: number): PasoPicado {
+export function pasoPicado(e: Picado, buhos: readonly Buho[], aire: Aire, jugador: Punto3 | null, paso: number, sitio: SitioPicado = EN_GRECIA): PasoPicado {
+  const como = sitio.como;
   const r: PasoPicado = { avisa: false, pica: false, acierta: false };
   e.espera = Math.max(e.espera - paso, 0);
   for (const [id, s] of e.descansan) {
@@ -173,70 +186,70 @@ export function pasoPicado(e: Picado, buhos: readonly Buho[], aire: Aire, jugado
     else e.descansan.set(id, s - paso);
   }
   if (e.fase === 'nada') {
-    if (!jugador || e.espera > 0 || aSalvo(jugador)) return r;
+    if (!jugador || e.espera > 0 || aSalvo(jugador, sitio)) return r;
     let mejor: Buho | null = null;
-    let cerca: number = BUHOS.vista;
+    let cerca: number = como.vista;
     for (const b of buhos) {
       const d = Math.hypot(b.x - jugador.x, b.z - jugador.z);
-      if (d >= cerca || Math.abs(b.y - jugador.y) > BUHOS.desnivel || e.descansan.has(b.id)) continue;
+      if (d >= cerca || Math.abs(b.y - jugador.y) > como.desnivel || e.descansan.has(b.id)) continue;
       // Solo a quien está en su misma parte (la roca, los Propileos…): entre los dos no hay ninguna terraza.
-      if (parteEn(b.y - SUELO_GRECIA) !== parteEn(jugador.y - SUELO_GRECIA) || !arcoLibre(b, jugador, aire)) continue;
+      if (sitio.parte(b.y) !== sitio.parte(jugador.y) || !arcoLibre(b, jugador, aire, sitio)) continue;
       mejor = b;
       cerca = d;
     }
     if (!mejor) return r;
-    Object.assign(e, { fase: 'avisa', t: 0, buho: mejor.id, q: 0, dio: false, x: mejor.x, y: mejor.y + BUHOS.alto, z: mejor.z });
+    Object.assign(e, { fase: 'avisa', t: 0, buho: mejor.id, q: 0, dio: false, x: mejor.x, y: mejor.y + como.alto, z: mejor.z });
     r.avisa = true;
     return r;
   }
   e.t += paso;
   if (e.fase === 'avisa') {
     const b = buhos.find((x) => x.id === e.buho);
-    if (!b || !jugador) return desistir(e, r);
-    if (e.t < BUHOS.aviso) return r;
+    if (!b || !jugador) return desistir(e, r, como);
+    if (e.t < como.aviso) return r;
     // ¡Se lanza! A donde estás ahora; si te has ido lejos, has llegado a una terraza o ya no hay por dónde, se queda.
-    const arco = Math.hypot(b.x - jugador.x, b.z - jugador.z) < BUHOS.vista + 2 && Math.abs(b.y - jugador.y) < BUHOS.desnivel + 2 && !aSalvo(jugador) && parteEn(b.y - SUELO_GRECIA) === parteEn(jugador.y - SUELO_GRECIA) ? arcoLibre(b, jugador, aire) : null;
-    if (!arco) return desistir(e, r);
+    const arco = Math.hypot(b.x - jugador.x, b.z - jugador.z) < como.vista + 2 && Math.abs(b.y - jugador.y) < como.desnivel + 2 && !aSalvo(jugador, sitio) && sitio.parte(b.y) === sitio.parte(jugador.y) ? arcoLibre(b, jugador, aire, sitio) : null;
+    if (!arco) return desistir(e, r, como);
     Object.assign(e, { fase: 'pica', t: 0, ...arco });
     r.pica = true;
     return r;
   }
   if (e.fase === 'pica') {
     // Cada vez más deprisa.
-    const u = Math.min((e.t * BUHOS.rapidez) / e.largo, 1);
+    const u = Math.min((e.t * como.rapidez) / e.largo, 1);
     e.q = 0.45 * u + 0.55 * u * u;
     // Al principio te sigue (si por ahí no toca nada); luego ya no puede torcer.
-    if (u < BUHOS.sigue && jugador) {
-      const c = alPecho(jugador);
+    if (u < como.sigue && jugador) {
+      const c = alPecho(jugador, sitio);
       if (largoLibre(e.a, e.b, c, aire) !== null) e.c = c;
     }
     Object.assign(e, enElArco(e.a, e.b, e.c, e.q));
-    if (!e.dio && jugador && toca(e, jugador)) e.dio = r.acierta = true;
+    if (!e.dio && jugador && toca(e, jugador, como)) e.dio = r.acierta = true;
     if (u >= 1 || e.dio) Object.assign(e, { fase: 'vuelve', t: 0 });
     return r;
   }
   // Vuelve a su repisa por el mismo arco (que está libre).
-  e.q = Math.max(e.q - (BUHOS.vuelta * paso) / e.largo, 0);
+  e.q = Math.max(e.q - (como.vuelta * paso) / e.largo, 0);
   Object.assign(e, enElArco(e.a, e.b, e.c, e.q));
-  if (e.q === 0) desistir(e, r);
+  if (e.q === 0) desistir(e, r, como);
   return r;
 }
 
 /** Se acabó (ha vuelto, o no se lanza): el búho descansa, y los demás esperan un poco. */
-function desistir(e: Picado, r: PasoPicado): PasoPicado {
-  if (e.buho !== null) e.descansan.set(e.buho, BUHOS.descansa);
-  Object.assign(e, { fase: 'nada', t: 0, buho: null, q: 0, espera: BUHOS.espera });
+function desistir(e: Picado, r: PasoPicado, como: ComoPica): PasoPicado {
+  if (e.buho !== null) e.descansan.set(e.buho, como.descansa);
+  Object.assign(e, { fase: 'nada', t: 0, buho: null, q: 0, espera: como.espera });
   return r;
 }
 
 /** El lobo lo ha espantado (decisión 118): deja de avisar o se da la vuelta, sin golpear, y todos se quedan quietos un rato. */
-export function espantarBuhos(e: Picado, dura: number): void {
-  if (e.fase === 'avisa') desistir(e, { avisa: false, pica: false, acierta: false });
+export function espantarBuhos(e: Picado, dura: number, como: ComoPica = BUHOS): void {
+  if (e.fase === 'avisa') desistir(e, { avisa: false, pica: false, acierta: false }, como);
   else if (e.fase === 'pica') Object.assign(e, { fase: 'vuelve', t: 0 });
   e.espera = Math.max(e.espera, dura);
 }
 
 /** ¿Toca el cuerpo de quien tiene los pies en `j`? */
-function toca(p: Punto3, j: Punto3): boolean {
-  return p.y > j.y - 0.2 && p.y < j.y + 2 && Math.hypot(p.x - j.x, p.z - j.z) <= BUHOS.golpea;
+function toca(p: Punto3, j: Punto3, como: ComoPica): boolean {
+  return p.y > j.y - 0.2 && p.y < j.y + 2 && Math.hypot(p.x - j.x, p.z - j.z) <= como.golpea;
 }

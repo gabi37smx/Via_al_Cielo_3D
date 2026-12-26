@@ -21,7 +21,8 @@ describe('la música de cada escena (decisión 057)', () => {
     expect(estiloDelTramo(15)).toBe('rusia');
     expect(estiloDelTramo(16)).toBe('grecia');
     expect(estiloDelTramo(17)).toBe('china');
-    expect(estiloDelTramo(99)).toBe('china');
+    expect(estiloDelTramo(18)).toBe('india');
+    expect(estiloDelTramo(99)).toBe('india');
   });
 
   it('cada estilo, con sus instrumentos y su compás: el de la ciudad', () => {
@@ -79,7 +80,7 @@ describe('la música de cada escena (decisión 057)', () => {
     }
   }, 20000);
 
-  it('la música de Gabi: un archivo por zona (cuevas, montaña, Valencia y Madrid, París y Londres, Nueva York y Roma, El Cairo y Tokio, Río y Sídney, Marrakech y Machu Picchu, Rusia y Grecia, China)', () => {
+  it('la música de Gabi: un archivo por zona (cuevas, montaña, Valencia y Madrid, París y Londres, Nueva York y Roma, El Cairo y Tokio, Río y Sídney, Marrakech y Machu Picchu, Rusia y Grecia, China y la India)', () => {
     // Que existan y se decodifiquen lo comprueba `npm run sonidos` (en el navegador).
     expect(ARCHIVO_MUSICA.cueva).toBe(ARCHIVO_MUSICA.grieta);
     expect(ARCHIVO_MUSICA.valencia).toBe(ARCHIVO_MUSICA.madrid);
@@ -95,6 +96,7 @@ describe('la música de cada escena (decisión 057)', () => {
     expect(ARCHIVO_MUSICA.rusia).toBe('musica/rusia-grecia.mp3');
     expect(ARCHIVO_MUSICA.grecia).toBe(ARCHIVO_MUSICA.rusia);
     expect(ARCHIVO_MUSICA.china).toBe('musica/china-india.mp3');
+    expect(ARCHIVO_MUSICA.india).toBe('musica/china-india.mp3');
     const archivos = Object.values(ARCHIVO_MUSICA).filter((a) => a !== null);
     expect(new Set(archivos).size).toBe(10);
     for (const a of archivos) expect(a).toMatch(/^musica\/[a-z-]+\.mp3$/);

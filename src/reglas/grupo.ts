@@ -29,7 +29,7 @@ export interface LoboGrupo {
 
 /** Lo que cada uno publica en la sala. */
 export interface EstadoGrupo {
-  /** El capítulo en el que está él (0 = la cueva … 17 = China). */
+  /** El capítulo en el que está él (0 = la cueva … 18 = la India). */
   capitulo: number;
   /** El último sitio en el que ha dicho «listo para salir» (−1: ninguno). */
   listo: number;

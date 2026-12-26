@@ -40,6 +40,7 @@ const ESTILO: Record<Comida, { aspecto: Aspecto; look: Look; toldo: [string, str
   blinis: { aspecto: 'escaladora', look: { ropa: 'ropa-rojo', pantalones: 'pantalones-negro', cabeza: 'cabeza-blanco' }, toldo: ['#c8202c', '#f4e4b0'], frente: 0x1c3a7a },
   gyros: { aspecto: 'escaladora', look: { ropa: 'ropa-blanco', pantalones: 'pantalones-azul', cabeza: 'cabeza-negro' }, toldo: ['#1f5fb8', '#ffffff'], frente: 0xf4f1ea },
   baozi: { aspecto: 'escaladora', look: { ropa: 'ropa-rojo', pantalones: 'pantalones-negro', cabeza: 'cabeza-negro' }, toldo: ['#c8201c', '#f2c24a'], frente: 0x7c1a16 },
+  samosa: { aspecto: 'escaladora', look: { ropa: 'ropa-naranja', pantalones: 'pantalones-rojo', cabeza: 'cabeza-negro' }, toldo: ['#e83e8c', '#ffc83a'], frente: 0x1f8a86 },
   meatpie: { aspecto: 'escalador', look: { ropa: 'ropa-verde', pantalones: 'pantalones-marron', cabeza: 'cabeza-blanco' }, toldo: ['#f4c83a', '#1f7a4a'], frente: 0x1f6a44 },
 };
 
@@ -191,6 +192,16 @@ function comida(c: Comida): THREE.Group {
         });
         poner(new THREE.SphereGeometry(0.04, 10, 6).scale(1, 0.55, 1), 0xfaf6ec, x - 0.02, 0.085, 0);
         poner(new THREE.SphereGeometry(0.025, 8, 5).scale(1, 0.5, 1), 0xb0102a, x + 0.04, 0.08, 0.03);
+      }
+      break;
+    case 'samosa':
+      // Las samosas: una bandeja de latón con las empanadillas de tres picos, doradas, y dos cuencos de salsa (verde y roja).
+      poner(new THREE.CylinderGeometry(0.36, 0.33, 0.035, 24), 0xd8a43c, -0.12, 0.02, 0);
+      for (const [dx, dz, y, g] of [[-0.2, -0.14, 0, 0], [0.02, -0.17, 0, 1.2], [0.2, -0.03, 0, 2.3], [0.1, 0.17, 0, 3.3], [-0.14, 0.17, 0, 4.4], [-0.22, 0.02, 0, 5.2], [0, 0, 0.1, 0.6], [-0.08, 0.05, 0.12, 2.6]] as const)
+        poner(new THREE.ConeGeometry(0.105, 0.17, 3).rotateY(g), y > 0 ? 0xe0a048 : 0xc8842e, -0.12 + dx, 0.12 + y, dz);
+      for (const [x, z, c] of [[0.4, -0.12, 0x4a9a3a], [0.4, 0.14, 0xb8301e]] as const) {
+        poner(new THREE.CylinderGeometry(0.095, 0.065, 0.075, 16), 0xe8dcc4, x, 0.04, z);
+        poner(new THREE.CylinderGeometry(0.08, 0.08, 0.01, 16), c, x, 0.077, z);
       }
       break;
     case 'baozi':

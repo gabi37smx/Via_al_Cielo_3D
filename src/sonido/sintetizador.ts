@@ -441,6 +441,9 @@ export const DURACION: Record<Sonido, number> = {
   panda: 0.6,
   rueda: 1.1,
   dragon: 1.5,
+  pavo: 0.9,
+  cobra: 1.5,
+  racha: 3.2,
   grulla: 1.05,
   tucan: 0.8,
   aullido: 2.4,
@@ -714,6 +717,26 @@ export function tocar(ctx: Contexto, destino: AudioNode, sonido: Sonido, t0: num
       // El salto del zorro (decisión 146): el roce de las patas en la nieve y el silbido del aire al volar.
       soplo(ctx, destino, { filtro: 'lowpass', desde: 900, hasta: 500, q: 0.7, t0, dur: 0.08, vol: 0.35 * fuerza, ataque: 0.004 });
       soplo(ctx, destino, { filtro: 'bandpass', desde: 700, hasta: 2600, q: 1.2, t0: t0 + 0.06, dur: 0.34, vol: 0.3 * fuerza, ataque: 0.08 });
+      break;
+    case 'pavo':
+      // El grito del pavo real (decisión 152): un «¡mi-áu!» nasal que sube y cae, dos veces, y el temblor de las plumas al abrirse.
+      for (const [d, f] of [[0, 1], [0.42, 0.85]] as const) {
+        tono(ctx, destino, { forma: 'sawtooth', desde: 620 * v, hasta: 1050 * v, t0: t0 + d, dur: 0.14, vol: 0.12 * f * fuerza, ataque: 0.03 });
+        tono(ctx, destino, { forma: 'sawtooth', desde: 1050 * v, hasta: 560 * v, t0: t0 + d + 0.12, dur: 0.24, vol: 0.13 * f * fuerza, ataque: 0.01 });
+      }
+      for (let k = 0; k < 7; k++) soplo(ctx, destino, { filtro: 'highpass', desde: 3600, q: 0.8, t0: t0 + 0.1 + k * 0.09, dur: 0.06, vol: 0.09 * fuerza, ataque: 0.008 });
+      break;
+    case 'cobra':
+      // La cobra gigante (decisión 152): el siseo largo que crece y se corta, y un golpe grave al abrir la capucha.
+      tono(ctx, destino, { forma: 'sine', desde: 118 * v, hasta: 58 * v, t0, dur: 0.4, vol: 0.4 * fuerza, ataque: 0.01 });
+      soplo(ctx, destino, { filtro: 'highpass', desde: 2600 * v, hasta: 4800 * v, q: 0.9, t0: t0 + 0.1, dur: 1.35, vol: 0.42 * fuerza, ataque: 0.5 });
+      soplo(ctx, destino, { filtro: 'bandpass', desde: 900 * v, hasta: 1500 * v, q: 1.4, t0: t0 + 0.1, dur: 1.1, vol: 0.2 * fuerza, ataque: 0.35 });
+      break;
+    case 'racha':
+      // Una racha de viento en la ciudad (decisión 152): un segundo de silbido que sube (el aviso) y, luego, el soplido que empuja.
+      soplo(ctx, destino, { filtro: 'bandpass', desde: 1200, hasta: 2700, q: 7, t0, dur: 1.15, vol: 0.2 * fuerza, ataque: 0.5 });
+      for (const d of [0.2, 0.45, 0.68, 0.86]) soplo(ctx, destino, { filtro: 'bandpass', desde: 1500, hasta: 900, q: 1.4, t0: t0 + d, dur: 0.07, vol: 0.13 * fuerza, ataque: 0.01 });
+      soplo(ctx, destino, { filtro: 'bandpass', desde: 420, hasta: 950, q: 0.7, t0: t0 + 0.95, dur: 2.2, vol: 0.42 * fuerza, ataque: 0.35 });
       break;
     case 'panda':
       // Un panda (decisión 151): el bambú que cruje entre los dientes, tres veces, y un gruñidito nasal.

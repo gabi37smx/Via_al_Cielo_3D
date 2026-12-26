@@ -124,4 +124,13 @@ export const ROPA: Readonly<Record<string, RopaGente>> = {
     hombre: { cuerpo: 'abrigo', colores: [0xb0281e, 0x2c3c5e, 0x8a5a2c, 0x3a5a4c, 0xc8923a, 0x5a2a4a], piernas: 'pantalon', tocados: [paja(0.4, [0xd8b878, 0xc8a060]), gorra(1)] },
     mujer: { cuerpo: 'vestido', colores: [0xc8281e, 0xe0a83a, 0xb83a5a, 0x2f7a6a, 0x3a5a9a, 0xd8604a], piernas: 'pantalon', tocados: [paja(0.35, [0xe0c488, 0xc8a060]), gorra(1)] },
   },
+  // La India: la mañana de Holi, de todos los colores; los de allí, con túnica y turbante, y ellas con saris vivos.
+  india: {
+    ...deCalor(0.4, [0xf6f4ee, 0xf6f4ee, 0xe84a8a, 0xf0a42c, 0x3aa8c8, 0x6ab84a, 0x8a5ac8]),
+    tipico: {
+      parte: 0.85,
+      hombre: tunica([0xf6f0e2, 0xf6f0e2, 0xf0c060, 0xe08a4a, 0x7ab0d0], [{ ...TURBANTE, colores: [0xe8502c, 0xf0a020, 0xd82a6a, 0xf4d03a, 0xc82a2a] }]),
+      mujer: tunica([0xd82a6a, 0xf0781e, 0x1f9a8a, 0x8a3ab0, 0xe8b820, 0xc8242c], [{ ...TURBANTE, colores: [0xf0a83a, 0xe84a7a, 0x3ab8a0, 0xf4d03a] }]),
+    },
+  },
 };

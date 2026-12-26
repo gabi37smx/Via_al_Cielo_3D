@@ -19,7 +19,7 @@
  */
 import type { PasoGrande } from './animalGrande.ts';
 import type { PasoBloques } from './bloquesQueCaen.ts';
-import { antesDeMoverse, despuesDeMoverse, type Dureza } from './dureza.ts';
+import { antesDeMoverse, despuesDeMoverse, vientoDe, type Dureza } from './dureza.ts';
 import { crearEscalador, pasoEscalador, type Escalador, type Ordenes, type Suelo, type Sucesos } from '../jugador/control.ts';
 import { REGLAS, crearPartida, golpeDeAnimal, pasoPartida, type Jugada, type Partida, type Peligros } from './partida.ts';
 import { aLocalMadrid, enMadrid } from './madrid.ts';
@@ -246,9 +246,9 @@ export function pasoCorredor(
     return r;
   }
 
-  // El viento de la montaña, con el tiempo de la partida (el de las águilas).
+  // El viento de la montaña (o el de las ciudades, desde la India: decisión 152), con el tiempo de la partida (el de las águilas).
   const antes = c.escalador;
-  const aire = ladera ? viento(ladera, antes.x, antes.y, antes.z, c.partida.tiempo) : undefined;
+  const aire = ladera ? viento(ladera, antes.x, antes.y, antes.z, c.partida.tiempo) : dureza ? vientoDe(dureza, antes, c.partida.tiempo) : undefined;
   if (op.equipo) {
     const p = pasoConEquipo(op.equipo, c.escalador, ordenes, suelo, paso, limite ?? limitePozo, aire);
     r.sucesos = p.sucesos;

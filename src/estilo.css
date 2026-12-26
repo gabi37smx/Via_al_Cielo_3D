@@ -239,7 +239,8 @@ body {
 #portal-machupicchu,
 #portal-rusia,
 #portal-grecia,
-#portal-china {
+#portal-china,
+#portal-india {
   position: fixed;
   inset: 0;
   pointer-events: none;
@@ -259,7 +260,8 @@ body {
 #portal-machupicchu[hidden],
 #portal-rusia[hidden],
 #portal-grecia[hidden],
-#portal-china[hidden] {
+#portal-china[hidden],
+#portal-india[hidden] {
   display: none;
 }
 
@@ -306,7 +308,8 @@ body {
 #portal-machupicchu.abierto .vuelo-banda,
 #portal-rusia.abierto .vuelo-banda,
 #portal-grecia.abierto .vuelo-banda,
-#portal-china.abierto .vuelo-banda {
+#portal-china.abierto .vuelo-banda,
+#portal-india.abierto .vuelo-banda {
   transform: translateY(0);
 }
 

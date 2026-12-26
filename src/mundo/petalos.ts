@@ -1,7 +1,7 @@
 /*
  * Lo que CAE del cielo alrededor de la cámara: los PÉTALOS DE CEREZO de Tokio
  * (decisión 128), el CONFETI de carnaval de Río (decisión 130) las flores de
- * JACARANDA de Sídney (decisión 140), el AZAHAR de Marrakech (decisión 144) y la NIEVE de Moscú (decisión 146). Motas que
+ * JACARANDA de Sídney (decisión 140), el AZAHAR de Marrakech (decisión 144), la NIEVE de Moscú (decisión 146) y los POLVOS de Holi de la India (decisión 152). Motas que
  * bajan despacio, meciéndose de lado a lado, en una caja que va con la cámara
  * (como la lluvia de Londres: las que salen por un lado vuelven a entrar por
  * el otro). Una sola llamada de dibujo. Solo se ven.
@@ -59,8 +59,8 @@ function crearCaida(o: Caida) {
 
   return {
     objeto: puntos as THREE.Object3D,
-    /** Cada fotograma: caen y se quedan alrededor de la cámara. `cuanto` 0: no caen (no se ven ni gastan). */
-    actualizar(dt: number, camara: THREE.Vector3, cuanto: number) {
+    /** Cada fotograma: caen y se quedan alrededor de la cámara. `cuanto` 0: no caen (no se ven ni gastan). `viento`: lo que los lleva de lado (m/s, hacia +x). */
+    actualizar(dt: number, camara: THREE.Vector3, cuanto: number, viento = 0) {
       puntos.visible = cuanto > 0.01;
       if (!puntos.visible) return;
       const paso = Math.min(dt, 0.1);
@@ -68,7 +68,7 @@ function crearCaida(o: Caida) {
       for (let i = 0; i < n; i++) {
         const f = fase[i]!;
         const mece = Math.sin(t * 1.6 + f) * o.vaiven;
-        pos[i * 3] = envolver(pos[i * 3]! + (o.lado + mece) * paso, camara.x, CAJA.ancho);
+        pos[i * 3] = envolver(pos[i * 3]! + (o.lado + mece + viento) * paso, camara.x, CAJA.ancho);
         pos[i * 3 + 1] = envolver(pos[i * 3 + 1]! - (o.abajo + Math.cos(t * 2.1 + f) * 0.35) * paso, camara.y, CAJA.alto);
         pos[i * 3 + 2] = envolver(pos[i * 3 + 2]! + Math.cos(t * 1.3 + f * 2) * o.vaiven * 0.6 * paso, camara.z, CAJA.ancho);
       }
@@ -185,5 +185,26 @@ export function crearNieveMoscu() {
     abajo: 1.1,
     lado: 0.35,
     vaiven: 0.45,
+  });
+}
+
+/** Los polvos de colores de Holi (decisión 152): nubecitas blandas de todos los colores que flotan y bajan muy despacio; la racha se las lleva. */
+export function crearPolvosHoli() {
+  return crearCaida({
+    nombre: 'polvos-holi',
+    cuantos: 260,
+    colores: [0xf0308a, 0xffc21a, 0x22b8c8, 0x8a4ae0, 0x5cd050, 0xff7a2a],
+    tam: 0.2,
+    forma(ctx) {
+      const g = ctx.createRadialGradient(16, 16, 0, 16, 16, 15);
+      g.addColorStop(0, 'rgba(255,255,255,0.95)');
+      g.addColorStop(0.5, 'rgba(255,255,255,0.6)');
+      g.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 32, 32);
+    },
+    abajo: 0.4,
+    lado: 0.3,
+    vaiven: 0.6,
   });
 }

@@ -42,6 +42,8 @@ import { ADRIANO, KAPNIKAREA, VIENTOS } from './grecia.ts';
 import { aMundoGrecia } from './greciaMarco.ts';
 import { BAMBU, BAMBUES, LEON, LEONES, TORRE_TAMBOR } from './china.ts';
 import { aMundoChina } from './chinaMarco.ts';
+import { ELEFANTE, PUERTA_ROSA, TUKTUK, TUKTUKS } from './india.ts';
+import { aMundoIndia } from './indiaMarco.ts';
 import { FARO, FURGONETA, SOCORRISTA } from './sidney.ts';
 import { aMundoSidney } from './sidneyMarco.ts';
 import type { Limite } from './ladera.ts';
@@ -59,7 +61,7 @@ import { aMundoValencia, HEMISFERIC, PISTA_VALENCIA } from './valencia.ts';
 
 export const SELLO = {
   /** Cuántas piezas tiene el Sello (una por pantalla). */
-  piezas: 18,
+  piezas: 19,
   /** A qué altura sobre el suelo flota (m) y a qué distancia del centro del cuerpo se coge. */
   altura: 1,
   radio: 1.2,
@@ -79,6 +81,9 @@ export type PistaSello =
   | 'tambor'
   | 'leon'
   | 'bambu'
+  | 'elefante'
+  | 'tuktuk'
+  | 'puertarosa'
   | 'vientos'
   | 'kapnikarea'
   | 'adriano'
@@ -281,6 +286,15 @@ const ESCONDITES_CIUDAD: Readonly<Record<number, { aMundo: (x: number, z: number
       ['tambor', (TORRE_TAMBOR.x0 + TORRE_TAMBOR.x1) / 2, TORRE_TAMBOR.z1 + 1.4],
       ['leon', LEONES[1]![0], LEONES[1]![1] + LEON.mz + 1.2],
       ['bambu', BAMBUES[4]![0], BAMBUES[4]![1] + BAMBU.r + 1.2],
+    ],
+  },
+  // La India: detrás del elefante pintado, de un tuk-tuk y de una torre de la puerta rosa.
+  18: {
+    aMundo: aMundoIndia,
+    sitios: [
+      ['elefante', ELEFANTE.x, ELEFANTE.z + ELEFANTE.mz + 1.4],
+      ['tuktuk', TUKTUKS[2]![0], TUKTUKS[2]![1] + TUKTUK.mz + 1.3],
+      ['puertarosa', (PUERTA_ROSA.x0 + PUERTA_ROSA.x1) / 2, PUERTA_ROSA.z + PUERTA_ROSA.medio + 1.4],
     ],
   },
 };

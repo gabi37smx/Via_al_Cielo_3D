@@ -1,7 +1,7 @@
 /*
  * El ANIMAL GRANDE que se ve (decisión 141): el halcón, la grulla, el tucán,
- * el canguro, el mono, el cóndor, el tigre, el Minotauro o el dragón de su ciudad, enorme y con un halo rojo detrás (como el mini-jefe
- * del 2D). Los dibujos son los de siempre (aire, grullas, tucanes, canguros, monos; el cóndor, condor.ts; el tigre, tigre.ts; el Minotauro, minotauro.ts; el dragón, dragon.ts),
+ * el canguro, el mono, el cóndor, el tigre, el Minotauro, el dragón o la cobra de su ciudad, enorme y con un halo rojo detrás (como el mini-jefe
+ * del 2D). Los dibujos son los de siempre (aire, grullas, tucanes, canguros, monos; el cóndor, condor.ts; el tigre, tigre.ts; el Minotauro, minotauro.ts; el dragón, dragon.ts; la cobra, cobra.ts),
  * con uno solo puesto aquí. Mientras te persigue va a tu lado, por delante de la
  * pared y siempre a la vista: cuanto menos le falta para alcanzarte, más encima
  * de ti está. Lo que le falta lo dice reglas/animalGrande.ts.
@@ -19,13 +19,14 @@ import { crearTucanes } from './tucanes.ts';
 import { crearTigre, type SitioTigre } from './tigre.ts';
 import { crearMinotauro } from './minotauro.ts';
 import { crearDragon } from './dragon.ts';
+import { crearCobra } from './cobra.ts';
 
-const TAMANO: Readonly<Record<EspecieGrande, number>> = { halconGigante: 2.6, grullaGigante: 2.3, tucanGigante: 4.2, canguroGigante: 1.6, monoGigante: 2.5, condorGigante: 2.5, tigreGigante: 2, minotauroGigante: 1.6, dragonGigante: 1.35 };
+const TAMANO: Readonly<Record<EspecieGrande, number>> = { halconGigante: 2.6, grullaGigante: 2.3, tucanGigante: 4.2, canguroGigante: 1.6, monoGigante: 2.5, condorGigante: 2.5, tigreGigante: 2, minotauroGigante: 1.6, dragonGigante: 1.35, cobraGigante: 1.35 };
 /** Lo que las aves se separan de la pared (m) y lo alto que va su cuerpo sobre los pies de quien persiguen. */
 const FUERA = 2.1;
 const ALTO = 1.1;
 /** Lo que se pone a un lado de ti (m): los de pico o cuello largo, más lejos. */
-const LADO: Readonly<Record<EspecieGrande, number>> = { halconGigante: 3.8, grullaGigante: 4.4, tucanGigante: 5, canguroGigante: 3.8, monoGigante: 3.6, condorGigante: 4.8, tigreGigante: 4.2, minotauroGigante: 4, dragonGigante: 4.6 };
+const LADO: Readonly<Record<EspecieGrande, number>> = { halconGigante: 3.8, grullaGigante: 4.4, tucanGigante: 5, canguroGigante: 3.8, monoGigante: 3.6, condorGigante: 4.8, tigreGigante: 4.2, minotauroGigante: 4, dragonGigante: 4.6, cobraGigante: 4 };
 
 const suavizar = (v: number) => {
   const q = Math.min(Math.max(v, 0), 1);
@@ -59,6 +60,7 @@ export function crearAnimalGrande() {
   const mono: PosicionMono & { tamano: number; salta: number } = { x: 0, y: 0, z: 0, rumbo: 0, carrera: -1, tamano: TAMANO.monoGigante, salta: -1 };
   const tigre: SitioTigre = { x: 0, y: 0, z: 0, rumbo: 0, salta: -1, tamano: TAMANO.tigreGigante };
   const minotauro: SitioTigre = { x: 0, y: 0, z: 0, rumbo: 0, salta: -1, tamano: TAMANO.minotauroGigante };
+  const cobra = { capucha: 0 };
   // Cada dibujo pide los datos de los suyos; aquí solo cuenta el sitio, que es `matriz` (o `brinca`, o `mono`).
   const vuelo = { id: 0, y: 0, z: 0, u0: 0, u1: 1, rapidez: 1, fase: 0.3, vaiven: 0 };
   const vistas = {
@@ -71,6 +73,7 @@ export function crearAnimalGrande() {
     tigreGigante: crearTigre(tigre),
     minotauroGigante: crearMinotauro(minotauro),
     dragonGigante: crearDragon(matriz),
+    cobraGigante: crearCobra(matriz, cobra),
   } as const;
   const grupo = new THREE.Group();
   grupo.name = 'animal-grande';
@@ -118,6 +121,7 @@ export function crearAnimalGrande() {
         lado = 1;
         va.set(presa.x + LADO[especie], presa.y + (ave ? 2.2 : 0.9) + Math.sin(tiempo * 3) * 0.2 - 9 * (1 - sube), presa.z - FUERA - 5 * (1 - sube));
         cabeceoVa = -0.15;
+        cobra.capucha = suavizar((u - 0.3) / 0.25); // la capucha, abierta antes de atacar
         brinca.brinco = u < 0.3 ? u / 0.3 : 0.45;
       } else if (g.fase === 'persigue') {
         // A tu lado, por detrás según subes y siempre a la vista: cuanto menos le falta para alcanzarte, más encima de ti está.
