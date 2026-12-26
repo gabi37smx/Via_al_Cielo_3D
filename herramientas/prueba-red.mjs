@@ -223,6 +223,7 @@ try {
     // Beto: 6 por etapa, +1 por la estrella y +2 por cada bloque cerrado (tras la montaña, tras París, tras Roma, tras Río, tras Machu Picchu, tras China y tras México).
     const esperado = `Beto ${[7, 13, 21, 27, 33, 41, 47, 53, 61, 67, 73, 81, 87, 93, 101, 107, 113, 121, 127, 135][etapa]}, Ana ${4 * (etapa + 1)}`;
     comprobar(puntos(finAna) === esperado && puntos(finBeto) === esperado, `Etapa ${etapa + 1}: los dos suman lo mismo (${puntos(finAna)} / ${puntos(finBeto)})`);
+    if (puntos(finAna) !== esperado) console.log(`  Llegadas: ${JSON.stringify(finAna?.llegadas)}`); // quién ganó y con qué tiempo (decisión 154)
     if (ultima) {
       await esperar(500);
       await capturar(beto.pagina, resolve(raiz, 'capturas/red-carrera.png'));

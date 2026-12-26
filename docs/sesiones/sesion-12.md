@@ -156,6 +156,7 @@ Lo que quedaba del plan de la sesión 11: jugar La Expedición con amigos, no so
 - **Una pieza del Sello se veía desde la llegada** (junto a la cabeza de la serpiente). Lo dijo la prueba; ahora está detrás del Templo de los Guerreros.
 - **Las grecas de los muros salían aplastadas** y el aviso del jaguar no se iba de la pantalla. Se vio en las fotos.
 - **Al salir del cenote el escalador se hundía un instante** en el borde. Lo encontró el lobo probador; el borde es más bajo.
+- **Un ordenador lento podía ganar una etapa llegando después**: su reloj se atrasaba. `prueba-red` lo enseñó en Nueva York, dos de tres veces. La IA lo achacó primero a la falta de memoria; se encontró frenando a propósito un navegador. Ahora el reloj es el de verdad (154).
 
 ## Lo que queda
 
@@ -163,4 +164,3 @@ Lo que quedaba del plan de la sesión 11: jugar La Expedición con amigos, no so
 - **La Fase 3 sigue**: hablar con el lobo (I15).
 - **Publicarlo en el servidor del centro** (`titan`).
 - **Canadá**, la pantalla 21.
-- **`prueba-red` falla a veces en la etapa 8** (Nueva York): dos de las tres carreras enteras con México dieron la etapa a Ana en vez de a Beto (los dos navegadores contaban lo mismo). En las tres pasadas con los tiempos apuntados no salió. Falta encontrar la causa.

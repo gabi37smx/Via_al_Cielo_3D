@@ -57,6 +57,8 @@ import {
   etapaAcabada,
   lideresDelBloque,
   pasoCarrera,
+  recuperarReloj,
+  type SucesoCarrera,
   ponerEnEtapa,
   puntosDeEtapa,
   quedaDeCierre,
@@ -430,6 +432,14 @@ export function crearCarreraEnSala(op: OpcionesCarrera) {
     else if (m.tipo === 'finEtapa' && id === sala.anfitrion()?.id) acabarEtapa(m.puntos, m.bonus);
   });
 
+  /** Los números de la cuenta atrás y la salida: se ven y se oyen. */
+  function contar(sucesos: SucesoCarrera[]) {
+    for (const s of sucesos) {
+      vista.numero(s.tipo === 'salida' ? t('ya') : String(s.numero));
+      sonar(s.tipo === 'salida' ? 'salida' : 'cuenta');
+    }
+  }
+
   /** Alguien ha cogido una estrella de cima (solo cuenta en la etapa en curso y si juega). */
   function apuntarEstrella(id: string, cual: number) {
     if (estado.fase !== 'enCurso' || !participantes.some((p) => p.id === id)) return;
@@ -502,6 +512,10 @@ export function crearCarreraEnSala(op: OpcionesCarrera) {
       return t('carreraEtapa', { n: estado.etapa + 1, total: secuencia.length, nombre: nombreEscenario(actual().indice) });
     },
     /** Antes del paso del jugador: cuenta atrás, reloj y, entre etapas, el viaje y la salida de la siguiente. */
+    /** El ordenador no ha dado abasto: el reloj de la etapa no se atrasa (decisión 154). */
+    recuperarTiempo(perdido: number) {
+      contar(recuperarReloj(estado, perdido));
+    },
     antesDelPaso(paso: number) {
       // Recién entrado: se enseña la escena si mando yo, si ya estoy en una carrera en marcha o si se acaba la espera.
       if (entrando > 0) {
@@ -525,10 +539,7 @@ export function crearCarreraEnSala(op: OpcionesCarrera) {
           if (!soyAnfitrion()) sala.enviarCarrera({ tipo: 'comoVa', vuelvo: true });
         }
       }
-      for (const s of pasoCarrera(estado, paso)) {
-        vista.numero(s.tipo === 'salida' ? t('ya') : String(s.numero));
-        sonar(s.tipo === 'salida' ? 'salida' : 'cuenta');
-      }
+      contar(pasoCarrera(estado, paso));
       if (estado.fase !== 'entreEtapas') return;
       espera -= paso;
       const transicion = actual().transicion;

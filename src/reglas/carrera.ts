@@ -105,6 +105,19 @@ export function pasoCarrera(c: EstadoCarrera, paso: number): SucesoCarrera[] {
   return ahora < antes ? [{ tipo: 'numero', numero: ahora }] : [];
 }
 
+/**
+ * El tiempo real que el ordenador no ha podido recuperar (decisión 154): el
+ * escalador ha ido más lento, pero el reloj de la carrera es el de verdad. Si
+ * no, un ordenador lento apunta menos tiempo y gana a quien llegó antes.
+ */
+export function recuperarReloj(c: EstadoCarrera, perdido: number): SucesoCarrera[] {
+  if (c.fase !== 'enCurso' && c.fase !== 'cuentaAtras') return [];
+  const sobra = c.fase === 'cuentaAtras' ? perdido - c.cuentaAtras : 0;
+  const sucesos = pasoCarrera(c, perdido);
+  if (sobra > 0) c.tiempo += sobra;
+  return sucesos;
+}
+
 /** ¿Puede moverse el escalador? En la espera, la cuenta atrás y entre etapas, no. */
 export function sePuedeMover(c: EstadoCarrera): boolean {
   return c.fase === 'enCurso' || c.fase === 'terminada';
