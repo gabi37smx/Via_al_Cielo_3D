@@ -353,6 +353,7 @@ export interface PortalesAbiertos {
   grecia?: boolean;
   china?: boolean;
   india?: boolean;
+  mexico?: boolean;
 }
 
 /** Por dónde no se pasa: saca el punto (con los pies a `y`) de lo que choca y dice hacia dónde quedaba, o null. */

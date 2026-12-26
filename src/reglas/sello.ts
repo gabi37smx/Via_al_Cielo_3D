@@ -44,6 +44,8 @@ import { BAMBU, BAMBUES, LEON, LEONES, TORRE_TAMBOR } from './china.ts';
 import { aMundoChina } from './chinaMarco.ts';
 import { ELEFANTE, PUERTA_ROSA, TUKTUK, TUKTUKS } from './india.ts';
 import { aMundoIndia } from './indiaMarco.ts';
+import { CALAVERAS, GUERREROS, PELOTA } from './mexico.ts';
+import { aMundoMexico } from './mexicoMarco.ts';
 import { FARO, FURGONETA, SOCORRISTA } from './sidney.ts';
 import { aMundoSidney } from './sidneyMarco.ts';
 import type { Limite } from './ladera.ts';
@@ -61,7 +63,7 @@ import { aMundoValencia, HEMISFERIC, PISTA_VALENCIA } from './valencia.ts';
 
 export const SELLO = {
   /** Cuántas piezas tiene el Sello (una por pantalla). */
-  piezas: 19,
+  piezas: 20,
   /** A qué altura sobre el suelo flota (m) y a qué distancia del centro del cuerpo se coge. */
   altura: 1,
   radio: 1.2,
@@ -84,6 +86,9 @@ export type PistaSello =
   | 'elefante'
   | 'tuktuk'
   | 'puertarosa'
+  | 'calaveras'
+  | 'juegopelota'
+  | 'guerreros'
   | 'vientos'
   | 'kapnikarea'
   | 'adriano'
@@ -295,6 +300,15 @@ const ESCONDITES_CIUDAD: Readonly<Record<number, { aMundo: (x: number, z: number
       ['elefante', ELEFANTE.x, ELEFANTE.z + ELEFANTE.mz + 1.4],
       ['tuktuk', TUKTUKS[2]![0], TUKTUKS[2]![1] + TUKTUK.mz + 1.3],
       ['puertarosa', (PUERTA_ROSA.x0 + PUERTA_ROSA.x1) / 2, PUERTA_ROSA.z + PUERTA_ROSA.medio + 1.4],
+    ],
+  },
+  // México: detrás del muro de las calaveras, de un muro del juego de pelota y del Templo de los Guerreros.
+  19: {
+    aMundo: aMundoMexico,
+    sitios: [
+      ['calaveras', CALAVERAS.x - 5, CALAVERAS.z + CALAVERAS.mz + 1.4],
+      ['juegopelota', PELOTA.x + PELOTA.medio + 1.5, PELOTA.z + PELOTA.largo + 1.4],
+      ['guerreros', GUERREROS.x1 + 1.8, (GUERREROS.z0 + GUERREROS.z1) / 2],
     ],
   },
 };

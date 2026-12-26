@@ -1,5 +1,5 @@
 /*
- * La gente de cada CIUDAD, de Valencia a la India (decisiones 149 a 152): por
+ * La gente de cada CIUDAD, de Valencia a México (decisiones 149 a 153): por
  * dónde anda, qué mira y dónde compra. La de Rusia, en genteRusia.ts. En la
  * cueva, la grieta y la montaña no hay nadie. LÓGICA PURA.
  *
@@ -28,6 +28,7 @@ import { CENTRO_RUSIA } from './rusia.ts';
 import { ADRIANO, BANCO_GRECIA, BANCOS_GRECIA, CENTRO_GRECIA, INDICE_GRECIA, KAPNIKAREA, PORTAL_LLEGADA_GRECIA, PUESTO_GRECIA, PUESTOS_GRECIA, SUELO_GRECIA, VIENTOS } from './grecia.ts';
 import { BANCO_CHINA, BANCOS_CHINA, CENTRO_CHINA, INCENSARIO, INDICE_CHINA, PABELLON_CHINA, PAIFANG, PORTAL_LLEGADA_CHINA, PUESTO_CHINA, PUESTOS_CHINA, SUELO_CHINA, TORRE_TAMBOR } from './china.ts';
 import { BANCO_INDIA, BANCOS_INDIA, CENTRO_INDIA, ELEFANTE, ESTANQUE_INDIA, INDICE_INDIA, PORTAL_LLEGADA_INDIA, PUERTA_ROSA, PUESTO_INDIA, PUESTOS_INDIA, SUELO_INDIA, TEMPLETE_INDIA } from './india.ts';
+import { ALTARES, BANCO_MEXICO, BANCOS_MEXICO, CALAVERAS, CEIBA, CENOTE, CENTRO_MEXICO, INDICE_MEXICO, PORTAL_LLEGADA_MEXICO, PUESTO_MEXICO, PUESTOS_MEXICO, SUELO_MEXICO } from './mexico.ts';
 
 type Punto = { x: number; z: number };
 
@@ -334,6 +335,30 @@ const CIUDADES: Partial<Record<string, Ciudad>> = {
     puestos: [1, 4].map((n) => ({ x: PUESTOS_INDIA[n]![0], z: PUESTOS_INDIA[n]![1], orientacion: PUESTOS_INDIA[n]![0] < 0 ? aLaDerecha : aLaIzquierda, delante: delanteDe(PUESTO_INDIA.mx) })),
     puesteros: PUESTOS_INDIA.map(([x, z]) => ({ x: x + Math.sign(x) * (PUESTO_INDIA.mx + 0.4), z, rumbo: x < 0 ? aLaDerecha : aLaIzquierda, alza: 0 })),
     gorros: 0.3,
+  },
+  // México: la explanada de Chichén Itzá, la tarde del Hanal Pixán.
+  mexico: {
+    indice: INDICE_MEXICO,
+    centro: CENTRO_MEXICO,
+    y: SUELO_MEXICO,
+    zona: { x0: -34, x1: 40, z0: PORTAL_LLEGADA_MEXICO.z - 24, z1: -80 },
+    miradores: [
+      ...mirando(TORRE, [3, -94], [-6, -104], [8, -120], [-4, -134], [5, -156]),
+      ...mirando({ x: ALTARES[0]![0], z: ALTARES[0]![1] }, [-15, -181], [-13, -180.5]),
+      ...mirando({ x: ALTARES[1]![0], z: ALTARES[1]![1] }, [16, -172], [18, -171.5]),
+      ...mirando({ x: ALTARES[2]![0], z: ALTARES[2]![1] }, [-17, -150]),
+      ...mirando({ x: ALTARES[3]![0], z: ALTARES[3]![1] }, [15, -132]),
+      ...mirando(CEIBA, [-14, -112], [-22, -121]),
+      ...mirando(CENOTE, [-31, -96], [-31.5, -88]),
+      ...mirando(CALAVERAS, [36, -106], [31, -97]),
+    ],
+    corrillos: [{ x: 12, z: -198 }, { x: -10, z: -152 }, { x: 8, z: -108 }],
+    // Sentados en los bancos, de cara al medio.
+    bancos: BANCOS_MEXICO.map(([x, z]) => ({ x: x + Math.sign(-x) * 0.06, z, rumbo: x < 0 ? aLaDerecha : aLaIzquierda, medio: BANCO_MEXICO.mz, alto: BANCO_MEXICO.alto })),
+    // Los puestos del mercado: el mostrador da al medio.
+    puestos: [1, 4].map((n) => ({ x: PUESTOS_MEXICO[n]![0], z: PUESTOS_MEXICO[n]![1], orientacion: PUESTOS_MEXICO[n]![0] < 0 ? aLaDerecha : aLaIzquierda, delante: delanteDe(PUESTO_MEXICO.mx) })),
+    puesteros: PUESTOS_MEXICO.map(([x, z]) => ({ x: x + Math.sign(x) * (PUESTO_MEXICO.mx + 0.4), z, rumbo: x < 0 ? aLaDerecha : aLaIzquierda, alza: 0 })),
+    gorros: 0.25,
   },
 };
 

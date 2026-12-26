@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { crearDureza, vientoDe } from './dureza.ts';
 import { INDICE_INDIA, PARADAS_INDIA, SUELO_INDIA, aMundoIndia } from './india.ts';
+import { INDICE_MEXICO, PARADAS_MEXICO } from './mexico.ts';
 import { INDICE_CHINA, PARADAS_CHINA } from './china.ts';
 import { crearMundo } from './mundo.ts';
 import { FUERZA_VIENTO, VIENTO, empiezaRacha, empujeEn, rachaEn, tramoViento, vientoDonde } from './vientoCiudad.ts';
@@ -24,11 +25,25 @@ describe('el viento de las ciudades (decisión 152)', () => {
     for (const s of SEMILLAS) {
       const m = crearMundo(s);
       const v = m.hawa.viento!;
-      expect(m.dificil.vientos).toEqual([v]);
+      expect(m.dificil.vientos).toEqual([v, m.kukulcan.viento]);
       const g = m.dificil.grandes.find((x) => x.indice === INDICE_INDIA)!;
       expect(g.y1 <= v.y0 || g.y0 >= v.y1, `semilla ${s}`).toBe(true);
       expect(m.dificil.bloques.some((b) => b.indice === INDICE_INDIA && b.y > v.y0 && b.y < v.y1)).toBe(false);
       expect(m.hawa.repisas.some((r) => r.y > v.y0 - 1 && r.y < v.y1)).toBe(false);
+    }
+  });
+
+  it('en México (decisión 153), algo más fuerte, y tampoco donde sale el alebrije ni donde se cae un bloque', () => {
+    expect(FUERZA_VIENTO[INDICE_MEXICO]![0]).toBeGreaterThan(FUERZA_VIENTO[INDICE_INDIA]![0]);
+    expect(FUERZA_VIENTO[INDICE_MEXICO]![1]).toBeGreaterThan(FUERZA_VIENTO[INDICE_INDIA]![1]);
+    for (const s of SEMILLAS) {
+      const m = crearMundo(s);
+      const v = m.kukulcan.viento!;
+      const k = PARADAS_MEXICO.findIndex((p) => p > v.y1);
+      expect([1, 2]).toContain(k);
+      const g = m.dificil.grandes.find((x) => x.indice === INDICE_MEXICO)!;
+      expect(g.y1 <= v.y0 || g.y0 >= v.y1, `semilla ${s}`).toBe(true);
+      expect(m.dificil.bloques.some((b) => b.indice === INDICE_MEXICO && b.y > v.y0 && b.y < v.y1)).toBe(false);
     }
   });
 

@@ -133,4 +133,13 @@ export const ROPA: Readonly<Record<string, RopaGente>> = {
       mujer: tunica([0xd82a6a, 0xf0781e, 0x1f9a8a, 0x8a3ab0, 0xe8b820, 0xc8242c], [{ ...TURBANTE, colores: [0xf0a83a, 0xe84a7a, 0x3ab8a0, 0xf4d03a] }]),
     },
   },
+  // México: la tarde del Hanal Pixán; los de allí, ellas con su huipil blanco bordado de flores y ellos de guayabera y sombrero de paja.
+  mexico: {
+    ...deCalor(0.6, [0xf6f1e6, 0xe8574a, 0x2f9a8a, 0xf08a3c, 0xd84a8a, 0xf2c23e, 0x5a6fc0]),
+    tipico: {
+      parte: 0.85,
+      hombre: { cuerpo: 'camiseta', colores: [0xf8f4ea, 0xf8f4ea, 0xe8f0f0, 0xf4e8d0], corta: true, piernas: 'pantalon', tocados: [paja(0.85, [0xe8cf8c, 0xf0dca4])] },
+      mujer: { cuerpo: 'huipil', colores: [0xfaf6ee, 0xfaf6ee, 0xfaf6ee, 0xf6ece0], corta: true, piernas: 'piel', tocados: [{ pieza: 'flores', hasta: 0.7, colores: [0xff8a1e, 0xe83a7a, 0xffc22e], conPelo: true }] },
+    },
+  },
 };

@@ -63,6 +63,7 @@ import { barra, caja, cupula, fundir, juntar, lienzo, mate, plano } from './form
 import { conSombra, crearLote, juntarConUv, motas, pared, piso, texturaLosas, type Lote } from './muros.ts';
 import { crearPortal } from './puerta.ts';
 import { crearCielo } from './valencia.ts';
+import { crearCintas } from './vientoCiudad.ts';
 
 const ROSA = 0xd98a70;
 const ROSA_CLARO = 0xf0b89c;
@@ -734,52 +735,11 @@ function vestirBazar(l: Lote): void {
 
 /* ---------- Lo que mueve el viento ---------- */
 
-/** Las CINTAS de seda de los lados del tramo del viento y la bandera del mástil: cuelgan en calma; en la racha, se van hacia donde empuja (y ya un poco en el aviso). */
-function crearCintas(t: HawaMahal): { grupo: THREE.Group; actualizar(tiempo: number, racha: Racha | null): void } {
-  const TROZOS = 7;
-  const LARGO = 0.36;
+/** Las CINTAS de seda de los lados del tramo del viento y la bandera del mástil. */
+function crearCintasIndia(t: HawaMahal) {
   const sitios: { x: number; y: number; z: number; tam: number }[] = [{ x: MASTIL.x, y: ALTO_HAWA + MASTIL.alto - 0.7, z: MASTIL.z, tam: 1.9 }];
   if (t.viento) for (let y = t.viento.y0 + 3; y < t.viento.y1; y += 3.6) for (const s of [-1, 1]) sitios.push({ x: s * 14, y: y - SUELO_INDIA, z: caraHawa(y).z - 0.4, tam: 1 });
-  const cinta = new THREE.PlaneGeometry(0.5, LARGO + 0.02).translate(0, -LARGO / 2, 0);
-  const malla = new THREE.InstancedMesh(cinta, new THREE.MeshStandardMaterial({ roughness: 0.7, side: THREE.DoubleSide }), sitios.length * TROZOS);
-  malla.frustumCulled = false;
-  const c = new THREE.Color();
-  sitios.forEach((_, i) => {
-    for (let k = 0; k < TROZOS; k++) malla.setColorAt(i * TROZOS + k, c.setHex(HOLI[(i + (k > 4 ? 1 : 0)) % 6]!));
-  });
-  // El palo de cada cinta.
-  const palos = sitios.slice(1).map((s) => barra([s.x, s.y, s.z + 0.45], [s.x, s.y, s.z - 0.25], 0.035));
-  const grupo = new THREE.Group();
-  grupo.add(malla);
-  if (palos.length > 0) grupo.add(new THREE.Mesh(juntar(palos), mate(LATON)));
-  const m = new THREE.Matrix4();
-  const pos = new THREE.Vector3();
-  const giro = new THREE.Quaternion();
-  const euler = new THREE.Euler();
-  const tam = new THREE.Vector3();
-  let va = 0;
-  let antes = 0;
-  return {
-    grupo,
-    actualizar(tiempo, racha) {
-      const quiere = !racha || racha.fase === 'calma' ? 0 : racha.sentido * (racha.fase === 'avisa' ? 0.55 * racha.q : 1.42);
-      const dt = Math.min(Math.max(tiempo - antes, 0), 0.1);
-      antes = tiempo;
-      va += (quiere - va) * (1 - Math.exp(-dt * 7));
-      const fuerza = Math.abs(va);
-      sitios.forEach((s, i) => {
-        pos.set(s.x, s.y, s.z);
-        for (let k = 0; k < TROZOS; k++) {
-          const a = va * (0.75 + 0.25 * Math.min(k / 3, 1)) + Math.sin(tiempo * (3 + fuerza * 9) - k * 0.9 + i) * (0.07 + fuerza * 0.16);
-          giro.setFromEuler(euler.set(0, 0, a));
-          malla.setMatrixAt(i * TROZOS + k, m.compose(pos, giro, tam.setScalar(s.tam)));
-          pos.x += Math.sin(a) * LARGO * s.tam;
-          pos.y -= Math.cos(a) * LARGO * s.tam;
-        }
-      });
-      malla.instanceMatrix.needsUpdate = true;
-    },
-  };
+  return crearCintas(sitios, HOLI, LATON, 1);
 }
 
 /* ---------- Todo junto ---------- */
@@ -815,7 +775,7 @@ export function crearIndia(t: HawaMahal, seCaen: ReadonlySet<number>): Escenario
   const casas = crearCasas(calle);
   const monumentos = crearMonumentos(calle);
   vestirBazar(calle);
-  const cintas = crearCintas(t);
+  const cintas = crearCintasIndia(t);
   grupo.add(cielo, ...crearMuros(), conSombra(fundir(palacio.mallas)), ...crearSalientes(t, seCaen), ...casas, ...monumentos, conSombra(fundir(calle.mallas)), cintas.grupo, crearVistasIndia(), giro, mexico.grupo);
   return {
     grupo,

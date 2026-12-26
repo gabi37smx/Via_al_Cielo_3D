@@ -1,7 +1,7 @@
 /*
  * El ANIMAL GRANDE que se ve (decisión 141): el halcón, la grulla, el tucán,
- * el canguro, el mono, el cóndor, el tigre, el Minotauro, el dragón o la cobra de su ciudad, enorme y con un halo rojo detrás (como el mini-jefe
- * del 2D). Los dibujos son los de siempre (aire, grullas, tucanes, canguros, monos; el cóndor, condor.ts; el tigre, tigre.ts; el Minotauro, minotauro.ts; el dragón, dragon.ts; la cobra, cobra.ts),
+ * el canguro, el mono, el cóndor, el tigre, el Minotauro, el dragón, la cobra o el alebrije de su ciudad, enorme y con un halo rojo detrás (como el mini-jefe
+ * del 2D). Los dibujos son los de siempre (aire, grullas, tucanes, canguros, monos; el cóndor, condor.ts; el tigre, tigre.ts; el Minotauro, minotauro.ts; el dragón, dragon.ts; la cobra, cobra.ts; el alebrije, alebrije.ts),
  * con uno solo puesto aquí. Mientras te persigue va a tu lado, por delante de la
  * pared y siempre a la vista: cuanto menos le falta para alcanzarte, más encima
  * de ti está. Lo que le falta lo dice reglas/animalGrande.ts.
@@ -20,13 +20,14 @@ import { crearTigre, type SitioTigre } from './tigre.ts';
 import { crearMinotauro } from './minotauro.ts';
 import { crearDragon } from './dragon.ts';
 import { crearCobra } from './cobra.ts';
+import { crearAlebrije } from './alebrije.ts';
 
-const TAMANO: Readonly<Record<EspecieGrande, number>> = { halconGigante: 2.6, grullaGigante: 2.3, tucanGigante: 4.2, canguroGigante: 1.6, monoGigante: 2.5, condorGigante: 2.5, tigreGigante: 2, minotauroGigante: 1.6, dragonGigante: 1.35, cobraGigante: 1.35 };
+const TAMANO: Readonly<Record<EspecieGrande, number>> = { halconGigante: 2.6, grullaGigante: 2.3, tucanGigante: 4.2, canguroGigante: 1.6, monoGigante: 2.5, condorGigante: 2.5, tigreGigante: 2, minotauroGigante: 1.6, dragonGigante: 1.35, alebrijeGigante: 1.5, cobraGigante: 1.35 };
 /** Lo que las aves se separan de la pared (m) y lo alto que va su cuerpo sobre los pies de quien persiguen. */
 const FUERA = 2.1;
 const ALTO = 1.1;
 /** Lo que se pone a un lado de ti (m): los de pico o cuello largo, más lejos. */
-const LADO: Readonly<Record<EspecieGrande, number>> = { halconGigante: 3.8, grullaGigante: 4.4, tucanGigante: 5, canguroGigante: 3.8, monoGigante: 3.6, condorGigante: 4.8, tigreGigante: 4.2, minotauroGigante: 4, dragonGigante: 4.6, cobraGigante: 4 };
+const LADO: Readonly<Record<EspecieGrande, number>> = { halconGigante: 3.8, grullaGigante: 4.4, tucanGigante: 5, canguroGigante: 3.8, monoGigante: 3.6, condorGigante: 4.8, tigreGigante: 4.2, minotauroGigante: 4, dragonGigante: 4.6, alebrijeGigante: 4.4, cobraGigante: 4 };
 
 const suavizar = (v: number) => {
   const q = Math.min(Math.max(v, 0), 1);
@@ -74,6 +75,7 @@ export function crearAnimalGrande() {
     minotauroGigante: crearMinotauro(minotauro),
     dragonGigante: crearDragon(matriz),
     cobraGigante: crearCobra(matriz, cobra),
+    alebrijeGigante: crearAlebrije(matriz),
   } as const;
   const grupo = new THREE.Group();
   grupo.name = 'animal-grande';

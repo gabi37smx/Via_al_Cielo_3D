@@ -785,3 +785,14 @@ Cada una en **su propia rama**: se prueba y, si no convence, no se fusiona y `ma
   - **La Expedición:** 19 piezas; vende **samosas** Priya. El final pasa a lo alto del Palacio de los Vientos. **Su gente:** 52 personas. **Su música:** `china-india.mp3`, como China.
   - **Las letras de los Portales, cuando se ven:** el móvil pasaba del tope de texturas (80,6 MB de 80). Las tiras de letras de los Portales de todas las ciudades se pintaban al empezar; ahora, como las demás, al verlas: **63 MB**.
   - **Medido** en la India: 108 llamadas y 235 000 triángulos. `simular`: 20 de 20 llegan (55 s). El lobo probador, sin fallos en 558 partidas a lo loco. `prueba-red`: las 19 etapas; Beto gana con 129.
+
+- **153 · México, la pantalla 20: la pirámide de Kukulcán, los jaguares y el alebrije (26-dic).** Diseño aprobado por Gabi. 3060-3210 m; se llega por el Portal del Hawa Mahal y, arriba, el Portal hacia Canadá. Es la **tarde del Hanal Pixán** (el Día de Muertos maya) en Chichén Itzá.
+  - **La subida** (`reglas/mexico.ts`): la gran escalera de la pirámide en cuatro partes, cada una más atrás (0-38, 38-76, 76-114 y 114-150 m), con tres terrazas. Los salientes van dentro de la escalera, entre las dos alfardas, que chocan.
+  - **Los jaguares** (`reglas/jaguares.ts`), lo nuevo de la 20: usan el acecho de los demás animales del suelo (112), pero **solo avanzan si no los miras**. Mirar es tenerlo a menos de 60° de hacia donde apunta la cámara, a cada lado. Mirado, se queda clavado (su ronda sigue por debajo y se descuenta) y no golpea. A los 10 s se cansa. Seis en la explanada y uno en cada terraza. **−20**. Cada jugador tiene el suyo, como siempre: en una carrera, un jaguar puede estar parado para uno y andando para otro.
+  - **El aviso** del jaguar se escribe como mucho cada 25 s; entre medias, solo gruñe. Salía en todas las fotos y cansaba.
+  - **El alebrije** (`mundo/alebrije.ts`), el animal gigante (−50 %), un poco más rápido que la cobra.
+  - **La dificultad** (141 y 147): el viento, de 3,6 a 4,4 m/s (en la India, de 3 a 3,8). Los bloques que se caen, **todos los que caben**, como en la India: unos 10 por subida, el 17-19 % de toda ella y alrededor de un tercio donde no hay ni viento ni alebrije. Tiemblan 0,36 s (en la India, 0,4).
+  - **Las vistas**, más juntas de lo que están de verdad: la selva, El Caracol, la pirámide del Adivino (Uxmal), Cobá, Izamal y el mar con Tulum.
+  - **La Expedición:** 20 piezas; vende **tacos de cochinita** Lupita. El final pasa a lo alto de la pirámide. **Su gente:** 52 personas. **Su música:** `mexico-canada.mp3`.
+  - **Lo menudo no hace sombra** (velas, flores, lo de encima de los altares): va en su propio lote. Con eso, copas más sencillas y menos árboles, de 466 000 a unos 300 000 triángulos.
+  - **Medido** en México: 125 llamadas y 305 000 triángulos (en Baja, 82 y 227 000). `simular`: 20 de 20 llegan (60 s). El lobo probador, sin fallos en 549 partidas a lo loco.

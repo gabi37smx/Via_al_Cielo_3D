@@ -43,6 +43,7 @@ export const DUREZA_BLOQUES: Readonly<Record<number, DurezaBloques>> = {
   16: { parte: 0.28, tiembla: 0.52 }, // Grecia
   17: { parte: 0.3, tiembla: 0.45 }, // China
   18: { parte: 0.2, tiembla: 0.4 }, // la India: de toda la subida (en dos de sus cuatro trozos no hay: el viento y la cobra); en los otros dos, más de un tercio, los que caben sin dos seguidos
+  19: { parte: 0.22, tiembla: 0.36 }, // México: lo mismo (todos los que caben donde no hay viento ni alebrije), temblando un poco menos
 };
 
 /** Un bloque que se cae: su caja en el mundo. */

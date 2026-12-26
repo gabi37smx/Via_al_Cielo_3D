@@ -26,9 +26,10 @@ import { CIMA_RUSIA, INDICE_RUSIA, PARADAS_RUSIA, aMundoRusia, puntoEnParada as 
 import { CIMA_GRECIA, INDICE_GRECIA, PARADAS_GRECIA, aMundoGrecia, puntoEnParada as puntoEnParadaGrecia, zCaraSalienteAcropolis } from './grecia.ts';
 import { CIMA_CHINA, INDICE_CHINA, PARADAS_CHINA, aMundoChina, puntoEnParada as puntoEnParadaChina, zCaraSalienteMuralla } from './china.ts';
 import { CIMA_INDIA, INDICE_INDIA, PARADAS_INDIA, aMundoIndia, puntoEnParada as puntoEnParadaIndia, zCaraSalienteHawa } from './india.ts';
+import { CIMA_MEXICO, INDICE_MEXICO, PARADAS_MEXICO, aMundoMexico, puntoEnParada as puntoEnParadaMexico, zCaraSalienteKukulcan } from './mexico.ts';
 import { CIMA_MARRAKECH, INDICE_MARRAKECH, PARADAS_MARRAKECH, aMundoMarrakech, puntoEnParada as puntoEnParadaMarrakech, zCaraSalienteKoutoubia } from './marrakech.ts';
 import { CIMA_SIDNEY, INDICE_SIDNEY, PARADAS_SIDNEY, aMundoSidney, puntoEnParada as puntoEnParadaSidney, zCaraSalienteOpera } from './sidney.ts';
-import { siguienteObjetivo, siguienteObjetivoAcropolis, siguienteObjetivoColiseo, siguienteObjetivoCorcovado, siguienteObjetivoKoutoubia, siguienteObjetivoOpera, siguienteObjetivoPagoda, siguienteObjetivoPiramide, siguienteObjetivoEiffel, siguienteObjetivoEmpire, siguienteObjetivoHawa, siguienteObjetivoHuayna, siguienteObjetivoShard, siguienteObjetivoLadera, siguienteObjetivoMuralla, siguienteObjetivoPalau, siguienteObjetivoPuerta, siguienteObjetivoSanBasilio, type Objetivo } from '../bots/cerebro.ts';
+import { siguienteObjetivo, siguienteObjetivoAcropolis, siguienteObjetivoColiseo, siguienteObjetivoCorcovado, siguienteObjetivoKoutoubia, siguienteObjetivoKukulcan, siguienteObjetivoOpera, siguienteObjetivoPagoda, siguienteObjetivoPiramide, siguienteObjetivoEiffel, siguienteObjetivoEmpire, siguienteObjetivoHawa, siguienteObjetivoHuayna, siguienteObjetivoShard, siguienteObjetivoLadera, siguienteObjetivoMuralla, siguienteObjetivoPalau, siguienteObjetivoPuerta, siguienteObjetivoSanBasilio, type Objetivo } from '../bots/cerebro.ts';
 import { PLATAFORMAS, SOBRE_LA_CARA, caraEiffel, zCaraSaliente } from './eiffel.ts';
 import { aMundoParis } from './paris.ts';
 import { aMundo, alturaEnSaliente, centroSaliente, dCara, ejes, type Ladera, RADIO_COLINA } from './ladera.ts';
@@ -54,7 +55,7 @@ export const NOMBRES_BLOQUES = ['Naturaleza', 'España y París', 'De Londres a 
 export const ESTRELLAS = { alturas: [3.2, 4.6, 6], radio: REGLAS.radioRecoger } as const;
 
 /** Cómo se pasa de una pantalla a la siguiente. */
-export type Transicion = 'ninguna' | 'avioneta' | 'tren' | 'portal' | 'portalLondres' | 'portalNuevaYork' | 'portalRoma' | 'portalElCairo' | 'portalTokio' | 'portalRio' | 'portalSidney' | 'portalMarrakech' | 'portalMachuPicchu' | 'portalRusia' | 'portalGrecia' | 'portalChina' | 'portalIndia';
+export type Transicion = 'ninguna' | 'avioneta' | 'tren' | 'portal' | 'portalLondres' | 'portalNuevaYork' | 'portalRoma' | 'portalElCairo' | 'portalTokio' | 'portalRio' | 'portalSidney' | 'portalMarrakech' | 'portalMachuPicchu' | 'portalRusia' | 'portalGrecia' | 'portalChina' | 'portalIndia' | 'portalMexico';
 
 export const PUNTOS_DE_CONTROL = {
   /** Cuántos tramos iguales hace cada pantalla: 4 (3 puntos y la meta), cada 55 m en la montaña y cada 37,5 m en las ciudades (decisión 097). */
@@ -455,18 +456,38 @@ export function crearPantallas(m: Mundo): Pantalla[] {
       lugar: 'india',
       base: m.hawa.base,
       meta: m.hawa.rellano,
-      // Al pie de del Hawa Mahal, delante de su primer saliente, mirando a ella (+z).
+      // Al pie del Hawa Mahal, delante de su primer saliente, mirando a él (+z).
       salida: (puesto) => ({ ...aMundoIndia(m.hawa.salientes[0]!.u + lado(puesto), zCaraSalienteHawa(m.hawa.salientes[0]!) - 9 - atras(puesto)), y: m.hawa.base, orientacion: 0 }),
       // En la cumbre, justo detrás del borde.
       puntoDeMeta: { ...aMundoIndia(-6, puntoEnParadaIndia(CIMA_INDIA)), y: CIMA_INDIA },
       estrellas: [-10, -4.5, 1].map((x, i) => ({ ...aMundoIndia(x, puntoEnParadaIndia(CIMA_INDIA) + 1), y: CIMA_INDIA + ESTRELLAS.alturas[i]! })),
-      // Los salientes y los tres terrazas.
+      // Los salientes y las tres terrazas.
       apoyos: [
         ...m.hawa.salientes.map((s) => ({ ...aMundoIndia(s.u, zCaraSalienteHawa(s) - s.fondo / 2), y: s.y })),
         ...PARADAS_INDIA.slice(0, -1).map((y) => ({ ...aMundoIndia(0, puntoEnParadaIndia(y)), y })),
       ].sort((a, b) => a.y - b.y),
       objetivo: (es, apoyo) => siguienteObjetivoHawa(es, m.hawa, apoyo),
-      // De momento la última (México llegará por el Portal de la cumbre).
+      // A México, por el Portal de la cumbre (decisión 153).
+      transicion: 'portalMexico',
+    },
+    {
+      indice: INDICE_MEXICO,
+      nombre: ESCENARIOS[INDICE_MEXICO],
+      lugar: 'mexico',
+      base: m.kukulcan.base,
+      meta: m.kukulcan.rellano,
+      // Al pie de la gran escalera, delante de su primer saliente, mirando a la pirámide (+z).
+      salida: (puesto) => ({ ...aMundoMexico(m.kukulcan.salientes[0]!.u + lado(puesto), zCaraSalienteKukulcan(m.kukulcan.salientes[0]!) - 9 - atras(puesto)), y: m.kukulcan.base, orientacion: 0 }),
+      // En la cumbre, justo detrás del borde.
+      puntoDeMeta: { ...aMundoMexico(-6, puntoEnParadaMexico(CIMA_MEXICO)), y: CIMA_MEXICO },
+      estrellas: [-10, -4.5, 1].map((x, i) => ({ ...aMundoMexico(x, puntoEnParadaMexico(CIMA_MEXICO) + 1), y: CIMA_MEXICO + ESTRELLAS.alturas[i]! })),
+      // Los salientes y las tres terrazas.
+      apoyos: [
+        ...m.kukulcan.salientes.map((s) => ({ ...aMundoMexico(s.u, zCaraSalienteKukulcan(s) - s.fondo / 2), y: s.y })),
+        ...PARADAS_MEXICO.slice(0, -1).map((y) => ({ ...aMundoMexico(0, puntoEnParadaMexico(y)), y })),
+      ].sort((a, b) => a.y - b.y),
+      objetivo: (es, apoyo) => siguienteObjetivoKukulcan(es, m.kukulcan, apoyo),
+      // De momento la última (Canadá llegará por el Portal de la cumbre).
       transicion: 'ninguna',
     },
   ];

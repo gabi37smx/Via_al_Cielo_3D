@@ -23,7 +23,7 @@
  */
 import { crearAzar, type Azar } from '../reglas/azar.ts';
 
-export const ESTILOS = ['cueva', 'grieta', 'montana', 'valencia', 'madrid', 'paris', 'londres', 'nuevayork', 'roma', 'elcairo', 'tokio', 'rio', 'sidney', 'marrakech', 'machupicchu', 'rusia', 'grecia', 'china', 'india'] as const;
+export const ESTILOS = ['cueva', 'grieta', 'montana', 'valencia', 'madrid', 'paris', 'londres', 'nuevayork', 'roma', 'elcairo', 'tokio', 'rio', 'sidney', 'marrakech', 'machupicchu', 'rusia', 'grecia', 'china', 'india', 'mexico'] as const;
 export type Estilo = (typeof ESTILOS)[number];
 
 export type Instrumento =
@@ -547,6 +547,31 @@ export const RECETAS: Record<Estilo, Receta> = {
     swing: 0,
     volumenMelodia: 0.5,
   },
+  // México (decisión 153), de reserva: la tarde del Hanal Pixán, a tres por cuatro, dulce y con algo de nostalgia (guitarra y marimba); en sol menor.
+  mexico: {
+    bpm: [104, 114],
+    pulsosPorCompas: 3,
+    tonica: 43, // sol
+    escala: [0, 2, 3, 5, 7, 8, 10],
+    progresiones: [
+      [[0, 'm'], [0, 'm'], [3, 'm'], [0, 'm'], [5, 'M'], [2, 'M'], [6, 'M'], [0, 'm']],
+      [[0, 'm'], [6, 'M'], [2, 'M'], [5, 'M'], [3, 'm'], [0, 'm'], [6, 'M'], [0, 'm']],
+    ],
+    melodia: 'pluck',
+    registro: 67,
+    motivos: [
+      [1, 1, 1, 1.5, 0.5, 1],
+      [0.5, 0.5, 0.5, 0.5, 1, 1, 2],
+      [2, 1, 1.5, 0.5, 1],
+    ],
+    bateria: 'tranquila',
+    bajo: 'saltado',
+    instrumentoBajo: 'bajo',
+    relleno: 'contratiempo',
+    instrumentoRelleno: 'guitarra',
+    swing: 0,
+    volumenMelodia: 0.5,
+  },
 
   // Tokio (decisión 128), de reserva: la escala japonesa hirajoshi (cinco notas), el koto (punteado) despacio y con aire, sobre un arpa; en la.
   tokio: {
@@ -896,6 +921,8 @@ export const ARCHIVO_MUSICA: Record<Estilo, string | null> = {
   china: 'musica/china-india.mp3',
   // Y la India (decisión 152), con la misma.
   india: 'musica/china-india.mp3',
+  // México (decisión 153): la que Gabi generó para México y Canadá, que será la siguiente.
+  mexico: 'musica/mexico-canada.mp3',
 };
 
 /** La escena de cada tramo (0 = la cueva…). */

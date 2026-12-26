@@ -8,7 +8,7 @@ import { chocaPuesto, vendedorDe } from './vendedores.ts';
 
 const giro = (a: number, b: number) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
 /** Cuánta gente hay en cada una: la de Rusia (con dos casetas, sus puesteros y tres bancos) es la que más. */
-const CUANTOS: Record<string, number> = { valencia: 46, madrid: 46, paris: 41, londres: 41, nuevayork: 42, roma: 41, elcairo: 45, tokio: 41, rio: 41, sidney: 41, marrakech: 45, machupicchu: 41, rusia: 52, grecia: 51, china: 51, india: 52 };
+const CUANTOS: Record<string, number> = { valencia: 46, madrid: 46, paris: 41, londres: 41, nuevayork: 42, roma: 41, elcairo: 45, tokio: 41, rio: 41, sidney: 41, marrakech: 45, machupicchu: 41, rusia: 52, grecia: 51, china: 51, india: 52, mexico: 52 };
 
 describe('la gente de las ciudades (decisión 149)', () => {
   const SEMILLAS = [1, 2, 3];

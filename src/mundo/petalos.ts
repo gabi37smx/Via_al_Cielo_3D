@@ -1,7 +1,7 @@
 /*
  * Lo que CAE del cielo alrededor de la cámara: los PÉTALOS DE CEREZO de Tokio
  * (decisión 128), el CONFETI de carnaval de Río (decisión 130) las flores de
- * JACARANDA de Sídney (decisión 140), el AZAHAR de Marrakech (decisión 144), la NIEVE de Moscú (decisión 146) y los POLVOS de Holi de la India (decisión 152). Motas que
+ * JACARANDA de Sídney (decisión 140), el AZAHAR de Marrakech (decisión 144), la NIEVE de Moscú (decisión 146) y los POLVOS de Holi de la India (decisión 152) y los pétalos de CEMPASÚCHIL de México (decisión 153). Motas que
  * bajan despacio, meciéndose de lado a lado, en una caja que va con la cámara
  * (como la lluvia de Londres: las que salen por un lado vuelven a entrar por
  * el otro). Una sola llamada de dibujo. Solo se ven.
@@ -206,5 +206,29 @@ export function crearPolvosHoli() {
     abajo: 0.4,
     lado: 0.3,
     vaiven: 0.6,
+  });
+}
+
+/** Los pétalos de cempasúchil de México (decisión 153): naranjas y amarillos, con el borde rizado; la racha se los lleva. */
+export function crearPetalosCempasuchil() {
+  return crearCaida({
+    nombre: 'petalos-cempasuchil',
+    cuantos: 240,
+    colores: [0xff8a14, 0xffa826, 0xffc83a, 0xf46a10],
+    tam: 0.15,
+    forma(ctx) {
+      ctx.beginPath();
+      ctx.moveTo(16, 30);
+      ctx.bezierCurveTo(6, 24, 1, 12, 5, 6);
+      ctx.lineTo(10, 8);
+      ctx.lineTo(16, 3);
+      ctx.lineTo(22, 8);
+      ctx.lineTo(27, 6);
+      ctx.bezierCurveTo(31, 12, 26, 24, 16, 30);
+      ctx.fill();
+    },
+    abajo: 0.7,
+    lado: 0.6,
+    vaiven: 0.8,
   });
 }

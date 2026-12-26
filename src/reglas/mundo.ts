@@ -41,6 +41,8 @@ import { generarBuhos, type Buho } from './buhos.ts';
 import { alturaSueloChina, aMundoChina, enChina, generarFragmentosMuralla, generarMuralla, limiteChina, type Muralla } from './china.ts';
 import { generarPandas, type Panda } from './pandas.ts';
 import { alturaSueloIndia, aMundoIndia, crearLimiteIndia, enIndia, generarFragmentosHawa, generarHawa, type HawaMahal } from './india.ts';
+import { alturaSueloMexico, aMundoMexico, enMexico, generarFragmentosKukulcan, generarKukulcan, limiteMexico, type Kukulcan } from './mexico.ts';
+import { generarJaguares, type Jaguar } from './jaguares.ts';
 import { generarPavos, type Pavo } from './pavos.ts';
 import { alturaSueloTorre, generarTramo, type Tramo } from './torre.ts';
 import { generarLoDificil, type LoDificil } from './dureza.ts';
@@ -48,7 +50,7 @@ import { aMundoValencia, alturaSueloValencia, enValencia, grosorAvionetaValencia
 import { obstaculosCima } from './vuelo.ts';
 import { fueraDeObstaculos, grosorObstaculos, sueloObstaculos } from './obstaculos.ts';
 import { adornosDelSuelo, obstaculosCueva } from './adornosCueva.ts';
-import { grosorAcropolis, grosorColiseo, grosorCorcovado, grosorEiffel, grosorEmpire, grosorHawa, grosorHuayna, grosorKoutoubia, grosorLadera, grosorMuralla, grosorOpera, grosorPagoda, grosorPalau, grosorPiramide, grosorPuerta, grosorSanBasilio, grosorShard, grosorTorre } from './grosores.ts';
+import { grosorAcropolis, grosorColiseo, grosorCorcovado, grosorEiffel, grosorEmpire, grosorHawa, grosorHuayna, grosorKoutoubia, grosorKukulcan, grosorLadera, grosorMuralla, grosorOpera, grosorPagoda, grosorPalau, grosorPiramide, grosorPuerta, grosorSanBasilio, grosorShard, grosorTorre } from './grosores.ts';
 
 export interface Mundo {
   semilla: number;
@@ -88,12 +90,14 @@ export interface Mundo {
   muralla: Muralla;
   /** La subida del Hawa Mahal (la India, decisión 152), con sus repisas y su viento. */
   hawa: HawaMahal;
+  /** La subida de la pirámide de Kukulcán (México, decisión 153), con su viento. */
+  kukulcan: Kukulcan;
   /** Dónde se pisa en (x, z) sin pasar de `techo`, en cualquier sitio del mundo (y dónde resbala: solo en el hielo de la montaña). */
   suelo: Suelo;
   /** Por dónde no se puede pasar, en cualquier sitio del mundo. */
   limite: Limite;
-  /** Fragmentos, murciélagos (en el pozo y el Palau), águilas (en la montaña), gallos (en la Torre Eiffel), cuervos (en The Shard), ratas (en Nueva York), gatos (en Roma), camellos (en El Cairo), grullas (en Tokio), tucanes (en Río), canguros (en Sídney), monos (en Marrakech), llamas (en Machu Picchu), zorros (en Rusia), búhos (en Grecia), pandas (en China) y pavos reales (en la India). */
-  peligros: Peligros & { aguilas: Aguila[]; gallos: Gallo[]; cuervos: Cuervo[]; ratas: Rata[]; gatos: Gato[]; camellos: Camello[]; grullas: Grulla[]; tucanes: Tucan[]; canguros: Canguro[]; monos: Mono[]; llamas: Llama[]; zorros: Zorro[]; buhos: Buho[]; pandas: Panda[]; pavos: Pavo[] };
+  /** Fragmentos, murciélagos (en el pozo y el Palau), águilas (en la montaña), gallos (en la Torre Eiffel), cuervos (en The Shard), ratas (en Nueva York), gatos (en Roma), camellos (en El Cairo), grullas (en Tokio), tucanes (en Río), canguros (en Sídney), monos (en Marrakech), llamas (en Machu Picchu), zorros (en Rusia), búhos (en Grecia), pandas (en China), pavos reales (en la India) y jaguares (en México). */
+  peligros: Peligros & { aguilas: Aguila[]; gallos: Gallo[]; cuervos: Cuervo[]; ratas: Rata[]; gatos: Gato[]; camellos: Camello[]; grullas: Grulla[]; tucanes: Tucan[]; canguros: Canguro[]; monos: Mono[]; llamas: Llama[]; zorros: Zorro[]; buhos: Buho[]; pandas: Panda[]; pavos: Pavo[]; jaguares: Jaguar[] };
   /** Desde El Cairo: los bloques que se caen y el tramo de cada animal grande (decisión 141). */
   dificil: LoDificil;
 }
@@ -119,6 +123,7 @@ export function crearMundo(semilla: number): Mundo {
   const limiteGrecia = crearLimiteGrecia(acropolis);
   const muralla = generarMuralla(semilla);
   const hawa = generarHawa(semilla);
+  const kukulcan = generarKukulcan(semilla);
   const limiteIndia = crearLimiteIndia(hawa);
   const limiteLadera = limiteMundo(ladera);
   // La avioneta de la cima, pieza a pieza (decisión 087): sus alas se pisan y no se atraviesan.
@@ -161,6 +166,7 @@ export function crearMundo(semilla: number): Mundo {
     acropolis,
     muralla,
     hawa,
+    kukulcan,
     suelo: Object.assign(
       (x: number, z: number, techo: number) =>
         enMadrid(x, z)
@@ -193,12 +199,14 @@ export function crearMundo(semilla: number): Mundo {
             ? alturaSueloChina(muralla, x, z, techo)
           : enIndia(x, z)
             ? alturaSueloIndia(hawa, x, z, techo)
+          : enMexico(x, z)
+            ? alturaSueloMexico(kukulcan, x, z, techo)
           : enValencia(x, z)
             ? alturaSueloValencia(x, z, techo, palau)
             : Math.max(alturaSueloTorre(tramos, x, z, techo), alturaSueloLadera(ladera, x, z, techo), sueloAvioneta(x, z, techo)),
       // Solo hay hielo en la montaña: en las ciudades, las cuestas (la rampa del Portal) no resbalan.
       {
-        resbala: (x: number, z: number) => !enMadrid(x, z) && !enValencia(x, z) && !enParis(x, z) && !enLondres(x, z) && !enNuevaYork(x, z) && !enRoma(x, z) && !enElCairo(x, z) && !enTokio(x, z) && !enRio(x, z) && !enSidney(x, z) && !enMarrakech(x, z) && !enMachuPicchu(x, z) && !enRusia(x, z) && !enGrecia(x, z) && !enChina(x, z) && !enIndia(x, z),
+        resbala: (x: number, z: number) => !enMadrid(x, z) && !enValencia(x, z) && !enParis(x, z) && !enLondres(x, z) && !enNuevaYork(x, z) && !enRoma(x, z) && !enElCairo(x, z) && !enTokio(x, z) && !enRio(x, z) && !enSidney(x, z) && !enMarrakech(x, z) && !enMachuPicchu(x, z) && !enRusia(x, z) && !enGrecia(x, z) && !enChina(x, z) && !enIndia(x, z) && !enMexico(x, z),
         // La pista de patinaje de la Plaza Roja (decisión 146): llana, pero resbala.
         patina: patinaRusia,
         // El techo del pasillo que sale a la montaña (decisión 132): está en el centro del mundo, lejos de las ciudades.
@@ -235,13 +243,15 @@ export function crearMundo(semilla: number): Mundo {
                         ? grosorMuralla(muralla, x, z, arriba)
                       : enIndia(x, z)
                         ? grosorHawa(hawa, x, z, arriba)
+                      : enMexico(x, z)
+                        ? grosorKukulcan(kukulcan, x, z, arriba)
                       : enValencia(x, z)
                         ? grosorPalau(palau, x, z, arriba) || grosorAvionetaValencia(x, z, arriba)
                         : grosorTorre(tramos, x, z, arriba) || grosorLadera(ladera, x, z, arriba) || grosorAvioneta(x, z, arriba),
       },
     ),
     limite: (p, y, a) =>
-      enMadrid(p.x, p.z) ? limiteMadridConPuerta(p, y, a) : enParis(p.x, p.z) ? limiteEiffelMundo(p, y, a) ?? limiteParisConPortal(p, y) : enLondres(p.x, p.z) ? limiteLondres(p, y, a) : enNuevaYork(p.x, p.z) ? limiteNuevaYork(p, y, a) : enRoma(p.x, p.z) ? limiteRoma(p, y, a) : enElCairo(p.x, p.z) ? limiteElCairo(p, y, a) : enTokio(p.x, p.z) ? limiteTokio(p, y, a) : enRio(p.x, p.z) ? limiteRio(p, y, a) : enSidney(p.x, p.z) ? limiteSidney(p, y, a) : enMarrakech(p.x, p.z) ? limiteMarrakech(p, y, a) : enMachuPicchu(p.x, p.z) ? limiteMachuPicchu(p, y, a) : enRusia(p.x, p.z) ? limiteRusia(p, y, a) : enGrecia(p.x, p.z) ? limiteGrecia(p, y, a) : enChina(p.x, p.z) ? limiteChina(p, y, a) : enIndia(p.x, p.z) ? limiteIndia(p, y, a) : enValencia(p.x, p.z) ? limiteValencia(p, y) : limiteMontana(p, y),
+      enMadrid(p.x, p.z) ? limiteMadridConPuerta(p, y, a) : enParis(p.x, p.z) ? limiteEiffelMundo(p, y, a) ?? limiteParisConPortal(p, y) : enLondres(p.x, p.z) ? limiteLondres(p, y, a) : enNuevaYork(p.x, p.z) ? limiteNuevaYork(p, y, a) : enRoma(p.x, p.z) ? limiteRoma(p, y, a) : enElCairo(p.x, p.z) ? limiteElCairo(p, y, a) : enTokio(p.x, p.z) ? limiteTokio(p, y, a) : enRio(p.x, p.z) ? limiteRio(p, y, a) : enSidney(p.x, p.z) ? limiteSidney(p, y, a) : enMarrakech(p.x, p.z) ? limiteMarrakech(p, y, a) : enMachuPicchu(p.x, p.z) ? limiteMachuPicchu(p, y, a) : enRusia(p.x, p.z) ? limiteRusia(p, y, a) : enGrecia(p.x, p.z) ? limiteGrecia(p, y, a) : enChina(p.x, p.z) ? limiteChina(p, y, a) : enIndia(p.x, p.z) ? limiteIndia(p, y, a) : enMexico(p.x, p.z) ? limiteMexico(p, y, a) : enValencia(p.x, p.z) ? limiteValencia(p, y) : limiteMontana(p, y),
     peligros: {
       fragmentos: [
         ...tramos.flatMap((t) => generarFragmentos(semilla, t)),
@@ -262,6 +272,7 @@ export function crearMundo(semilla: number): Mundo {
         ...generarFragmentosAcropolis(semilla, acropolis, REGLAS.fragmentosPorTramo).map((f) => ({ ...f, ...aMundoGrecia(f.x, f.z) })),
         ...generarFragmentosMuralla(semilla, muralla, REGLAS.fragmentosPorTramo).map((f) => ({ ...f, ...aMundoChina(f.x, f.z) })),
         ...generarFragmentosHawa(semilla, hawa, REGLAS.fragmentosPorTramo).map((f) => ({ ...f, ...aMundoIndia(f.x, f.z) })),
+        ...generarFragmentosKukulcan(semilla, kukulcan, REGLAS.fragmentosPorTramo).map((f) => ({ ...f, ...aMundoMexico(f.x, f.z) })),
       ],
       // Los de la cueva y la grieta y, en Valencia, los rat penats entre los salientes del Palau.
       murcielagos: [...tramos.flatMap((t) => generarMurcielagos(semilla, t, murcielagosDelTramo(t.indice))), ...generarRatPenats(semilla, palau)],
@@ -295,6 +306,8 @@ export function crearMundo(semilla: number): Mundo {
       pandas: generarPandas(semilla, muralla),
       // Y en la India, los pavos reales, en sus repisas del Hawa Mahal.
       pavos: generarPavos(hawa),
+      // Y en México, los jaguares (por la explanada y las terrazas de la pirámide).
+      jaguares: generarJaguares(semilla, kukulcan),
     },
   };
   return { ...mundo, dificil: generarLoDificil(semilla, mundo, mundo.peligros.fragmentos) };

@@ -1,5 +1,5 @@
 /*
- * Las SUBIDAS de las 19 pantallas vistas desde arriba (decisión 085): los
+ * Las SUBIDAS de las 20 pantallas vistas desde arriba (decisión 085): los
  * salientes de cada trozo (de una parada a la siguiente) como losas en planta,
  * para revisar con `techosQueTapan` que ninguno tapa el salto de otro. Lo usan
  * las pruebas y el lobo probador. LÓGICA PURA.
@@ -21,6 +21,7 @@ import { INDICE_RUSIA, PARADAS_RUSIA, PARADAS_SAN_BASILIO, generarSanBasilio, zC
 import { INDICE_GRECIA, PARADAS_ACROPOLIS, PARADAS_GRECIA, generarAcropolis, zCaraSalienteAcropolis } from './grecia.ts';
 import { INDICE_CHINA, PARADAS_CHINA, PARADAS_MURALLA, generarMuralla, zCaraSalienteMuralla } from './china.ts';
 import { INDICE_INDIA, PARADAS_INDIA, PARADAS_HAWA, generarHawa, zCaraSalienteHawa } from './india.ts';
+import { INDICE_MEXICO, PARADAS_MEXICO, PARADAS_KUKULCAN, generarKukulcan, zCaraSalienteKukulcan } from './mexico.ts';
 import { INDICE_MARRAKECH, PARADAS_KOUTOUBIA, PARADAS_MARRAKECH, generarKoutoubia, zCaraSalienteKoutoubia } from './marrakech.ts';
 import { INDICE_SIDNEY, PARADAS_OPERA, PARADAS_SIDNEY, generarOpera, zCaraSalienteOpera } from './sidney.ts';
 import type { SalienteCara } from './subidaCara.ts';
@@ -102,6 +103,7 @@ export function subidaEnPlanta(indice: number, semilla: number): SubidaEnPlanta 
   if (indice === INDICE_GRECIA) return { trozos: enTrozos(generarAcropolis(semilla).salientes, PARADAS_GRECIA, losaCara(zCaraSalienteAcropolis), PARADAS_ACROPOLIS) };
   if (indice === INDICE_CHINA) return { trozos: enTrozos(generarMuralla(semilla).salientes, PARADAS_CHINA, losaCara(zCaraSalienteMuralla), PARADAS_MURALLA) };
   if (indice === INDICE_INDIA) return { trozos: enTrozos(generarHawa(semilla).salientes, PARADAS_INDIA, losaCara(zCaraSalienteHawa), PARADAS_HAWA) };
+  if (indice === INDICE_MEXICO) return { trozos: enTrozos(generarKukulcan(semilla).salientes, PARADAS_MEXICO, losaCara(zCaraSalienteKukulcan), PARADAS_KUKULCAN) };
   // El pozo (la cueva y la grieta): la pared da la vuelta. Al final, el rellano (con su grosor, decisión 088), entero alrededor.
   const t = generarTramo(semilla, indice);
   const vuelta = 2 * Math.PI * RADIO_PARED;

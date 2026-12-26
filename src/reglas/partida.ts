@@ -22,6 +22,7 @@ import { TUCANES, posicionTucan, type Tucan } from './tucanes.ts';
 import { LLAMAS, golpeaLlama, type Llama } from './llamas.ts';
 import { ZORROS, golpeaZorro, type Zorro } from './zorros.ts';
 import { PANDAS, golpeaPanda, type Panda } from './pandas.ts';
+import { JAGUARES, golpeaJaguar, type Jaguar } from './jaguares.ts';
 import { MONOS, golpeaMono, type Mono } from './monos.ts';
 import { CANGUROS, golpeaCanguro, type Canguro } from './canguros.ts';
 import { RATAS, muerdeRata, type Rata } from './ratas.ts';
@@ -235,7 +236,7 @@ export interface Partida {
 export type Jugada =
   | { tipo: 'fragmento'; id: number; enTramo: number }
   | { tipo: 'vidaExtra'; cantidad: number }
-  | { tipo: 'golpe'; danio: number; animal: 'murcielago' | 'aguila' | 'oso' | 'gallo' | 'cuervo' | 'rata' | 'gato' | 'camello' | 'canguro' | 'mono' | 'llama' | 'zorro' | 'buho' | 'panda' | 'pavo' | 'grulla' | 'tucan' | EspecieGrande }
+  | { tipo: 'golpe'; danio: number; animal: 'murcielago' | 'aguila' | 'oso' | 'gallo' | 'cuervo' | 'rata' | 'gato' | 'camello' | 'canguro' | 'mono' | 'llama' | 'zorro' | 'buho' | 'panda' | 'pavo' | 'jaguar' | 'grulla' | 'tucan' | EspecieGrande }
   | { tipo: 'caida'; metros: number; danio: number }
   | { tipo: 'rescateCaida'; metros: number }
   | { tipo: 'fin' };
@@ -278,6 +279,9 @@ export interface Peligros {
   /** Los pandas de China (decisión 151) y el que rueda hacia este jugador (su id): ese golpea rodando, no de cerca. */
   pandas?: Panda[];
   pandaRodando?: number | null;
+  /** Los jaguares de México (decisión 153) y el que está clavado porque este jugador lo mira (su id): ese no golpea. */
+  jaguares?: Jaguar[];
+  jaguarQuieto?: number | null;
   /** Lo que se han desviado de su recta a por este jugador las ratas, los gatos, los camellos, los canguros, los monos, las llamas y los zorros (su acecho, decisión 112); sin él, ninguno. */
   desvios?: Desvios;
   /** Las aves que ha espantado el lobo de este jugador (decisión 118): mientras huyen, no golpean. Sin ellas, ninguna. */
@@ -545,6 +549,13 @@ export function pasoPartida(p: Partida, s: Situacion, mundo: Peligros, paso: num
     p.invulnerable = REGLAS.invulnerabilidad;
     p.golpes++;
     jugadas.push({ tipo: 'golpe', danio: PANDAS.danio, animal: 'panda' });
+  }
+  // Jaguares (decisión 153): 20; el que estás mirando, quieto, no.
+  if (p.invulnerable === 0 && mundo.jaguares && golpeaJaguar(mundo.jaguares, p.tiempo, s.x, s.y, s.z, mundo.desvios, mundo.jaguarQuieto)) {
+    danar(p, JAGUARES.danio);
+    p.invulnerable = REGLAS.invulnerabilidad;
+    p.golpes++;
+    jugadas.push({ tipo: 'golpe', danio: JAGUARES.danio, animal: 'jaguar' });
   }
 
   if (p.vida <= 0) {

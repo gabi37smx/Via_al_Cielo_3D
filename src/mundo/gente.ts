@@ -61,6 +61,15 @@ const PIEZAS = {
   lana: () => juntar([tono(redonda(0.55, 0.24, 0.5, 0.1).translate(0, 0.43, -0.01), 1), tono(recta(0.57, 0.085, 0.52).translate(0, 0.35, -0.01), 0.7), tono(new THREE.IcosahedronGeometry(0.085, 0).translate(0, 0.6, -0.01), 1.0, [1.4, 1.4, 1.4]), bufanda()]),
   // La ropa de calor (decisión 149): la camiseta, el vestido y su manga corta.
   camiseta: () => juntar([tono(tubo(0.2, 0.225, 0.52, 9).scale(1, 1, 0.76).translate(0, 0.7, 0), 1), tono(new THREE.CylinderGeometry(0.228, 0.215, 0.07, 9).scale(1, 1, 0.76).translate(0, 0.43, 0), 0.35)]),
+  // El huipil (decisión 153): el vestido blanco y recto, con las flores bordadas en el pecho y en el bajo.
+  huipil: () =>
+    juntar([
+      tono(tubo(0.2, 0.24, 0.38, 9).scale(1, 1, 0.78).translate(0, 0.77, 0), 1),
+      tono(tubo(0.24, 0.3, 0.34, 9).scale(1, 1, 0.82).translate(0, 0.43, 0), 1),
+      ...([[0.9, 0.214, [0.85, 0.12, 0.3]], [0.84, 0.226, [0.98, 0.5, 0.08]], [0.36, 0.292, [0.85, 0.12, 0.3]], [0.3, 0.302, [0.12, 0.5, 0.35]]] as const).map(([y, r, c]) => tono(tubo(r, r + 0.006, 0.045, 9).scale(1, 1, y > 0.6 ? 0.8 : 0.84).translate(0, y, 0), 1, c)),
+    ]),
+  // Las flores del pelo: una corona de las que tocan ese día.
+  flores: () => juntar([0, 1, 2, 3, 4, 5, 6].map((k) => tono(new THREE.IcosahedronGeometry(0.075, 0).translate(Math.cos(0.1 + k * 0.49) * 0.27, 0.47, Math.sin(0.1 + k * 0.49) * 0.24), 1 - (k % 2) * 0.12))),
   vestido: () => juntar([tono(tubo(0.18, 0.19, 0.3, 9).scale(1, 1, 0.78).translate(0, 0.81, 0), 1), tono(tubo(0.195, 0.34, 0.4, 9).scale(1, 1, 0.85).translate(0, 0.48, 0), 0.92), tono(tubo(0.2, 0.205, 0.06, 9).scale(1, 1, 0.82).translate(0, 0.67, 0), 0.5)]),
   manga: () => juntar([tono(new THREE.CylinderGeometry(0.088, 0.105, 0.18, 6).translate(0, -0.08, 0), 1)]),
   // La de allí: la túnica hasta los pies, el kimono con su faja (el obi) y el poncho de rayas.
