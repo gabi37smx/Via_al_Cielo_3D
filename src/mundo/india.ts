@@ -52,7 +52,6 @@ import {
   TUKTUKS,
   VACA,
   caraHawa,
-  dientes,
   zCaraSalienteHawa,
   type HawaMahal,
 } from '../reglas/india.ts';
@@ -296,19 +295,14 @@ function vestirPalacio(l: Lote): void {
   for (const m of MURETES) {
     l.pon(ROSA, caja(m.x0, m.x1, m.h - 0.02, m.h + A.murete - 0.1, m.z0, m.z1));
     l.pon(CREMA, caja(m.x0, m.x1, m.h + A.murete - 0.1, m.h + A.murete, m.z0, m.z1));
-    // Los dientes: redondos por arriba, como los de los palacios de Jaipur.
+    // Por fuera y por dentro, paneles de celosía hundidos (de color: no salen del murete).
     const alLargo = m.x1 - m.x0 > m.z1 - m.z0;
-    for (const d of dientes(m)) {
-      const f = new THREE.Shape();
-      const w = A.ancho / 2 - 0.08;
-      const h = A.alto - A.murete;
-      f.moveTo(-w, 0);
-      f.lineTo(w, 0);
-      f.bezierCurveTo(w, h * 0.75, w * 0.4, h * 0.8, 0, h);
-      f.bezierCurveTo(-w * 0.4, h * 0.8, -w, h * 0.75, -w, 0);
-      const g = new THREE.ExtrudeGeometry(f, { depth: A.grueso - 0.06, bevelEnabled: false, curveSegments: 3 }).translate(0, 0, -(A.grueso - 0.06) / 2);
-      if (!alLargo) g.rotateY(Math.PI / 2);
-      l.pon(ROSA_CLARO, g.translate((d.x0 + d.x1) / 2, m.h + A.murete, (d.z0 + d.z1) / 2));
+    const [a0, a1] = alLargo ? [m.x0, m.x1] : [m.z0, m.z1];
+    const n = Math.max(Math.round((a1 - a0) / 2.4), 1);
+    for (let k = 0; k < n; k++) {
+      const [a, b] = [a0 + ((k + 0.12) * (a1 - a0)) / n, a0 + ((k + 0.88) * (a1 - a0)) / n];
+      const g = alLargo ? caja(a, b, m.h + 0.22, m.h + A.murete - 0.24, m.z0 - 0.015, m.z1 + 0.015) : caja(m.x0 - 0.015, m.x1 + 0.015, m.h + 0.22, m.h + A.murete - 0.24, a, b);
+      l.pon(TERRACOTA, g);
     }
   }
   for (const p of PARTES_HAWA) {
@@ -569,15 +563,43 @@ function elefante(l: Lote): void {
   l.pon(gris, barra([x, 2, z + 2.35], [x + 0.08, 1.05, z + 2.52], 0.045));
 }
 
-/** La VACA tumbada, con su collar de flores. */
+/** La VACA: un cebú blanco con manchas, su joroba, los cuernos altos, la papada, la manta de fiesta y el collar de flores. De pie, mirando a la calle (+x). */
 function vaca(l: Lote): void {
-  const { x, z } = VACA;
-  const bola = (rx: number, ry: number, rz: number, dx: number, y: number, dz: number) => new THREE.SphereGeometry(1, 10, 7).scale(rx, ry, rz).translate(x + dx, y, z + dz);
-  l.pon(0xf4ece0, bola(0.5, 0.42, 0.82, 0, 0.42, 0.35), bola(0.24, 0.26, 0.3, 0, 0.72, -0.6), bola(0.2, 0.19, 0.27, 0, 0.86, -0.85), bola(0.2, 0.2, 0.26, 0, 0.8, -0.05), ...[-1, 1].flatMap((s) => [bola(0.13, 0.12, 0.42, s * 0.42, 0.13, -0.3), bola(0.12, 0.05, 0.06, s * 0.25, 0.92, -0.75)]));
-  l.pon(0xc88a5a, bola(0.3, 0.2, 0.3, 0.2, 0.66, 0.5));
-  l.pon(0xe8b0a0, bola(0.14, 0.11, 0.09, 0, 0.8, -1.08));
-  l.pon(0x3a2a22, ...[-1, 1].flatMap((s) => [bola(0.03, 0.03, 0.03, s * 0.15, 0.92, -0.98), barra([x + s * 0.12, 1, z - 0.78], [x + s * 0.2, 1.13, z - 0.8], 0.03)]));
-  for (let k = 0; k < 12; k++) l.pon(k % 2 ? 0xff9a1a : 0xf0308a, new THREE.IcosahedronGeometry(0.07, 0).translate(x + Math.cos(k * 0.524) * 0.27, 0.66 + Math.sin(k * 0.524) * 0.26, z - 0.58));
+  // Se hace mirando a −z y se gira al ponerla.
+  const pon = (color: number, ...gs: THREE.BufferGeometry[]) => l.pon(color, ...gs.map((g) => g.rotateY(-Math.PI / 2).translate(VACA.x, 0, VACA.z)));
+  const bola = (rx: number, ry: number, rz: number, x: number, y: number, z: number) => new THREE.SphereGeometry(1, 14, 10).scale(rx, ry, rz).translate(x, y, z);
+  const pata = (r0: number, r1: number, y0: number, y1: number, x: number, z: number) => new THREE.CylinderGeometry(r1, r0, y1 - y0, 8).translate(x, (y0 + y1) / 2, z);
+  const lados = [-1, 1] as const;
+  const [BLANCO, MANCHA, OSCURO, ROSADO] = [0xf6efe4, 0xa8683c, 0x3a2a22, 0xe8b0a0];
+  // El cuerpo: el tronco, el pecho, la grupa, la joroba, el cuello y la papada.
+  pon(BLANCO, bola(0.42, 0.4, 0.86, 0, 0.98, 0.25), bola(0.38, 0.4, 0.42, 0, 0.98, -0.32), bola(0.39, 0.38, 0.4, 0, 1.03, 0.78), bola(0.19, 0.24, 0.27, 0, 1.4, -0.3), bola(0.2, 0.27, 0.42, 0, 1.18, -0.72), bola(0.07, 0.24, 0.3, 0, 0.84, -0.7));
+  // Las patas, con su rodilla y su pezuña.
+  for (const s of lados)
+    for (const z of [-0.42, 0.86]) {
+      pon(BLANCO, pata(0.085, 0.15, 0.4, 0.95, s * 0.24, z), pata(0.075, 0.08, 0.12, 0.42, s * 0.24, z), bola(0.095, 0.09, 0.1, s * 0.24, 0.42, z));
+      pon(OSCURO, pata(0.105, 0.085, 0, 0.13, s * 0.24, z));
+    }
+  // La cabeza: la frente, el hocico rosado con sus ollares, los ojos, las orejas caídas y los cuernos en media luna.
+  pon(BLANCO, bola(0.19, 0.2, 0.24, 0, 1.38, -1.06), bola(0.14, 0.14, 0.22, 0, 1.27, -1.24));
+  pon(ROSADO, bola(0.145, 0.115, 0.1, 0, 1.22, -1.4), bola(0.15, 0.12, 0.17, 0, 0.62, 0.62));
+  pon(ROSADO, ...lados.flatMap((s) => [-0.05, 0.05].map((d) => pata(0.025, 0.03, 0.44, 0.54, s * 0.06, 0.62 + d))));
+  pon(MANCHA, ...lados.map((s) => bola(0.17, 0.055, 0.085, 0, 0, 0).rotateZ(-s * 0.4).translate(s * 0.31, 1.38, -0.98)));
+  pon(OSCURO, ...lados.flatMap((s) => [bola(0.025, 0.035, 0.035, s * 0.165, 1.42, -1.17), bola(0.022, 0.022, 0.015, s * 0.06, 1.25, -1.49)]));
+  pon(0xd8c8a8, ...lados.flatMap((s) => [barra([s * 0.1, 1.53, -1.02], [s * 0.22, 1.63, -1.02], 0.042), barra([s * 0.22, 1.63, -1.02], [s * 0.2, 1.74, -1.05], 0.028)]));
+  // Las manchas: en un lado, en el otro y en la frente (casi a ras de la piel).
+  pon(MANCHA, bola(0.2, 0.24, 0.3, 0.25, 1.06, 0.72), bola(0.2, 0.2, 0.24, -0.25, 1, 0.8), bola(0.2, 0.17, 0.2, -0.22, 1.0, -0.42), bola(0.2, 0.16, 0.18, 0.21, 0.95, -0.4), bola(0.09, 0.1, 0.12, 0, 1.49, -1.13));
+  // La cola, que cuelga, con su mechón.
+  pon(BLANCO, barra([0, 1.2, 1.14], [0.03, 0.62, 1.27], 0.03));
+  pon(OSCURO, bola(0.06, 0.15, 0.06, 0.035, 0.52, 1.28));
+  // De fiesta: la manta con su ribete dorado, y el collar de flores.
+  const manta = (r: number, z0: number, z1: number) => new THREE.CylinderGeometry(r, r, z1 - z0, 16, 1, true, -1.25, 2.5).rotateX(-Math.PI / 2).translate(0, 0.99, (z0 + z1) / 2);
+  const dobles = (g: THREE.BufferGeometry) => [g, g.clone().scale(0.985, 1, 1)];
+  pon(0xd81e6a, ...dobles(manta(0.435, 0.02, 0.52)));
+  pon(0xffc81e, ...dobles(manta(0.445, -0.03, 0.04)), ...dobles(manta(0.445, 0.5, 0.57)));
+  for (let k = 0; k < 16; k++) {
+    const a = (k / 16) * Math.PI * 2;
+    pon(k % 2 ? 0xff9a1a : 0xf0308a, new THREE.IcosahedronGeometry(0.075, 0).translate(Math.cos(a) * 0.24, 1.14 + Math.sin(a) * 0.31, -0.74 - Math.sin(a) * 0.08));
+  }
 }
 
 /** Un TUK-TUK verde y amarillo, de cara a −z, dentro de su caja. */

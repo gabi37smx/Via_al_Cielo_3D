@@ -100,10 +100,11 @@ export function puntoEnParada(y: number): number {
 }
 
 /**
- * Los ANTEPECHOS: un murete en el borde de cada terraza y de la cumbre, con sus
- * dientes encima. Por delante, solo a los lados (`desde`: por el medio se sube).
+ * Los ANTEPECHOS: un murete liso en el borde de cada terraza y de la cumbre (sin
+ * almenas: el Hawa Mahal es un palacio, no una fortaleza). Por delante, solo a
+ * los lados (`desde`: por el medio se sube).
  */
-export const ANTEPECHO = { grueso: 0.5, murete: 1, alto: 1.8, ancho: 1.4, paso: 2.4, desde: 13.5 } as const;
+export const ANTEPECHO = { grueso: 0.5, murete: 1, desde: 13.5 } as const;
 
 /** Un trozo de murete: de (x0, z0) a (x1, z1) en planta y la altura del suelo del que sale. */
 interface Murete {
@@ -126,18 +127,6 @@ export const MURETES: readonly Murete[] = PARTES_HAWA.flatMap((p, i) => {
   if (i === PARTES_HAWA.length - 1) m.push({ x0: -p.w + g, x1: p.w - g, z0: FONDO_HAWA - g, z1: FONDO_HAWA, h });
   return m;
 });
-/** Los dientes de un murete: sus rectángulos en planta, repartidos a lo largo. */
-export function dientes(m: Murete): Rectangulo[] {
-  const alLargo = m.x1 - m.x0 > m.z1 - m.z0;
-  const largo = alLargo ? m.x1 - m.x0 : m.z1 - m.z0;
-  const n = Math.max(Math.floor(largo / ANTEPECHO.paso), 1);
-  return Array.from({ length: n }, (_, k) => {
-    const c = ((k + 0.5) * largo) / n;
-    const [a, b] = [c - ANTEPECHO.ancho / 2, c + ANTEPECHO.ancho / 2];
-    return alLargo ? { x0: m.x0 + a, x1: m.x0 + b, z0: m.z0, z1: m.z1 } : { x0: m.x0, x1: m.x1, z0: m.z0 + a, z1: m.z0 + b };
-  });
-}
-
 /**
  * Los MIRADORES (jharokhas): balcones cerrados que salen de la fachada, con su
  * cupulita. Solo a los lados: por el medio se sube. `x`, sus centros en +x (y
@@ -171,7 +160,6 @@ export const MACIZO_HAWA: Obstaculos = (() => {
   const postes: Poste[] = [];
   for (const m of MURETES) {
     cajas.push(cajaDeEsquinas(m.x0, m.x1, m.z0, m.z1, m.h + ANTEPECHO.murete, { y0: m.h, pisable: true }));
-    for (const d of dientes(m)) cajas.push(cajaDeEsquinas(d.x0, d.x1, d.z0, d.z1, m.h + ANTEPECHO.alto, { y0: m.h, pisable: true }));
   }
   for (const m of MIRADORES) {
     const [x0, x1, z0, z1] = [m.x - MIRADOR.medio, m.x + MIRADOR.medio, m.z - MIRADOR.sale, m.z];
@@ -241,8 +229,8 @@ export const ESTANQUE_INDIA = { x0: -36, x1: -14, z0: -131, z1: -109, huella: 0.
 export const TEMPLETE_INDIA = { x: 31, z: -121, r: 4.4, columnas: 3.7, gordo: 0.26, techo: 4, alto: 8.4 } as const;
 /** El ELEFANTE pintado de fiesta, parado de cara a quien llega: lo que ocupa. No hace nada: es amigo. */
 export const ELEFANTE = { x: 21, z: -92, mx: 1.35, mz: 2.6, alto: 3.4 } as const;
-/** La VACA tumbada a la sombra. */
-export const VACA = { x: -29, z: -148, mx: 0.6, mz: 1.25, alto: 1.15 } as const;
+/** La VACA, de pie y de lado: mira a la calle (+x). */
+export const VACA = { x: -29, z: -148, mx: 1.55, mz: 0.6, alto: 1.75 } as const;
 /** Los TUK-TUKS, aparcados. */
 export const TUKTUK = { mx: 0.75, mz: 1.4, alto: 1.95 } as const;
 export const TUKTUKS: readonly (readonly [number, number])[] = [[14, -181], [-38, -96], [38, -146]];

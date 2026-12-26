@@ -146,7 +146,7 @@ function cerro(semilla: number, x: number, z: number, r: number, h: number, larg
   return g.toNonIndexed().translate(x, 0, z);
 }
 
-/** El FUERTE DE AMBER: el cerro, las murallas en escalones, los torreones y los pabellones de miel; y la muralla que sigue por las lomas. */
+/** El FUERTE DE AMBER: el cerro, las murallas en escalones, los torreones y los pabellones de miel; y el Muro de Amer por las lomas. */
 function crearAmber(): THREE.Object3D[] {
   const l = crearLote();
   const { x, z } = AMBER;
@@ -164,23 +164,27 @@ function crearAmber(): THREE.Object3D[] {
     }
     templete(l, 0xf8dcae, x + dx, y0 + alto, z + dz, 4.6);
   }
-  // La muralla por las lomas, con sus torres: a la altura que tenga el cerro en cada sitio.
+  // El MURO DE AMER, que existe: va por las crestas alrededor del fuerte. De un tirón, siguiendo el cerro.
   const lomas = new THREE.Mesh(juntar(cerros), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
   const rayo = new THREE.Raycaster();
   const alto = (px: number, pz: number) => {
     rayo.set(new THREE.Vector3(px, 400, pz), new THREE.Vector3(0, -1, 0));
     return rayo.intersectObject(lomas)[0]?.point.y ?? 0;
   };
-  const camino = [[x - 86, z + 8], [x - 92, z + 90], [x - 60, z + 190], [x + 30, z + 180], [x + 125, z + 110], [x + 150, z + 10], [x + 90, z - 120], [x + 10, z - 118]] as const;
+  const camino = [[x - 86, z + 8], [x - 92, z + 90], [x - 60, z + 190], [x + 30, z + 180], [x + 125, z + 110], [x + 150, z + 10]] as const;
   camino.forEach(([ax, az], k) => {
-    l.pon(0xd8b078, new THREE.CylinderGeometry(4, 4.6, 20, 8).translate(ax, alto(ax, az) + 3, az));
+    const pie = alto(ax, az);
+    l.pon(0xd8b078, new THREE.CylinderGeometry(4, 4.8, 22, 8).translate(ax, pie + 1, az));
     const b = camino[k + 1];
     if (!b) return;
-    const n = Math.ceil(Math.hypot(b[0] - ax, b[1] - az) / 9);
+    const largo = Math.hypot(b[0] - ax, b[1] - az);
+    const n = Math.ceil(largo / 4);
     const giro = Math.atan2(-(b[1] - az), b[0] - ax);
+    const altos = Array.from({ length: n + 1 }, (_, q) => alto(ax + ((b[0] - ax) * q) / n, az + ((b[1] - az) * q) / n));
     for (let q = 0; q < n; q++) {
       const [px, pz] = [ax + ((b[0] - ax) * (q + 0.5)) / n, az + ((b[1] - az) * (q + 0.5)) / n];
-      l.pon(q % 2 ? 0xd0a870 : 0xc8a068, caja(-5, 5, -6, 6, -1.4, 1.4).rotateY(giro).translate(px, alto(px, pz), pz));
+      const [bajo, arriba] = [Math.min(altos[q]!, altos[q + 1]!), Math.max(altos[q]!, altos[q + 1]!)];
+      l.pon(0xcca468, caja(-largo / n / 2 - 0.1, largo / n / 2 + 0.1, bajo - 4, arriba + 5.5, -1.4, 1.4).rotateY(giro).translate(px, 0, pz));
     }
   });
   return [fundir(l.mallas)];

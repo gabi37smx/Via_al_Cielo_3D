@@ -146,6 +146,7 @@ Lo que quedaba del plan de la sesión 11: jugar La Expedición con amigos, no so
 - **El móvil se pasaba de texturas desde Rusia** (91 MB; el tope es 80): se pintaban las de todas las ciudades al empezar. Ahora, cada una cuando se ve.
 - **El 32 % de bloques que se caen no cabía** en la India: el viento y la cobra ocupan media subida. Lo vio la prueba; se caen todos los que caben y se apuntó lo que hay de verdad (152).
 - **El Himalaya parecía un corro de pirámides** de papel, la capucha de la cobra se veía cerrada y el Taj Mahal quedaba escondido y de espaldas. Se vio en las fotos y se rehicieron.
+- **La cobra se veía muy rara de lado** (la capucha era un disco suelto) y **las terrazas tenían almenas de la Muralla china**. Lo vio Gabi. La cobra se rehízo de una pieza y los antepechos son lisos. Tampoco se entendía **la vaca** del bazar (tumbada y hecha de bolas): ahora está de pie, con su joroba, sus cuernos y su manta de fiesta.
 - **El móvil volvió a pasarse de texturas** (80,6 MB; el tope es 80): cada Portal pintaba sus letras al empezar. Ahora, al verlo: 63 MB.
 
 ## Lo que queda
