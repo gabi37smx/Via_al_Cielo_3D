@@ -61,6 +61,7 @@ Lo que quedaba del plan de la sesión 11: jugar La Expedición con amigos, no so
 - [x] La India: 1046 pruebas en total (la fachada, el viento, los pavos reales…), 20 de 20 subidas simuladas, el lobo probador sin fallos en 558 partidas a lo loco, `medir` (108 llamadas y 235 000 triángulos), `sonidos`, `prueba-red` (las 19 etapas; Beto gana con 129) y fotos del bazar, la cobra, la vaca, las terrazas y las vistas.
 - [x] `prueba-movil` con la 1.10.0: las **texturas**, 91,3 MB (el tope, 80). Arreglado con China y la India: 63 MB en la 1.11.0.
 - [x] `prueba-movil`: las texturas pasaban del tope (81,5 MB de 80) desde antes de la gente. Arreglado: 63 MB en la 1.11.0.
+- [x] México: 1074 pruebas en total (la pirámide, los jaguares, el cenote…), 20 de 20 subidas simuladas, el lobo probador sin fallos en 549 partidas a lo loco, `medir` (125 llamadas y 305 000 triángulos), `sonidos`, `prueba-movil` (63 MB de texturas), `npm run build` y la carrera entera con dos navegadores (las 20 etapas; Beto gana con 135).
 - [ ] Jugarla con personas de verdad.
 
 ## Qué se le pidió a la IA
@@ -162,3 +163,4 @@ Lo que quedaba del plan de la sesión 11: jugar La Expedición con amigos, no so
 - **La Fase 3 sigue**: hablar con el lobo (I15).
 - **Publicarlo en el servidor del centro** (`titan`).
 - **Canadá**, la pantalla 21.
+- **`prueba-red` falla a veces en la etapa 8** (Nueva York): dos de las tres carreras enteras con México dieron la etapa a Ana en vez de a Beto (los dos navegadores contaban lo mismo). En las tres pasadas con los tiempos apuntados no salió. Falta encontrar la causa.
