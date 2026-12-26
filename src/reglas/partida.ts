@@ -235,7 +235,7 @@ export interface Partida {
 export type Jugada =
   | { tipo: 'fragmento'; id: number; enTramo: number }
   | { tipo: 'vidaExtra'; cantidad: number }
-  | { tipo: 'golpe'; danio: number; animal: 'murcielago' | 'aguila' | 'oso' | 'gallo' | 'cuervo' | 'rata' | 'gato' | 'camello' | 'canguro' | 'mono' | 'llama' | 'zorro' | 'buho' | 'panda' | 'grulla' | 'tucan' | EspecieGrande }
+  | { tipo: 'golpe'; danio: number; animal: 'murcielago' | 'aguila' | 'oso' | 'gallo' | 'cuervo' | 'rata' | 'gato' | 'camello' | 'canguro' | 'mono' | 'llama' | 'zorro' | 'buho' | 'panda' | 'pavo' | 'grulla' | 'tucan' | EspecieGrande }
   | { tipo: 'caida'; metros: number; danio: number }
   | { tipo: 'rescateCaida'; metros: number }
   | { tipo: 'fin' };
@@ -343,11 +343,11 @@ function danar(p: Partida, danio: number) {
  * de Madrid, que persiguen: reglas/osos.ts; el animal grande de cada pantalla
  * desde El Cairo: reglas/animalGrande.ts; el escupitajo de las llamas:
  * reglas/llamas.ts; el salto de los zorros: reglas/zorros.ts;
- * el picado de los búhos: reglas/buhos.ts; el rodar de los pandas: reglas/pandas.ts). Como los demás: quita vida, da
+ * el picado de los búhos: reglas/buhos.ts; el de los pavos: reglas/pavos.ts; el rodar de los pandas: reglas/pandas.ts). Como los demás: quita vida, da
  * 1,5 s de invulnerabilidad y, si deja la vida a 0, se acaba. Con la
  * invulnerabilidad aún puesta, no hace nada.
  */
-export function golpeDeAnimal(p: Partida, danio: number, animal: 'oso' | 'llama' | 'zorro' | 'buho' | 'panda' | EspecieGrande): Jugada[] {
+export function golpeDeAnimal(p: Partida, danio: number, animal: 'oso' | 'llama' | 'zorro' | 'buho' | 'panda' | 'pavo' | EspecieGrande): Jugada[] {
   if (p.terminada || p.invulnerable > 0) return [];
   danar(p, danio);
   p.invulnerable = REGLAS.invulnerabilidad;

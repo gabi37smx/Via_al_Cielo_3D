@@ -54,6 +54,7 @@ const PANTALLAS = [
   ['rusia', 'rusia=1'],
   ['grecia', 'grecia=1'],
   ['china', 'china=1'],
+  ['india', 'india=1'],
 ].filter(([nombre]) => !op.solo || nombre === op.solo);
 
 /** Los fotogramas de 3 s en la página: cuánto tarda cada uno de media (ms). */

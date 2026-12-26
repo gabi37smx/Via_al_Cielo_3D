@@ -32,6 +32,7 @@ Lo que quedaba del plan de la sesión 11: jugar La Expedición con amigos, no so
 - **Grecia** (150), la pantalla 17: Atenas una mañana azul, con Plaka y la Acrópolis (la roca, los Propileos, el Erecteión con las Cariátides y el Partenón por su andamio). Los búhos giran la cabeza y se lanzan en picado, y el Minotauro gigante trepa detrás de ti. Con su gente, los gyros de Eleni, la música de Gabi y el Portal hacia China.
 - **Versión 1.10.0** (25-dic): lleva Rusia, la gente de las ciudades y Grecia.
 - **China** (151), la pantalla 18: la Gran Muralla la noche de la Fiesta de los Faroles, con su pueblo, los arrozales y los fuegos artificiales. Los pandas se hacen una bola y ruedan hacia ti, y el dragón gigante vuela a tu lado. La Expedición pasa a 18 piezas, con Mei y sus baozi. Y las texturas de cada ciudad se pintan al verla: el móvil gasta menos.
+- **La India** (152), la pantalla 19: el Palacio de los Vientos de Jaipur la mañana de Holi, con su bazar, el elefante, el Taj Mahal y el Himalaya. Empieza el **viento**: rachas que avisan y empujan de lado en el aire. Los pavos reales abren la cola y se lanzan, y la cobra gigante sube a tu lado. La Expedición pasa a 19 piezas, con Priya y sus samosas.
 
 ## Comprobaciones
 
@@ -143,10 +144,13 @@ Lo que quedaba del plan de la sesión 11: jugar La Expedición con amigos, no so
 - **Los arrozales salían medio enterrados** en la ladera. Se vio en las fotos.
 - **Quien caía en las almenas de un lado se apartaba de golpe**: el límite del pueblo quedaba un metro más adentro que la Muralla. Lo vio la prueba.
 - **El móvil se pasaba de texturas desde Rusia** (91 MB; el tope es 80): se pintaban las de todas las ciudades al empezar. Ahora, cada una cuando se ve.
+- **El 32 % de bloques que se caen no cabía** en la India: el viento y la cobra ocupan media subida. Lo vio la prueba; se caen todos los que caben y se apuntó lo que hay de verdad (152).
+- **El Himalaya parecía un corro de pirámides** de papel, la capucha de la cobra se veía cerrada y el Taj Mahal quedaba escondido y de espaldas. Se vio en las fotos y se rehicieron.
+- **El móvil volvió a pasarse de texturas** (80,6 MB; el tope es 80): cada Portal pintaba sus letras al empezar. Ahora, al verlo: 63 MB.
 
 ## Lo que queda
 
 - **Probarla con personas de verdad**, en casa y en la red de clase.
 - **La Fase 3 sigue**: hablar con el lobo (I15).
 - **Publicarlo en el servidor del centro** (`titan`).
-- **La India**, la pantalla 19, con la misma música que China (`china-india.mp3`) y el primer viento.
+- **México**, la pantalla 20, también con viento.

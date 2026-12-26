@@ -18,10 +18,10 @@ describe('los vendedores de La Expedición (decisión 114)', () => {
   const m = crearMundo(1);
   const pantallas = crearPantallas(m);
 
-  it('hay uno en cada ciudad (de Valencia a China), cada uno con su comida; en la montaña, ninguno', () => {
+  it('hay uno en cada ciudad (de Valencia a la India), cada uno con su comida; en la montaña, ninguno', () => {
     expect([0, 1, 2].map((i) => vendedorDe(i, 0))).toEqual([null, null, null]);
     const comidas = pantallas.slice(3).map((p) => vendedorDe(p.indice, p.base)!.comida);
-    expect(comidas).toEqual(['horchata', 'calamares', 'crepe', 'fishchips', 'perrito', 'pizza', 'falafel', 'dango', 'acai', 'meatpie', 'tajin', 'picarones', 'blinis', 'gyros', 'baozi']);
+    expect(comidas).toEqual(['horchata', 'calamares', 'crepe', 'fishchips', 'perrito', 'pizza', 'falafel', 'dango', 'acai', 'meatpie', 'tajin', 'picarones', 'blinis', 'gyros', 'baozi', 'samosa']);
   });
 
   // Lenta (busca andando en cada ciudad: ~20 s sola); con todas las pruebas a la vez, el ordenador cargado pasaba de 60 s.

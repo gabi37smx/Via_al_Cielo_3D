@@ -3,6 +3,7 @@
  * bloques de 9 pantallas, cada uno más difícil). LÓGICA PURA. Junta lo que
  * lleva cada jugador (y cada rival del ordenador): los bloques que se le caen
  * (bloquesQueCaen.ts) y el animal grande que le persigue (animalGrande.ts).
+ * Y, desde la India, el viento (vientoCiudad.ts), igual para todos.
  * Nunca a la vez: en el tramo del animal no hay bloques que se caigan.
  */
 import type { Escalador, Suelo } from '../jugador/control.ts';
@@ -19,7 +20,10 @@ import { INDICE_RUSIA, PARADAS_RUSIA, zCaraSalienteSanBasilio, type SanBasilio }
 import { CENTRO_GRECIA } from './greciaMarco.ts';
 import { INDICE_GRECIA, PARADAS_GRECIA, zCaraSalienteAcropolis, type Acropolis } from './grecia.ts';
 import { CENTRO_CHINA } from './chinaMarco.ts';
+import { CENTRO_INDIA } from './indiaMarco.ts';
 import { INDICE_CHINA, PARADAS_CHINA, zCaraSalienteMuralla, type Muralla } from './china.ts';
+import { INDICE_INDIA, PARADAS_INDIA, zCaraSalienteHawa, type HawaMahal } from './india.ts';
+import { empiezaRacha, empujeEn, rachaEn, vientoDonde, type Racha, type TramoViento } from './vientoCiudad.ts';
 import { INDICE_MARRAKECH, PARADAS_MARRAKECH, zCaraSalienteKoutoubia, type Koutoubia } from './marrakech.ts';
 import { CENTRO_RIO } from './rioMarco.ts';
 import { INDICE_RIO, PARADAS_RIO, zCaraSalienteCorcovado, type Corcovado } from './rio.ts';
@@ -33,10 +37,12 @@ import { INDICE_TOKIO, PARADAS_TOKIO, zCaraSalientePagoda, type Pagoda } from '.
 export interface LoDificil {
   bloques: Bloque[];
   grandes: TramoGrande[];
+  /** Dónde sopla el viento, desde la India (decisión 152). */
+  vientos: TramoViento[];
 }
 
-export function generarLoDificil(semilla: number, m: { piramide: Piramide; pagoda: Pagoda; corcovado: Corcovado; opera: Opera; koutoubia: Koutoubia; huayna: Huayna; sanBasilio: SanBasilio; acropolis: Acropolis; muralla: Muralla }, fragmentos: readonly { x: number; y: number; z: number }[]): LoDificil {
-  const r: LoDificil = { bloques: [], grandes: [] };
+export function generarLoDificil(semilla: number, m: { piramide: Piramide; pagoda: Pagoda; corcovado: Corcovado; opera: Opera; koutoubia: Koutoubia; huayna: Huayna; sanBasilio: SanBasilio; acropolis: Acropolis; muralla: Muralla; hawa: HawaMahal }, fragmentos: readonly { x: number; y: number; z: number }[]): LoDificil {
+  const r: LoDificil = { bloques: [], grandes: [], vientos: m.hawa.viento ? [m.hawa.viento] : [] };
   const poner = (indice: number, centro: { x: number; z: number }, salientes: readonly SalienteCara[], paradas: readonly number[], cara: (s: SalienteCara) => number, detras = cara) => {
     const tramo = tramoGrande(semilla, indice, paradas);
     if (tramo) r.grandes.push(tramo);
@@ -49,7 +55,7 @@ export function generarLoDificil(semilla: number, m: { piramide: Piramide; pagod
       grosor: s.grosor,
       descansillo: s.tipo === 'descansillo',
     }));
-    r.bloques.push(...generarBloques(semilla, indice, candidatos, paradas, tramo, fragmentos));
+    r.bloques.push(...generarBloques(semilla, indice, candidatos, paradas, [...(tramo ? [tramo] : []), ...r.vientos.filter((v) => v.indice === indice)], fragmentos));
   };
   poner(INDICE_EL_CAIRO, CENTRO_EL_CAIRO, m.piramide.salientes, PARADAS_EL_CAIRO, zCaraSalientePiramide);
   poner(INDICE_TOKIO, CENTRO_TOKIO, m.pagoda.salientes, PARADAS_TOKIO, zCaraSalientePagoda);
@@ -60,6 +66,7 @@ export function generarLoDificil(semilla: number, m: { piramide: Piramide; pagod
   poner(INDICE_RUSIA, CENTRO_RUSIA, m.sanBasilio.salientes, PARADAS_RUSIA, zCaraSalienteSanBasilio);
   poner(INDICE_GRECIA, CENTRO_GRECIA, m.acropolis.salientes, PARADAS_GRECIA, zCaraSalienteAcropolis);
   poner(INDICE_CHINA, CENTRO_CHINA, m.muralla.salientes, PARADAS_CHINA, zCaraSalienteMuralla);
+  poner(INDICE_INDIA, CENTRO_INDIA, m.hawa.salientes, PARADAS_INDIA, zCaraSalienteHawa);
   return r;
 }
 
@@ -67,15 +74,17 @@ export function generarLoDificil(semilla: number, m: { piramide: Piramide; pagod
 export interface Dureza {
   bloques: EstadoBloques;
   grande: EstadoGrande;
+  /** Los tramos de viento (los mismos para todos). */
+  vientos: readonly TramoViento[];
   suelo: Suelo;
 }
 
 export function crearDureza(m: { suelo: Suelo; dificil: LoDificil }): Dureza {
   const bloques = crearEstadoBloques(m.dificil.bloques);
-  return { bloques, grande: crearEstadoGrande(m.dificil.grandes), suelo: sueloSinCaidos(m.suelo, bloques) };
+  return { bloques, grande: crearEstadoGrande(m.dificil.grandes), vientos: m.dificil.vientos, suelo: sueloSinCaidos(m.suelo, bloques) };
 }
 
-const INDICE_DE: Readonly<Record<string, number>> = { elcairo: INDICE_EL_CAIRO, tokio: INDICE_TOKIO, rio: INDICE_RIO, sidney: INDICE_SIDNEY, marrakech: INDICE_MARRAKECH, machupicchu: INDICE_MACHU_PICCHU, rusia: INDICE_RUSIA, grecia: INDICE_GRECIA, china: INDICE_CHINA };
+const INDICE_DE: Readonly<Record<string, number>> = { elcairo: INDICE_EL_CAIRO, tokio: INDICE_TOKIO, rio: INDICE_RIO, sidney: INDICE_SIDNEY, marrakech: INDICE_MARRAKECH, machupicchu: INDICE_MACHU_PICCHU, rusia: INDICE_RUSIA, grecia: INDICE_GRECIA, china: INDICE_CHINA, india: INDICE_INDIA };
 
 /** Antes de mover al escalador: sus bloques tiemblan, se caen o vuelven. */
 export function antesDeMoverse(d: Dureza, e: Escalador, paso: number): PasoBloques {
@@ -86,4 +95,15 @@ export function antesDeMoverse(d: Dureza, e: Escalador, paso: number): PasoBloqu
 export function despuesDeMoverse(d: Dureza, e: Escalador, esta: boolean, protegido: boolean, paso: number): PasoGrande {
   const indice = INDICE_DE[lugarEn(e.x, e.z)] ?? -1;
   return pasoGrande(d.grande, esta ? { y: e.y, enSuelo: e.enSuelo, protegido } : null, indice, paso);
+}
+
+/** Hacia dónde lleva el viento (m/s) a quien está ahí en el aire (decisión 152); de pie no se nota. */
+export function vientoDe(d: Dureza, e: { x: number; y: number; z: number }, tiempo: number): { x: number; z: number } {
+  return empujeEn(d.vientos, INDICE_DE[lugarEn(e.x, e.z)] ?? -1, e.y, tiempo);
+}
+
+/** La racha de quien está ahí (null fuera del viento) y si acaba de empezar a avisar: para verla y oírla. */
+export function rachaDe(d: Dureza, e: { x: number; y: number; z: number }, tiempo: number, paso: number): (Racha & { empieza: boolean }) | null {
+  const t = vientoDonde(d.vientos, INDICE_DE[lugarEn(e.x, e.z)] ?? -1, e.y);
+  return t && { ...rachaEn(t, tiempo), empieza: empiezaRacha(tiempo, paso) };
 }

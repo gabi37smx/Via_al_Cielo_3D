@@ -30,7 +30,9 @@ import { aMundoRusia } from './rusiaMarco.ts';
 import { PORTAL_CHINA } from './grecia.ts';
 import { aMundoGrecia } from './greciaMarco.ts';
 import { PORTAL_INDIA } from './china.ts';
+import { PORTAL_MEXICO } from './india.ts';
 import { aMundoChina } from './chinaMarco.ts';
+import { aMundoIndia } from './indiaMarco.ts';
 import { posicionZorro } from './zorros.ts';
 import { posicionPanda } from './pandas.ts';
 import { posicionGato } from './gatos.ts';
@@ -104,6 +106,7 @@ const PORTALES: Readonly<Record<number, readonly [(x: number, z: number) => { x:
   15: [aMundoRusia, PORTAL_GRECIA],
   16: [aMundoGrecia, PORTAL_CHINA],
   17: [aMundoChina, PORTAL_INDIA],
+  18: [aMundoIndia, PORTAL_MEXICO],
 };
 
 type Punto = { x: number; y: number; z: number };

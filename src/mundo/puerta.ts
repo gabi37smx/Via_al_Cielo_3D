@@ -19,8 +19,10 @@
  */
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { esTactil } from '../nucleo/dispositivo.ts';
 import { SUELO_MADRID, TORRES } from '../reglas/madrid.ts';
 import { AZOTEA, BARANDILLA_PORTAL, CENTRO_ANILLO, PASARELA, PORTAL, RADIO_LETRA, RADIO_MARCA, RAMPA, TAM_LETRA, SOPORTE_PORTAL, SOPORTES_PORTAL, TAM_MARCA, Z_CARA, anguloMarca, marcasPortal, type FaseApertura, type Puerta } from '../reglas/puerta.ts';
+import { lienzo } from './formas.ts';
 
 function juntar(piezas: THREE.BufferGeometry[]): THREE.BufferGeometry {
   return mergeGeometries(piezas.map((g) => (g.index ? g.toNonIndexed() : g)));
@@ -78,28 +80,26 @@ function crearPretil(): THREE.Mesh {
  * y de lejos. Si no cabe, la letra se encoge.
  */
 function texturaMarcas(marcas: readonly string[]): THREE.CanvasTexture {
-  const tam = 112;
-  const c = document.createElement('canvas');
-  c.width = tam * marcas.length;
-  c.height = tam;
-  const ctx = c.getContext('2d')!;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.lineJoin = 'round';
-  marcas.forEach((m, i) => {
-    let fuente = tam * 0.8;
-    ctx.font = `900 ${fuente}px system-ui, sans-serif`;
-    const ancho = ctx.measureText(m).width;
-    if (ancho > tam * 0.86) fuente *= (tam * 0.86) / ancho;
-    ctx.font = `900 ${fuente}px system-ui, sans-serif`;
-    ctx.lineWidth = tam * 0.1;
-    ctx.strokeStyle = '#1a1410';
-    ctx.strokeText(m, tam * i + tam / 2, tam / 2 + 4);
-    ctx.fillStyle = '#fffaf0';
-    ctx.fillText(m, tam * i + tam / 2, tam / 2 + 4);
-  });
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
+  // En el móvil `lienzo` pinta a la mitad: aquí se pide el doble, que las letras se lean igual.
+  const tam = esTactil() ? 224 : 112;
+  // Se pinta al ver el Portal: hay dos por ciudad y entre todas pesaban 17 MB en el móvil (decisión 152).
+  const t = lienzo(tam * marcas.length, tam, (ctx) => {
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.lineJoin = 'round';
+    marcas.forEach((m, i) => {
+      let fuente = tam * 0.8;
+      ctx.font = `900 ${fuente}px system-ui, sans-serif`;
+      const ancho = ctx.measureText(m).width;
+      if (ancho > tam * 0.86) fuente *= (tam * 0.86) / ancho;
+      ctx.font = `900 ${fuente}px system-ui, sans-serif`;
+      ctx.lineWidth = tam * 0.1;
+      ctx.strokeStyle = '#1a1410';
+      ctx.strokeText(m, tam * i + tam / 2, tam * 0.536);
+      ctx.fillStyle = '#fffaf0';
+      ctx.fillText(m, tam * i + tam / 2, tam * 0.536);
+    });
+  }, false);
   t.anisotropy = 4;
   return t;
 }

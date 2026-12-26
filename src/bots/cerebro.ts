@@ -17,6 +17,7 @@ import { CIMA_MACHU_PICCHU, PARADAS_MACHU_PICCHU, aLocalMachuPicchu, aMundoMachu
 import { CIMA_RUSIA, PARADAS_RUSIA, aLocalRusia, aMundoRusia, puntoEnParada as puntoEnParadaRusia, zCaraSalienteSanBasilio, type SanBasilio } from '../reglas/rusia.ts';
 import { CIMA_GRECIA, PARADAS_GRECIA, aLocalGrecia, aMundoGrecia, puntoEnParada as puntoEnParadaGrecia, zCaraSalienteAcropolis, type Acropolis } from '../reglas/grecia.ts';
 import { CIMA_CHINA, PARADAS_CHINA, aLocalChina, aMundoChina, puntoEnParada as puntoEnParadaChina, zCaraSalienteMuralla, type Muralla } from '../reglas/china.ts';
+import { CIMA_INDIA, PARADAS_INDIA, aLocalIndia, aMundoIndia, puntoEnParada as puntoEnParadaIndia, zCaraSalienteHawa, type HawaMahal } from '../reglas/india.ts';
 import { CIMA_MARRAKECH, PARADAS_MARRAKECH, aLocalMarrakech, aMundoMarrakech, puntoEnParada as puntoEnParadaMarrakech, zCaraSalienteKoutoubia, type Koutoubia } from '../reglas/marrakech.ts';
 import { CIMA_SIDNEY, PARADAS_SIDNEY, aLocalSidney, aMundoSidney, puntoEnParada as puntoEnParadaSidney, zCaraSalienteOpera, type Opera } from '../reglas/sidney.ts';
 import { CIMA_EL_CAIRO, PARADAS_EL_CAIRO, aLocalElCairo, aMundoElCairo, puntoEnParada as puntoEnParadaElCairo, zCaraSalientePiramide, type Piramide } from '../reglas/elCairo.ts';
@@ -393,6 +394,21 @@ export function siguienteObjetivoMuralla(e: Escalador, t: Muralla, apoyo: number
     return { ...aMundoChina(u, z), y: s.y };
   }
   return { ...aMundoChina(Math.min(Math.max(yo.x, -9), 9), puntoEnParadaChina(parada)), y: parada };
+}
+
+/** En la fachada del Hawa Mahal (decisión 152): igual, y al acabar cada trozo, su terraza o la cumbre (por el medio, entre los antepechos). */
+export function siguienteObjetivoHawa(e: Escalador, t: HawaMahal, apoyo: number): Objetivo {
+  const yo = aLocalIndia(e.x, e.z);
+  const s = t.salientes.find((x) => x.y > apoyo + 0.3);
+  const parada = PARADAS_INDIA.find((y) => y > apoyo + 0.3) ?? CIMA_INDIA;
+  if (s && s.y < parada) {
+    const zc = zCaraSalienteHawa(s);
+    const margen = Math.min(0.6, s.ancho / 2 - 0.1);
+    const u = Math.min(Math.max(yo.x, s.u - s.ancho / 2 + margen), s.u + s.ancho / 2 - margen);
+    const z = Math.min(Math.max(yo.z, zc - s.fondo + Math.min(0.6, s.fondo / 2 - 0.1)), zc - 0.4);
+    return { ...aMundoIndia(u, z), y: s.y };
+  }
+  return { ...aMundoIndia(Math.min(Math.max(yo.x, -9), 9), puntoEnParadaIndia(parada)), y: parada };
 }
 
 /**

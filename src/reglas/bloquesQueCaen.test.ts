@@ -7,6 +7,7 @@ import { PARADAS_MACHU_PICCHU } from './machuPicchu.ts';
 import { PARADAS_RUSIA } from './rusia.ts';
 import { PARADAS_GRECIA } from './grecia.ts';
 import { PARADAS_CHINA } from './china.ts';
+import { PARADAS_INDIA } from './india.ts';
 import { PARADAS_MARRAKECH } from './marrakech.ts';
 import { crearMundo } from './mundo.ts';
 import { crearPantallas, sitioDeReaparicion } from './pantallas.ts';
@@ -16,29 +17,29 @@ import { PARADAS_TOKIO } from './tokio.ts';
 
 const PASO = 1 / 60;
 const QUIETO: Ordenes = { moverX: 0, moverY: 0, saltar: false, giroCamara: 0 };
-const PARADAS: Record<number, readonly number[]> = { 9: PARADAS_EL_CAIRO, 10: PARADAS_TOKIO, 11: PARADAS_RIO, 12: PARADAS_SIDNEY, 13: PARADAS_MARRAKECH, 14: PARADAS_MACHU_PICCHU, 15: PARADAS_RUSIA, 16: PARADAS_GRECIA, 17: PARADAS_CHINA };
+const PARADAS: Record<number, readonly number[]> = { 9: PARADAS_EL_CAIRO, 10: PARADAS_TOKIO, 11: PARADAS_RIO, 12: PARADAS_SIDNEY, 13: PARADAS_MARRAKECH, 14: PARADAS_MACHU_PICCHU, 15: PARADAS_RUSIA, 16: PARADAS_GRECIA, 17: PARADAS_CHINA, 18: PARADAS_INDIA };
 const mundos = [1, 2, 3, 4, 5].map(crearMundo);
-const subida = (m: (typeof mundos)[number], i: number) => [m.piramide, m.pagoda, m.corcovado, m.opera, m.koutoubia, m.huayna, m.sanBasilio, m.acropolis, m.muralla][i - 9]!.salientes;
+const subida = (m: (typeof mundos)[number], i: number) => [m.piramide, m.pagoda, m.corcovado, m.opera, m.koutoubia, m.huayna, m.sanBasilio, m.acropolis, m.muralla, m.hawa][i - 9]!.salientes;
 
 describe('qué bloques se caen', () => {
   it('los mismos para todos los de la misma torre, y solo desde El Cairo', () => {
     expect(crearMundo(1).dificil).toEqual(mundos[0]!.dificil);
-    for (const m of mundos) expect(new Set(m.dificil.bloques.map((b) => b.indice))).toEqual(new Set([9, 10, 11, 12, 13, 14, 15, 16, 17]));
+    for (const m of mundos) expect(new Set(m.dificil.bloques.map((b) => b.indice))).toEqual(new Set([9, 10, 11, 12, 13, 14, 15, 16, 17, 18]));
   });
 
   it('más o menos los que tocan en cada pantalla, y cada pantalla tiembla menos tiempo', () => {
     for (const m of mundos)
-      for (const i of [9, 10, 11, 12, 13, 14, 15, 16, 17]) {
+      for (const i of [9, 10, 11, 12, 13, 14, 15, 16, 17, 18]) {
         const parte = m.dificil.bloques.filter((b) => b.indice === i).length / subida(m, i).length;
         expect(parte).toBeGreaterThan(DUREZA_BLOQUES[i]!.parte - 0.06);
         expect(parte).toBeLessThan(DUREZA_BLOQUES[i]!.parte + 0.03);
       }
-    expect([9, 10, 11, 12, 13, 14, 15, 16].every((i) => DUREZA_BLOQUES[i]!.tiembla > DUREZA_BLOQUES[i + 1]!.tiembla)).toBe(true);
+    expect([9, 10, 11, 12, 13, 14, 15, 16, 17].every((i) => DUREZA_BLOQUES[i]!.tiembla > DUREZA_BLOQUES[i + 1]!.tiembla)).toBe(true);
   });
 
   it('nunca dos seguidos, ni un descansillo, ni el primero o el último de un trozo', () => {
     for (const m of mundos)
-      for (const i of [9, 10, 11, 12, 13, 14, 15, 16, 17]) {
+      for (const i of [9, 10, 11, 12, 13, 14, 15, 16, 17, 18]) {
         const s = subida(m, i);
         const trozo = (y: number) => PARADAS[i]!.findIndex((p) => y < p);
         const caen = new Set(m.dificil.bloques.filter((b) => b.indice === i).map((b) => b.id % 1000));
