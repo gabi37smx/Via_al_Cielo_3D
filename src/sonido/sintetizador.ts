@@ -444,6 +444,8 @@ export const DURACION: Record<Sonido, number> = {
   pavo: 0.9,
   cobra: 1.5,
   racha: 3.2,
+  jaguar: 1.1,
+  alebrije: 1.5,
   grulla: 1.05,
   tucan: 0.8,
   aullido: 2.4,
@@ -731,6 +733,20 @@ export function tocar(ctx: Contexto, destino: AudioNode, sonido: Sonido, t0: num
       tono(ctx, destino, { forma: 'sine', desde: 118 * v, hasta: 58 * v, t0, dur: 0.4, vol: 0.4 * fuerza, ataque: 0.01 });
       soplo(ctx, destino, { filtro: 'highpass', desde: 2600 * v, hasta: 4800 * v, q: 0.9, t0: t0 + 0.1, dur: 1.35, vol: 0.42 * fuerza, ataque: 0.5 });
       soplo(ctx, destino, { filtro: 'bandpass', desde: 900 * v, hasta: 1500 * v, q: 1.4, t0: t0 + 0.1, dur: 1.1, vol: 0.2 * fuerza, ataque: 0.35 });
+      break;
+    case 'jaguar':
+      // El jaguar (decisión 153): su «sierra», un gruñido ronco y grave a golpes de aire, hacia dentro y hacia fuera.
+      for (const [d, f] of [[0, 1], [0.26, 0.8], [0.5, 1], [0.74, 0.7]] as const) {
+        tono(ctx, destino, { forma: 'sawtooth', desde: 96 * v * f, hasta: 62 * v, t0: t0 + d, dur: 0.2, vol: 0.3 * f * fuerza, ataque: 0.03 });
+        soplo(ctx, destino, { filtro: 'bandpass', desde: 420 * v, hasta: 240 * v, q: 1.6, t0: t0 + d, dur: 0.2, vol: 0.34 * f * fuerza, ataque: 0.03 });
+      }
+      break;
+    case 'alebrije':
+      // El alebrije gigante (decisión 153): un rugido con canto de pájaro encima (es varios animales a la vez) y el aletazo.
+      tono(ctx, destino, { forma: 'sawtooth', desde: 150 * v, hasta: 74 * v, t0, dur: 0.95, vol: 0.32 * fuerza, ataque: 0.06 });
+      soplo(ctx, destino, { filtro: 'bandpass', desde: 700 * v, hasta: 300 * v, q: 1.1, t0, dur: 0.95, vol: 0.34 * fuerza, ataque: 0.08 });
+      for (const [d, a, b] of [[0.1, 900, 1500], [0.36, 1500, 1100], [0.62, 1050, 620]] as const) tono(ctx, destino, { forma: 'triangle', desde: a * v, hasta: b * v, t0: t0 + d, dur: 0.24, vol: 0.13 * fuerza, ataque: 0.03 });
+      for (const d of [0.7, 1.02]) soplo(ctx, destino, { filtro: 'lowpass', desde: 700, hasta: 180, q: 0.7, t0: t0 + d, dur: 0.26, vol: 0.4 * fuerza, ataque: 0.05 });
       break;
     case 'racha':
       // Una racha de viento en la ciudad (decisión 152): un segundo de silbido que sube (el aviso) y, luego, el soplido que empuja.

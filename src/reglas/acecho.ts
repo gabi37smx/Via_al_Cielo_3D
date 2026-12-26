@@ -4,7 +4,7 @@
  * tú no te quitan vida. Deberían ir todos a por ti cuando pasas cerca, no en
  * plan horda: las ratas, pasas al lado y como si nada; los gatos, igual»).
  *
- * Las ratas, los gatos, los camellos, los canguros, los monos, las llamas, los zorros y los pandas siguen yendo y viniendo por su recta
+ * Las ratas, los gatos, los camellos, los canguros, los monos, las llamas, los zorros, los pandas y los jaguares siguen yendo y viniendo por su recta
  * (salen de la semilla y del tiempo: en una sala todos los ven igual). Encima
  * de eso, cada jugador lleva su ACECHO: un desvío de cada animal respecto a
  * su recta.
@@ -49,6 +49,8 @@ export const ACECHO = {
   zorro: { vista: 9, pierde: 13, rapidez: 4.5, alcance: 10, dura: 6, espera: 5 },
   /** (decisión 151) Despacio y con cabezonería; hecho una bola no avanza (`maneraPanda`): de cerca, rueda (reglas/pandas.ts). */
   panda: { vista: 10, pierde: 14, rapidez: 3.2, alcance: 12, dura: 7, espera: 5 },
+  /** (decisión 153) Sigiloso: solo avanza si no lo miras (`maneraJaguar`); mirado, se queda clavado, y al rato se cansa (reglas/jaguares.ts). */
+  jaguar: { vista: 13, pierde: 18, rapidez: 4.8, alcance: 16, dura: 10, espera: 6 },
   /** Hasta qué desnivel (m) te ve: en otra terraza u otra cornisa, no. */
   desnivel: 0.6,
 } as const satisfies Record<string, ManeraDeAcechar | number>;
@@ -70,6 +72,8 @@ export interface AnimalAcecho {
   y: number;
   z: number;
   manera: ManeraDeAcechar;
+  /** Dónde estaba su recta en el paso anterior: con esto, mientras te persigue no le arrastra su paseo (los jaguares: clavados, ni un pelo). */
+  antes?: { x: number; z: number };
 }
 
 export interface Acecho {
@@ -140,6 +144,10 @@ export function pasoAcecho(a: Acecho, animales: readonly AnimalAcecho[], jugador
     let rumbo: number | undefined;
     const paso1 = b.manera.rapidez * paso;
     if (b.id === a.cazador && jugador) {
+      if (b.antes) {
+        dx += b.antes.x - b.x;
+        dz += b.antes.z - b.z;
+      }
       // A por ti: hacia donde estás, sin apartarse más de `alcance` de su recta ni salirse de su suelo.
       const hx = jugador.x - (b.x + dx);
       const hz = jugador.z - (b.z + dz);
@@ -149,9 +157,11 @@ export function pasoAcecho(a: Acecho, animales: readonly AnimalAcecho[], jugador
         let nx = dx + (hx / largo) * Math.min(paso1, largo);
         let nz = dz + (hz / largo) * Math.min(paso1, largo);
         const lejos = Math.hypot(nx, nz);
-        if (lejos > b.manera.alcance) {
-          nx *= b.manera.alcance / lejos;
-          nz *= b.manera.alcance / lejos;
+        // (Si su recta se ha ido más lejos, no se aparta más: nunca de un tirón.)
+        const tope = Math.max(b.manera.alcance, Math.hypot(dx, dz));
+        if (lejos > tope) {
+          nx *= tope / lejos;
+          nz *= tope / lejos;
         }
         if (puedeIr(b.x + nx, b.z + nz, b.y)) {
           dx = nx;

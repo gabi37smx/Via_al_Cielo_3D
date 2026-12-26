@@ -33,6 +33,7 @@ Lo que quedaba del plan de la sesión 11: jugar La Expedición con amigos, no so
 - **Versión 1.10.0** (25-dic): lleva Rusia, la gente de las ciudades y Grecia.
 - **China** (151), la pantalla 18: la Gran Muralla la noche de la Fiesta de los Faroles, con su pueblo, los arrozales y los fuegos artificiales. Los pandas se hacen una bola y ruedan hacia ti, y el dragón gigante vuela a tu lado. La Expedición pasa a 18 piezas, con Mei y sus baozi. Y las texturas de cada ciudad se pintan al verla: el móvil gasta menos.
 - **La India** (152), la pantalla 19: el Palacio de los Vientos de Jaipur la mañana de Holi, con su bazar, el elefante, el Taj Mahal y el Himalaya. Empieza el **viento**: rachas que avisan y empujan de lado en el aire. Los pavos reales abren la cola y se lanzan, y la cobra gigante sube a tu lado. La Expedición pasa a 19 piezas, con Priya y sus samosas.
+- **México** (153), la pantalla 20: la pirámide de Kukulcán la tarde del Hanal Pixán, con sus altares, el cenote, el juego de pelota y el Templo de los Guerreros. Los **jaguares** solo se acercan cuando no los miras, el viento sopla más fuerte y sube a tu lado un **alebrije** gigante. La Expedición pasa a 20 piezas, con Lupita y sus tacos de cochinita.
 - **Versión 1.11.0** (26-dic): lleva China y la India.
 
 ## Comprobaciones
@@ -60,6 +61,7 @@ Lo que quedaba del plan de la sesión 11: jugar La Expedición con amigos, no so
 - [x] La India: 1046 pruebas en total (la fachada, el viento, los pavos reales…), 20 de 20 subidas simuladas, el lobo probador sin fallos en 558 partidas a lo loco, `medir` (108 llamadas y 235 000 triángulos), `sonidos`, `prueba-red` (las 19 etapas; Beto gana con 129) y fotos del bazar, la cobra, la vaca, las terrazas y las vistas.
 - [x] `prueba-movil` con la 1.10.0: las **texturas**, 91,3 MB (el tope, 80). Arreglado con China y la India: 63 MB en la 1.11.0.
 - [x] `prueba-movil`: las texturas pasaban del tope (81,5 MB de 80) desde antes de la gente. Arreglado: 63 MB en la 1.11.0.
+- [x] México: 1074 pruebas en total (la pirámide, los jaguares, el cenote…), 20 de 20 subidas simuladas, el lobo probador sin fallos en 549 partidas a lo loco, `medir` (125 llamadas y 305 000 triángulos), `sonidos`, `prueba-movil` (63 MB de texturas), `npm run build` y la carrera entera con dos navegadores (las 20 etapas; Beto gana con 135).
 - [ ] Jugarla con personas de verdad.
 
 ## Qué se le pidió a la IA
@@ -150,10 +152,15 @@ Lo que quedaba del plan de la sesión 11: jugar La Expedición con amigos, no so
 - **El Himalaya parecía un corro de pirámides** de papel, la capucha de la cobra se veía cerrada y el Taj Mahal quedaba escondido y de espaldas. Se vio en las fotos y se rehicieron.
 - **La cobra se veía muy rara de lado** (la capucha era un disco suelto) y **las terrazas tenían almenas de la Muralla china**. Lo vio Gabi. La cobra se rehízo de una pieza y los antepechos son lisos. Tampoco se entendía **la vaca** del bazar (tumbada y hecha de bolas): ahora está de pie, con su joroba, sus cuernos y su manta de fiesta.
 - **El móvil volvió a pasarse de texturas** (80,6 MB; el tope es 80): cada Portal pintaba sus letras al empezar. Ahora, al verlo: 63 MB.
+- **México pasaba de los 300 000 triángulos** (466 000): las velas, las flores y los árboles. Se midió por partes: lo menudo ya no hace sombra y los árboles son más sencillos. Con las flores más sencillas aún parecían rombos: se vio en la foto y volvieron a ser redondas.
+- **Una pieza del Sello se veía desde la llegada** (junto a la cabeza de la serpiente). Lo dijo la prueba; ahora está detrás del Templo de los Guerreros.
+- **Las grecas de los muros salían aplastadas** y el aviso del jaguar no se iba de la pantalla. Se vio en las fotos.
+- **Al salir del cenote el escalador se hundía un instante** en el borde. Lo encontró el lobo probador; el borde es más bajo.
 
 ## Lo que queda
 
 - **Probarla con personas de verdad**, en casa y en la red de clase.
 - **La Fase 3 sigue**: hablar con el lobo (I15).
 - **Publicarlo en el servidor del centro** (`titan`).
-- **México**, la pantalla 20, también con viento.
+- **Canadá**, la pantalla 21.
+- **`prueba-red` falla a veces en la etapa 8** (Nueva York): dos de las tres carreras enteras con México dieron la etapa a Ana en vez de a Beto (los dos navegadores contaban lo mismo). En las tres pasadas con los tiempos apuntados no salió. Falta encontrar la causa.

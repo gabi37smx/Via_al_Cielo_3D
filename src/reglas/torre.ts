@@ -29,7 +29,7 @@ export const METROS_POR_TRAMO = 220;
  * y de allí en tren a Madrid (tren.ts y madrid.ts), el quinto; por el Portal
  * de lo alto de Madrid se llega a París (paris.ts), el sexto.
  */
-export const ESCENARIOS = ['La cueva', 'La grieta', 'Aire libre', 'Valencia', 'Madrid', 'París', 'Londres', 'Nueva York', 'Roma', 'El Cairo', 'Tokio', 'Río', 'Sídney', 'Marrakech', 'Machu Picchu', 'Rusia', 'Grecia', 'China', 'India'] as const;
+export const ESCENARIOS = ['La cueva', 'La grieta', 'Aire libre', 'Valencia', 'Madrid', 'París', 'Londres', 'Nueva York', 'Roma', 'El Cairo', 'Tokio', 'Río', 'Sídney', 'Marrakech', 'Machu Picchu', 'Rusia', 'Grecia', 'China', 'India', 'México'] as const;
 
 /** Los tramos de la montaña (cueva, grieta y ladera): de su cima se sigue en avioneta. */
 export const TRAMOS_MONTANA = 3;
@@ -58,7 +58,7 @@ export const BASE_PANTALLA: readonly number[] = ESCENARIOS.map((_, i) => {
 export const CIMA_DEL_JUEGO = BASE_PANTALLA[ESCENARIOS.length - 1]! + altoDePantalla(ESCENARIOS.length - 1);
 
 /** Dónde se está: en la montaña o en una de las ciudades (están lejos unas de otras). */
-export type Lugar = 'montana' | 'valencia' | 'madrid' | 'paris' | 'londres' | 'nuevayork' | 'roma' | 'elcairo' | 'tokio' | 'rio' | 'sidney' | 'marrakech' | 'machupicchu' | 'rusia' | 'grecia' | 'china' | 'india';
+export type Lugar = 'montana' | 'valencia' | 'madrid' | 'paris' | 'londres' | 'nuevayork' | 'roma' | 'elcairo' | 'tokio' | 'rio' | 'sidney' | 'marrakech' | 'machupicchu' | 'rusia' | 'grecia' | 'china' | 'india' | 'mexico';
 
 /** Los tramos de cada sitio (primero y último). */
 const TRAMOS_DE: Record<Lugar, readonly [number, number]> = {
@@ -78,7 +78,8 @@ const TRAMOS_DE: Record<Lugar, readonly [number, number]> = {
   rusia: [TRAMOS_MONTANA + 12, TRAMOS_MONTANA + 12],
   grecia: [TRAMOS_MONTANA + 13, TRAMOS_MONTANA + 13],
   china: [TRAMOS_MONTANA + 14, TRAMOS_MONTANA + 14],
-  india: [TRAMOS_MONTANA + 15, ESCENARIOS.length - 1],
+  india: [TRAMOS_MONTANA + 15, TRAMOS_MONTANA + 15],
+  mexico: [TRAMOS_MONTANA + 16, ESCENARIOS.length - 1],
 };
 
 /**

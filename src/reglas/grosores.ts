@@ -31,6 +31,7 @@ import { aLocalRusia, enRusia, grosorParadaRusia, sobreSalienteSanBasilio, type 
 import { aLocalGrecia, enGrecia, grosorParadaGrecia, REPISA, sobreRepisa, sobreSalienteAcropolis, type Acropolis } from './grecia.ts';
 import { aLocalChina, enChina, grosorParadaChina, sobreSalienteMuralla, type Muralla } from './china.ts';
 import { aLocalIndia, enIndia, grosorParadaIndia, REPISA_INDIA, sobreRepisaIndia, sobreSalienteHawa, type HawaMahal } from './india.ts';
+import { aLocalMexico, enMexico, grosorParadaMexico, sobreSalienteKukulcan, type Kukulcan } from './mexico.ts';
 import { aLocalSidney, enSidney, grosorParadaSidney, sobreSalienteOpera, type Opera } from './sidney.ts';
 import { grosorEnParadas } from './techos.ts';
 
@@ -150,4 +151,10 @@ export function grosorHawa(t: HawaMahal, x: number, z: number, arriba: number): 
   const l = aLocalIndia(x, z);
   if (t.repisas.some((r) => Math.abs(r.y - arriba) < 1e-6 && sobreRepisaIndia(r, l.x, l.z))) return REPISA_INDIA.grosor;
   return grosorEnSalientes(t.salientes, arriba, (s) => sobreSalienteHawa(s, l.x, l.z)) || grosorParadaIndia(l.x, l.z, arriba);
+}
+
+export function grosorKukulcan(t: Kukulcan, x: number, z: number, arriba: number): number {
+  if (!enMexico(x, z)) return 0;
+  const l = aLocalMexico(x, z);
+  return grosorEnSalientes(t.salientes, arriba, (s) => sobreSalienteKukulcan(s, l.x, l.z)) || grosorParadaMexico(l.x, l.z, arriba);
 }

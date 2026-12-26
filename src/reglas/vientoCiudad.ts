@@ -25,6 +25,7 @@ export const VIENTO = {
 /** Lo fuerte que sopla en cada pantalla (por su índice), en m/s: de menos a más. */
 export const FUERZA_VIENTO: Readonly<Record<number, readonly [number, number]>> = {
   18: [3, 3.8], // la India
+  19: [3.6, 4.4], // México
 };
 
 /** Dónde sopla en una pantalla: de `y0` a `y1` (m del juego). */

@@ -41,6 +41,7 @@ const ESTILO: Record<Comida, { aspecto: Aspecto; look: Look; toldo: [string, str
   gyros: { aspecto: 'escaladora', look: { ropa: 'ropa-blanco', pantalones: 'pantalones-azul', cabeza: 'cabeza-negro' }, toldo: ['#1f5fb8', '#ffffff'], frente: 0xf4f1ea },
   baozi: { aspecto: 'escaladora', look: { ropa: 'ropa-rojo', pantalones: 'pantalones-negro', cabeza: 'cabeza-negro' }, toldo: ['#c8201c', '#f2c24a'], frente: 0x7c1a16 },
   samosa: { aspecto: 'escaladora', look: { ropa: 'ropa-naranja', pantalones: 'pantalones-rojo', cabeza: 'cabeza-negro' }, toldo: ['#e83e8c', '#ffc83a'], frente: 0x1f8a86 },
+  cochinita: { aspecto: 'escaladora', look: { ropa: 'ropa-blanco', pantalones: 'pantalones-rojo', cabeza: 'cabeza-negro' }, toldo: ['#e8308a', '#ffb82a'], frente: 0x2f8a7a },
   meatpie: { aspecto: 'escalador', look: { ropa: 'ropa-verde', pantalones: 'pantalones-marron', cabeza: 'cabeza-blanco' }, toldo: ['#f4c83a', '#1f7a4a'], frente: 0x1f6a44 },
 };
 
@@ -193,6 +194,18 @@ function comida(c: Comida): THREE.Group {
         poner(new THREE.SphereGeometry(0.04, 10, 6).scale(1, 0.55, 1), 0xfaf6ec, x - 0.02, 0.085, 0);
         poner(new THREE.SphereGeometry(0.025, 8, 5).scale(1, 0.5, 1), 0xb0102a, x + 0.04, 0.08, 0.03);
       }
+      break;
+    case 'cochinita':
+      // Los tacos: una tabla con las tortillas dobladas, la cochinita anaranjada y la cebolla morada; y el molcajete con la salsa de habanero.
+      poner(new THREE.BoxGeometry(0.72, 0.03, 0.42), 0x8a5a34, -0.12, 0.015, 0);
+      for (let k = 0; k < 4; k++) {
+        const x = -0.38 + k * 0.17;
+        poner(new THREE.CylinderGeometry(0.115, 0.115, 0.075, 16, 1, false, 0, Math.PI).rotateX(-Math.PI / 2).rotateY(Math.PI / 2), 0xf0d48a, x, 0.035, 0);
+        poner(new THREE.SphereGeometry(0.1, 10, 6).scale(0.42, 0.42, 1), 0xc8501e, x, 0.13, 0);
+        for (let j = 0; j < 3; j++) poner(new THREE.TorusGeometry(0.022, 0.007, 4, 10).rotateX(1.2 + j), 0xc83a8a, x, 0.175, -0.05 + j * 0.05);
+      }
+      poner(new THREE.CylinderGeometry(0.12, 0.08, 0.1, 14), 0x5a5654, 0.42, 0.06, 0);
+      poner(new THREE.CylinderGeometry(0.095, 0.095, 0.012, 14), 0xe87a1e, 0.42, 0.11, 0);
       break;
     case 'samosa':
       // Las samosas: una bandeja de latón con las empanadillas de tres picos, doradas, y dos cuencos de salsa (verde y roja).

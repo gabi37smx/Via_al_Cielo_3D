@@ -240,7 +240,8 @@ body {
 #portal-rusia,
 #portal-grecia,
 #portal-china,
-#portal-india {
+#portal-india,
+#portal-mexico {
   position: fixed;
   inset: 0;
   pointer-events: none;
@@ -261,7 +262,8 @@ body {
 #portal-rusia[hidden],
 #portal-grecia[hidden],
 #portal-china[hidden],
-#portal-india[hidden] {
+#portal-india[hidden],
+#portal-mexico[hidden] {
   display: none;
 }
 
@@ -309,7 +311,8 @@ body {
 #portal-rusia.abierto .vuelo-banda,
 #portal-grecia.abierto .vuelo-banda,
 #portal-china.abierto .vuelo-banda,
-#portal-india.abierto .vuelo-banda {
+#portal-india.abierto .vuelo-banda,
+#portal-mexico.abierto .vuelo-banda {
   transform: translateY(0);
 }
 

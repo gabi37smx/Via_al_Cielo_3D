@@ -21,8 +21,10 @@ import { CENTRO_GRECIA } from './greciaMarco.ts';
 import { INDICE_GRECIA, PARADAS_GRECIA, zCaraSalienteAcropolis, type Acropolis } from './grecia.ts';
 import { CENTRO_CHINA } from './chinaMarco.ts';
 import { CENTRO_INDIA } from './indiaMarco.ts';
+import { CENTRO_MEXICO } from './mexicoMarco.ts';
 import { INDICE_CHINA, PARADAS_CHINA, zCaraSalienteMuralla, type Muralla } from './china.ts';
 import { INDICE_INDIA, PARADAS_INDIA, zCaraSalienteHawa, type HawaMahal } from './india.ts';
+import { INDICE_MEXICO, PARADAS_MEXICO, zCaraSalienteKukulcan, type Kukulcan } from './mexico.ts';
 import { empiezaRacha, empujeEn, rachaEn, vientoDonde, type Racha, type TramoViento } from './vientoCiudad.ts';
 import { INDICE_MARRAKECH, PARADAS_MARRAKECH, zCaraSalienteKoutoubia, type Koutoubia } from './marrakech.ts';
 import { CENTRO_RIO } from './rioMarco.ts';
@@ -41,8 +43,8 @@ export interface LoDificil {
   vientos: TramoViento[];
 }
 
-export function generarLoDificil(semilla: number, m: { piramide: Piramide; pagoda: Pagoda; corcovado: Corcovado; opera: Opera; koutoubia: Koutoubia; huayna: Huayna; sanBasilio: SanBasilio; acropolis: Acropolis; muralla: Muralla; hawa: HawaMahal }, fragmentos: readonly { x: number; y: number; z: number }[]): LoDificil {
-  const r: LoDificil = { bloques: [], grandes: [], vientos: m.hawa.viento ? [m.hawa.viento] : [] };
+export function generarLoDificil(semilla: number, m: { piramide: Piramide; pagoda: Pagoda; corcovado: Corcovado; opera: Opera; koutoubia: Koutoubia; huayna: Huayna; sanBasilio: SanBasilio; acropolis: Acropolis; muralla: Muralla; hawa: HawaMahal; kukulcan: Kukulcan }, fragmentos: readonly { x: number; y: number; z: number }[]): LoDificil {
+  const r: LoDificil = { bloques: [], grandes: [], vientos: [m.hawa.viento, m.kukulcan.viento].filter((v) => v !== null) };
   const poner = (indice: number, centro: { x: number; z: number }, salientes: readonly SalienteCara[], paradas: readonly number[], cara: (s: SalienteCara) => number, detras = cara) => {
     const tramo = tramoGrande(semilla, indice, paradas);
     if (tramo) r.grandes.push(tramo);
@@ -67,6 +69,7 @@ export function generarLoDificil(semilla: number, m: { piramide: Piramide; pagod
   poner(INDICE_GRECIA, CENTRO_GRECIA, m.acropolis.salientes, PARADAS_GRECIA, zCaraSalienteAcropolis);
   poner(INDICE_CHINA, CENTRO_CHINA, m.muralla.salientes, PARADAS_CHINA, zCaraSalienteMuralla);
   poner(INDICE_INDIA, CENTRO_INDIA, m.hawa.salientes, PARADAS_INDIA, zCaraSalienteHawa);
+  poner(INDICE_MEXICO, CENTRO_MEXICO, m.kukulcan.salientes, PARADAS_MEXICO, zCaraSalienteKukulcan);
   return r;
 }
 
@@ -84,7 +87,7 @@ export function crearDureza(m: { suelo: Suelo; dificil: LoDificil }): Dureza {
   return { bloques, grande: crearEstadoGrande(m.dificil.grandes), vientos: m.dificil.vientos, suelo: sueloSinCaidos(m.suelo, bloques) };
 }
 
-const INDICE_DE: Readonly<Record<string, number>> = { elcairo: INDICE_EL_CAIRO, tokio: INDICE_TOKIO, rio: INDICE_RIO, sidney: INDICE_SIDNEY, marrakech: INDICE_MARRAKECH, machupicchu: INDICE_MACHU_PICCHU, rusia: INDICE_RUSIA, grecia: INDICE_GRECIA, china: INDICE_CHINA, india: INDICE_INDIA };
+const INDICE_DE: Readonly<Record<string, number>> = { elcairo: INDICE_EL_CAIRO, tokio: INDICE_TOKIO, rio: INDICE_RIO, sidney: INDICE_SIDNEY, marrakech: INDICE_MARRAKECH, machupicchu: INDICE_MACHU_PICCHU, rusia: INDICE_RUSIA, grecia: INDICE_GRECIA, china: INDICE_CHINA, india: INDICE_INDIA, mexico: INDICE_MEXICO };
 
 /** Antes de mover al escalador: sus bloques tiemblan, se caen o vuelven. */
 export function antesDeMoverse(d: Dureza, e: Escalador, paso: number): PasoBloques {

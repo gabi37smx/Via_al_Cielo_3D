@@ -21,7 +21,7 @@ import { grosorLadera, grosorPalau, grosorPuerta, grosorTorre } from '../reglas/
 import { INDICE_LADERA, alturaSueloLadera, alturaTechoLadera, conCrampones, generarLadera, limiteMundo, salidaLadera, type Ladera, type Limite } from '../reglas/ladera.ts';
 import { generarFragmentosLadera } from '../reglas/partida.ts';
 import { alturaSuelo, generarTramo, puntoDeSalida } from '../reglas/torre.ts';
-import { crearCerebro, siguienteObjetivoAcropolis, siguienteObjetivoColiseo, siguienteObjetivoCorcovado, siguienteObjetivoKoutoubia, siguienteObjetivoOpera, siguienteObjetivoPagoda, siguienteObjetivoPiramide, siguienteObjetivoEiffel, siguienteObjetivoEmpire, siguienteObjetivoHawa, siguienteObjetivoHuayna, siguienteObjetivoShard, siguienteObjetivoLadera, siguienteObjetivoMuralla, siguienteObjetivoPalau, siguienteObjetivoPuerta, siguienteObjetivoSanBasilio, type Cerebro } from './cerebro.ts';
+import { crearCerebro, siguienteObjetivoAcropolis, siguienteObjetivoColiseo, siguienteObjetivoCorcovado, siguienteObjetivoKoutoubia, siguienteObjetivoKukulcan, siguienteObjetivoOpera, siguienteObjetivoPagoda, siguienteObjetivoPiramide, siguienteObjetivoEiffel, siguienteObjetivoEmpire, siguienteObjetivoHawa, siguienteObjetivoHuayna, siguienteObjetivoShard, siguienteObjetivoLadera, siguienteObjetivoMuralla, siguienteObjetivoPalau, siguienteObjetivoPuerta, siguienteObjetivoSanBasilio, type Cerebro } from './cerebro.ts';
 import { INDICE_PARIS, generarFragmentosEiffel, zCaraSaliente } from '../reglas/eiffel.ts';
 import { generarGallos } from '../reglas/gallos.ts';
 import { INDICE_LONDRES, aMundoLondres, generarFragmentosShard, zCaraSalienteShard } from '../reglas/londres.ts';
@@ -47,6 +47,8 @@ import { BUHOS, aireDeLaAcropolis, crearPicado, generarBuhos, pasoPicado, type A
 import { INDICE_CHINA, aMundoChina, generarFragmentosMuralla, zCaraSalienteMuralla } from '../reglas/china.ts';
 import { generarPandas } from '../reglas/pandas.ts';
 import { INDICE_INDIA, aMundoIndia, generarFragmentosHawa, zCaraSalienteHawa } from '../reglas/india.ts';
+import { INDICE_MEXICO, aMundoMexico, generarFragmentosKukulcan, zCaraSalienteKukulcan } from '../reglas/mexico.ts';
+import { generarJaguares } from '../reglas/jaguares.ts';
 import { EN_LA_INDIA, PAVOS, aireDelHawa, generarPavos } from '../reglas/pavos.ts';
 import { INDICE_EL_CAIRO, aMundoElCairo, generarFragmentosPiramide, zCaraSalientePiramide } from '../reglas/elCairo.ts';
 import { generarCamellos } from '../reglas/camellos.ts';
@@ -131,6 +133,22 @@ function escenario(semilla: number, indice: number, murcielagos?: number): Escen
       peligros: { fragmentos: generarFragmentosMuralla(semilla, t, REGLAS.fragmentosPorTramo).map((f) => ({ ...f, ...aMundoChina(f.x, f.z) })), murcielagos: [], pandas: murcielagos === 0 ? [] : generarPandas(semilla, t) },
       salida: aMundoChina(s.u, zCaraSalienteMuralla(s) - 9),
       cerebro: crearCerebro((es, apoyo) => siguienteObjetivoMuralla(es, t, apoyo)),
+      dureza: murcielagos === 0 ? undefined : crearDureza(m),
+    };
+  }
+  if (indice === INDICE_MEXICO) {
+    // La pirámide de Kukulcán (México): se sale de la explanada, delante de la gran escalera, con el mundo entero, su viento y sus jaguares.
+    const m = crearMundo(semilla);
+    const t = m.kukulcan;
+    const s = t.salientes[0]!;
+    return {
+      base: t.base,
+      rellano: t.rellano,
+      suelo: m.suelo,
+      limite: m.limite,
+      peligros: { fragmentos: generarFragmentosKukulcan(semilla, t, REGLAS.fragmentosPorTramo).map((f) => ({ ...f, ...aMundoMexico(f.x, f.z) })), murcielagos: [], jaguares: murcielagos === 0 ? [] : generarJaguares(semilla, t) },
+      salida: aMundoMexico(s.u, zCaraSalienteKukulcan(s) - 9),
+      cerebro: crearCerebro((es, apoyo) => siguienteObjetivoKukulcan(es, t, apoyo)),
       dureza: murcielagos === 0 ? undefined : crearDureza(m),
     };
   }
