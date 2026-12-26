@@ -135,7 +135,7 @@ La Expedición, juntos (decisión 135). En el menú, uno pulsa **🧭 Crear Expe
 - **A la ciudad siguiente se va cuando están todos.** Al subir a la avioneta o al tren, o al cruzar el Portal, quedas preparado (✔ en la lista) y se espera a los demás. La cueva, la grieta y la montaña se suben seguidas, cada uno a su ritmo.
 - **El Portal lo abre uno y queda abierto para todos**: basta con que alguien lleve los 3 fragmentos de la ciudad.
 - **Sin vida, vuelves tú solo** al principio de la ciudad; los demás siguen donde están.
-- **Un lobo para el grupo**: va con quien lo llama (**L**). Ayuda a quien acompaña, y los demás lo ven. Si llevas 30 s buscando la pieza, lo llamas y te lleva.
+- **Un lobo para el grupo**: va con quien lo llama (**L**) y, si esa persona se va, vuelve con quien lo tenía antes (decisión 155). Ayuda a quien acompaña, y los demás lo ven. Si llevas 30 s buscando la pieza, lo llamas y te lleva.
 - **El hueso del lobo** lo compra quien lo tiene al lado, y vale para todo el grupo en esa ciudad.
 - **Reacciones** con 1-4 (👏 😂 😱 🔥), como en la carrera.
 - **Se puede entrar más tarde** (apareces en la ciudad del grupo, con sus piezas) y volver si recargas la página.

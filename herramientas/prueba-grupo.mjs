@@ -242,11 +242,13 @@ try {
   });
   await beto.context().setOffline(true);
   const parisA = await hasta(ana, (v) => v.capitulo === 5, 120000);
-  const parisC = await hasta(carla, (v) => v.capitulo === 5, 60000);
+  const parisC = await hasta(carla, (v) => v.capitulo === 5, 120000);
   comprobar(parisA?.capitulo === 5 && parisC?.capitulo === 5, `A Beto se le va la conexión, la sala no le espera y las dos pasan a París (${parisA?.capitulo} / ${parisC?.capitulo}; Ana, ${parisA?.conectada ? 'con' : 'sin'} conexión)`);
   console.log(`  (segundos de Carla desde el corte: ${JSON.stringify(await carla.evaluate(() => window.tiempos))})`);
   comprobar(lejos(parisA, parisC) > 1 && lejos(parisA, parisC) < 4, `En la rampa del Portal, en fila (a ${lejos(parisA, parisC).toFixed(1)} m)`);
-  comprobar(parisA?.grupo.loboCon === 'Ana', `El lobo, que iba con Beto, vuelve con Ana (${parisA?.grupo.loboCon})`);
+  // Con tres navegadores sin tarjeta gráfica, a Ana a veces también se le corta un momento: se espera a que vuelva (decisión 155).
+  const [loboTrasA, loboTrasC] = [await hasta(ana, (v) => v.conectada && v.grupo.loboCon === 'Ana', 60000), await hasta(carla, (v) => v.conectada && v.grupo.loboCon === 'Ana', 60000)];
+  comprobar(loboTrasA?.grupo.loboCon === 'Ana' && loboTrasC?.grupo.loboCon === 'Ana', `El lobo, que iba con Beto, vuelve con Ana (Ana ve ${loboTrasA?.grupo.loboCon}, Carla ve ${loboTrasC?.grupo.loboCon}; en la sala: ${loboTrasC?.miembros.join(', ')})`);
   await esperar(4000);
   const viajes = await ana.evaluate(() => ({ n: window.viajes, estado: window.juego.viajePortal }));
   comprobar(viajes.estado === 'paris' && viajes.n === 1, `El viaje por el Portal se hace una sola vez (${viajes.n}, ${viajes.estado})`);

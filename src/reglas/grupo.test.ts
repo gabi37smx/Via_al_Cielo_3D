@@ -85,6 +85,26 @@ describe('La Expedición en grupo (decisión 135)', () => {
     expect(fundir(a, [b]).lobo).toEqual(fundir(b, [a]).lobo);
   });
 
+  it('si se va quien lo lleva, vuelve con quien lo tenía antes, aunque ya no sea el primero de la sala (decisión 155)', () => {
+    // Iba con Ana (la primera) sin que lo llamara nadie; lo llama Beto y se va. A Ana se le cortó la conexión: ahora va detrás de Carla.
+    const l = llamarAlLobo(null, 'beto', 4, 'ana');
+    expect(duenoDelLobo(l, ['ana', 'carla', 'beto'])).toBe('beto');
+    expect(duenoDelLobo(l, ['carla', 'ana'])).toBe('ana');
+    expect(duenoDelLobo(l, ['carla'])).toBe('carla');
+    // De mano en mano: vuelve hacia atrás, sin repetir a nadie.
+    const m = llamarAlLobo(llamarAlLobo(l, 'carla', 4, 'beto'), 'ana', 4, 'carla');
+    expect(m.previos).toEqual(['carla', 'beto']);
+    expect(duenoDelLobo(m, ['beto', 'carla'])).toBe('carla');
+    // Rescatar no se lo quita a quien iba antes.
+    expect(gastarRescate(m, 'ana', 4).previos).toEqual(['carla', 'beto']);
+    // Con alguien de la 1.12.0, que no lo manda: se queda lo que se sabe, en el orden que llegue.
+    const viejo = con(4, { lobo: { ...l, previos: [] } });
+    expect(fundir(viejo, [con(4, { lobo: l })]).lobo).toEqual(l);
+    expect(fundir(con(4, { lobo: l }), [viejo]).lobo).toEqual(l);
+    const { previos: _, ...sin } = l;
+    expect(leerEstadoGrupo({ ...con(4), lobo: sin })?.lobo).toEqual({ ...l, previos: [] });
+  });
+
   it('sus rescates son los del grupo: llamarlo no los devuelve; la ciudad siguiente, sí', () => {
     const l = gastarRescate(null, 'ana', 5);
     expect(rescatesGastados(l, 5)).toBe(1);
@@ -94,7 +114,7 @@ describe('La Expedición en grupo (decisión 135)', () => {
   });
 
   it('no se fía de lo que llega de la red', () => {
-    const bueno = con(3, { piezas: [0, 1], lobo: { dueno: 'ana', vez: 2, capitulo: 3, gastados: 1 } });
+    const bueno = con(3, { piezas: [0, 1], lobo: { dueno: 'ana', vez: 2, capitulo: 3, gastados: 1, previos: ['luis'] } });
     expect(leerEstadoGrupo(JSON.parse(JSON.stringify(bueno)))).toEqual(bueno);
     for (const malo of [
       null,
@@ -107,6 +127,7 @@ describe('La Expedición en grupo (decisión 135)', () => {
       { ...bueno, piezas: 'todas' },
       { ...bueno, lobo: { dueno: '', vez: 1, capitulo: 0, gastados: 0 } },
       { ...bueno, lobo: { dueno: 'ana', vez: Infinity, capitulo: 0, gastados: 0 } },
+      { ...bueno, lobo: { dueno: 'ana', vez: 1, capitulo: 0, gastados: 0, previos: [7] } },
     ])
       expect(leerEstadoGrupo(malo)).toBeNull();
   });

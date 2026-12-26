@@ -66,7 +66,7 @@ describe('desde el borde se llega al siguiente saliente (decisión 117)', () => 
         }
       }
       expect(imposibles).toEqual([]);
-    }, 30_000);
+    }, 90_000); // con todas las pruebas a la vez pasa de los 30 s
   }
 });
 

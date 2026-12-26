@@ -117,7 +117,7 @@ export function crearExpedicionEnGrupo(op: OpcionesGrupo) {
     loboComido: () => mio.comio === mio.capitulo,
     darDeComer: () => poner({ ...mio, comio: Math.max(mio.comio, mio.capitulo) }),
     duenoDelLobo: dueno,
-    llamarAlLobo: () => poner({ ...mio, lobo: llamarAlLobo(mio.lobo, yo, mio.capitulo) }),
+    llamarAlLobo: () => poner({ ...mio, lobo: llamarAlLobo(mio.lobo, yo, mio.capitulo, dueno()) }),
     /** Los rescates que le quedan al lobo en esta ciudad, de los `total` que sabe hacer. */
     rescates: (total: number) => Math.max(total - rescatesGastados(mio.lobo, mio.capitulo), 0),
     gastarRescate: () => poner({ ...mio, lobo: gastarRescate(mio.lobo, yo, mio.capitulo) }),

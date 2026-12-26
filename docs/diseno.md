@@ -800,3 +800,7 @@ Cada una en **su propia rama**: se prueba y, si no convence, no se fusiona y `ma
 - **154 · El reloj de la carrera es el de verdad (26-dic).** `prueba-red` daba a veces una etapa a quien había llegado después. Era un fallo del juego: el bucle recupera como mucho 5 pasos por fotograma y tira el resto, y el reloj de la carrera se atrasaba con él. Un ordenador lento apuntaba menos tiempo y podía ganar a quien llegó antes. Con el navegador de Ana frenado 6 veces (`Emulation.setCPUThrottlingRate`) se vio: Beto llegó primero, con 45,3 s, y Ana después, con 42,2 s.
   - `repartirTiempo` dice ahora el tiempo que tira (`perdido`) y `recuperarReloj` (`reglas/carrera.ts`) se lo suma al reloj de la etapa, a la cuenta atrás y al cierre.
   - **El escalador no recupera ese tiempo**: en un ordenador lento sigue yendo más despacio, como antes. Solo cambia el reloj, y solo en la carrera.
+
+- **155 · El lobo del grupo vuelve con quien lo tenía antes (26-dic).** En La Expedición en grupo (135), si se iba quien llevaba al lobo, este pasaba «al primero de la sala». Pero quien pierde la conexión un momento vuelve **detrás de todos** (119), así que el lobo podía acabar con otra persona. Lo enseñó `prueba-grupo`: iba con Ana, lo llamó Beto, se fue Beto y acabó con Carla.
+  - `LoboGrupo` guarda ahora con quién ha ido (`previos`, del último al primero). Si quien lo lleva se va, vuelve con el último de ellos que siga en la sala; si no queda ninguno, con el primero, como antes.
+  - La 1.12.0 no manda `previos`: se lee como vacío.
