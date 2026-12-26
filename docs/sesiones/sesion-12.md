@@ -1,6 +1,6 @@
 # Sesión 12 · La Expedición en grupo
 
-> Empezada el 19-dic-2026 · abierta · etiquetas `v1.5.0`, `v1.6.0`, `v1.7.0`, `v1.8.0`, `v1.9.0`, `v1.10.0` y `v1.11.0` · PR #115 a #138 · decisiones 135 a 152
+> Empezada el 19-dic-2026 · abierta · etiquetas `v1.5.0`, `v1.6.0`, `v1.7.0`, `v1.8.0`, `v1.9.0`, `v1.10.0`, `v1.11.0` y `v1.12.0` · PR #115 a #141 · decisiones 135 a 154
 
 Lo que quedaba del plan de la sesión 11: jugar La Expedición con amigos, no solo en solitario.
 
@@ -35,6 +35,8 @@ Lo que quedaba del plan de la sesión 11: jugar La Expedición con amigos, no so
 - **La India** (152), la pantalla 19: el Palacio de los Vientos de Jaipur la mañana de Holi, con su bazar, el elefante, el Taj Mahal y el Himalaya. Empieza el **viento**: rachas que avisan y empujan de lado en el aire. Los pavos reales abren la cola y se lanzan, y la cobra gigante sube a tu lado. La Expedición pasa a 19 piezas, con Priya y sus samosas.
 - **México** (153), la pantalla 20: la pirámide de Kukulcán la tarde del Hanal Pixán, con sus altares, el cenote, el juego de pelota y el Templo de los Guerreros. Los **jaguares** solo se acercan cuando no los miras, el viento sopla más fuerte y sube a tu lado un **alebrije** gigante. La Expedición pasa a 20 piezas, con Lupita y sus tacos de cochinita.
 - **Versión 1.11.0** (26-dic): lleva China y la India.
+- **El reloj de la carrera** (154) es el de verdad: un ordenador lento ya no gana llegando después.
+- **Versión 1.12.0** (26-dic): lleva México y el reloj de la carrera.
 
 ## Comprobaciones
 
