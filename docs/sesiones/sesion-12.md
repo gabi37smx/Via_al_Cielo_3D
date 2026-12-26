@@ -62,6 +62,7 @@ Lo que quedaba del plan de la sesión 11: jugar La Expedición con amigos, no so
 - [x] `prueba-movil` con la 1.10.0: las **texturas**, 91,3 MB (el tope, 80). Arreglado con China y la India: 63 MB en la 1.11.0.
 - [x] `prueba-movil`: las texturas pasaban del tope (81,5 MB de 80) desde antes de la gente. Arreglado: 63 MB en la 1.11.0.
 - [x] México: 1074 pruebas en total (la pirámide, los jaguares, el cenote…), 20 de 20 subidas simuladas, el lobo probador sin fallos en 549 partidas a lo loco, `medir` (125 llamadas y 305 000 triángulos), `sonidos`, `prueba-movil` (63 MB de texturas), `npm run build` y la carrera entera con dos navegadores (las 20 etapas; Beto gana con 135).
+- [x] El reloj de la carrera (154): 1078 pruebas en total, `npm run build`, la carrera con un navegador frenado 6 veces (gana quien llega antes), `prueba-red` entera (Beto gana con 135), `prueba-tarde`, `prueba-corte` y `prueba-recarga` (esta, ajustada: la etapa ya se cierra a los 30 s de verdad).
 - [ ] Jugarla con personas de verdad.
 
 ## Qué se le pidió a la IA
