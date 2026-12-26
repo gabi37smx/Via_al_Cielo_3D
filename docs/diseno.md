@@ -784,4 +784,4 @@ Cada una en **su propia rama**: se prueba y, si no convence, no se fusiona y `ma
   - **Las vistas:** el Taj Mahal, de cara al palacio, el fuerte de Amber con el **Muro de Amer** por las crestas (existe: rodea el fuerte de verdad), el Jal Mahal en su lago, el Ganges y el Himalaya.
   - **La Expedición:** 19 piezas; vende **samosas** Priya. El final pasa a lo alto del Palacio de los Vientos. **Su gente:** 52 personas. **Su música:** `china-india.mp3`, como China.
   - **Las letras de los Portales, cuando se ven:** el móvil pasaba del tope de texturas (80,6 MB de 80). Las tiras de letras de los Portales de todas las ciudades se pintaban al empezar; ahora, como las demás, al verlas: **63 MB**.
-  - **Medido** en la India: 108 llamadas y 226 000 triángulos. `simular`: 20 de 20 llegan (55 s). El lobo probador, sin fallos en 558 partidas a lo loco.
+  - **Medido** en la India: 108 llamadas y 235 000 triángulos. `simular`: 20 de 20 llegan (55 s). El lobo probador, sin fallos en 558 partidas a lo loco. `prueba-red`: las 19 etapas; Beto gana con 129.
