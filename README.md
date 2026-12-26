@@ -1,6 +1,6 @@
 # Vía al Cielo 3D
 
-Juego de escalada vertical en 3D con **carrera multijugador por etapas**, hecho sesión a sesión con un agente de IA. **Versión 1.10.0.**
+Juego de escalada vertical en 3D con **carrera multijugador por etapas**, hecho sesión a sesión con un agente de IA. **Versión 1.11.0.**
 
 Es la versión 3D de [Vía al Cielo](https://gabi37smx.github.io/mi-web/juego.html) (2D, canvas), para el Proyecto 3 «Juego 3D multijugador» del Curso de Programación con IA.
 
@@ -11,10 +11,10 @@ Es la versión 3D de [Vía al Cielo](https://gabi37smx.github.io/mi-web/juego.ht
 - **Créditos y licencias:** [CREDITOS.md](CREDITOS.md)
 - **Autor:** Gabriel Vidal Badia · 1º DAM
 
-## Qué tiene la versión 1.10
+## Qué tiene la versión 1.11
 
 - **19 pantallas, 3060 m de subida**: la cueva, la grieta y la montaña; Valencia (el Palau de les Arts), Madrid (la Puerta de Europa), París (la Torre Eiffel), Londres (The Shard), Nueva York (el Empire State), Roma (el Coliseo, también por dentro), El Cairo (la Gran Pirámide), Tokio (la pagoda de Asakusa), Río (el Corcovado y el Cristo), Sídney (la Ópera), Marrakech (la Koutoubia), Machu Picchu (el Huayna Picchu), Rusia (San Basilio), Grecia (la Acrópolis), China (la Gran Muralla) y la India (el Hawa Mahal, el Palacio de los Vientos). Entre ellas, una avioneta, un tren y los **Portales**, que se abren con los 3 fragmentos de cada ciudad.
-- **Animales en cada pantalla** (murciélagos, águilas, rat penats, osos, gallos, cuervos, ratas, gatos, camellos, grullas, tucanes, canguros, monos, llamas, zorros y búhos): los del suelo te ven y van a por ti, y los que vuelan pasan entre los salientes. Viento, hielo y caídas que quitan vida.
+- **Animales en cada pantalla** (murciélagos, águilas, rat penats, osos, gallos, cuervos, ratas, gatos, camellos, grullas, tucanes, canguros, monos, llamas, zorros, búhos, pandas y pavos reales): los del suelo te ven y van a por ti, y los que vuelan pasan entre los salientes. Viento, hielo y caídas que quitan vida.
 - **Más difícil desde El Cairo**: bloques agrietados que se caen al pisarlos y un animal gigante por pantalla que va a por ti hasta el siguiente descanso.
 - **Gente en todas las ciudades**: de compras, en familia, haciendo fotos o con el mapa. No estorban: se apartan de ti.
 - **Nada se atraviesa**: ni los salientes (de lado ni con la cabeza, tampoco los bloques gruesos), ni las paredes, los bordillos, los coches o las barandillas.
@@ -31,9 +31,9 @@ Es la versión 3D de [Vía al Cielo](https://gabi37smx.github.io/mi-web/juego.ht
 - **Ajustes**: volúmenes, sensibilidad de la cámara, invertirla, que tiemble con los golpes, la caída lenta jugando solo, la **calidad gráfica** (Auto, Baja, Media y Alta, para ordenadores viejos), el lobo y los fps.
 - **Sonido** fabricado con Web Audio y la música de Gabi.
 
-Lo que trajo cada versión: [docs/sesiones/](docs/sesiones/) (la 1.0, en la sesión 8; la 1.1, en la sesión 9; la 1.2, en la sesión 10; la 1.2.1, la 1.2.2, la 1.3 y la 1.4, a mitad de la sesión 11; la 1.5, la 1.6, la 1.7, la 1.8, la 1.9 y la 1.10, en la sesión 12).
+Lo que trajo cada versión: [docs/sesiones/](docs/sesiones/) (la 1.0, en la sesión 8; la 1.1, en la sesión 9; la 1.2, en la sesión 10; la 1.2.1, la 1.2.2, la 1.3 y la 1.4, a mitad de la sesión 11; la 1.5, la 1.6, la 1.7, la 1.8, la 1.9, la 1.10 y la 1.11, en la sesión 12).
 
-**Tecnología:** Vite + TypeScript + Three.js, y Supabase Realtime para la carrera. Las físicas (el suelo y los choques) son lógica propia, sin Rapier (decisión 019; el profesor confirmó que no es obligatorio, decisión 103). Hay 987 pruebas de la lógica con Vitest y pruebas en el navegador con Playwright.
+**Tecnología:** Vite + TypeScript + Three.js, y Supabase Realtime para la carrera. Las físicas (el suelo y los choques) son lógica propia, sin Rapier (decisión 019; el profesor confirmó que no es obligatorio, decisión 103). Hay 1046 pruebas de la lógica con Vitest y pruebas en el navegador con Playwright.
 
 ## Probarlo en local
 

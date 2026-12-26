@@ -1,6 +1,6 @@
 # Sesión 12 · La Expedición en grupo
 
-> Empezada el 19-dic-2026 · abierta · etiquetas `v1.5.0`, `v1.6.0`, `v1.7.0`, `v1.8.0`, `v1.9.0` y `v1.10.0` · PR #115 a #135 · decisiones 135 a 150
+> Empezada el 19-dic-2026 · abierta · etiquetas `v1.5.0`, `v1.6.0`, `v1.7.0`, `v1.8.0`, `v1.9.0`, `v1.10.0` y `v1.11.0` · PR #115 a #138 · decisiones 135 a 152
 
 Lo que quedaba del plan de la sesión 11: jugar La Expedición con amigos, no solo en solitario.
 
@@ -33,6 +33,7 @@ Lo que quedaba del plan de la sesión 11: jugar La Expedición con amigos, no so
 - **Versión 1.10.0** (25-dic): lleva Rusia, la gente de las ciudades y Grecia.
 - **China** (151), la pantalla 18: la Gran Muralla la noche de la Fiesta de los Faroles, con su pueblo, los arrozales y los fuegos artificiales. Los pandas se hacen una bola y ruedan hacia ti, y el dragón gigante vuela a tu lado. La Expedición pasa a 18 piezas, con Mei y sus baozi. Y las texturas de cada ciudad se pintan al verla: el móvil gasta menos.
 - **La India** (152), la pantalla 19: el Palacio de los Vientos de Jaipur la mañana de Holi, con su bazar, el elefante, el Taj Mahal y el Himalaya. Empieza el **viento**: rachas que avisan y empujan de lado en el aire. Los pavos reales abren la cola y se lanzan, y la cobra gigante sube a tu lado. La Expedición pasa a 19 piezas, con Priya y sus samosas.
+- **Versión 1.11.0** (26-dic): lleva China y la India.
 
 ## Comprobaciones
 
@@ -56,8 +57,9 @@ Lo que quedaba del plan de la sesión 11: jugar La Expedición con amigos, no so
 - [x] La gente de Rusia: 9 pruebas nuevas (909 en total: nadie atraviesa nada en 8 semillas, la cola siempre ocupada, se apartan de quien corre a 10 m/s), el lobo probador sin fallos, `medir` (143 llamadas y 205 000 triángulos), WebKit, `prueba-red -- --corta`, `npm run build` y fotos de cada grupo.
 - [x] La gente de las otras 12 ciudades: 53 pruebas nuevas (962 en total: en cada ciudad, con 3 torres, nadie atraviesa nada ni anda por donde se sube, y la cola del vendedor siempre está ocupada), `medir` en las 12, el lobo probador en Marrakech, `prueba-red -- --corta`, `npm run build` y fotos de cada ciudad.
 - [x] Grecia: 25 pruebas nuevas (987 en total: la subida, los pórticos, Plaka, las repisas, los búhos y su picado), 20 de 20 subidas simuladas, el lobo probador sin fallos en 762 partidas a lo loco, `medir` (118 llamadas y 230 000 triángulos), `sonidos`, `prueba-red` (las 17 etapas, con el viaje de Rusia a Grecia; Beto gana con 115), `npm run build` y fotos de la llegada, Plaka, la subida, la cumbre, los búhos, el Minotauro y Eleni. Con la 1.10.0, también `prueba-instalable -- --exe`, `prueba-red -- --corta` y `prueba-grupo`.
-- [ ] `prueba-movil` con la 1.10.0: todo bien menos las **texturas**, 91,3 MB (el tope, 80; antes de Grecia ya eran 81,5). Hay que aligerarlas.
-- [ ] `prueba-movil`: todo bien menos las texturas, 81,5 MB (el tope es 80). Ya pasaba en `main` antes de la gente; falta aligerarlas.
+- [x] La India: 1046 pruebas en total (la fachada, el viento, los pavos reales…), 20 de 20 subidas simuladas, el lobo probador sin fallos en 558 partidas a lo loco, `medir` (108 llamadas y 235 000 triángulos), `sonidos`, `prueba-red` (las 19 etapas; Beto gana con 129) y fotos del bazar, la cobra, la vaca, las terrazas y las vistas.
+- [x] `prueba-movil` con la 1.10.0: las **texturas**, 91,3 MB (el tope, 80). Arreglado con China y la India: 63 MB en la 1.11.0.
+- [x] `prueba-movil`: las texturas pasaban del tope (81,5 MB de 80) desde antes de la gente. Arreglado: 63 MB en la 1.11.0.
 - [ ] Jugarla con personas de verdad.
 
 ## Qué se le pidió a la IA
