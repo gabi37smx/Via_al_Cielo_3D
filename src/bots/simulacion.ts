@@ -21,7 +21,7 @@ import { grosorLadera, grosorPalau, grosorPuerta, grosorTorre } from '../reglas/
 import { INDICE_LADERA, alturaSueloLadera, alturaTechoLadera, conCrampones, generarLadera, limiteMundo, salidaLadera, type Ladera, type Limite } from '../reglas/ladera.ts';
 import { generarFragmentosLadera } from '../reglas/partida.ts';
 import { alturaSuelo, generarTramo, puntoDeSalida } from '../reglas/torre.ts';
-import { crearCerebro, siguienteObjetivoAcropolis, siguienteObjetivoColiseo, siguienteObjetivoCorcovado, siguienteObjetivoKoutoubia, siguienteObjetivoOpera, siguienteObjetivoPagoda, siguienteObjetivoPiramide, siguienteObjetivoEiffel, siguienteObjetivoEmpire, siguienteObjetivoHuayna, siguienteObjetivoShard, siguienteObjetivoLadera, siguienteObjetivoPalau, siguienteObjetivoPuerta, siguienteObjetivoSanBasilio, type Cerebro } from './cerebro.ts';
+import { crearCerebro, siguienteObjetivoAcropolis, siguienteObjetivoColiseo, siguienteObjetivoCorcovado, siguienteObjetivoKoutoubia, siguienteObjetivoOpera, siguienteObjetivoPagoda, siguienteObjetivoPiramide, siguienteObjetivoEiffel, siguienteObjetivoEmpire, siguienteObjetivoHuayna, siguienteObjetivoShard, siguienteObjetivoLadera, siguienteObjetivoMuralla, siguienteObjetivoPalau, siguienteObjetivoPuerta, siguienteObjetivoSanBasilio, type Cerebro } from './cerebro.ts';
 import { INDICE_PARIS, generarFragmentosEiffel, zCaraSaliente } from '../reglas/eiffel.ts';
 import { generarGallos } from '../reglas/gallos.ts';
 import { INDICE_LONDRES, aMundoLondres, generarFragmentosShard, zCaraSalienteShard } from '../reglas/londres.ts';
@@ -44,6 +44,8 @@ import { INDICE_RUSIA, aMundoRusia, generarFragmentosSanBasilio, zCaraSalienteSa
 import { generarZorros } from '../reglas/zorros.ts';
 import { INDICE_GRECIA, aMundoGrecia, generarFragmentosAcropolis, zCaraSalienteAcropolis, type Acropolis } from '../reglas/grecia.ts';
 import { BUHOS, aireDeLaAcropolis, crearPicado, generarBuhos, pasoPicado } from '../reglas/buhos.ts';
+import { INDICE_CHINA, aMundoChina, generarFragmentosMuralla, zCaraSalienteMuralla } from '../reglas/china.ts';
+import { generarPandas } from '../reglas/pandas.ts';
 import { INDICE_EL_CAIRO, aMundoElCairo, generarFragmentosPiramide, zCaraSalientePiramide } from '../reglas/elCairo.ts';
 import { generarCamellos } from '../reglas/camellos.ts';
 import { aMundoParis } from '../reglas/paris.ts';
@@ -114,6 +116,22 @@ interface Escenario {
 }
 
 function escenario(semilla: number, indice: number, murcielagos?: number): Escenario {
+  if (indice === INDICE_CHINA) {
+    // La Gran Muralla (China): se sale del pueblo, delante de la montaña, con el mundo entero y sus pandas.
+    const m = crearMundo(semilla);
+    const t = m.muralla;
+    const s = t.salientes[0]!;
+    return {
+      base: t.base,
+      rellano: t.rellano,
+      suelo: m.suelo,
+      limite: m.limite,
+      peligros: { fragmentos: generarFragmentosMuralla(semilla, t, REGLAS.fragmentosPorTramo).map((f) => ({ ...f, ...aMundoChina(f.x, f.z) })), murcielagos: [], pandas: murcielagos === 0 ? [] : generarPandas(semilla, t) },
+      salida: aMundoChina(s.u, zCaraSalienteMuralla(s) - 9),
+      cerebro: crearCerebro((es, apoyo) => siguienteObjetivoMuralla(es, t, apoyo)),
+      dureza: murcielagos === 0 ? undefined : crearDureza(m),
+    };
+  }
   if (indice === INDICE_GRECIA) {
     // La Acrópolis (Grecia): se sale de Plaka, delante de la roca, con el mundo entero y sus búhos.
     const m = crearMundo(semilla);

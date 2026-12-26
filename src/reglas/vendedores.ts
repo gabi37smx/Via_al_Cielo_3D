@@ -5,7 +5,7 @@
  * lo típico de allí: horchata con fartons en Valencia, bocadillo de
  * calamares en Madrid, una crêpe en París, fish and chips en Londres, un
  * perrito caliente en Nueva York, una porción de pizza en Roma, falafel en
- * El Cairo, dango en Tokio, açaí en Río, meat pie en Sídney, tajín en Marrakech, picarones en Machu Picchu, blinis en Rusia y gyros en Grecia. Cuesta monedas (las de la cartera, decisión 109) y da vida.
+ * El Cairo, dango en Tokio, açaí en Río, meat pie en Sídney, tajín en Marrakech, picarones en Machu Picchu, blinis en Rusia, gyros en Grecia y baozi en China. Cuesta monedas (las de la cartera, decisión 109) y da vida.
  *
  * Es una AYUDA: solo en La Expedición (Gabi: las ayudas, solo ahí). En la
  * cueva, la grieta y la montaña no hay nadie que venda.
@@ -30,6 +30,7 @@ import { aMundoMachuPicchu } from './machuPicchuMarco.ts';
 import { llegadaPortalRusia } from './rusia.ts';
 import { aMundoRusia } from './rusiaMarco.ts';
 import { llegadaPortalGrecia } from './grecia.ts';
+import { aMundoChina, llegadaPortalChina } from './china.ts';
 import { aMundoGrecia } from './greciaMarco.ts';
 import { llegadaPortalSidney } from './sidney.ts';
 import { aMundoSidney } from './sidneyMarco.ts';
@@ -44,7 +45,7 @@ import { llegadaPortalRoma } from './roma.ts';
 import { aMundoRoma } from './romaMarco.ts';
 import { aMundoValencia, ESTANQUES } from './valencia.ts';
 
-export type Comida = 'horchata' | 'calamares' | 'crepe' | 'fishchips' | 'perrito' | 'pizza' | 'falafel' | 'dango' | 'acai' | 'meatpie' | 'tajin' | 'picarones' | 'blinis' | 'gyros';
+export type Comida = 'horchata' | 'calamares' | 'crepe' | 'fishchips' | 'perrito' | 'pizza' | 'falafel' | 'dango' | 'acai' | 'meatpie' | 'tajin' | 'picarones' | 'blinis' | 'gyros' | 'baozi';
 
 export const VENDEDORES = {
   /** Lo que cuesta cada comida (monedas: hay unas 20 por pantalla) y la vida que da. */
@@ -97,6 +98,7 @@ const SITIOS: Record<number, { comida: Comida; aMundo: AMundo; x: number; z: num
   14: { comida: 'picarones', aMundo: aMundoMachuPicchu, x: 6, z: -146, mira: llegadaPortalMachuPicchu() },
   15: { comida: 'blinis', aMundo: aMundoRusia, x: 6, z: -156, mira: llegadaPortalRusia() },
   16: { comida: 'gyros', aMundo: aMundoGrecia, x: 6, z: -170, mira: llegadaPortalGrecia() },
+  17: { comida: 'baozi', aMundo: aMundoChina, x: 6, z: -171, mira: llegadaPortalChina() },
 };
 
 /** El vendedor de una pantalla, con los pies a la altura `base` de su suelo; null si allí no hay (la cueva, la grieta, la montaña). */

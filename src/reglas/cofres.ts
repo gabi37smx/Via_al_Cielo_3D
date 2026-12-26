@@ -29,7 +29,10 @@ import { PORTAL_GRECIA } from './rusia.ts';
 import { aMundoRusia } from './rusiaMarco.ts';
 import { PORTAL_CHINA } from './grecia.ts';
 import { aMundoGrecia } from './greciaMarco.ts';
+import { PORTAL_INDIA } from './china.ts';
+import { aMundoChina } from './chinaMarco.ts';
 import { posicionZorro } from './zorros.ts';
+import { posicionPanda } from './pandas.ts';
 import { posicionGato } from './gatos.ts';
 import type { Limite } from './ladera.ts';
 import type { Mundo } from './mundo.ts';
@@ -100,6 +103,7 @@ const PORTALES: Readonly<Record<number, readonly [(x: number, z: number) => { x:
   14: [aMundoMachuPicchu, PORTAL_RUSIA],
   15: [aMundoRusia, PORTAL_GRECIA],
   16: [aMundoGrecia, PORTAL_CHINA],
+  17: [aMundoChina, PORTAL_INDIA],
 };
 
 type Punto = { x: number; y: number; z: number };
@@ -118,7 +122,7 @@ function aTrozo(x: number, z: number, a: Punto, b: Punto): number {
 
 /** Por dónde pasan los animales del suelo a la altura `y` (una vuelta de cada uno, a trocitos). */
 function pasosDeAnimales(m: Mundo, y: number): Punto[] {
-  const { ratas, gatos, camellos, canguros, monos, llamas, zorros } = m.peligros;
+  const { ratas, gatos, camellos, canguros, monos, llamas, zorros, pandas } = m.peligros;
   const pasos: Punto[] = [];
   for (const [lista, posicion] of [
     [ratas, posicionRata],
@@ -128,6 +132,7 @@ function pasosDeAnimales(m: Mundo, y: number): Punto[] {
     [monos, posicionMono],
     [llamas, posicionLlama],
     [zorros, posicionZorro],
+    [pandas, posicionPanda],
   ] as const) {
     for (const a of lista) if (Math.abs(a.y - y) < 1) for (let t = 0; t < 40; t += 0.25) pasos.push((posicion as (a: unknown, t: number) => Punto)(a, t));
   }

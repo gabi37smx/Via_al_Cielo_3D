@@ -1,5 +1,5 @@
 /*
- * La gente de cada CIUDAD, de Valencia a Grecia (decisiones 149 y 150): por
+ * La gente de cada CIUDAD, de Valencia a China (decisiones 149, 150 y 151): por
  * dónde anda, qué mira y dónde compra. La de Rusia, en genteRusia.ts. En la
  * cueva, la grieta y la montaña no hay nadie. LÓGICA PURA.
  *
@@ -26,6 +26,7 @@ import { ALFOMBRAS, CALESA, CENTRO_MARRAKECH, FUENTE_MARRAKECH, INDICE_MARRAKECH
 import { BANDERA_PERU, CENTRO_MACHU_PICCHU, INDICE_MACHU_PICCHU, INTIHUATANA, PORTADA, SUELO_MACHU_PICCHU, TEMPLO_SOL } from './machuPicchu.ts';
 import { CENTRO_RUSIA } from './rusia.ts';
 import { ADRIANO, BANCO_GRECIA, BANCOS_GRECIA, CENTRO_GRECIA, INDICE_GRECIA, KAPNIKAREA, PORTAL_LLEGADA_GRECIA, PUESTO_GRECIA, PUESTOS_GRECIA, SUELO_GRECIA, VIENTOS } from './grecia.ts';
+import { BANCO_CHINA, BANCOS_CHINA, CENTRO_CHINA, INCENSARIO, INDICE_CHINA, PABELLON_CHINA, PAIFANG, PORTAL_LLEGADA_CHINA, PUESTO_CHINA, PUESTOS_CHINA, SUELO_CHINA, TORRE_TAMBOR } from './china.ts';
 
 type Punto = { x: number; z: number };
 
@@ -290,6 +291,27 @@ const CIUDADES: Partial<Record<string, Ciudad>> = {
     puestos: [1, 3].map((n) => ({ x: PUESTOS_GRECIA[n]![0], z: PUESTOS_GRECIA[n]![1], orientacion: PUESTOS_GRECIA[n]![0] < 0 ? aLaDerecha : aLaIzquierda, delante: delanteDe(PUESTO_GRECIA.mx) })),
     puesteros: PUESTOS_GRECIA.map(([x, z]) => ({ x: x + Math.sign(x) * (PUESTO_GRECIA.mx + 0.4), z, rumbo: x < 0 ? aLaDerecha : aLaIzquierda, alza: 0 })),
     gorros: 0.6,
+  },
+  // China: el pueblo del pie de la Muralla, la noche de la Fiesta de los Faroles.
+  china: {
+    indice: INDICE_CHINA,
+    centro: CENTRO_CHINA,
+    y: SUELO_CHINA,
+    zona: { x0: -45, x1: 45, z0: PORTAL_LLEGADA_CHINA.z - 24, z1: -52 },
+    miradores: [
+      ...mirando(TORRE, [2, -62], [-7, -84], [8, -86], [-4, -98], [5, -139]),
+      ...mirando({ x: 0, z: -118 }, [-24, -112], [24.5, -112], [-18, -131]),
+      ...mirando(PABELLON_CHINA, [26, -131], [38, -128]),
+      ...mirando({ x: (TORRE_TAMBOR.x0 + TORRE_TAMBOR.x1) / 2, z: TORRE_TAMBOR.z0 }, [-31, -106]),
+      ...mirando({ x: 0, z: PAIFANG.z }, [13, -178]),
+    ],
+    corrillos: [{ x: 13, z: -152 }, { x: -20, z: -152 }, { x: INCENSARIO.x + 5, z: INCENSARIO.z }],
+    // Sentados en los bancos, de cara al medio de la calle.
+    bancos: BANCOS_CHINA.map(([x, z]) => ({ x: x + Math.sign(-x) * 0.06, z, rumbo: x < 0 ? aLaDerecha : aLaIzquierda, medio: BANCO_CHINA.mz, alto: BANCO_CHINA.alto })),
+    // Los puestos de la fiesta: el mostrador da al medio de la calle.
+    puestos: [1, 3].map((n) => ({ x: PUESTOS_CHINA[n]![0], z: PUESTOS_CHINA[n]![1], orientacion: PUESTOS_CHINA[n]![0] < 0 ? aLaDerecha : aLaIzquierda, delante: delanteDe(PUESTO_CHINA.mx) })),
+    puesteros: PUESTOS_CHINA.map(([x, z]) => ({ x: x + Math.sign(x) * (PUESTO_CHINA.mx + 0.4), z, rumbo: x < 0 ? aLaDerecha : aLaIzquierda, alza: 0 })),
+    gorros: 0.4,
   },
 };
 

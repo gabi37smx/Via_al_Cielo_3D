@@ -119,4 +119,9 @@ export const ROPA: Readonly<Record<string, RopaGente>> = {
   rusia: ROPA_INVIERNO,
   // Grecia: el verano de Atenas, de blanco y azul; y sombreros de paja.
   grecia: deCalor(0.7, [0xf6f4ee, 0x2f6fc0, 0xf6f4ee, 0x7ab8e0, 0xe8dcc0, 0xd87a4a, 0x3f8a8a, 0xe8b84a], [0xe0c488, 0xf0e6cc, 0xc8a060]),
+  // China: la noche fresca de la fiesta, de rojo y dorado; y sombreros de paja de ala ancha.
+  china: {
+    hombre: { cuerpo: 'abrigo', colores: [0xb0281e, 0x2c3c5e, 0x8a5a2c, 0x3a5a4c, 0xc8923a, 0x5a2a4a], piernas: 'pantalon', tocados: [paja(0.4, [0xd8b878, 0xc8a060]), gorra(1)] },
+    mujer: { cuerpo: 'vestido', colores: [0xc8281e, 0xe0a83a, 0xb83a5a, 0x2f7a6a, 0x3a5a9a, 0xd8604a], piernas: 'pantalon', tocados: [paja(0.35, [0xe0c488, 0xc8a060]), gorra(1)] },
+  },
 };

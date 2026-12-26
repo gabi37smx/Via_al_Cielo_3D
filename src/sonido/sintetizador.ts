@@ -438,6 +438,9 @@ export const DURACION: Record<Sonido, number> = {
   brinco: 0.45,
   buho: 0.95,
   picado: 0.6,
+  panda: 0.6,
+  rueda: 1.1,
+  dragon: 1.5,
   grulla: 1.05,
   tucan: 0.8,
   aullido: 2.4,
@@ -711,6 +714,25 @@ export function tocar(ctx: Contexto, destino: AudioNode, sonido: Sonido, t0: num
       // El salto del zorro (decisión 146): el roce de las patas en la nieve y el silbido del aire al volar.
       soplo(ctx, destino, { filtro: 'lowpass', desde: 900, hasta: 500, q: 0.7, t0, dur: 0.08, vol: 0.35 * fuerza, ataque: 0.004 });
       soplo(ctx, destino, { filtro: 'bandpass', desde: 700, hasta: 2600, q: 1.2, t0: t0 + 0.06, dur: 0.34, vol: 0.3 * fuerza, ataque: 0.08 });
+      break;
+    case 'panda':
+      // Un panda (decisión 151): el bambú que cruje entre los dientes, tres veces, y un gruñidito nasal.
+      for (const d of [0, 0.13, 0.27]) soplo(ctx, destino, { filtro: 'bandpass', desde: 2600 * v, hasta: 1500 * v, q: 3, t0: t0 + d, dur: 0.06, vol: 0.3 * fuerza, ataque: 0.003 });
+      tono(ctx, destino, { forma: 'sawtooth', desde: 210 * v, hasta: 165 * v, t0: t0 + 0.34, dur: 0.22, vol: 0.14 * fuerza, ataque: 0.03 });
+      break;
+    case 'rueda':
+      // Un panda que rueda (decisión 151): el retumbar de algo gordo por el suelo de piedra, a golpes, que se va apagando.
+      for (let k = 0; k < 6; k++) {
+        tono(ctx, destino, { forma: 'sine', desde: (105 - k * 5) * v, hasta: 62 * v, t0: t0 + k * 0.165, dur: 0.15, vol: (0.42 - k * 0.05) * fuerza, ataque: 0.01 });
+        soplo(ctx, destino, { filtro: 'lowpass', desde: 520, hasta: 260, q: 0.7, t0: t0 + k * 0.165, dur: 0.14, vol: (0.36 - k * 0.045) * fuerza, ataque: 0.02 });
+      }
+      break;
+    case 'dragon':
+      // El dragón (decisión 151): un rugido hondo que sube y baja, con su aire, y un gong detrás.
+      tono(ctx, destino, { forma: 'sawtooth', desde: 82 * v, hasta: 132 * v, t0, dur: 0.5, vol: 0.26 * fuerza, ataque: 0.12 });
+      tono(ctx, destino, { forma: 'sawtooth', desde: 132 * v, hasta: 66 * v, t0: t0 + 0.45, dur: 0.75, vol: 0.26 * fuerza, ataque: 0.04 });
+      soplo(ctx, destino, { filtro: 'bandpass', desde: 420 * v, hasta: 900 * v, q: 0.9, t0, dur: 1.1, vol: 0.34 * fuerza, ataque: 0.2 });
+      for (const [q, vol] of [[1, 0.16], [2.4, 0.07], [3.9, 0.04]] as const) tono(ctx, destino, { forma: 'sine', desde: 146 * q, hasta: 143 * q, t0: t0 + 0.08, dur: 1.35, vol: vol * fuerza, ataque: 0.01 });
       break;
     case 'buho':
       // Un búho (decisión 150): «uh… uhú», hondo y redondo, con su aire: una nota corta y otra larga que baja.

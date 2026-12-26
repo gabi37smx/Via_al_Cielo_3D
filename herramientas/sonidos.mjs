@@ -65,7 +65,8 @@ try {
     const grabar = async (segundos, poner) => {
       const ctx = new OfflineAudioContext(1, Math.ceil(frecuencia * segundos), frecuencia);
       poner(ctx);
-      return Array.from((await ctx.startRendering()).getChannelData(0));
+      // Float32Array: ocupa la mitad que una lista de números (con una canción por ciudad, la página se quedaba sin memoria).
+      return (await ctx.startRendering()).getChannelData(0).slice();
     };
     const salida = [];
     for (const s of SONIDOS) {
@@ -126,7 +127,7 @@ try {
   await mkdir(carpeta, { recursive: true });
   const filas = [];
   for (const [i, datos] of grabaciones.salida.entries()) {
-    const g = { ...datos, muestras: await pagina.evaluate((k) => window.__muestras[k], i) };
+    const g = { ...datos, muestras: await pagina.evaluate((k) => Array.from(window.__muestras[k]), i) };
     const pico = g.muestras.reduce((m, x) => Math.max(m, Math.abs(x)), 0);
     const rms = Math.sqrt(g.muestras.reduce((m, x) => m + x * x, 0) / g.muestras.length);
     // ¿Se apaga antes de acabar la grabación? (si no, el sonido se corta)

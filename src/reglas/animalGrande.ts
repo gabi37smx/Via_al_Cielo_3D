@@ -13,7 +13,7 @@
  */
 import { crearAzar, derivarSemilla } from './azar.ts';
 
-export type EspecieGrande = 'halconGigante' | 'grullaGigante' | 'tucanGigante' | 'canguroGigante' | 'monoGigante' | 'condorGigante' | 'tigreGigante' | 'minotauroGigante';
+export type EspecieGrande = 'halconGigante' | 'grullaGigante' | 'tucanGigante' | 'canguroGigante' | 'monoGigante' | 'condorGigante' | 'tigreGigante' | 'minotauroGigante' | 'dragonGigante';
 
 export const GRANDE = {
   /** Lo que quita la primera vez que te alcanza (la mitad de la vida) y las siguientes. */
@@ -46,6 +46,7 @@ export const GRANDES: Readonly<Record<number, { especie: EspecieGrande; rapidez:
   14: { especie: 'condorGigante', rapidez: 1 }, // Machu Picchu
   15: { especie: 'tigreGigante', rapidez: 1.06 }, // Rusia
   16: { especie: 'minotauroGigante', rapidez: 1.12 }, // Grecia
+  17: { especie: 'dragonGigante', rapidez: 1.18 }, // China
 };
 
 /** Su tramo en una pantalla: de `y0` a la parada, `y1` (m del juego). */

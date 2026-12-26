@@ -24,9 +24,10 @@ import { CIMA_RIO, INDICE_RIO, PARADAS_RIO, aMundoRio, puntoEnParada as puntoEnP
 import { CIMA_MACHU_PICCHU, INDICE_MACHU_PICCHU, PARADAS_MACHU_PICCHU, aMundoMachuPicchu, puntoEnParada as puntoEnParadaMachuPicchu, zCaraSalienteHuayna } from './machuPicchu.ts';
 import { CIMA_RUSIA, INDICE_RUSIA, PARADAS_RUSIA, aMundoRusia, puntoEnParada as puntoEnParadaRusia, zCaraSalienteSanBasilio } from './rusia.ts';
 import { CIMA_GRECIA, INDICE_GRECIA, PARADAS_GRECIA, aMundoGrecia, puntoEnParada as puntoEnParadaGrecia, zCaraSalienteAcropolis } from './grecia.ts';
+import { CIMA_CHINA, INDICE_CHINA, PARADAS_CHINA, aMundoChina, puntoEnParada as puntoEnParadaChina, zCaraSalienteMuralla } from './china.ts';
 import { CIMA_MARRAKECH, INDICE_MARRAKECH, PARADAS_MARRAKECH, aMundoMarrakech, puntoEnParada as puntoEnParadaMarrakech, zCaraSalienteKoutoubia } from './marrakech.ts';
 import { CIMA_SIDNEY, INDICE_SIDNEY, PARADAS_SIDNEY, aMundoSidney, puntoEnParada as puntoEnParadaSidney, zCaraSalienteOpera } from './sidney.ts';
-import { siguienteObjetivo, siguienteObjetivoAcropolis, siguienteObjetivoColiseo, siguienteObjetivoCorcovado, siguienteObjetivoKoutoubia, siguienteObjetivoOpera, siguienteObjetivoPagoda, siguienteObjetivoPiramide, siguienteObjetivoEiffel, siguienteObjetivoEmpire, siguienteObjetivoHuayna, siguienteObjetivoShard, siguienteObjetivoLadera, siguienteObjetivoPalau, siguienteObjetivoPuerta, siguienteObjetivoSanBasilio, type Objetivo } from '../bots/cerebro.ts';
+import { siguienteObjetivo, siguienteObjetivoAcropolis, siguienteObjetivoColiseo, siguienteObjetivoCorcovado, siguienteObjetivoKoutoubia, siguienteObjetivoOpera, siguienteObjetivoPagoda, siguienteObjetivoPiramide, siguienteObjetivoEiffel, siguienteObjetivoEmpire, siguienteObjetivoHuayna, siguienteObjetivoShard, siguienteObjetivoLadera, siguienteObjetivoMuralla, siguienteObjetivoPalau, siguienteObjetivoPuerta, siguienteObjetivoSanBasilio, type Objetivo } from '../bots/cerebro.ts';
 import { PLATAFORMAS, SOBRE_LA_CARA, caraEiffel, zCaraSaliente } from './eiffel.ts';
 import { aMundoParis } from './paris.ts';
 import { aMundo, alturaEnSaliente, centroSaliente, dCara, ejes, type Ladera, RADIO_COLINA } from './ladera.ts';
@@ -52,7 +53,7 @@ export const NOMBRES_BLOQUES = ['Naturaleza', 'España y París', 'De Londres a 
 export const ESTRELLAS = { alturas: [3.2, 4.6, 6], radio: REGLAS.radioRecoger } as const;
 
 /** Cómo se pasa de una pantalla a la siguiente. */
-export type Transicion = 'ninguna' | 'avioneta' | 'tren' | 'portal' | 'portalLondres' | 'portalNuevaYork' | 'portalRoma' | 'portalElCairo' | 'portalTokio' | 'portalRio' | 'portalSidney' | 'portalMarrakech' | 'portalMachuPicchu' | 'portalRusia' | 'portalGrecia';
+export type Transicion = 'ninguna' | 'avioneta' | 'tren' | 'portal' | 'portalLondres' | 'portalNuevaYork' | 'portalRoma' | 'portalElCairo' | 'portalTokio' | 'portalRio' | 'portalSidney' | 'portalMarrakech' | 'portalMachuPicchu' | 'portalRusia' | 'portalGrecia' | 'portalChina';
 
 export const PUNTOS_DE_CONTROL = {
   /** Cuántos tramos iguales hace cada pantalla: 4 (3 puntos y la meta), cada 55 m en la montaña y cada 37,5 m en las ciudades (decisión 097). */
@@ -424,7 +425,27 @@ export function crearPantallas(m: Mundo): Pantalla[] {
         ...PARADAS_GRECIA.slice(0, -1).map((y) => ({ ...aMundoGrecia(0, puntoEnParadaGrecia(y)), y })),
       ].sort((a, b) => a.y - b.y),
       objetivo: (es, apoyo) => siguienteObjetivoAcropolis(es, m.acropolis, apoyo),
-      // De momento la última (China llegará por el Portal de la cumbre).
+      // A China, por el Portal de la cumbre (decisión 151).
+      transicion: 'portalChina',
+    },
+    {
+      indice: INDICE_CHINA,
+      nombre: ESCENARIOS[INDICE_CHINA],
+      lugar: 'china',
+      base: m.muralla.base,
+      meta: m.muralla.rellano,
+      // Al pie de la montaña de la Gran Muralla, delante de su primer saliente, mirando a ella (+z).
+      salida: (puesto) => ({ ...aMundoChina(m.muralla.salientes[0]!.u + lado(puesto), zCaraSalienteMuralla(m.muralla.salientes[0]!) - 9 - atras(puesto)), y: m.muralla.base, orientacion: 0 }),
+      // En la cumbre, justo detrás del borde.
+      puntoDeMeta: { ...aMundoChina(-6, puntoEnParadaChina(CIMA_CHINA)), y: CIMA_CHINA },
+      estrellas: [-10, -4.5, 1].map((x, i) => ({ ...aMundoChina(x, puntoEnParadaChina(CIMA_CHINA) + 1), y: CIMA_CHINA + ESTRELLAS.alturas[i]! })),
+      // Los salientes y los tres adarves.
+      apoyos: [
+        ...m.muralla.salientes.map((s) => ({ ...aMundoChina(s.u, zCaraSalienteMuralla(s) - s.fondo / 2), y: s.y })),
+        ...PARADAS_CHINA.slice(0, -1).map((y) => ({ ...aMundoChina(0, puntoEnParadaChina(y)), y })),
+      ].sort((a, b) => a.y - b.y),
+      objetivo: (es, apoyo) => siguienteObjetivoMuralla(es, m.muralla, apoyo),
+      // De momento la última (la India llegará por el Portal de la cumbre).
       transicion: 'ninguna',
     },
   ];

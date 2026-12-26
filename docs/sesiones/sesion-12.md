@@ -31,6 +31,7 @@ Lo que quedaba del plan de la sesión 11: jugar La Expedición con amigos, no so
 - **La gente, en las otras 12 ciudades** (149): de 41 a 46 personas en cada una, vestidas como toca (paraguas en Londres, turbantes en El Cairo, ponchos en Machu Picchu…). Y se dibujan solo las monedas y los cofres de la ciudad en la que se está: 60 000 triángulos menos.
 - **Grecia** (150), la pantalla 17: Atenas una mañana azul, con Plaka y la Acrópolis (la roca, los Propileos, el Erecteión con las Cariátides y el Partenón por su andamio). Los búhos giran la cabeza y se lanzan en picado, y el Minotauro gigante trepa detrás de ti. Con su gente, los gyros de Eleni, la música de Gabi y el Portal hacia China.
 - **Versión 1.10.0** (25-dic): lleva Rusia, la gente de las ciudades y Grecia.
+- **China** (151), la pantalla 18: la Gran Muralla la noche de la Fiesta de los Faroles, con su pueblo, los arrozales y los fuegos artificiales. Los pandas se hacen una bola y ruedan hacia ti, y el dragón gigante vuela a tu lado. La Expedición pasa a 18 piezas, con Mei y sus baozi. Y las texturas de cada ciudad se pintan al verla: el móvil gasta menos.
 
 ## Comprobaciones
 
@@ -138,10 +139,14 @@ Lo que quedaba del plan de la sesión 11: jugar La Expedición con amigos, no so
 - **Las casas de Plaka enseñaban la espalda**: las fachadas miraban hacia dentro. Se vio en la misma foto.
 - **Dos empujones en Plaka y en la subida**: al caer en la repisa de un búho, o al saltar bajo la copa de un olivo, el juego te apartaba de golpe. Los encontró el lobo probador. Las repisas ahora se pisan, y del olivo choca solo el tronco.
 - **La prueba de los vendedores tardaba más de 2 minutos** con todas las pruebas a la vez: hay una ciudad más. Sola pasaba; se le dio más tiempo.
+- **China pasaba de los 300 000 triángulos** (459 000): cientos de farolillos con demasiados lados y con sombra. Se midió por piezas y se simplificaron.
+- **Los arrozales salían medio enterrados** en la ladera. Se vio en las fotos.
+- **Quien caía en las almenas de un lado se apartaba de golpe**: el límite del pueblo quedaba un metro más adentro que la Muralla. Lo vio la prueba.
+- **El móvil se pasaba de texturas desde Rusia** (91 MB; el tope es 80): se pintaban las de todas las ciudades al empezar. Ahora, cada una cuando se ve.
 
 ## Lo que queda
 
 - **Probarla con personas de verdad**, en casa y en la red de clase.
 - **La Fase 3 sigue**: hablar con el lobo (I15).
 - **Publicarlo en el servidor del centro** (`titan`).
-- **China**, la pantalla 18, con `china-india.mp3`, que ya está generada (en la carpeta MUSICA).
+- **La India**, la pantalla 19, con la misma música que China (`china-india.mp3`) y el primer viento.

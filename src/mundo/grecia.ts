@@ -57,7 +57,8 @@ import {
 } from '../reglas/grecia.ts';
 import { TORRES } from '../reglas/madrid.ts';
 import { PORTAL, type FaseApertura } from '../reglas/puerta.ts';
-import { barra, caja, cupula, fundir, juntar, lienzo, mate, plano } from './formas.ts';
+import { barra, caja, cupula, fundir, juntar, lienzo, mate } from './formas.ts';
+import { conSombra, crearLote, juntarConUv, motas, panoDeRoca, pared, piso, texturaLosas, texturaRoca, type Lote } from './muros.ts';
 import { crearSolGrecia, crearVistasGrecia } from './greciaLejos.ts';
 import { crearPortal } from './puerta.ts';
 import { crearCielo } from './valencia.ts';
@@ -70,62 +71,12 @@ const MADERA = 0x9a6c3e;
 const AZUL = 0x2a66b8;
 const TUBO = 0x8f98a4;
 
-const conSombra = <T extends THREE.Mesh>(m: T): T => {
-  m.castShadow = true;
-  m.receiveShadow = true;
-  return m;
-};
-
-/** Lo que se dibuja de color liso: se va apuntando y al final es una sola malla. */
-interface Lote {
-  pon(color: number, ...piezas: THREE.BufferGeometry[]): void;
-  mallas: THREE.Mesh[];
-}
-function crearLote(): Lote {
-  const mallas: THREE.Mesh[] = [];
-  return { mallas, pon: (color, ...piezas) => void (piezas.length > 0 && mallas.push(new THREE.Mesh(juntar(piezas), mate(color)))) };
-}
-
-/** Una pared vertical con textura, de `a` a `b` en planta y de `y0` a `y1`, mirando a la izquierda de quien va de a a b; `mide`: los metros de la textura (ancho y alto). */
-function pared(ax: number, az: number, bx: number, bz: number, y0: number, y1: number, mide: readonly [number, number]): THREE.BufferGeometry {
-  const largo = Math.hypot(bx - ax, bz - az);
-  const g = new THREE.PlaneGeometry(largo, y1 - y0);
-  const uv = g.attributes.uv!;
-  for (let i = 0; i < uv.count; i++) uv.setXY(i, (uv.getX(i) * largo) / mide[0], (y0 + uv.getY(i) * (y1 - y0)) / mide[1]);
-  return g.rotateY(Math.atan2(-(bz - az), bx - ax)).translate((ax + bx) / 2, (y0 + y1) / 2, (az + bz) / 2);
-}
-
 /** Una pared de vanos pintados (`texturaVano`), todos enteros: de `a` a `b`, el alto entero de la parte. */
 function vanos(ax: number, az: number, bx: number, bz: number, y0: number, y1: number, ancho: number): THREE.BufferGeometry {
   const largo = Math.hypot(bx - ax, bz - az);
   const g = pared(ax, az, bx, bz, y0, y1, [largo / Math.max(Math.round(largo / ancho), 1), 1]);
   const uv = g.attributes.uv!;
   for (let i = 0; i < uv.count; i++) uv.setY(i, i < 2 ? 1 : 0);
-  return g;
-}
-
-/** Un suelo con textura de `mide` m. */
-function piso(x0: number, x1: number, z0: number, z1: number, y: number, mide: number): THREE.BufferGeometry {
-  const g = plano(x0, x1, z0, z1, y);
-  const p = g.attributes.position!;
-  const uv = g.attributes.uv!;
-  for (let i = 0; i < uv.count; i++) uv.setXY(i, p.getX(i) / mide, p.getZ(i) / mide);
-  return g;
-}
-
-/** Junta piezas con textura (conserva las uv). */
-function juntarConUv(piezas: THREE.BufferGeometry[]): THREE.BufferGeometry {
-  const g = new THREE.BufferGeometry();
-  for (const [nombre, n] of [['position', 3], ['normal', 3], ['uv', 2]] as const) {
-    const listas = piezas.map((p) => (p.index ? p.toNonIndexed() : p).attributes[nombre]!.array as Float32Array);
-    const todo = new Float32Array(listas.reduce((s, l) => s + l.length, 0));
-    let i = 0;
-    for (const l of listas) {
-      todo.set(l, i);
-      i += l.length;
-    }
-    g.setAttribute(nombre, new THREE.BufferAttribute(todo, n));
-  }
   return g;
 }
 
@@ -162,69 +113,6 @@ function jonica(x: number, z: number, y0: number, y1: number, r: number): THREE.
 }
 
 /* ---------- Texturas ---------- */
-
-/** Mancha un lienzo de motas (el grano de la piedra). */
-function motas(ctx: CanvasRenderingContext2D, azar: () => number, lado: number, cuantas: number, tonos: readonly string[], r: readonly [number, number]): void {
-  for (let i = 0; i < cuantas; i++) {
-    ctx.fillStyle = tonos[Math.floor(azar() * tonos.length)]!;
-    ctx.beginPath();
-    ctx.ellipse(azar() * lado, azar() * lado, r[0] + azar() * (r[1] - r[0]), (r[0] + azar() * (r[1] - r[0])) * 0.6, azar() * 3, 0, 7);
-    ctx.fill();
-  }
-}
-
-/** La caliza de la roca (24 × 24 m): gris dorada, en paños grandes, con los chorretones de la lluvia y grietas de arriba abajo. */
-function texturaRoca(): THREE.CanvasTexture {
-  return lienzo(1024, 1024, (ctx) => {
-    const azar = crearAzar(1701);
-    ctx.fillStyle = '#cdbb9a';
-    ctx.fillRect(0, 0, 1024, 1024);
-    // Paños de otro tono, más altos que anchos.
-    for (let i = 0; i < 90; i++) {
-      const [x, y, w, h] = [azar() * 1024, azar() * 1024, 40 + azar() * 110, 90 + azar() * 220];
-      ctx.fillStyle = ['rgba(238,226,196,0.22)', 'rgba(168,146,112,0.18)', 'rgba(196,160,112,0.16)'][i % 3]!;
-      for (const dx of [0, -1024]) {
-        ctx.beginPath();
-        ctx.moveTo(x + dx, y);
-        ctx.lineTo(x + dx + w, y + h * 0.15);
-        ctx.lineTo(x + dx + w * 0.85, y + h);
-        ctx.lineTo(x + dx - w * 0.1, y + h * 0.8);
-        ctx.fill();
-      }
-    }
-    // Los chorretones oscuros.
-    for (let i = 0; i < 40; i++) {
-      const [x, y, h] = [azar() * 1000, azar() * 700, 120 + azar() * 260];
-      const g = ctx.createLinearGradient(0, y, 0, y + h);
-      g.addColorStop(0, 'rgba(110,92,66,0.3)');
-      g.addColorStop(1, 'rgba(110,92,66,0)');
-      ctx.fillStyle = g;
-      ctx.fillRect(x, y, 6 + azar() * 22, h);
-    }
-    motas(ctx, azar, 1024, 700, ['rgba(110,94,70,0.22)', 'rgba(250,240,216,0.3)'], [1, 5]);
-    // Las grietas.
-    for (let i = 0; i < 26; i++) {
-      let x = 60 + azar() * 900;
-      let y = azar() * 1024;
-      ctx.strokeStyle = `rgba(84,68,48,${0.3 + azar() * 0.35})`;
-      ctx.lineWidth = 1.5 + azar() * 3;
-      ctx.beginPath();
-      ctx.moveTo(x, y);
-      for (let k = 0; k < 8; k++) ctx.lineTo((x += (azar() - 0.5) * 38), (y += 14 + azar() * 40));
-      ctx.stroke();
-    }
-    // Matas de alcaparra en alguna grieta.
-    for (let i = 0; i < 16; i++) {
-      const [x, y] = [40 + azar() * 940, 40 + azar() * 940];
-      for (let k = 0; k < 9; k++) {
-        ctx.fillStyle = k % 2 ? 'rgba(110,130,70,0.85)' : 'rgba(140,156,88,0.85)';
-        ctx.beginPath();
-        ctx.arc(x + (azar() - 0.5) * 26, y + azar() * 22, 4 + azar() * 6, 0, 7);
-        ctx.fill();
-      }
-    }
-  });
-}
 
 /**
  * Un VANO de un templo (una columna de ancho y todo el alto de la parte), pintado con sus
@@ -383,29 +271,6 @@ function texturaSillares(): THREE.CanvasTexture {
       }
     motas(ctx, azar, 512, 160, ['rgba(160,124,74,0.12)', 'rgba(255,250,236,0.2)'], [6, 34]);
     motas(ctx, azar, 512, 70, ['rgba(120,96,64,0.35)'], [1, 4]);
-  });
-}
-
-/** El suelo de Plaka (8 × 8 m): losas de mármol gastado, de varios tamaños, con sus juntas de tierra. */
-function texturaLosas(): THREE.CanvasTexture {
-  return lienzo(1024, 1024, (ctx) => {
-    const azar = crearAzar(1703);
-    ctx.fillStyle = '#a08e70';
-    ctx.fillRect(0, 0, 1024, 1024);
-    for (let f = 0; f < 8; f++) {
-      let x = 0;
-      while (x < 1024) {
-        const w = Math.min(90 + azar() * 130, 1024 - x);
-        const ancho = 1024 - (x + w) < 70 ? 1024 - x : w;
-        ctx.fillStyle = `hsl(${36 + azar() * 8} ${16 + azar() * 16}% ${70 + azar() * 14}%)`;
-        ctx.beginPath();
-        ctx.roundRect(x + 3, f * 128 + 3, ancho - 6, 122, 8);
-        ctx.fill();
-        x += ancho;
-      }
-    }
-    motas(ctx, azar, 1024, 380, ['rgba(120,100,70,0.13)', 'rgba(255,252,240,0.2)'], [4, 46]);
-    motas(ctx, azar, 1024, 420, ['rgba(84,70,50,0.3)'], [1, 3]);
   });
 }
 
@@ -633,42 +498,6 @@ function texturaBandera(): THREE.CanvasTexture {
 }
 
 /* ---------- La Acrópolis ---------- */
-
-/** Un paño de roca: una pared con bultos y grietas, siempre por dentro de lo que choca. (u: a lo largo; `poner`: dónde cae cada punto, con lo que se mete.) */
-function panoDeRoca(semilla: number, largo: number, alto: number, poner: (u: number, y: number, dentro: number) => [number, number, number]): THREE.BufferGeometry {
-  const azar = crearAzar(semilla);
-  const nu = Math.round(largo / 2.6);
-  const nv = Math.round(alto / 2.6);
-  const hondo: number[][] = Array.from({ length: nv + 1 }, (_, j) =>
-    Array.from({ length: nu + 1 }, (_, i) => {
-      const borde = i === 0 || i === nu || j === nv;
-      if (borde) return 0.04;
-      const u = (i / nu) * largo;
-      const y = (j / nv) * alto;
-      // Vetas en diagonal, repisas y el azar de cada punto.
-      const veta = Math.sin(u * 0.34 + y * 0.5 + Math.sin(y * 0.23) * 2) * 0.5 + 0.5;
-      const capa = Math.sin(y * 0.9 + Math.sin(u * 0.16) * 2.4) * 0.5 + 0.5;
-      return 0.06 + 0.95 * (0.42 * veta + 0.28 * capa + 0.3 * azar());
-    }),
-  );
-  const pos: number[] = [];
-  const uv: number[] = [];
-  const punto = (i: number, j: number) => {
-    const [u, y] = [(i / nu) * largo, (j / nv) * alto];
-    pos.push(...poner(u, y, hondo[j]![i]!));
-    uv.push(u / 24, y / 24);
-  };
-  for (let j = 0; j < nv; j++)
-    for (let i = 0; i < nu; i++) {
-      const d = (i + j) % 2 === 0;
-      for (const [a, b] of d ? [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]] : [[0, 0], [1, 0], [0, 1], [1, 0], [1, 1], [0, 1]]) punto(i + a!, j + b!);
-    }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-  g.computeVertexNormals();
-  return g;
-}
 
 /** La roca, los muros de sillares, los suelos de las terrazas y la lona del Partenón. */
 function crearMuros(): THREE.Object3D[] {
