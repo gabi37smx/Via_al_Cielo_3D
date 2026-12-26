@@ -39,6 +39,7 @@ const ESTILO: Record<Comida, { aspecto: Aspecto; look: Look; toldo: [string, str
   picarones: { aspecto: 'escaladora', look: { ropa: 'ropa-rojo', pantalones: 'pantalones-negro', cabeza: 'cabeza-negro' }, toldo: ['#d0242c', '#ffffff'], frente: 0x8a4a2a },
   blinis: { aspecto: 'escaladora', look: { ropa: 'ropa-rojo', pantalones: 'pantalones-negro', cabeza: 'cabeza-blanco' }, toldo: ['#c8202c', '#f4e4b0'], frente: 0x1c3a7a },
   gyros: { aspecto: 'escaladora', look: { ropa: 'ropa-blanco', pantalones: 'pantalones-azul', cabeza: 'cabeza-negro' }, toldo: ['#1f5fb8', '#ffffff'], frente: 0xf4f1ea },
+  baozi: { aspecto: 'escaladora', look: { ropa: 'ropa-rojo', pantalones: 'pantalones-negro', cabeza: 'cabeza-negro' }, toldo: ['#c8201c', '#f2c24a'], frente: 0x7c1a16 },
   meatpie: { aspecto: 'escalador', look: { ropa: 'ropa-verde', pantalones: 'pantalones-marron', cabeza: 'cabeza-blanco' }, toldo: ['#f4c83a', '#1f7a4a'], frente: 0x1f6a44 },
 };
 
@@ -190,6 +191,20 @@ function comida(c: Comida): THREE.Group {
         });
         poner(new THREE.SphereGeometry(0.04, 10, 6).scale(1, 0.55, 1), 0xfaf6ec, x - 0.02, 0.085, 0);
         poner(new THREE.SphereGeometry(0.025, 8, 5).scale(1, 0.5, 1), 0xb0102a, x + 0.04, 0.08, 0.03);
+      }
+      break;
+    case 'baozi':
+      // Los baozi: tres cestas de bambú apiladas, con los bollos blancos y redondos, su pellizco arriba y el vapor.
+      for (const [x, pisos] of [[-0.3, 1], [0.3, 3]] as const) {
+        for (let k = 0; k < pisos; k++) {
+          poner(new THREE.CylinderGeometry(0.2, 0.2, 0.085, 20), 0xc89a54, x, 0.045 + k * 0.095, 0);
+          poner(new THREE.CylinderGeometry(0.205, 0.205, 0.016, 20), 0x9a6c32, x, 0.085 + k * 0.095, 0);
+        }
+        const y = 0.09 + (pisos - 1) * 0.095;
+        for (const [dx, dz] of [[-0.075, -0.06], [0.075, -0.06], [0, 0.075]] as const) {
+          poner(new THREE.SphereGeometry(0.075, 12, 8).scale(1, 0.72, 1), 0xfaf5ea, x + dx, y + 0.04, dz);
+          poner(new THREE.ConeGeometry(0.022, 0.03, 6), 0xf0e6d2, x + dx, y + 0.1, dz);
+        }
       }
       break;
     case 'gyros':

@@ -40,6 +40,8 @@ import { ABETO, CASETA, CASETAS, MONUMENTO } from './rusia.ts';
 import { aMundoRusia } from './rusiaMarco.ts';
 import { ADRIANO, KAPNIKAREA, VIENTOS } from './grecia.ts';
 import { aMundoGrecia } from './greciaMarco.ts';
+import { BAMBU, BAMBUES, LEON, LEONES, TORRE_TAMBOR } from './china.ts';
+import { aMundoChina } from './chinaMarco.ts';
 import { FARO, FURGONETA, SOCORRISTA } from './sidney.ts';
 import { aMundoSidney } from './sidneyMarco.ts';
 import type { Limite } from './ladera.ts';
@@ -57,7 +59,7 @@ import { aMundoValencia, HEMISFERIC, PISTA_VALENCIA } from './valencia.ts';
 
 export const SELLO = {
   /** Cuántas piezas tiene el Sello (una por pantalla). */
-  piezas: 17,
+  piezas: 18,
   /** A qué altura sobre el suelo flota (m) y a qué distancia del centro del cuerpo se coge. */
   altura: 1,
   radio: 1.2,
@@ -74,6 +76,9 @@ export const SELLO = {
 
 /** De qué va la pista de cada escondite (el texto, `expPista_<pista>` en los idiomas). */
 export type PistaSello =
+  | 'tambor'
+  | 'leon'
+  | 'bambu'
   | 'vientos'
   | 'kapnikarea'
   | 'adriano'
@@ -267,6 +272,15 @@ const ESCONDITES_CIUDAD: Readonly<Record<number, { aMundo: (x: number, z: number
       ['vientos', VIENTOS.x, VIENTOS.z + VIENTOS.r + 1.4],
       ['kapnikarea', KAPNIKAREA.cupula.x, KAPNIKAREA.z1 + 1.4],
       ['adriano', ADRIANO.x + (ADRIANO.hueco + ADRIANO.mx) / 2, ADRIANO.z + ADRIANO.mz + 1.4],
+    ],
+  },
+  // China: detrás de la Torre del Tambor, de un león de piedra del arco y de la mata de bambú de junto al puente.
+  17: {
+    aMundo: aMundoChina,
+    sitios: [
+      ['tambor', (TORRE_TAMBOR.x0 + TORRE_TAMBOR.x1) / 2, TORRE_TAMBOR.z1 + 1.4],
+      ['leon', LEONES[1]![0], LEONES[1]![1] + LEON.mz + 1.2],
+      ['bambu', BAMBUES[4]![0], BAMBUES[4]![1] + BAMBU.r + 1.2],
     ],
   },
 };

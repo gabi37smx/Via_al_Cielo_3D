@@ -94,20 +94,38 @@ export function fundir(mallas: THREE.Mesh[]): THREE.Mesh {
   return new THREE.Mesh(mergeGeometries(piezas), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 }));
 }
 
+/** Las texturas que aún no se han pintado (nadie ha ido a su ciudad): no gastan memoria. Para medir (`juego.memoria()`). */
+const sinPintar = new WeakSet<object>();
+export const estaPintada = (t: THREE.Texture): boolean => !sinPintar.has(t.source);
+
 /**
  * Una textura pintada en un lienzo de `ancho` × `alto` píxeles (`repetir`: se
  * repite como una baldosa). En el móvil, la mitad de lado (decisión 069): se
  * pinta con las mismas medidas, a escala.
+ *
+ * Se pinta LA PRIMERA VEZ QUE SE VE (decisión 151), cuando three.js pide su
+ * imagen para subirla a la tarjeta: las de las ciudades a las que aún no se ha
+ * ido no ocupan memoria (en el iPhone, la que más falta hace).
  */
 export function lienzo(ancho: number, alto: number, pintar: (ctx: CanvasRenderingContext2D) => void, repetir = true): THREE.CanvasTexture {
   const c = document.createElement('canvas');
-  const escala = esTactil() ? 0.5 : 1;
-  c.width = ancho * escala;
-  c.height = alto * escala;
-  const ctx = c.getContext('2d')!;
-  ctx.scale(escala, escala);
-  pintar(ctx);
+  c.width = c.height = 1;
   const t = new THREE.CanvasTexture(c);
+  sinPintar.add(t.source);
+  Object.defineProperty(t.source, 'data', {
+    configurable: true,
+    get() {
+      const escala = esTactil() ? 0.5 : 1;
+      c.width = ancho * escala;
+      c.height = alto * escala;
+      const ctx = c.getContext('2d')!;
+      ctx.scale(escala, escala);
+      pintar(ctx);
+      sinPintar.delete(t.source);
+      Object.defineProperty(t.source, 'data', { value: c, writable: true, configurable: true });
+      return c;
+    },
+  });
   if (repetir) t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 16; // (three.js lo baja a lo que dé la tarjeta): de lado y de lejos, que no «baile»

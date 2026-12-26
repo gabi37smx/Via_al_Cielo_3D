@@ -63,7 +63,7 @@ describe('La Expedición en grupo (decisión 135)', () => {
   });
 
   it('en la última ciudad no hay más viaje', () => {
-    expect(tocaViajar(con(16, { listo: 16 }), [])).toBe(false);
+    expect(tocaViajar(con(17, { listo: 17 }), [])).toBe(false);
   });
 
   it('quien entra tarde empieza donde va el grupo y con sus piezas', () => {
@@ -100,7 +100,7 @@ describe('La Expedición en grupo (decisión 135)', () => {
       null,
       'hola',
       {},
-      { ...bueno, capitulo: 17 },
+      { ...bueno, capitulo: 18 },
       { ...bueno, capitulo: 1.5 },
       { ...bueno, listo: -2 },
       { ...bueno, piezas: [99] },

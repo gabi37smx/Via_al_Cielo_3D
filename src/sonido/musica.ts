@@ -23,7 +23,7 @@
  */
 import { crearAzar, type Azar } from '../reglas/azar.ts';
 
-export const ESTILOS = ['cueva', 'grieta', 'montana', 'valencia', 'madrid', 'paris', 'londres', 'nuevayork', 'roma', 'elcairo', 'tokio', 'rio', 'sidney', 'marrakech', 'machupicchu', 'rusia', 'grecia'] as const;
+export const ESTILOS = ['cueva', 'grieta', 'montana', 'valencia', 'madrid', 'paris', 'londres', 'nuevayork', 'roma', 'elcairo', 'tokio', 'rio', 'sidney', 'marrakech', 'machupicchu', 'rusia', 'grecia', 'china'] as const;
 export type Estilo = (typeof ESTILOS)[number];
 
 export type Instrumento =
@@ -497,6 +497,31 @@ export const RECETAS: Record<Estilo, Receta> = {
     swing: 0,
     volumenMelodia: 0.5,
   },
+  // China (decisión 151), de reserva: la noche de los faroles (la pentatónica, el pluck de guzheng con aire y campanitas detrás), tranquila; en sol.
+  china: {
+    bpm: [88, 96],
+    pulsosPorCompas: 4,
+    tonica: 43, // sol
+    escala: [0, 2, 4, 7, 9],
+    progresiones: [
+      [[0, 'M'], [9, 'm'], [0, 'M'], [7, 'M'], [4, 'm'], [9, 'm'], [7, 'M'], [0, 'M']],
+      [[0, 'M'], [0, 'M'], [9, 'm'], [4, 'm'], [0, 'M'], [7, 'M'], [9, 'm'], [0, 'M']],
+    ],
+    melodia: 'pluck',
+    registro: 67,
+    motivos: [
+      [1, 0.5, 0.5, 2, 1, 0.5, 0.5, 2],
+      [0.5, 0.5, 1, 0.5, 0.5, 1, 1, 1, 2],
+      [1.5, 0.5, 1, 1, 0.5, 0.5, 0.5, 0.5, 2],
+    ],
+    bateria: 'tranquila',
+    bajo: 'saltado',
+    instrumentoBajo: 'bajo',
+    relleno: 'contratiempo',
+    instrumentoRelleno: 'guitarra',
+    swing: 0,
+    volumenMelodia: 0.5,
+  },
 
   // Tokio (decisión 128), de reserva: la escala japonesa hirajoshi (cinco notas), el koto (punteado) despacio y con aire, sobre un arpa; en la.
   tokio: {
@@ -842,6 +867,8 @@ export const ARCHIVO_MUSICA: Record<Estilo, string | null> = {
   rusia: 'musica/rusia-grecia.mp3',
   // Grecia (decisión 150): la misma, la que Gabi generó para las dos.
   grecia: 'musica/rusia-grecia.mp3',
+  // China (decisión 151): la que Gabi generó para China y la India.
+  china: 'musica/china-india.mp3',
 };
 
 /** La escena de cada tramo (0 = la cueva…). */

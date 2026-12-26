@@ -23,6 +23,7 @@ import { enMarrakech } from './marrakechMarco.ts';
 import { enMachuPicchu } from './machuPicchuMarco.ts';
 import { enRusia } from './rusiaMarco.ts';
 import { enGrecia } from './greciaMarco.ts';
+import { enChina } from './chinaMarco.ts';
 import { enSidney } from './sidneyMarco.ts';
 import { acortarValencia, aLocalValencia, enValencia } from './valencia.ts';
 import { BASE_PANTALLA, tramoEnAltura } from './torre.ts';
@@ -59,6 +60,8 @@ export const GIRO_MACHU_PICCHU = Math.PI;
 export const GIRO_RUSIA = Math.PI;
 /** En Grecia, detrás del escalador mirando a la Acrópolis (hacia +z). */
 export const GIRO_GRECIA = Math.PI;
+/** Hacia dónde se sube en China (decisión 151): igual, hacia +z. */
+export const GIRO_CHINA = Math.PI;
 
 /** Fuera, la cámara va detrás del escalador, mirando a la montaña (hacia +N). */
 export function giroFueraDe(l: Ladera): number {
@@ -73,7 +76,7 @@ export function giroEnValencia(x: number, z: number): number {
 
 /** La cámara en una ciudad: en Madrid, mirando a las torres; en París, a la Torre Eiffel; en Londres, a The Shard; en Nueva York, al Empire State; en Roma, al Coliseo; en Valencia, al Palau. */
 export function giroEnCiudad(x: number, z: number): number {
-  return enMadrid(x, z) ? GIRO_MADRID : enParis(x, z) ? GIRO_PARIS : enLondres(x, z) ? GIRO_LONDRES : enNuevaYork(x, z) ? GIRO_NUEVA_YORK : enRoma(x, z) ? GIRO_ROMA : enElCairo(x, z) ? GIRO_EL_CAIRO : enTokio(x, z) ? GIRO_TOKIO : enRio(x, z) ? GIRO_RIO : enSidney(x, z) ? GIRO_SIDNEY : enMarrakech(x, z) ? GIRO_MARRAKECH : enMachuPicchu(x, z) ? GIRO_MACHU_PICCHU : enRusia(x, z) ? GIRO_RUSIA : enGrecia(x, z) ? GIRO_GRECIA : giroEnValencia(x, z);
+  return enMadrid(x, z) ? GIRO_MADRID : enParis(x, z) ? GIRO_PARIS : enLondres(x, z) ? GIRO_LONDRES : enNuevaYork(x, z) ? GIRO_NUEVA_YORK : enRoma(x, z) ? GIRO_ROMA : enElCairo(x, z) ? GIRO_EL_CAIRO : enTokio(x, z) ? GIRO_TOKIO : enRio(x, z) ? GIRO_RIO : enSidney(x, z) ? GIRO_SIDNEY : enMarrakech(x, z) ? GIRO_MARRAKECH : enMachuPicchu(x, z) ? GIRO_MACHU_PICCHU : enRusia(x, z) ? GIRO_RUSIA : enGrecia(x, z) ? GIRO_GRECIA : enChina(x, z) ? GIRO_CHINA : giroEnValencia(x, z);
 }
 
 /** ¿Está en el pasillo o fuera? (ahí la cámara mira a la montaña, no a la pared del pozo) */
