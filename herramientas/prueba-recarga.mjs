@@ -141,9 +141,12 @@ try {
   const idAna = anaLlega?.id;
   console.log('— Ana, la anfitriona, llega a la meta y recarga la página —');
   await recargar(ana);
-  const anaVuelve = await esperarA(ana, (v) => v.fase === 'enCurso' && v.etapa === 1 && v.llegada !== null, 30000);
+  // Con SwiftShader recargar tarda ~40 s y la etapa se cierra a los 30 s de la primera llegada (de los de verdad, decisión
+  // 154): puede volver con ella ya acabada. Su tiempo se mira en las llegadas de la etapa, que valen en los dos casos.
+  const suTiempo = (v) => v?.llegadas?.find((l) => l.nombre === 'Ana')?.tiempo ?? null;
+  const anaVuelve = await esperarA(ana, (v) => (v.fase === 'enCurso' || v.fase === 'entreEtapas') && v.etapa === 1 && suTiempo(v) !== null, 30000);
   comprobar(anaVuelve?.volvio === true && anaVuelve?.id === idAna, `Ana vuelve con el mismo id (${idAna?.slice(0, 8)} → ${anaVuelve?.id?.slice(0, 8)})`);
-  comprobar(anaVuelve?.llegada !== null && Math.abs(anaVuelve.llegada - anaLlega.llegada) < 0.01, `Ana sigue llegada, con su tiempo (${anaLlega?.llegada?.toFixed(2)} → ${anaVuelve?.llegada?.toFixed(2)} s)`);
+  comprobar(suTiempo(anaVuelve) !== null && Math.abs(suTiempo(anaVuelve) - anaLlega.llegada) < 0.01, `Ana sigue llegada, con su tiempo (${anaLlega?.llegada?.toFixed(2)} → ${suTiempo(anaVuelve)?.toFixed(2)} s)`);
   await esperar(2000);
   const quienAna = await leer(ana);
   const quienBeto = await leer(beto);

@@ -3970,6 +3970,9 @@ let rodaje: Rodaje | null = null;
 const conCaidaLenta = () => carrera === null && ajustes().caidaLenta;
 
 const bucle = crearBucle({
+  alPerderTiempo(perdido) {
+    carrera?.recuperarTiempo(perdido);
+  },
   actualizar(paso) {
     const m = entrada.leer(); // se lee siempre: lo pulsado en la pausa no se guarda para luego
     if (!sala && pausa.abierto()) {

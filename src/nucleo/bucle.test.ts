@@ -15,7 +15,7 @@ function pasosEn(segundos: number, dt: number): number {
 
 describe('repartirTiempo', () => {
   it('un fotograma de exactamente 1/60 s da un paso', () => {
-    expect(repartirTiempo(0, PASO)).toEqual({ pasos: 1, resto: 0 });
+    expect(repartirTiempo(0, PASO)).toEqual({ pasos: 1, resto: 0, perdido: 0 });
   });
 
   it('guarda lo que sobra para el siguiente fotograma', () => {
@@ -35,7 +35,15 @@ describe('repartirTiempo', () => {
     expect(repartirTiempo(0, 5).resto).toBe(0);
   });
 
+  it('dice cuánto tiempo real se tira: pasos, resto y lo perdido suman lo que ha durado (decisión 154)', () => {
+    for (const dt of [0.01, 0.05, 0.1, 0.2, 0.4, 5, 30]) {
+      const r = repartirTiempo(0.005, dt);
+      expect(r.pasos * PASO + r.resto + r.perdido).toBeCloseTo(0.005 + dt, 9);
+    }
+    expect(repartirTiempo(0, 0.05).perdido).toBe(0);
+  });
+
   it('un dt negativo (reloj raro) no hace nada', () => {
-    expect(repartirTiempo(0, -1)).toEqual({ pasos: 0, resto: 0 });
+    expect(repartirTiempo(0, -1)).toEqual({ pasos: 0, resto: 0, perdido: 0 });
   });
 });

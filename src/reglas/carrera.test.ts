@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PASO } from '../nucleo/bucle.ts';
+import { PASO, repartirTiempo } from '../nucleo/bucle.ts';
 import {
   CARRERA,
   cierre,
@@ -16,6 +16,7 @@ import {
   puntosDeEtapa,
   quedaDeCierre,
   queHacerConSalida,
+  recuperarReloj,
   sePuedeMover,
   type Participante,
   type SucesoCarrera,
@@ -60,6 +61,42 @@ describe('cuenta atrás y salida', () => {
     while (c.fase === 'cuentaAtras') pasoCarrera(c, PASO);
     for (let i = 0; i < 600; i++) pasoCarrera(c, PASO);
     expect(c.tiempo).toBeCloseTo(10, 6);
+  });
+});
+
+describe('el reloj de un ordenador lento (decisión 154)', () => {
+  /** El reloj de la carrera tras `segundos` de verdad, desde que se da la salida, a `fps` fotogramas por segundo. */
+  function reloj(fps: number, segundos: number) {
+    const c = crearCarrera();
+    empezarCuentaAtras(c, 1);
+    let acumulado = 0;
+    for (let i = 0; i < Math.round(segundos * fps); i++) {
+      const r = repartirTiempo(acumulado, 1 / fps);
+      acumulado = r.resto;
+      if (r.perdido > 0) recuperarReloj(c, r.perdido);
+      for (let k = 0; k < r.pasos; k++) pasoCarrera(c, PASO);
+    }
+    return c.tiempo;
+  }
+
+  it('a 60, a 7 o a 2 fotogramas por segundo, marca lo mismo', () => {
+    for (const fps of [60, 30, 7, 2]) expect(Math.abs(reloj(fps, 33) - 30), `${fps} fps`).toBeLessThan(0.05);
+  });
+
+  it('la cuenta atrás tampoco se alarga: si se acaba en el tirón, da la salida y el resto va al reloj', () => {
+    const c = crearCarrera();
+    empezarCuentaAtras(c, 1);
+    expect(recuperarReloj(c, 1.5)).toEqual([{ tipo: 'numero', numero: 2 }]);
+    expect(recuperarReloj(c, 4)).toEqual([{ tipo: 'salida' }]);
+    expect(c.tiempo).toBeCloseTo(2.5, 9);
+  });
+
+  it('en la espera, entre etapas y acabada, el reloj no se mueve', () => {
+    for (const fase of ['esperando', 'entreEtapas', 'terminada'] as const) {
+      const c = { ...crearCarrera(), fase, tiempo: 12 };
+      expect(recuperarReloj(c, 3)).toEqual([]);
+      expect(c.tiempo).toBe(12);
+    }
   });
 });
 

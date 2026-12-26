@@ -796,3 +796,7 @@ Cada una en **su propia rama**: se prueba y, si no convence, no se fusiona y `ma
   - **La Expedición:** 20 piezas; vende **tacos de cochinita** Lupita. El final pasa a lo alto de la pirámide. **Su gente:** 52 personas. **Su música:** `mexico-canada.mp3`.
   - **Lo menudo no hace sombra** (velas, flores, lo de encima de los altares): va en su propio lote. Con eso, copas más sencillas y menos árboles, de 466 000 a unos 300 000 triángulos.
   - **Medido** en México: 125 llamadas y 305 000 triángulos (en Baja, 82 y 227 000). `simular`: 20 de 20 llegan (60 s). El lobo probador, sin fallos en 549 partidas a lo loco.
+
+- **154 · El reloj de la carrera es el de verdad (26-dic).** `prueba-red` daba a veces una etapa a quien había llegado después. Era un fallo del juego: el bucle recupera como mucho 5 pasos por fotograma y tira el resto, y el reloj de la carrera se atrasaba con él. Un ordenador lento apuntaba menos tiempo y podía ganar a quien llegó antes. Con el navegador de Ana frenado 6 veces (`Emulation.setCPUThrottlingRate`) se vio: Beto llegó primero, con 45,3 s, y Ana después, con 42,2 s.
+  - `repartirTiempo` dice ahora el tiempo que tira (`perdido`) y `recuperarReloj` (`reglas/carrera.ts`) se lo suma al reloj de la etapa, a la cuenta atrás y al cierre.
+  - **El escalador no recupera ese tiempo**: en un ordenador lento sigue yendo más despacio, como antes. Solo cambia el reloj, y solo en la carrera.

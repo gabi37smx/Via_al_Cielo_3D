@@ -164,6 +164,7 @@ La Expedición, juntos (decisión 135). En el menú, uno pulsa **🧭 Crear Expe
 
 - **Cada pantalla es una etapa** y todos la empezáis a la vez (3, 2, 1, ¡ya!).
 - **Tu escalador se ve entero y los demás, medio transparentes** (decisión 123), personas y del ordenador: así no te tapan los salientes a los que saltas. Al que sigues con la cámara (**C**) lo ves entero.
+- **El reloj cuenta el tiempo de verdad** (decisión 154), aunque un ordenador vaya a tirones: gana quien llega antes.
 - Cuando llega **el primero**, empieza una **cuenta atrás de cierre** (la mitad de lo que ha tardado, entre 30 y 60 s; se ve debajo del reloj y se pone roja en los últimos 10). Al acabarse, o si llegáis todos antes, sale el **marcador** unos segundos y **pasáis todos juntos** a la siguiente: la avioneta (de la montaña a Valencia), el tren (de Valencia a Madrid) o el Portal salen con todos dentro. Nadie se queda colgado abajo.
 - **Puntos en cada etapa:**
 
