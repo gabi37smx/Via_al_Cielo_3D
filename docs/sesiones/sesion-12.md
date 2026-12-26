@@ -65,6 +65,7 @@ Lo que quedaba del plan de la sesión 11: jugar La Expedición con amigos, no so
 - [x] `prueba-movil`: las texturas pasaban del tope (81,5 MB de 80) desde antes de la gente. Arreglado: 63 MB en la 1.11.0.
 - [x] México: 1074 pruebas en total (la pirámide, los jaguares, el cenote…), 20 de 20 subidas simuladas, el lobo probador sin fallos en 549 partidas a lo loco, `medir` (125 llamadas y 305 000 triángulos), `sonidos`, `prueba-movil` (63 MB de texturas), `npm run build` y la carrera entera con dos navegadores (las 20 etapas; Beto gana con 135).
 - [x] El reloj de la carrera (154): 1078 pruebas en total, `npm run build`, la carrera con un navegador frenado 6 veces (gana quien llega antes), `prueba-red` entera (Beto gana con 135), `prueba-tarde`, `prueba-corte` y `prueba-recarga` (esta, ajustada: la etapa ya se cierra a los 30 s de verdad).
+- [x] El lobo del grupo (155): 1 prueba nueva (1079 en total), `npm run build` y `prueba-grupo`, todo bien.
 - [ ] Jugarla con personas de verdad.
 
 ## Qué se le pidió a la IA
@@ -160,6 +161,7 @@ Lo que quedaba del plan de la sesión 11: jugar La Expedición con amigos, no so
 - **Las grecas de los muros salían aplastadas** y el aviso del jaguar no se iba de la pantalla. Se vio en las fotos.
 - **Al salir del cenote el escalador se hundía un instante** en el borde. Lo encontró el lobo probador; el borde es más bajo.
 - **Un ordenador lento podía ganar una etapa llegando después**: su reloj se atrasaba. `prueba-red` lo enseñó en Nueva York, dos de tres veces. La IA lo achacó primero a la falta de memoria; se encontró frenando a propósito un navegador. Ahora el reloj es el de verdad (154).
+- **El lobo del grupo se iba con quien no tocaba** al marcharse quien lo llevaba: a Ana se le había cortado la conexión un momento y ya no era la primera de la sala. Ahora vuelve con quien lo tenía antes (155).
 
 ## Lo que queda
 
@@ -167,3 +169,4 @@ Lo que quedaba del plan de la sesión 11: jugar La Expedición con amigos, no so
 - **La Fase 3 sigue**: hablar con el lobo (I15).
 - **Publicarlo en el servidor del centro** (`titan`).
 - **Canadá**, la pantalla 21.
+- **Un corte por aclarar en `prueba-grupo`**: en una pasada, al cortarle la red a Beto también se quedaron sin conexión Ana y Carla, y no volvieron en unos 4 minutos. No se ha repetido.

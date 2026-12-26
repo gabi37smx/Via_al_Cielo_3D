@@ -17,6 +17,8 @@
 import { SELLO } from './sello.ts';
 
 const ULTIMO = SELLO.piezas - 1;
+/** De cuántos se acuerda el lobo, además de con quien va (una sala son 8). */
+const PREVIOS = 7;
 
 /** El lobo del grupo: con quién va (`dueno`, un id) y los rescates que ha hecho ya en `capitulo`. */
 export interface LoboGrupo {
@@ -25,6 +27,8 @@ export interface LoboGrupo {
   vez: number;
   capitulo: number;
   gastados: number;
+  /** Con quién iba antes, del último al primero (sin `dueno`): si `dueno` se va, vuelve con el primero de estos que esté (decisión 155). */
+  previos: string[];
 }
 
 /** Lo que cada uno publica en la sala. */
@@ -74,8 +78,11 @@ export function leerEstadoGrupo(v: unknown): EstadoGrupo | null {
   if (typeof lobo !== 'object') return null;
   const l = lobo as Record<string, unknown>;
   if (typeof l.dueno !== 'string' || l.dueno.length === 0 || l.dueno.length > 64) return null;
+  // La 1.12.0 no manda `previos`: como si no hubiera ido antes con nadie.
+  const { previos = [] } = l;
+  if (!Array.isArray(previos) || previos.length > PREVIOS || !previos.every((p) => typeof p === 'string' && p.length > 0 && p.length <= 64)) return null;
   if (!entero(l.vez, 1, 1e6) || !entero(l.capitulo, 0, ULTIMO) || !entero(l.gastados, 0, 10)) return null;
-  return { ...estado, lobo: { dueno: l.dueno, vez: l.vez, capitulo: l.capitulo, gastados: l.gastados } };
+  return { ...estado, lobo: { dueno: l.dueno, vez: l.vez, capitulo: l.capitulo, gastados: l.gastados, previos: previos as string[] } };
 }
 
 function juntar(a: readonly number[], b: readonly number[]): number[] {
@@ -87,7 +94,9 @@ function loboQueVale(a: LoboGrupo | null, b: LoboGrupo | null): LoboGrupo | null
   if (!a || !b) return a ?? b;
   if (a.vez !== b.vez) return a.vez > b.vez ? a : b;
   if (a.dueno !== b.dueno) return a.dueno < b.dueno ? a : b;
-  return a.gastados >= b.gastados ? a : b;
+  if (a.gastados !== b.gastados) return a.gastados > b.gastados ? a : b;
+  if (a.previos.length !== b.previos.length) return a.previos.length > b.previos.length ? a : b;
+  return a.previos.join() <= b.previos.join() ? a : b;
 }
 
 /** Lo mío, con lo compartido que saben los demás. Dónde estoy y si estoy listo, solo lo digo yo. */
@@ -135,15 +144,21 @@ export function tocaViajar(mio: EstadoGrupo, otros: readonly DelGrupo[]): boolea
   return mio.listo >= sitio && quienFalta(mio, otros).length === 0;
 }
 
-/** Con quién va el lobo: con quien lo llamó el último o, si se ha ido (o no lo ha llamado nadie), con el primero de la sala. */
+/**
+ * Con quién va el lobo: con quien lo llamó el último; si se ha ido, con quien
+ * lo tenía antes (decisión 155: no con el primero de la sala, que cambia si a
+ * ese se le corta la conexión un momento), y si no queda ninguno (o no lo ha
+ * llamado nadie), con el primero.
+ */
 export function duenoDelLobo(lobo: LoboGrupo | null, presentes: readonly string[]): string | null {
-  if (lobo && presentes.includes(lobo.dueno)) return lobo.dueno;
-  return presentes[0] ?? null;
+  const conocido = lobo && [lobo.dueno, ...lobo.previos].find((id) => presentes.includes(id));
+  return conocido ?? presentes[0] ?? null;
 }
 
-/** `quien` llama al lobo (los rescates gastados siguen gastados). */
-export function llamarAlLobo(lobo: LoboGrupo | null, quien: string, capitulo: number): LoboGrupo {
-  return { dueno: quien, vez: (lobo?.vez ?? 0) + 1, capitulo, gastados: rescatesGastados(lobo, capitulo) };
+/** `quien` llama al lobo, que iba con `estabaCon` (los rescates gastados siguen gastados). */
+export function llamarAlLobo(lobo: LoboGrupo | null, quien: string, capitulo: number, estabaCon: string | null = null): LoboGrupo {
+  const antes = [estabaCon, lobo?.dueno, ...(lobo?.previos ?? [])].filter((id): id is string => !!id && id !== quien);
+  return { dueno: quien, vez: (lobo?.vez ?? 0) + 1, capitulo, gastados: rescatesGastados(lobo, capitulo), previos: [...new Set(antes)].slice(0, PREVIOS) };
 }
 
 /** Los rescates que el lobo ya ha hecho en este sitio (en el siguiente, de nuevo). */
